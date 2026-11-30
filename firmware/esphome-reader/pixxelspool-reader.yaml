@@ -8,13 +8,15 @@
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
-#   POST /api/wreader/hello  {"fw","mv","battery","charging","rssi"} -> {"sleep_min"}   (401: token removed)
+#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi"} -> {"sleep_min"} (0 = never sleep; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
 
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.3.0-esphome"
+  fw_version: "0.4.0-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  hw_name: "XIAO ESP32-C3 (ESPHome)"
+  sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   pin_sda: GPIO6        # XIAO D4
   pin_scl: GPIO7        # XIAO D5
   pin_button: GPIO3     # XIAO D1, to GND; wakes the reader
@@ -33,7 +35,10 @@ esphome:
   on_boot:
     priority: -100
     then:
-      - lambda: id(last_activity) = millis();
+      - lambda: |-
+          id(last_activity) = millis();
+          id(pair_state).publish_state(id(token).state.empty()
+            ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Paired with PixxelSpool");
       - if:
           condition:
             lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
@@ -88,10 +93,10 @@ globals:
     initial_value: "0"
   - id: auth_header      # storage for the header value (the request keeps a pointer to it)
     type: std::string
-  - id: sleep_min
+  - id: sleep_min        # 0 = never sleep (set per reader in PixxelSpool: Options › NFC reader)
     type: int
     restore_value: true
-    initial_value: "10"
+    initial_value: "${sleep_default}"
   - id: usb_frame        # last USB frame number seen (see usb_power.h)
     type: uint32_t
     initial_value: "0"
@@ -142,6 +147,10 @@ text:
     optimistic: true
     restore_value: true
     max_length: 64
+    on_value:
+      - lambda: |-
+          id(pair_state).publish_state(x.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code"
+                                                 : "Paired with PixxelSpool");
 
 i2c:
   sda: ${pin_sda}
@@ -226,6 +235,11 @@ binary_sensor:
           - rtttl.play: "reset:d=16,o=5,b=160:c6,g,e,c"
 
 text_sensor:
+  - platform: template
+    id: pair_state
+    name: "Status"
+    icon: mdi:link-variant
+    update_interval: never
   - platform: wifi_info
     ip_address:
       name: "IP address"
@@ -299,7 +313,7 @@ interval:
     then:
       - if:
           condition:
-            lambda: 'return millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
+            lambda: 'return id(sleep_min) > 0 && millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
           then:
             - lambda: id(reader).power_down();
             - rtttl.play: "sleep:d=16,o=5,b=160:e,c"
@@ -320,9 +334,9 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
-                  char buf[160];
+                  char buf[220];
                   float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
-                  int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\"");
+                  int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\"");
                   if (!isnan(mv)) n += snprintf(buf + n, sizeof buf - n, ",\"mv\":%d,\"battery\":%d", (int) mv, (int) pct);
                   n += snprintf(buf + n, sizeof buf - n, ",\"charging\":%s", id(charging).state ? "true" : "false");
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
@@ -337,8 +351,8 @@ script:
                       }
                       if (response->status_code == 200) {
                         json::parse_json(body, [&](JsonObject root) -> bool {
-                          int m = root["sleep_min"] | 0;
-                          if (m >= 1 && m <= 240) id(sleep_min) = m;
+                          int m = root["sleep_min"] | -1;
+                          if (m >= 0 && m <= 240) id(sleep_min) = m;
                           return true;
                         });
                       }
@@ -350,7 +364,7 @@ script:
           request_headers:
             Content-Type: application/json
           body: !lambda |-
-            return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"XIAO ESP32-C3 (ESPHome)\"}";
+            return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\"}";
           capture_response: true
           on_response:
             - lambda: |-

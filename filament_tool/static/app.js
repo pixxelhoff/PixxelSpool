@@ -1238,6 +1238,7 @@ function drawToday() {
     dry && ["dry", "dry", Lp(dry, "{0} spool to dry", "{0} spools to dry")],
     list && ["shop", "cart", Lp(list, "{0} item on the shopping list", "{0} items on the shopping list")],
     ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
+    ...(overview.wreaders?.low || []).map((w) => ["wreader", "low", L("Reader battery low: {0} ({1} %)", w.name, w.battery)]),
   ].filter(Boolean);
   el.hidden = !chips.length;
   el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map(([go, ic, t]) => `<button class="tchip t-${ic}" data-today="${go}">${t}</button>`).join("") : "";
@@ -1247,6 +1248,7 @@ $("#today").addEventListener("click", (e) => {
   const go = b.dataset.today;
   if (go === "returns") $("#returns").scrollIntoView({ behavior: "smooth", block: "center" });
   if (go === "gone") { const sp = overview.slots.flatMap((sl) => sl.spools).filter(usedUp); if (sp.length === 1) api(`/api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
   if (go === "orders") { ordOpen = true; showView("catalog"); drawInsights(); setTimeout(() => $("#orders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
   if (go === "dry") { dryOpen = true; drawInsights(); $("#drynote").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "shop") { shopOpen = true; setPref("shopFold", "1"); showView("catalog"); drawInsights(); setTimeout(() => $("#shopping").scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
@@ -2188,8 +2190,11 @@ function setReader(r) {
   const el = $("#reader"), cls = { ready: "ok", disconnected: "bad", missing: "bad" }[r.status] || "";
   el.textContent = L(I18N.en.reader[r.status] || r.status); el.className = `pill ${cls}`; el.title = tr(r.detail || "");
   const wr = overview?.wreaders;
-  if (r.status !== "ready" && wr?.online) {        // no reader on a cable, but a wireless one is awake
-    el.textContent = L("Wireless reader ready"); el.className = "pill ok"; el.title = wr.battery != null ? L("Battery {0} %", wr.battery) + (wr.charging ? " · " + L("charging") : "") : "";
+  if (wr?.online) {        // a wireless reader is awake: say so, also when a reader on a cable is ready
+    const bat = wr.battery != null ? L("Battery {0} %", wr.battery) + (wr.charging ? " · " + L("charging") : "") : "";
+    if (r.status === "ready") { el.textContent = L("Readers ready"); el.title = [tr(r.detail || ""), L("Wireless reader ready"), bat].filter(Boolean).join(" · "); }
+    else { el.textContent = L("Wireless reader ready"); el.title = bat; }
+    el.className = "pill ok";
   }
   if (overview) { overview.reader = { ...overview.reader, ...r }; drawReaderTool(); drawStats(); wizSync(); }
 }
@@ -2199,7 +2204,7 @@ function connectLive() {
   es.onmessage = async (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "reader") setReader(msg);
-    if (msg.type === "wreaders") { if (overview) overview.wreaders = msg; setReader(overview?.reader || {}); drawWreaders(); }
+    if (msg.type === "wreaders") { if (overview) overview.wreaders = msg; setReader(overview?.reader || {}); drawWreaders(); drawToday(); }
     if (msg.type === "scan") { beep(true); await refresh(); handleScan(msg.result); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
@@ -4962,13 +4967,15 @@ loadBambuCfg();
 // ------------------------------------------------------------ NFC reader
 const RMODE = new Proxy({ auto: "Automatic", usb: "USB reader", pn532: "PN532 via I2C" }, { get: (o, k) => L(o[k] ?? k) });
 const readerTest = { on: false, t: null };
-const TESTED_READERS = /ACR122|ACR1252|PN532.*\(USB/i;   // readers confirmed to work (PN532 only via USB so far); add more after real tests
+const TESTED_READERS = /ACR122|ACR1252|PN532/i;   // readers confirmed to work (PN532 via USB and I2C); add more after real tests
 function drawReaderTool() {
   const mode = SET().reader || "auto", r = overview?.reader || {};
   document.querySelectorAll("[data-rmode]").forEach((b) => b.classList.toggle("on", b.dataset.rmode === mode));
   const st = L({ ready: "✓ ready", disconnected: "not found", missing: "not available", starting: "starting …", simulated: "Simulation" }[r.status] || r.status || "–");
   const kind = r.kind === "usb" ? L("USB reader") : r.kind === "pn532" ? "PN532" : "";
-  $("#readerinfo").textContent = L("Selected: {0}. Status: {1}", RMODE[mode], st) + (kind ? " · " + kind : "") + (r.detail ? " · " + tr(r.detail) : "");
+  // the detail usually names the reader already ("PN532 v1.6 (I2C)"): then the kind is not repeated
+  const det = r.detail ? tr(r.detail) : "", what = det && kind && det.toLowerCase().includes(kind.toLowerCase()) ? det : [kind, det].filter(Boolean).join(" · ");
+  $("#readerinfo").textContent = L("Selected: {0}. Status: {1}", RMODE[mode], st) + (what ? " · " + what : "");
   if (r.status === "ready" && r.detail) {          // found reader: green if tested with PixxelSpool, yellow if not yet
     const ok = TESTED_READERS.test(r.detail);
     $("#readerinfo").insertAdjacentHTML("beforeend", ` <span class="rtag ${ok ? "ok" : "warn"}">${L(ok ? "tested" : "untested")}</span>`);
@@ -4979,18 +4986,31 @@ let wrCodeT = null;
 async function drawWreaders() {
   let d; try { d = await api("/api/wreader"); } catch (e) { return; }
   const when = (ts) => ago(new Date(ts * 1000).toISOString());
-  $("#wrList").innerHTML = d.readers.length ? `<ul class="pklist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div><b>${esc(r.name)}</b>
-      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : L("asleep")}${r.battery != null ? " · " + L("Battery {0} %", r.battery) : ""}${r.charging ? " · " + L("charging") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span></div>
-      <span class="grow"></span><button class="linkbtn" data-wrren>${L("Rename")}</button><button class="linkbtn" data-wrdel>${L("Remove")}</button></li>`).join("")}</ul>` : "";
+  $("#wrWiring").href = d.installer + "#wiring";
+  const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
+  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
+      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : L("asleep")}${r.battery != null ? " · " + L("Battery {0} %", r.battery) : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a USB cable") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+      ${r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
+      <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label></div>
+      <button class="linkbtn" data-wrren>${L("Rename")}</button><button class="linkbtn" data-wrdel>${L("Remove")}</button></li>`).join("")}</ul>` : "";
+  // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
+  const listChanged = $("#wrList").dataset.h !== listHtml;
+  if (listChanged) { $("#wrList").innerHTML = listHtml; $("#wrList").dataset.h = listHtml; }
   const box = $("#wrCode"), on = d.code_active && wrCodeShown;
   box.hidden = !on; $("#wrPair").hidden = on;
-  if (on) {
-    box.innerHTML = `<p>${L("Pairing code:")} <b class="wrcode" translate="no">${esc(wrCodeShown.replace(/(\d{3})(\d{3})/, "$1 $2"))}</b></p>
-      <p class="sub">${L("Open the reader's own page in the browser (the installer and your router show its address) and enter this code and the PixxelSpool address:")}
-      ${d.addresses.map((a) => `<code translate="no">${esc(a)}</code>`).join(" ")}</p>
-      <p class="sub">${L("The code is valid for 10 minutes.")}</p><div class="actions"><button class="linkbtn" id="wrCancel">${L("Cancel")}</button></div>`;
+  if (on && !box.querySelector(`[data-code="${wrCodeShown}"]`)) {
+    box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown.replace(/(\d{3})(\d{3})/, "$1 $2"))}</b>
+      <ol class="sub wrsteps"><li>${L("Open the reader's own page in the browser (the installer and your router show its address).")}</li>
+        <li>${L("Enter the PixxelSpool address:")} ${d.addresses.map((a) => `<code translate="no">${esc(a)}</code>`).join(` <span class="sub">${L("or")}</span> `)}</li>
+        <li>${L("Then enter this code. A rising melody means paired.")}</li></ol>
+      <p class="sub">${L("The code is valid for 10 minutes.")}</p><div class="actions"><button id="wrCancel">${L("Cancel")}</button></div></div>`;
     $("#wrCancel").onclick = async () => { wrCodeShown = ""; await api("/api/wreader/code", { method: "POST", body: { cancel: true } }).catch(() => {}); drawWreaders(); };
-  } else wrCodeShown = "";
+  } else if (!on) { wrCodeShown = ""; box.innerHTML = ""; }
+  if (!listChanged) return;
+  $("#wrList").querySelectorAll("[data-wrsleep]").forEach((sel) => sel.onchange = async () => {
+    try { await api(`/api/wreader/${sel.closest("li").dataset.wr}`, { method: "PATCH", body: { sleep_min: +sel.value } }); } catch (e) { toast(e.message); }
+    drawWreaders();
+  });
   $("#wrList").querySelectorAll("[data-wrdel]").forEach((btn) => btn.onclick = async () => {
     const li = btn.closest("li"), name = li.querySelector("b").textContent;
     if (!await askConfirm(L("Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;

@@ -238,8 +238,13 @@ XIAO ESP32-C3** with a LiPo battery (handheld) and an **ESP32 DevKitC** on a USB
 2. **Pair it:** **Options › NFC reader › Pair wireless reader** shows a 6-digit code. Open the reader's own page
    (the installer and your router show its address), enter the PixxelSpool address and the code. A rising melody
    means paired.
+3. **Sleep:** per reader under Options › NFC reader (after 5–60 minutes, or never). The DevKitC on a cable never
+   sleeps. "Today" warns when a reader's battery is low.
 
-Parts, wiring, sounds and building it yourself: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+For Home Assistant users there is a DevKitC variant with an ESPHome **Bluetooth proxy** (β, its own button on the
+installer page).
+
+Parts and wiring diagrams (German and English): on the installer page. Sounds and building it yourself: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
 ## Spools from other brands
 

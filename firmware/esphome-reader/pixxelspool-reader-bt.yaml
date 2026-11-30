@@ -1,0 +1,18 @@
+# PixxelSpool wireless reader + Bluetooth proxy for Home Assistant (experimental).
+# The ESP32 DevKitC variant (on a USB cable, never sleeps) that also forwards Bluetooth devices around it to Home
+# Assistant (ESPHome "bluetooth_proxy"). Only for a reader on a cable: the proxy has to stay awake all the time.
+# Home Assistant finds the reader by itself (ESPHome integration); nothing changes for PixxelSpool.
+
+substitutions:
+  name: pixxelspool-reader-bt
+  hw_name: "ESP32 DevKitC (ESPHome, no battery, BT proxy)"
+
+packages:
+  reader: !include pixxelspool-reader-esp32.yaml
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+bluetooth_proxy:
+  active: true

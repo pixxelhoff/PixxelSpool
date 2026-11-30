@@ -8,6 +8,27 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.9] – 2026-11-30
+
+Achtes Sammelrelease: der Funkleser, aufgeräumt und leichter einzurichten.
+
+### Neu
+- **Funkleser:** Je Leser einstellbar, wann er schlafen geht (nach 5, 10, 30 oder 60 Minuten oder nie). Boards ohne Akku (ESP32 DevKitC) schlafen nie und zeigen keine Akkuwerte.
+- **Funkleser:** „Heute“ warnt, wenn der Akku eines Lesers schwach ist (20 % oder weniger).
+- **Funkleser:** PixxelSpool sagt, wenn es eine neuere Leser-Firmware gibt.
+- **Funkleser mit Bluetooth-Proxy (β):** eine Firmware-Variante für den ESP32 DevKitC, die zusätzlich Bluetooth-Geräte an Home Assistant weiterleitet (ESPHome-Bluetooth-Proxy). Eigener Knopf auf der Installer-Seite.
+- Installer-Seite im PixxelSpool-Look, auf Deutsch und Englisch, mit Teilelisten und Schaltbildern für beide Boards. „Teile und Verkabelung“ unter Optionen › NFC-Leser öffnet sie.
+- Die Seite des Lesers zeigt, ob er mit PixxelSpool gekoppelt ist.
+
+### Geändert
+- Optionen › NFC-Leser ist neu sortiert: oben der Leser am Kabel mit immer sichtbarem Lesertyp, unten die kabellosen Leser als eigener Teil. Beim Koppeln stehen Code, Schritte und Adressen übersichtlich da.
+- Die Leser-Anzeige oben zeigt einen Funkleser auch dann, wenn ein Leser am Kabel bereit ist.
+- Leser-Firmware 0.4.0: mit „Leser-Firmware installieren“ neu aufspielen, damit Schlafeinstellung und Status auf der Leser-Seite gehen.
+
+### Behoben
+- Ein PN532 per I2C stand unter Optionen › NFC-Leser auf „ungetestet“.
+- Optionen › NFC-Leser zeigte den Lesernamen doppelt und die Adressen ohne Trenner.
+
 ## [1.0.0-beta.8] – 2026-11-30
 
 Siebtes Sammelrelease. Neu: der kabellose NFC-Leser als experimentelle Funktion (β).

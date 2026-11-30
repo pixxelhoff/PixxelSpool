@@ -8,6 +8,27 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.9] – 2026-11-30
+
+Eighth bundled release: the wireless reader, tidied up and easier to set up.
+
+### Added
+- **Wireless reader:** choose per reader when it goes to sleep (after 5, 10, 30 or 60 minutes, or never). Boards without a battery (ESP32 DevKitC) never sleep and show no battery values.
+- **Wireless reader:** "Today" warns when a reader's battery is low (20 % or less).
+- **Wireless reader:** PixxelSpool says when a newer reader firmware is available.
+- **Wireless reader with Bluetooth proxy (β):** a firmware variant for the ESP32 DevKitC that also forwards Bluetooth devices to Home Assistant (ESPHome Bluetooth proxy). Its own button on the installer page.
+- Installer page in the PixxelSpool look, in German and English, with parts lists and wiring diagrams for both boards. "Parts and wiring" in Options › NFC reader opens it.
+- The reader's own page shows whether it is paired with PixxelSpool.
+
+### Changed
+- Options › NFC reader is sorted anew: the reader on a cable at the top with the reader type always visible, the wireless readers in their own part at the bottom. Pairing shows the code, the steps and the addresses clearly.
+- The reader display at the top also shows a wireless reader when a reader on a cable is ready.
+- Reader firmware 0.4.0: install it again with "Install reader firmware" to get the new sleep setting and the status on the reader's page.
+
+### Fixed
+- A PN532 on I2C showed "untested" in Options › NFC reader.
+- Options › NFC reader showed the reader name twice and the addresses without a separator.
+
 ## [1.0.0-beta.8] – 2026-11-30
 
 Seventh bundled release. New: the wireless NFC reader as an experimental feature (β).

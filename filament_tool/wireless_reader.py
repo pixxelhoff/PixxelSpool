@@ -31,7 +31,11 @@ PATH = db.DATA_DIR / "wireless_readers.json"
 CODE_SECONDS = 600          # a pairing code is valid this long
 CODE_TRIES = 5              # wrong codes in a row before the current code is dropped
 ONLINE_SECONDS = 90         # a reader counts as online this long after its last hello or scan
-SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))   # idle minutes before a reader sleeps (env: tests)
+SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))   # default idle minutes before a reader sleeps (env: tests)
+SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
+LOW_BATTERY = 20            # % at or below which "Today" warns (unless the reader is charging)
+# newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
+FW_LATEST = "0.4.0-esphome"
 MAX_READERS = 20
 _lock = threading.Lock()
 _code: dict = {"code": "", "until": 0.0, "fails": 0}
@@ -115,7 +119,7 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
         token = secrets.token_urlsafe(32)
         n = len(data["readers"]) + 1
         entry = {"id": rid, "name": _clean_name(name, f"Wireless reader {n}"), "token": _hash(token),
-                 "fw": str(fw or "")[:20], "hw": str(hw or "")[:30], "paired": int(time.time())}
+                 "fw": str(fw or "")[:20], "hw": str(hw or "")[:40], "paired": int(time.time())}
         data["readers"].append(entry)
         _save(data)
         _code.update(code="", until=0.0, fails=0)
@@ -156,16 +160,55 @@ def hello(reader: dict, payload: dict) -> dict:
     st.update(last_seen=time.time(), battery=None if pct is None else int(pct), mv=None if mv is None else int(mv),
               rssi=None if rssi is None else int(rssi), charging=payload.get("charging") is True,
               fw=str(payload.get("fw") or reader.get("fw") or "")[:20])
-    if st["fw"] != reader.get("fw"):
+    hw = str(payload.get("hw") or "")[:40]       # sent since firmware 0.4.0 (board can change after reflashing)
+    if st["fw"] != reader.get("fw") or (hw and hw != reader.get("hw")):
         with _lock:
             data = _load()
             for r in data["readers"]:
                 if r["id"] == rid:
                     r["fw"] = st["fw"]
+                    if hw:
+                        r["hw"] = hw
+                        reader["hw"] = hw
             _save(data)
     if not was_online:
         _on_change()
-    return {"ok": True, "name": reader["name"], "sleep_min": SLEEP_MIN}
+    return {"ok": True, "name": reader["name"], "sleep_min": sleep_minutes(reader)}
+
+
+def _no_battery(reader: dict) -> bool:
+    """A board without a battery (ESP32 DevKitC on a USB cable): it should never sleep."""
+    return "devkit" in (reader.get("hw") or "").lower() or "no battery" in (reader.get("hw") or "").lower()
+
+
+def sleep_minutes(reader: dict) -> int:
+    """Idle minutes before this reader sleeps, 0 = never. Set per reader in the options, else by the board."""
+    v = reader.get("sleep_min")
+    if isinstance(v, int) and v in SLEEP_CHOICES:
+        return v
+    return 0 if _no_battery(reader) else SLEEP_MIN
+
+
+def set_sleep(rid: str, minutes: int) -> None:
+    if minutes not in SLEEP_CHOICES:
+        raise ValueError("Unknown sleep time")
+    with _lock:
+        data = _load()
+        r = next((r for r in data["readers"] if r["id"] == rid), None)
+        if r is None:
+            raise KeyError(rid)
+        r["sleep_min"] = minutes
+        _save(data)
+    _on_change()
+
+
+def _fw_tuple(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", (v or "").split("-")[0])[:3])
+
+
+def fw_outdated(fw: str) -> bool:
+    """True when the reader runs an ESPHome firmware older than the one in this PixxelSpool version."""
+    return bool(fw) and "esphome" in fw and _fw_tuple(fw) < _fw_tuple(FW_LATEST)
 
 
 def parse_scan(payload: dict) -> dict:
@@ -213,11 +256,15 @@ def listing() -> dict:
     out = []
     for r in _load()["readers"]:
         st = _live.get(r["id"], {})
-        out.append({"id": r["id"], "name": r["name"], "fw": st.get("fw") or r.get("fw", ""), "hw": r.get("hw", ""),
+        fw = st.get("fw") or r.get("fw", "")
+        out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""),
                     "online": online(r["id"]), "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
-                    "battery": st.get("battery"), "charging": bool(st.get("charging")) and online(r["id"]),
-                    "rssi": st.get("rssi")})
-    return {"readers": out, "code_active": code_active(), "code_left": max(0, int(_code["until"] - time.time())) if code_active() else 0}
+                    "battery": None if _no_battery(r) else st.get("battery"),
+                    "charging": bool(st.get("charging")) and online(r["id"]) and not _no_battery(r),
+                    "rssi": st.get("rssi"), "sleep_min": sleep_minutes(r), "no_battery": _no_battery(r),
+                    "fw_update": fw_outdated(fw)})
+    return {"readers": out, "code_active": code_active(), "code_left": max(0, int(_code["until"] - time.time())) if code_active() else 0,
+            "sleep_choices": list(SLEEP_CHOICES), "fw_latest": FW_LATEST}
 
 
 def summary() -> dict:
@@ -225,8 +272,11 @@ def summary() -> dict:
     rs = listing()["readers"]
     on = [r for r in rs if r["online"]]
     bats = [r["battery"] for r in on if r["battery"] is not None]
+    # last known battery, also of sleeping readers: a reader that went to sleep almost empty should still warn
+    low = [{"id": r["id"], "name": r["name"], "battery": r["battery"]} for r in rs
+           if r["battery"] is not None and r["battery"] <= LOW_BATTERY and not r["charging"]]
     return {"paired": len(rs), "online": len(on), "battery": min(bats) if bats else None,
-            "charging": any(r["charging"] for r in on)}
+            "charging": any(r["charging"] for r in on), "low": low}
 
 
 def rename(rid: str, name: str) -> None:

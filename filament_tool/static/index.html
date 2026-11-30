@@ -199,21 +199,11 @@
     </div>
     <div class="tool" id="readertool">
       <h3>NFC reader</h3>
+      <h4 class="rsec nowiz">Reader on a cable</h4>
       <p class="sub" id="readerinfo"></p>
+      <div class="optrow readermode"><span title="“Automatic” finds a USB reader and a PN532 by itself. Only choose a type if your reader is not detected.">Reader type</span><div class="seg on-always" id="readerseg"><button data-rmode="auto">Automatic</button><button data-rmode="usb">USB reader</button><button data-rmode="pn532">PN532 via I2C</button></div></div>
       <div class="optrow nowiz"><span title="The reader reads nothing for this long after a scan, so a spool is not detected twice">Pause after a scan</span><span><input id="setScanPause" type="number" min="0" max="5" step="0.1" inputmode="decimal"> seconds</span></div>
       <div id="readertest" class="readertest" hidden></div>
-      <div class="wreaders nowiz" id="wreaders">
-        <h4><span class="beta" title="Experimental">β</span>Wireless readers <span class="rtag warn">experimental</span></h4>
-        <p class="sub">A handheld reader: an ESP32 with a PN532 and a battery that sends spools over Wi-Fi. Works alongside a reader on a cable.</p>
-        <div id="wrList"></div>
-        <div id="wrCode" hidden></div>
-        <div class="actions"><button id="wrPair">Pair wireless reader</button><button id="wrInstall">Install reader firmware</button></div>
-      </div>
-      <details class="readerhelp readermode">
-        <summary>Reader type</summary>
-        <p class="sub">“Automatic” finds a USB reader and a PN532 by itself. Only choose a type if your reader is not detected.</p>
-        <div class="seg on-always" id="readerseg"><button data-rmode="auto">Automatic</button><button data-rmode="usb">USB reader</button><button data-rmode="pn532">PN532 via I2C</button></div>
-      </details>
       <details class="readerhelp">
         <summary>Which readers work?</summary>
         <p class="sub">You need a 13.56 MHz NFC reader that can read MIFARE Classic. <b>Not suitable:</b> readers that act as a keyboard and only “type” a number, and 125 kHz readers.</p>
@@ -236,6 +226,13 @@
         <p class="sub">Once your printer is connected, PixxelSpool detects a Bambu Lab spool you put into the AMS and asks whether to add it to storage. To put it away, simply take it out again: PixxelSpool shows you its slot.</p>
         <p class="sub">We still recommend a separate NFC reader: it's faster, you don't have to unpack spools, and spools from other brands with NFC stickers only work with a reader.</p>
       </details>
+      <div class="wreaders nowiz" id="wreaders">
+        <h4 class="rsec"><span class="beta" title="Experimental">β</span>Wireless readers <span class="rtag warn">experimental</span></h4>
+        <p class="sub">A reader you build yourself: an ESP32 with a PN532 that sends spools over Wi-Fi, on a battery or on a USB cable. Works at the same time as a reader on a cable.</p>
+        <div id="wrList"></div>
+        <div id="wrCode" hidden></div>
+        <div class="actions" id="wrActions"><button id="wrPair">Pair wireless reader</button><button id="wrInstall">Install reader firmware</button><a class="linkbtn" id="wrWiring" href="#" target="_blank" rel="noopener">Parts and wiring</a></div>
+      </div>
     </div>
     <div class="tool" id="hatool">
       <h3>Home Assistant</h3>

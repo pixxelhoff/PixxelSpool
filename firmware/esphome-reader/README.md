@@ -33,8 +33,13 @@ Attach the external antenna of the XIAO: without it the Wi-Fi range is very shor
 If I2C does not work with your board, the fallback is SPI (`pn532_spi`, 4 data wires, SW1 OFF, SW2 ON).
 
 Plain ESP32 dev board (ESP32 DevKitC / NodeMCU-32S with CP2102): `pixxelspool-reader-esp32.yaml`, PN532 SDA -> GPIO21,
-SCL -> GPIO22, button = the BOOT button (GPIO0), buzzer GPIO25, no battery measurement. The browser installer offers
-the right firmware for both chips.
+SCL -> GPIO22, button = the BOOT button (GPIO0), buzzer GPIO25. No battery: its page shows no battery values and it
+never goes to sleep. The browser installer offers the right firmware for both chips.
+
+`pixxelspool-reader-bt.yaml` (experimental): the DevKitC variant plus an ESPHome **Bluetooth proxy** for Home
+Assistant. Only for a reader on a cable, the proxy has to stay awake. The installer has its own button for it.
+
+Wiring diagrams for both boards (German and English): on the installer page, section "Parts and wiring".
 
 ## Build and flash
 
@@ -70,5 +75,10 @@ two low beeps = error or not paired · rising melody = paired · two falling not
   A tag that does not open is tried again on the next polls (spool only half on the antenna); after `retries`
   failures `on_read_error` fires.
 - The YAML sends that with `http_request` to `POST /api/wreader/scan` (token as Bearer header), says hello every
-  30 s (battery, charging, signal, firmware) and goes to deep sleep after the idle time PixxelSpool sends (`sleep_min`).
+  30 s (battery, charging, signal, firmware, board) and goes to deep sleep after the idle time PixxelSpool sends
+  (`sleep_min`, set per reader under Options › NFC reader; 0 = never, the default for boards without a battery).
+- The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
+  only in English.
+- `fw_version` in `pixxelspool-reader.yaml` and `FW_LATEST` in `filament_tool/wireless_reader.py` go together:
+  PixxelSpool says "new firmware available" for readers with an older version.
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.

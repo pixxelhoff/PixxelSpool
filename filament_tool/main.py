@@ -1829,8 +1829,15 @@ def wreader_code(payload: dict = Body(default={})):
 
 @app.patch("/api/wreader/{rid}")
 def wreader_rename(rid: str, payload: dict = Body(...)):
+    """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never)."""
     try:
-        wireless_reader.rename(rid, str(payload.get("name") or ""))
+        if "name" in payload:
+            wireless_reader.rename(rid, str(payload.get("name") or ""))
+        if "sleep_min" in payload:
+            try:
+                wireless_reader.set_sleep(rid, int(payload["sleep_min"]))
+            except (TypeError, ValueError):
+                return JSONResponse({"error": "Unknown sleep time"}, status_code=400)
     except KeyError:
         return JSONResponse({"error": "Reader not found"}, status_code=404)
     return wireless_reader.listing()
