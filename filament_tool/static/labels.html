@@ -34,6 +34,8 @@ body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
 .custom { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
 .custom input { width: 64px; font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: right; }
 .printbtn { margin-top: 22px; width: 100%; font: inherit; font-size: 16px; font-weight: 600; padding: 12px; border: 0; border-radius: 999px; background: var(--blue); color: #fff; cursor: pointer; }
+a.printbtn { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.copy { font: inherit; font-size: 14px; width: 100%; margin-top: 8px; padding: 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
 .hint { margin-top: 10px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
 .reset { font: inherit; font-size: 13px; color: var(--quiet); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 10px; }
 .main { padding: 22px; overflow: auto; }
@@ -91,11 +93,18 @@ const D = __DATA__, T = (k, ...a) => (D.T[k] || k).replace(/\{(\d)\}/g, (_, i) =
 // Safari and other WebKit browsers on the Mac/iPhone (Chrome, Edge and Firefox there name themselves)
 const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|Android/.test(navigator.userAgent);
 document.documentElement.classList.toggle("webkit", WEBKIT);
+// iPhone/iPad Home Screen app: iOS does not offer window.print() there, so the page sends you to Safari instead
+const HOMESCREEN = navigator.standalone === true;
 const DEF = { cabs: [], reserve: false, size: "m", w: 52, h: 26, head: true, purpose: false, pos: true, qr: true, strip: true,
   color: "#d81b78", cut: true, round: true, gap: 2, margin: 8, skip: 0 };
 const SIZES = { s: [38, 21], m: [52, 26], l: [70, 35] };
 let S = { ...DEF };
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem("labelSettings") || "{}") }; } catch (e) {}
+// settings handed over from the Home Screen app (Safari has its own storage)
+if (location.hash.startsWith("#s=")) {
+  try { S = { ...DEF, ...JSON.parse(decodeURIComponent(location.hash.slice(3))) }; localStorage.setItem("labelSettings", JSON.stringify(S)); } catch (e) {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+}
 const save = () => { try { localStorage.setItem("labelSettings", JSON.stringify(S)); } catch (e) {} };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const clamp = (v, lo, hi, d) => { v = parseFloat(String(v).replace(",", ".")); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
@@ -128,7 +137,10 @@ function drawSide() {
       ${num("gap", T("Gap between labels"), 0, 10, 0.5, "mm")}${num("margin", T("Page margin"), 0, 20, 1, "mm")}
       ${num("skip", T("Skip fields at the start"), 0, 200, 1, "")}
       <p class="hint">${esc(T("For a sheet that is already partly used: the first fields stay empty."))}</p></div>
-    <button class="printbtn" id="print">${esc(T("Print"))}</button>
+    ${HOMESCREEN ? `<p class="hint"><b>${esc(T("Printing does not work in the Home Screen app. Open this page in Safari and print it there."))}</b></p>
+      <a class="printbtn" id="safari" href="#" target="_blank" rel="noopener">${esc(T("Open in Safari"))}</a>
+      <button class="copy" id="copy">${esc(T("Copy link"))}</button>`
+    : `<button class="printbtn" id="print">${esc(T("Print"))}</button>`}
     <p class="hint">${esc(T("In the print dialog choose: paper A4, scale 100 % (not “fit to page”), margins “none” and no headers and footers."))}</p>
     ${WEBKIT ? `<p class="hint"><b>${esc(T("Safari: switch off “Print headers and footers” in the print dialog, otherwise the labels do not fit on the page."))}</b></p>` : ""}
     <button class="reset" id="reset">${esc(T("Reset settings"))}</button>`;
@@ -148,7 +160,12 @@ function drawSide() {
   $side.querySelectorAll("[data-addr]").forEach((b) => (b.onclick = () => { b.classList.add("busy"); refetch("addr", b.dataset.addr); }));
   const lg = $side.querySelector("#logo");
   if (lg) lg.onchange = () => refetch("logo", lg.checked ? 1 : 0);
-  $side.querySelector("#print").onclick = () => print();
+  const pr = $side.querySelector("#print");
+  if (pr) pr.onclick = () => print();
+  const sf = $side.querySelector("#safari");
+  if (sf) sf.href = safariUrl();
+  const cp = $side.querySelector("#copy");
+  if (cp) cp.onclick = () => { copyText(safariUrl()); cp.textContent = T("Link copied"); };
   $side.querySelector("#reset").onclick = () => { S = { ...DEF }; upd(true); };
 }
 // new QR codes come from the server: fetch them in the background instead of reloading the page
@@ -165,7 +182,16 @@ async function refetch(key, val) {
     document.body.classList.remove("loading"); drawSide(); drawPages();
   } catch (e) { location.href = u.href; }
 }
-function upd(side) { save(); if (side) drawSide(); drawPages(); }
+function upd(side) { save(); if (side) drawSide(); drawPages(); const sf = $side.querySelector("#safari"); if (sf) sf.href = safariUrl(); }
+// this page with the current settings, for Safari (it does not share the Home Screen app's storage)
+function safariUrl() { return location.href.split("#")[0] + "#s=" + encodeURIComponent(JSON.stringify(S)); }
+function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often runs on plain http at home
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => {}); return; }
+  const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.position = "fixed"; a.style.opacity = "0";
+  document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
+  try { document.execCommand("copy"); } catch (e) {}
+  a.remove();
+}
 
 function label(it) {
   if (!it) return `<div class="lab empty"></div>`;

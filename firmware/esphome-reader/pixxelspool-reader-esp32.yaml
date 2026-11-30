@@ -1,0 +1,27 @@
+# PixxelSpool wireless reader - variant for a plain ESP32 dev board (ESP32 DevKitC / NodeMCU-32S, e.g. with CP2102).
+# Same firmware as pixxelspool-reader.yaml, only the board and the pins differ. Meant for a reader on a USB cable:
+# no battery measurement (fit a divider on GPIO34 and remove "update_interval: never" below if you want one).
+#
+#   PN532 V3 (SW1 ON, SW2 OFF = I2C):  SDA -> GPIO21, SCL -> GPIO22, VCC -> 3V3, GND -> GND
+#   button:  the BOOT button on the board (GPIO0), also wakes the reader from deep sleep
+#   buzzer (passive, optional): GPIO25
+
+substitutions:
+  name: pixxelspool-reader-esp32
+  pin_sda: GPIO21
+  pin_scl: GPIO22
+  pin_button: GPIO0      # BOOT button
+  pin_buzzer: GPIO25
+  pin_battery: GPIO34
+
+packages:
+  reader: !include pixxelspool-reader.yaml
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+sensor:
+  - id: !extend battery_mv
+    update_interval: never     # nothing connected: no battery value

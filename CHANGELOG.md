@@ -8,6 +8,20 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.8] – 2026-11-30
+
+Seventh bundled release. New: the wireless NFC reader as an experimental feature (β).
+
+### Added
+- **Wireless NFC reader (β, experimental):** a reader you build yourself from an ESP32 and a PN532 module that reads spools and sends them over Wi-Fi, next to a reader on a cable. Tested with a Seeed XIAO ESP32-C3 on a battery and an ESP32 DevKitC on a USB cable. Options › NFC reader › Wireless readers: pair with a 6-digit code, see online state, battery and charging, rename, remove.
+- Firmware for the reader (ESPHome) in `firmware/esphome-reader`. "Install reader firmware" opens a web installer (Chrome or Edge) that flashes the reader and sets up its Wi-Fi over the USB cable.
+
+### Changed
+- Options › NFC reader: the Waveshare PN532 HAT is no longer listed (it did not pass our test), the PN532 module V3 is marked as tested.
+
+### Fixed
+- Labels in the iPhone Home Screen app: "Print" did nothing, because iOS does not allow printing there. The page now says so and offers "Open in Safari" (with your label settings) and "Copy link".
+
 ## [1.0.0-beta.7] – 2026-11-28
 
 Sixth bundled release. Mostly new: orders, from the shopping list to the running order to scanning the delivery. Statistics and options are also easier to find your way around.

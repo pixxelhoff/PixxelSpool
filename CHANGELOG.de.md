@@ -8,6 +8,20 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.8] – 2026-11-30
+
+Siebtes Sammelrelease. Neu: der kabellose NFC-Leser als experimentelle Funktion (β).
+
+### Neu
+- **Kabelloser NFC-Leser (β, experimentell):** ein selbst gebauter Leser aus einem ESP32 und einem PN532-Modul, der Rollen liest und per WLAN schickt, neben einem Leser am Kabel. Getestet mit einem Seeed XIAO ESP32-C3 mit Akku und einem ESP32 DevKitC am USB-Kabel. Optionen › NFC-Leser › Kabellose Leser: mit 6-stelligem Code koppeln, Online-Status, Akku und Laden sehen, umbenennen, entfernen.
+- Firmware für den Leser (ESPHome) in `firmware/esphome-reader`. „Leser-Firmware installieren“ öffnet einen Web-Installer (Chrome oder Edge), der den Leser bespielt und sein WLAN über das USB-Kabel einrichtet.
+
+### Geändert
+- Optionen › NFC-Leser: Der Waveshare PN532 HAT steht nicht mehr in der Liste (er hat unseren Test nicht bestanden), das PN532-Modul V3 ist als getestet markiert.
+
+### Behoben
+- Etiketten in der iPhone-Homescreen-App: „Drucken“ tat nichts, weil iOS dort kein Drucken erlaubt. Die Seite sagt das jetzt und bietet „In Safari öffnen“ (mit deinen Etiketten-Einstellungen) und „Link kopieren“.
+
 ## [1.0.0-beta.7] – 2026-11-28
 
 Sechstes Sammelrelease. Neu sind vor allem Bestellungen: von der Einkaufsliste über die laufende Bestellung bis zum Einscannen der Lieferung. Dazu sind Statistik und Optionen übersichtlicher.

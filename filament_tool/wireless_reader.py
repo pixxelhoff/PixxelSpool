@@ -1,0 +1,249 @@
+"""Wireless NFC readers: small ESP32 boards with a PN532 that read a spool themselves and send it over Wi-Fi.
+
+They run next to the USB/I2C reader in reader.py, so a handheld reader and a reader on a cable work at the same time.
+
+Pairing: the options show a 6-digit code (valid for 10 minutes). The reader sends it once to /api/wreader/pair and
+gets its own long token back. Only a hash of the token is stored (data/wireless_readers.json). With that token the
+reader may only say hello (battery, firmware) and send scans, nothing else. Removing a reader makes its token invalid.
+
+The reader does the NFC work itself (it derives the Bambu keys from the UID like bambu_tag.derive_keys) and sends
+the UID and the raw blocks; decoding happens here, so every reader gives the same result as a reader on a cable.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+import threading
+import time
+from typing import Callable, Optional
+
+from . import db
+from .bambu_tag import decode
+from .reader import BLOCKS, plain_tag
+
+log = logging.getLogger("wreader")
+PATH = db.DATA_DIR / "wireless_readers.json"
+CODE_SECONDS = 600          # a pairing code is valid this long
+CODE_TRIES = 5              # wrong codes in a row before the current code is dropped
+ONLINE_SECONDS = 90         # a reader counts as online this long after its last hello or scan
+SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))   # idle minutes before a reader sleeps (env: tests)
+MAX_READERS = 20
+_lock = threading.Lock()
+_code: dict = {"code": "", "until": 0.0, "fails": 0}
+_live: dict = {}            # id -> {"last_seen": time, "battery": %, "mv": ..., "rssi": ..., "fw": ...} (not saved)
+_on_change: Callable[[], None] = lambda: None
+
+
+class PairError(ValueError):
+    pass
+
+
+class BadScan(ValueError):
+    """Malformed scan data from a reader (only logged, never shown)."""
+
+
+def set_listener(fn: Callable[[], None]) -> None:
+    """fn() is called when the list or the state of a reader changes (main.py broadcasts it to the open pages)."""
+    global _on_change
+    _on_change = fn
+
+
+def _load() -> dict:
+    try:
+        data = json.loads(PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) and isinstance(data.get("readers"), list) else {"readers": []}
+    except (OSError, ValueError):
+        return {"readers": []}
+
+
+def _save(data: dict) -> None:
+    PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PATH.with_suffix(".tmp")
+    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    os.replace(tmp, PATH)
+
+
+def _hash(token: str) -> str:
+    # the token is 32 random bytes, so a plain SHA-256 is enough (no password stretching needed)
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _clean_name(name: str, fallback: str) -> str:
+    name = re.sub(r"[\x00-\x1f]", "", str(name or "")).strip()[:40]
+    return name or fallback
+
+
+# ---------------------------------------------------------------- pairing (from the options page)
+
+def new_code() -> dict:
+    """A fresh 6-digit pairing code; an older one stops working."""
+    with _lock:
+        _code.update(code=f"{secrets.randbelow(1_000_000):06d}", until=time.time() + CODE_SECONDS, fails=0)
+        return {"code": _code["code"], "expires_in": CODE_SECONDS}
+
+
+def cancel_code() -> None:
+    with _lock:
+        _code.update(code="", until=0.0, fails=0)
+
+
+def code_active() -> bool:
+    return bool(_code["code"]) and time.time() < _code["until"]
+
+
+def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
+    """Called by the reader with the code it was given. Returns {"id", "token", "name"}."""
+    code = re.sub(r"\D", "", str(code or ""))
+    with _lock:
+        if not code_active():
+            raise PairError("No pairing code active. Start pairing in PixxelSpool first.")
+        if not hmac.compare_digest(code, _code["code"]):
+            _code["fails"] += 1
+            if _code["fails"] >= CODE_TRIES:
+                _code.update(code="", until=0.0, fails=0)
+            raise PairError("Wrong pairing code")
+        data = _load()
+        if len(data["readers"]) >= MAX_READERS:
+            raise PairError("Too many wireless readers")
+        rid = secrets.token_hex(4)
+        token = secrets.token_urlsafe(32)
+        n = len(data["readers"]) + 1
+        entry = {"id": rid, "name": _clean_name(name, f"Wireless reader {n}"), "token": _hash(token),
+                 "fw": str(fw or "")[:20], "hw": str(hw or "")[:30], "paired": int(time.time())}
+        data["readers"].append(entry)
+        _save(data)
+        _code.update(code="", until=0.0, fails=0)
+        _live[rid] = {"last_seen": time.time(), "fw": entry["fw"]}
+    log.info("Wireless reader paired: %s (%s)", entry["name"], entry["hw"])
+    _on_change()
+    return {"id": rid, "token": token, "name": entry["name"]}
+
+
+def authenticate(header: str) -> Optional[dict]:
+    """The reader entry for an "Authorization: Bearer <token>" header, or None."""
+    m = re.match(r"\s*Bearer\s+(\S+)\s*$", header or "")
+    if not m:
+        return None
+    h = _hash(m.group(1))
+    for r in _load()["readers"]:
+        if hmac.compare_digest(h, r.get("token", "")):
+            return r
+    return None
+
+
+# ---------------------------------------------------------------- calls from the reader
+
+def _num(v, lo, hi):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return max(lo, min(hi, v))
+
+
+def hello(reader: dict, payload: dict) -> dict:
+    """Reader is awake: remember battery, signal and firmware. Returns what the reader should know."""
+    rid = reader["id"]
+    st = _live.setdefault(rid, {})
+    was_online = online(rid)
+    pct, mv, rssi = _num(payload.get("battery"), 0, 100), _num(payload.get("mv"), 0, 6000), _num(payload.get("rssi"), -120, 0)
+    st.update(last_seen=time.time(), battery=None if pct is None else int(pct), mv=None if mv is None else int(mv),
+              rssi=None if rssi is None else int(rssi), charging=payload.get("charging") is True,
+              fw=str(payload.get("fw") or reader.get("fw") or "")[:20])
+    if st["fw"] != reader.get("fw"):
+        with _lock:
+            data = _load()
+            for r in data["readers"]:
+                if r["id"] == rid:
+                    r["fw"] = st["fw"]
+            _save(data)
+    if not was_online:
+        _on_change()
+    return {"ok": True, "name": reader["name"], "sleep_min": SLEEP_MIN}
+
+
+def parse_scan(payload: dict) -> dict:
+    """The tag dict for on_tag() from what the reader sent: {"uid": "A1B2C3D4", "blocks": {"1": "<32 hex>", ...}}.
+    Raises ValueError for anything malformed."""
+    uid_hex = str(payload.get("uid") or "").strip()
+    if not re.fullmatch(r"(?:[0-9A-Fa-f]{2}){4,10}", uid_hex):
+        raise BadScan("bad uid")
+    uid = bytes.fromhex(uid_hex)
+    raw = payload.get("blocks")
+    if len(uid) != 4 or not raw:
+        return plain_tag(uid)
+    if not isinstance(raw, dict):
+        raise BadScan("bad blocks")
+    blocks = {}
+    for k, v in raw.items():
+        try:
+            blk = int(k)
+        except (TypeError, ValueError):
+            raise BadScan("bad block number")
+        if blk not in BLOCKS or not re.fullmatch(r"[0-9A-Fa-f]{32}", str(v)):
+            raise BadScan(f"bad block {k}")
+        blocks[blk] = bytes.fromhex(v)
+    missing = [b for b in BLOCKS if b not in blocks]
+    if missing:
+        raise BadScan(f"blocks missing: {missing}")
+    return decode(uid, blocks).to_dict()
+
+
+def seen(reader: dict) -> None:
+    st = _live.setdefault(reader["id"], {})
+    was_online = online(reader["id"])
+    st["last_seen"] = time.time()
+    if not was_online:
+        _on_change()
+
+
+def online(rid: str) -> bool:
+    return time.time() - _live.get(rid, {}).get("last_seen", 0) < ONLINE_SECONDS
+
+
+# ---------------------------------------------------------------- list for the options page
+
+def listing() -> dict:
+    out = []
+    for r in _load()["readers"]:
+        st = _live.get(r["id"], {})
+        out.append({"id": r["id"], "name": r["name"], "fw": st.get("fw") or r.get("fw", ""), "hw": r.get("hw", ""),
+                    "online": online(r["id"]), "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
+                    "battery": st.get("battery"), "charging": bool(st.get("charging")) and online(r["id"]),
+                    "rssi": st.get("rssi")})
+    return {"readers": out, "code_active": code_active(), "code_left": max(0, int(_code["until"] - time.time())) if code_active() else 0}
+
+
+def summary() -> dict:
+    """For the status line: how many wireless readers are paired and online, lowest battery of the online ones."""
+    rs = listing()["readers"]
+    on = [r for r in rs if r["online"]]
+    bats = [r["battery"] for r in on if r["battery"] is not None]
+    return {"paired": len(rs), "online": len(on), "battery": min(bats) if bats else None,
+            "charging": any(r["charging"] for r in on)}
+
+
+def rename(rid: str, name: str) -> None:
+    with _lock:
+        data = _load()
+        r = next((r for r in data["readers"] if r["id"] == rid), None)
+        if r is None:
+            raise KeyError(rid)
+        r["name"] = _clean_name(name, r["name"])
+        _save(data)
+    _on_change()
+
+
+def remove(rid: str) -> None:
+    with _lock:
+        data = _load()
+        data["readers"] = [r for r in data["readers"] if r["id"] != rid]
+        _save(data)
+        _live.pop(rid, None)
+    _on_change()

@@ -1,0 +1,54 @@
+# Wireless reader firmware (ESPHome): build it for both chips (XIAO ESP32-C3 and plain ESP32) and publish the web
+# installer (firmware/esphome-reader/web) on GitHub Pages at https://<owner>.github.io/<repo>/reader/.
+# Runs when the firmware changes on main, or by hand (Actions > Wireless reader firmware > Run workflow).
+# Not on tags: the github-pages environment only allows deployments from main.
+# Needs once: Settings > Pages > Source "GitHub Actions".
+name: Wireless reader firmware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "firmware/esphome-reader/**"
+      - ".github/workflows/reader-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: ESPHome
+        run: pip install esphome==2026.11.1
+      - name: Build firmware and web installer
+        run: firmware/esphome-reader/web/build.sh
+      - name: Page layout
+        run: |
+          mkdir -p site/reader
+          cp -r firmware/esphome-reader/web/out/. site/reader/
+          printf '<!doctype html><meta http-equiv="refresh" content="0; url=https://github.com/%s">\n' "$GITHUB_REPOSITORY" > site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

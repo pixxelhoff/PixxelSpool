@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixxelSpool wireless reader</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --muted:#5b6475; --accent:#3f8f86; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --card:#1d2129; --ink:#e8eaef; --muted:#9aa3b2; --accent:#5fb3a8; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width:760px; margin:32px auto; padding:0 16px; }
+  .card { background:var(--card); border-radius:14px; padding:24px 28px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; } h2 { font-size:1.2rem; margin:28px 0 8px; }
+  p.sub, small { color:var(--muted); }
+  esp-web-install-button button[slot=activate] { background:var(--accent); color:#fff; border:0; border-radius:8px;
+    padding:12px 26px; font:600 1rem system-ui, sans-serif; cursor:pointer; }
+  code { background:rgba(127,127,127,.15); padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<main><div class="card">
+  <h1>PixxelSpool wireless reader</h1>
+  <p class="sub">ESPHome firmware for a XIAO ESP32-C3 or a plain ESP32 dev board (DevKitC) with a PN532, installed right from the browser (Chrome or Edge).</p>
+
+  <h2>1. Install and join Wi-Fi</h2>
+  <p>Connect the reader with a USB data cable, click <b>Install</b> and choose its port. After the installation the
+    same window asks for your Wi-Fi (sent to the reader over the cable).</p>
+  <esp-web-install-button manifest="manifest.json"><button slot="activate">Install</button></esp-web-install-button>
+  <p><small>Nothing happens? XIAO: hold its B button while plugging in USB. ESP32 DevKitC: hold BOOT while clicking Install. Then try again.</small></p>
+
+  <h2>2. Pair with PixxelSpool</h2>
+  <p>In PixxelSpool open <b>Options &gt; NFC reader &gt; Pair wireless reader</b> and note the 6-digit code.
+    Then click <b>Visit device</b> in the install window (or open <code>http://&lt;reader address&gt;/</code>) and enter
+    <b>PixxelSpool address</b> (e.g. <code>http://192.168.1.20</code>) and the <b>Pairing code</b>.
+    A rising melody means paired.</p>
+
+  <p><small>Without a computer: the reader opens its own Wi-Fi <b>PixxelSpool-Reader</b> when it cannot join one.
+    Source: <code>firmware/esphome-reader</code> in the PixxelSpool repository.</small></p>
+</div></main>
+</body>
+</html>

@@ -22,7 +22,7 @@ DB_PATH = DATA_DIR / DB_NAME
 # and the logs stay.
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
-               "homeassistant.json", "auth.json", "push.json", "offsite.json")
+               "homeassistant.json", "auth.json", "push.json", "offsite.json", "wireless_readers.json")
 
 
 def _factory_reset() -> None:

@@ -24,6 +24,7 @@ from . import db, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
 from . import auth, bambu, brands, camera, hms, host, logs, notices, offsite, push, remote, stats, updater
+from . import wireless_reader
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logs.setup()
@@ -46,6 +47,8 @@ async def no_stale_cache(request: Request, call_next):
     return resp
 
 _OPEN_PATHS = ("/static/", "/api/auth")
+# calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
+_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan")
 _api_log = logging.getLogger("api")
 
 
@@ -82,7 +85,8 @@ async def require_login(request: Request, call_next):
     """With an app password (Options › System) everything except the page itself, its files and the login needs a
     valid login cookie. Without a password nothing changes."""
     path = request.url.path
-    if path in ("/", "/sw.js", "/favicon.ico") or path.startswith(_OPEN_PATHS) or auth.valid(request.cookies.get(auth.COOKIE, "")):
+    if path in ("/", "/sw.js", "/favicon.ico") or path in _READER_PATHS or path.startswith(_OPEN_PATHS) \
+            or auth.valid(request.cookies.get(auth.COOKIE, "")):
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"error": "login", "login": True}, status_code=401)
@@ -496,7 +500,9 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "In the print dialog choose: paper A4, scale 100 % (not “fit to page”), margins “none” and no headers and footers.",
                "Reset settings", "1 label", "{0} labels", "{0} per page", "1 page", "{0} pages", "QR opens {0}",
                "Safari: switch off “Print headers and footers” in the print dialog, otherwise the labels do not fit on the page.",
-               "QR code opens", "The .local name keeps working when the router gives PixxelSpool a new IP address."]
+               "QR code opens", "The .local name keeps working when the router gives PixxelSpool a new IP address.",
+               "Printing does not work in the Home Screen app. Open this page in Safari and print it there.",
+               "Open in Safari", "Copy link", "Link copied"]
 
 
 @app.get("/labels")
@@ -571,6 +577,7 @@ def overview():
     with db.session() as conn:
         data = logic.overview(conn)
     data["reader"] = _reader_state
+    data["wreaders"] = wireless_reader.summary()
     data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors",)}
     data["printers"] = [{"id": pid, "name": bambu.name_of(pid), "status": t.state.get("status"), "detail": t.state.get("detail")}
                         for pid, t in _printers.items()]
@@ -1779,6 +1786,99 @@ def reader_test(payload: dict = Body(...)):
     import time as _t
     _reader_test["until"] = _t.time() + 120 if payload.get("on") else 0.0
     return {"on": bool(payload.get("on"))}
+
+
+# ---------------------------------------------------------------- wireless readers (ESP32 + PN532 over Wi-Fi)
+
+_wlog = logging.getLogger("wreader")
+
+
+def _wreader_changed() -> None:
+    broadcast({"type": "wreaders", **wireless_reader.summary()})
+
+
+wireless_reader.set_listener(_wreader_changed)
+
+
+def _wreader_auth(request: Request):
+    r = wireless_reader.authenticate(request.headers.get("authorization", ""))
+    if r is None:
+        return None, JSONResponse({"error": "unknown reader"}, status_code=401)
+    return r, None
+
+
+@app.get("/api/wreader")
+def wreader_list(request: Request):
+    """Paired readers, plus the addresses a reader can reach PixxelSpool on (its setup page asks for one)."""
+    port = (request.scope.get("server") or (None, None))[1]
+    suffix = f":{port}" if port and str(port) != "80" else ""
+    addrs = [f"http://{host.lan_ip()}{suffix}"] + ([f"http://{host.mdns_name()}{suffix}"] if host.mdns_name() else [])
+    # web installer for the reader firmware (env PIXXELSPOOL_READER_INSTALLER: a local copy, e.g. web/build.sh --serve)
+    installer = os.environ.get("PIXXELSPOOL_READER_INSTALLER") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
+    return {**wireless_reader.listing(), "addresses": addrs, "installer": installer}
+
+
+@app.post("/api/wreader/code")
+def wreader_code(payload: dict = Body(default={})):
+    """Start pairing: a 6-digit code the user types into the reader's setup page (or cancel it with {"cancel": true})."""
+    if payload.get("cancel"):
+        wireless_reader.cancel_code()
+        return {"ok": True}
+    return wireless_reader.new_code()
+
+
+@app.patch("/api/wreader/{rid}")
+def wreader_rename(rid: str, payload: dict = Body(...)):
+    try:
+        wireless_reader.rename(rid, str(payload.get("name") or ""))
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    return wireless_reader.listing()
+
+
+@app.delete("/api/wreader/{rid}")
+def wreader_remove(rid: str):
+    wireless_reader.remove(rid)
+    return wireless_reader.listing()
+
+
+@app.post("/api/wreader/pair")
+def wreader_pair(payload: dict = Body(...)):
+    try:
+        return wireless_reader.pair(payload.get("code"), payload.get("name"), payload.get("fw"), payload.get("hw"))
+    except wireless_reader.PairError as e:
+        return JSONResponse({"error": str(e)}, status_code=403)
+
+
+@app.post("/api/wreader/hello")
+def wreader_hello(request: Request, payload: dict = Body(default={})):
+    r, err = _wreader_auth(request)
+    return err or wireless_reader.hello(r, payload)
+
+
+@app.post("/api/wreader/scan")
+def wreader_scan(request: Request, payload: dict = Body(...)):
+    """A spool on a wireless reader. Answers with what happened, so the reader can beep accordingly:
+    "ok" (known, put away, test scan …), "attention" (new or unknown spool: look at the screen), "error"."""
+    r, err = _wreader_auth(request)
+    if err:
+        return err
+    wireless_reader.seen(r)
+    try:
+        tag = wireless_reader.parse_scan(payload)
+    except Exception as e:      # malformed data or a tag that is not a Bambu tag
+        _wlog.info("Wireless reader %s: unreadable scan (%s)", r["name"], e)
+        broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
+        return {"ok": False, "result": "error"}
+    before = _last_scan
+    try:
+        on_tag(tag)
+    except Exception as e:
+        _wlog.warning("Wireless reader %s: scan failed: %s", r["name"], e)
+        return {"ok": False, "result": "error"}
+    res = _last_scan if _last_scan is not before else None
+    kind = (res or {}).get("kind")
+    return {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
 
 
 @app.post("/api/setup/done")

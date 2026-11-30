@@ -1,0 +1,370 @@
+# PixxelSpool wireless reader - ESPHome version
+# Seeed XIAO ESP32-C3 + PN532 V3 (I2C: SW1 ON, SW2 OFF) + LiPo + button + passive buzzer.
+#
+# Build and flash:   esphome run pixxelspool-reader.yaml
+# Browser install:   see README.md (ESP Web Tools, Wi-Fi is set over the cable with Improv).
+# Pairing:           open the reader's page (http://<reader-ip>/), enter the PixxelSpool address and the
+#                    6-digit code from PixxelSpool (Options > NFC reader > Pair wireless reader).
+#
+# What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
+#   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
+#   POST /api/wreader/hello  {"fw","mv","battery","charging","rssi"} -> {"sleep_min"}   (401: token removed)
+#   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
+
+substitutions:
+  name: pixxelspool-reader
+  friendly_name: PixxelSpool reader
+  fw_version: "0.3.0-esphome"
+  pin_sda: GPIO6        # XIAO D4
+  pin_scl: GPIO7        # XIAO D5
+  pin_button: GPIO3     # XIAO D1, to GND; wakes the reader
+  pin_buzzer: GPIO5     # XIAO D3
+  pin_battery: GPIO2    # XIAO D0: BAT+ - 220k - D0 - 220k - GND
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  includes:
+    - usb_power.h
+  project:
+    name: pixxelhoff.pixxelspool-reader
+    version: ${fw_version}
+  on_boot:
+    priority: -100
+    then:
+      - lambda: id(last_activity) = millis();
+      - if:
+          condition:
+            lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
+          then:
+            - rtttl.play: "click:d=32,o=7,b=200:c"
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+logger:
+  level: INFO
+  logs:
+    captive_portal: WARN      # it would log the Wi-Fi password
+    component: ERROR          # "took a long time": reading a spool takes ~0.4 s, that is fine
+
+wifi:
+  ap:
+    ssid: "PixxelSpool-Reader"
+  on_connect:
+    - script.execute: say_hello
+
+captive_portal:
+
+improv_serial:
+  next_url: "http://{{ip_address}}/"
+
+web_server:
+  port: 80
+  version: 3
+
+# For Home Assistant users: the reader also shows up there. Without Home Assistant it must not reboot itself.
+api:
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+http_request:
+  timeout: 5s
+  verify_ssl: false
+
+globals:
+  - id: last_activity
+    type: uint32_t
+    initial_value: "0"
+  - id: auth_header      # storage for the header value (the request keeps a pointer to it)
+    type: std::string
+  - id: sleep_min
+    type: int
+    restore_value: true
+    initial_value: "10"
+  - id: usb_frame        # last USB frame number seen (see usb_power.h)
+    type: uint32_t
+    initial_value: "0"
+  - id: usb_seen         # millis() when the USB frame number last moved (0 = never)
+    type: uint32_t
+    initial_value: "0"
+  - id: mv_hist          # last battery readings, to see the voltage climb on a charger
+    type: std::vector<float>
+  - id: charging_by_volt
+    type: bool
+    initial_value: "false"
+
+text:
+  - platform: template
+    id: server
+    name: "PixxelSpool address"
+    icon: mdi:server
+    mode: text
+    optimistic: true
+    restore_value: true
+    max_length: 80
+    entity_category: config
+    on_value:
+      - lambda: |-
+          // "192.168.1.20:8000" -> "http://192.168.1.20:8000", no trailing slash
+          std::string s = x;
+          while (!s.empty() && (s.back() == '/' || s.back() == ' ')) s.pop_back();
+          if (!s.empty() && s.rfind("http", 0) != 0) s = "http://" + s;
+          if (s != x) id(server).make_call().set_value(s).perform();
+  - platform: template
+    id: pair_code
+    name: "Pairing code"
+    icon: mdi:numeric
+    mode: text
+    optimistic: true
+    max_length: 6
+    entity_category: config
+    on_value:
+      - if:
+          condition:
+            lambda: 'return x.size() == 6 && !id(server).state.empty();'
+          then:
+            - script.execute: pair
+  - platform: template
+    id: token
+    internal: true
+    mode: password
+    optimistic: true
+    restore_value: true
+    max_length: 64
+
+i2c:
+  sda: ${pin_sda}
+  scl: ${pin_scl}
+  frequency: 100kHz
+  timeout: 20ms
+  scan: false
+
+bambu_pn532:
+  id: reader
+  update_interval: 300ms
+  retries: 4
+  on_spool:
+    - lambda: id(last_activity) = millis();
+    - if:
+        condition:
+          lambda: return id(token).state.empty();
+        then:
+          - rtttl.play: "notpaired:d=8,o=5,b=160:c,p,c"
+        else:
+          - http_request.post:
+              url: !lambda return id(server).state + "/api/wreader/scan";
+              request_headers:
+                Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                Content-Type: application/json
+              body: !lambda |-
+                return "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+              capture_response: true
+              on_response:
+                - lambda: |-
+                    std::string result = "error";
+                    if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                    if (response->status_code == 200) {
+                      json::parse_json(body, [&](JsonObject root) -> bool {
+                        result = root["result"] | "error";
+                        return true;
+                      });
+                    }
+                    if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7");
+                    else if (result == "attention") id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7");
+                    else id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+              on_error:
+                - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+  on_read_error:
+    - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+
+output:
+  - platform: ledc
+    id: buzzer_out
+    pin: ${pin_buzzer}
+
+rtttl:
+  id: buzzer
+  output: buzzer_out
+
+binary_sensor:
+  - platform: template
+    id: charging
+    name: "Charging"
+    device_class: battery_charging
+  - platform: gpio
+    id: button
+    name: "Button"
+    pin:
+      number: ${pin_button}
+      inverted: true
+      allow_other_uses: true
+      mode:
+        input: true
+        pullup: true
+    filters:
+      - delayed_on: 20ms
+    on_press:
+      - lambda: id(last_activity) = millis();
+      - rtttl.play: "click:d=32,o=7,b=200:c"
+    on_click:
+      # hold 10 s: forget the pairing (the reader can then be paired again)
+      - min_length: 10s
+        max_length: 30s
+        then:
+          - lambda: id(token).make_call().set_value("").perform();
+          - rtttl.play: "reset:d=16,o=5,b=160:c6,g,e,c"
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP address"
+      entity_category: diagnostic
+      on_value:
+        - logger.log:
+            level: INFO
+            format: "Reader page: http://%s/  or  http://%s.local/"
+            args: ['x.c_str()', 'App.get_name().c_str()']
+
+sensor:
+  - platform: adc
+    id: battery_mv
+    name: "Battery voltage"
+    pin: ${pin_battery}
+    attenuation: 12db
+    update_interval: 30s
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    filters:
+      - multiply: 2000     # 2 equal resistors: the pin sees half the battery voltage (V -> mV)
+      - lambda: 'return x < 2500 ? NAN : x;'   # no divider fitted: no value
+    on_value:
+      # publish the percentage right away, so it never lags behind the voltage
+      - lambda: |-
+          id(battery_pct).publish_state(isnan(x) ? NAN
+            : clamp((x - 3300.0f) / (4150.0f - 3300.0f) * 100.0f, 0.0f, 100.0f));
+          // on a charger the voltage sits near 4.2 V or climbs clearly within a few readings
+          auto &h = id(mv_hist);
+          if (isnan(x)) { h.clear(); id(charging_by_volt) = false; return; }
+          h.push_back(x);
+          if (h.size() > 4) h.erase(h.begin());
+          float low = *std::min_element(h.begin(), h.end());
+          id(charging_by_volt) = x >= 4170.0f || (h.size() >= 3 && x - low >= 60.0f);
+  - platform: template
+    id: battery_pct
+    name: "Battery"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: wifi_signal
+    id: rssi
+    name: "Wi-Fi signal"
+    update_interval: 60s
+
+deep_sleep:
+  id: sleeper
+  wakeup_pin:
+    number: ${pin_button}
+    inverted: true
+    allow_other_uses: true
+    mode:
+      input: true
+      pullup: true
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          uint32_t f = usb_sof_frame();
+          if (f != id(usb_frame)) { id(usb_frame) = f; id(usb_seen) = millis(); }
+          bool c = (id(usb_seen) != 0 && millis() - id(usb_seen) < 3000) || id(charging_by_volt);
+          if (!id(charging).has_state() || id(charging).state != c) {
+            id(charging).publish_state(c);
+            if (c) id(say_hello).execute();     // tell PixxelSpool right away
+          }
+  - interval: 30s
+    then:
+      - script.execute: say_hello
+  - interval: 10s
+    then:
+      - if:
+          condition:
+            lambda: 'return millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
+          then:
+            - lambda: id(reader).power_down();
+            - rtttl.play: "sleep:d=16,o=5,b=160:e,c"
+            - delay: 400ms
+            - deep_sleep.enter: sleeper
+
+script:
+  - id: say_hello
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return !id(token).state.empty() && !id(server).state.empty() && network::is_connected();
+          then:
+            - http_request.post:
+                url: !lambda return id(server).state + "/api/wreader/hello";
+                request_headers:
+                  Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                  Content-Type: application/json
+                body: !lambda |-
+                  char buf[160];
+                  float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
+                  int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\"");
+                  if (!isnan(mv)) n += snprintf(buf + n, sizeof buf - n, ",\"mv\":%d,\"battery\":%d", (int) mv, (int) pct);
+                  n += snprintf(buf + n, sizeof buf - n, ",\"charging\":%s", id(charging).state ? "true" : "false");
+                  if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
+                  snprintf(buf + n, sizeof buf - n, "}");
+                  return std::string(buf);
+                capture_response: true
+                on_response:
+                  - lambda: |-
+                      if (response->status_code == 401) {        // removed in PixxelSpool: pair again
+                        id(token).make_call().set_value("").perform();
+                        return;
+                      }
+                      if (response->status_code == 200) {
+                        json::parse_json(body, [&](JsonObject root) -> bool {
+                          int m = root["sleep_min"] | 0;
+                          if (m >= 1 && m <= 240) id(sleep_min) = m;
+                          return true;
+                        });
+                      }
+  - id: pair
+    mode: single
+    then:
+      - http_request.post:
+          url: !lambda return id(server).state + "/api/wreader/pair";
+          request_headers:
+            Content-Type: application/json
+          body: !lambda |-
+            return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"XIAO ESP32-C3 (ESPHome)\"}";
+          capture_response: true
+          on_response:
+            - lambda: |-
+                std::string tok;
+                if (response->status_code == 200) {
+                  json::parse_json(body, [&](JsonObject root) -> bool {
+                    tok = root["token"] | "";
+                    return true;
+                  });
+                }
+                id(pair_code).make_call().set_value("").perform();
+                if (tok.empty()) { id(buzzer).play("err:d=8,o=4,b=160:c,p,c"); return; }
+                id(token).make_call().set_value(tok).perform();
+                id(buzzer).play("paired:d=16,o=6,b=200:c,e,g,c7");
+            - script.execute: say_hello
+          on_error:
+            - rtttl.play: "err:d=8,o=4,b=160:c,p,c"

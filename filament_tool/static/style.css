@@ -2278,3 +2278,8 @@ body.hasdeliv main, body.hasdeliv #catalog { padding-bottom: 120px; }
 .ordov .ordsw .swatch { margin-right: -6px; border: 2px solid var(--card); }
 .ordov .chev { color: var(--muted); }
 .statrange .rangechips { flex-wrap: wrap; overflow: visible; }
+/* wireless readers (Options › NFC reader) */
+.wreaders { margin: 14px 0 6px; }
+.wreaders h4 { margin: 0 0 4px; }
+.wreaders code { display: inline-block; margin: 2px 4px 2px 0; }
+.wrcode { font-size: 26px; letter-spacing: 2px; font-variant-numeric: tabular-nums; }

@@ -2187,6 +2187,10 @@ $("#q").addEventListener("keydown", (e) => {
 function setReader(r) {
   const el = $("#reader"), cls = { ready: "ok", disconnected: "bad", missing: "bad" }[r.status] || "";
   el.textContent = L(I18N.en.reader[r.status] || r.status); el.className = `pill ${cls}`; el.title = tr(r.detail || "");
+  const wr = overview?.wreaders;
+  if (r.status !== "ready" && wr?.online) {        // no reader on a cable, but a wireless one is awake
+    el.textContent = L("Wireless reader ready"); el.className = "pill ok"; el.title = wr.battery != null ? L("Battery {0} %", wr.battery) + (wr.charging ? " · " + L("charging") : "") : "";
+  }
   if (overview) { overview.reader = { ...overview.reader, ...r }; drawReaderTool(); drawStats(); wizSync(); }
 }
 
@@ -2195,6 +2199,7 @@ function connectLive() {
   es.onmessage = async (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "reader") setReader(msg);
+    if (msg.type === "wreaders") { if (overview) overview.wreaders = msg; setReader(overview?.reader || {}); drawWreaders(); }
     if (msg.type === "scan") { beep(true); await refresh(); handleScan(msg.result); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
@@ -4969,6 +4974,56 @@ function drawReaderTool() {
     $("#readerinfo").insertAdjacentHTML("beforeend", ` <span class="rtag ${ok ? "ok" : "warn"}">${L(ok ? "tested" : "untested")}</span>`);
   }
 }
+// wireless readers (ESP32 + PN532 over Wi-Fi): list, pairing code, rename, remove
+let wrCodeT = null;
+async function drawWreaders() {
+  let d; try { d = await api("/api/wreader"); } catch (e) { return; }
+  const when = (ts) => ago(new Date(ts * 1000).toISOString());
+  $("#wrList").innerHTML = d.readers.length ? `<ul class="pklist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div><b>${esc(r.name)}</b>
+      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : L("asleep")}${r.battery != null ? " · " + L("Battery {0} %", r.battery) : ""}${r.charging ? " · " + L("charging") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span></div>
+      <span class="grow"></span><button class="linkbtn" data-wrren>${L("Rename")}</button><button class="linkbtn" data-wrdel>${L("Remove")}</button></li>`).join("")}</ul>` : "";
+  const box = $("#wrCode"), on = d.code_active && wrCodeShown;
+  box.hidden = !on; $("#wrPair").hidden = on;
+  if (on) {
+    box.innerHTML = `<p>${L("Pairing code:")} <b class="wrcode" translate="no">${esc(wrCodeShown.replace(/(\d{3})(\d{3})/, "$1 $2"))}</b></p>
+      <p class="sub">${L("Open the reader's own page in the browser (the installer and your router show its address) and enter this code and the PixxelSpool address:")}
+      ${d.addresses.map((a) => `<code translate="no">${esc(a)}</code>`).join(" ")}</p>
+      <p class="sub">${L("The code is valid for 10 minutes.")}</p><div class="actions"><button class="linkbtn" id="wrCancel">${L("Cancel")}</button></div>`;
+    $("#wrCancel").onclick = async () => { wrCodeShown = ""; await api("/api/wreader/code", { method: "POST", body: { cancel: true } }).catch(() => {}); drawWreaders(); };
+  } else wrCodeShown = "";
+  $("#wrList").querySelectorAll("[data-wrdel]").forEach((btn) => btn.onclick = async () => {
+    const li = btn.closest("li"), name = li.querySelector("b").textContent;
+    if (!await askConfirm(L("Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;
+    try { await api(`/api/wreader/${li.dataset.wr}`, { method: "DELETE" }); drawWreaders(); } catch (e) { toast(e.message); }
+  });
+  $("#wrList").querySelectorAll("[data-wrren]").forEach((btn) => btn.onclick = async () => {
+    const li = btn.closest("li"), name = await ask(L("New name for the reader:"), { input: { value: li.querySelector("b").textContent } });
+    if (name == null || !name.trim()) return;
+    try { await api(`/api/wreader/${li.dataset.wr}`, { method: "PATCH", body: { name } }); drawWreaders(); } catch (e) { toast(e.message); }
+  });
+}
+let wrCodeShown = "";
+$("#wrPair").onclick = async () => {
+  try { const r = await api("/api/wreader/code", { method: "POST", body: {} }); wrCodeShown = r.code; } catch (e) { toast(e.message); return; }
+  clearTimeout(wrCodeT); wrCodeT = setTimeout(drawWreaders, 601000);    // hide the code once it has run out
+  drawWreaders();
+};
+// web installer (GitHub Pages, needs https for USB): flashes the reader and sets it up over the cable.
+// Address and a fresh pairing code go in the #fragment, which the browser does not send to GitHub.
+$("#wrInstall").onclick = async () => {
+  const win = window.open("about:blank", "_blank");   // open now: a window opened after an await gets blocked
+  try {
+    if (!wrCodeShown) {
+      const r = await api("/api/wreader/code", { method: "POST", body: {} }); wrCodeShown = r.code;
+      clearTimeout(wrCodeT); wrCodeT = setTimeout(drawWreaders, 601000);
+    }
+    const d = await api("/api/wreader");
+    const frag = new URLSearchParams({ server: d.addresses[0] || location.origin, code: wrCodeShown });
+    if (win) { win.opener = null; win.location = d.installer + "#" + frag; }
+  } catch (e) { win?.close(); toast(e.message); }
+  drawWreaders();
+};
+drawWreaders();
 document.querySelectorAll("[data-rmode]").forEach((b) => (b.onclick = () => saveSettings({ reader: b.dataset.rmode })));
 $("#setScanPause").onchange = () => { const v = parseFloat(String($("#setScanPause").value).replace(",", ".")); if (!isNaN(v)) saveSettings({ scan_pause_ms: Math.round(v * 1000) }); };
 $("#setLogRows").onchange = async () => { await saveSettings({ log_rows: $("#setLogRows").value }); drawLog(); };

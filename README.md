@@ -188,7 +188,8 @@ Choose your reader in the setup assistant or under **Options › NFC reader**.
 - the **PN532 module V3** on I2C, connected with jumper wires and placed outside the Raspberry Pi case (Pi only).
 
 A reader built into the Pi case is not recommended: you have to bring the spool to the Pi and find the right spot
-on the case. A wireless reader (ESP32 with battery) is planned.
+on the case. A **wireless reader** (ESP32 with a PN532 and a battery) is available as an experimental feature, see
+[Wireless reader](#wireless-reader-β-experimental) below.
 
 | Reader | Part number | Connection | Status | Example |
 | --- | --- | --- | --- | --- |
@@ -223,6 +224,22 @@ header the wires do not hold; push them in at an angle only for a quick test.
 | SCL | GPIO 3 / SCL (pin 5) |
 
 </details>
+
+### Wireless reader (β, experimental)
+
+A small reader you build yourself: an ESP32 with a PN532 module that reads the spool tag itself and sends it to
+PixxelSpool over Wi-Fi. It works next to a reader on a cable, on every platform. Two boards are tested: a **Seeed
+XIAO ESP32-C3** with a LiPo battery (handheld) and an **ESP32 DevKitC** on a USB cable. The firmware is built with
+[ESPHome](https://esphome.io).
+
+1. **Install the firmware from the browser** (Chrome or Edge on a computer): **Options › NFC reader › Install reader
+   firmware**, or open [pixxelhoff.github.io/PixxelSpool/reader](https://pixxelhoff.github.io/PixxelSpool/reader/).
+   Connect the reader with a USB data cable and click **Install**; the same window then asks for your Wi-Fi.
+2. **Pair it:** **Options › NFC reader › Pair wireless reader** shows a 6-digit code. Open the reader's own page
+   (the installer and your router show its address), enter the PixxelSpool address and the code. A rising melody
+   means paired.
+
+Parts, wiring, sounds and building it yourself: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
 ## Spools from other brands
 
@@ -562,6 +579,8 @@ FILAMENT_MOCK=1 .venv/bin/python run.py      # without a reader, opens http://lo
 | `filament_tool/db.py` | SQLite schema, migrations, shelf layout |
 | `filament_tool/logic.py` | storage logic: scan, slot suggestion, swap, reserve, reorganizing |
 | `filament_tool/reader.py` | NFC readers: USB via PC/SC (pyscard) or PN532 via I2C |
+| `filament_tool/wireless_reader.py` | wireless readers: pairing, tokens, scans over Wi-Fi (`/api/wreader/*`) |
+| `firmware/esphome-reader/` | ESPHome firmware and web installer for the wireless reader |
 | `filament_tool/bambu_tag.py` | decrypting and decoding Bambu Lab tags |
 | `filament_tool/bambu.py` | direct printer connection: MQTT status, print file via FTPS |
 | `filament_tool/camera.py` | printer camera (RTSPS) as small JPEG frames |
