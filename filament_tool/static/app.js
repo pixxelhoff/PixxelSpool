@@ -1125,7 +1125,7 @@ function amsItem(t) {
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
   const busy = PACTIVE.includes((printerData?.printers || []).find((p) => p.id === t.printer)?.state);
   return `<li class="${empty ? "empty" : ""} ${t.active && busy ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
-    <span class="slotname">${esc(tr(t.name))}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
+    <span class="slotname">${esc(tr(t.name))}${t.own_power ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
     ${sp && pct === 0 ? `<i class="lbreak"></i><button class="danger small" data-emptyspool="${sp.id}">${L("Empty – remove?")}</button>` : ""}

@@ -318,6 +318,15 @@ def _gid(uid: int, tid: int) -> int:
     return uid if uid >= HT_BASE else uid * 4 + tid
 
 
+def _own_power(unit: dict) -> bool:
+    """#113: the AMS runs on its own power supply. In the unit's "info" (hex) bits 12-15 are 2 with a power supply of
+    its own and 1 when the printer powers it (H2C with AMS 2 Pro, seen by pulling the plug)."""
+    try:
+        return (int(str(unit.get("info") or "0"), 16) >> 12) & 0xF == 2
+    except ValueError:
+        return False
+
+
 def _slot_name(uid: int, tid: int) -> str:
     return f"AMS HT {uid - HT_BASE + 1}" if uid >= HT_BASE else f"AMS {uid + 1} · Slot {tid + 1}"
 
@@ -368,7 +377,7 @@ def ha_trays(state: dict) -> list:
         }
         if unit is not None:
             d.update(humidity=_f(unit.get("humidity_raw")), humidity_level=int(_f(unit.get("humidity"), 0)) or None,
-                     ams_temp=_f(unit.get("temp")))
+                     ams_temp=_f(unit.get("temp")), own_power=_own_power(unit))
         return d
 
     for i, ext in enumerate(_ext_trays(p)):

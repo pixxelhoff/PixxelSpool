@@ -1295,6 +1295,7 @@
  "These spools are not where they belong: outside the block of their line, or in a storage that does not suit the material (e.g. PETG outside the dry zone). Spools you put on a slot yourself are not listed. Work through the list from the top and tap “Done” after each move. Greyed-out steps become possible once an earlier step has freed the slot.": "Diese Rollen liegen nicht dort, wo sie hingehören: außerhalb des Blocks ihrer Linie oder in einem Lager, das nicht zum Material passt (z. B. PETG außerhalb der Trockenzone). Rollen, die du selbst auf einen Platz gelegt hast, stehen nicht hier. Arbeite die Liste von oben ab und tippe nach jedem Umlegen auf „Erledigt“. Ausgegraute Schritte gehen, sobald ein früherer Schritt den Platz frei gemacht hat.",
  "They need {0} empty spools, you have {1}. Order some colors with a spool instead of as a refill.": "Dafür brauchst du {0} leere Spulen, du hast {1}. Bestell ein paar Farben mit Spule statt als Refill.",
  "They need {0} empty spools, you have {1}: {2} left over.": "Dafür brauchst du {0} leere Spulen, du hast {1}: {2} übrig.",
+ "This AMS has its own power supply": "Dieses AMS hat ein eigenes Netzteil",
  "This backup is protected with a password. Please enter it.": "Diese Sicherung ist mit einem Kennwort geschützt. Bitte gib es ein.",
  "This browser does not support push notifications.": "Dieser Browser unterstützt keine Push-Nachrichten.",
  "This color already exists in the line": "Diese Farbe gibt es in der Linie schon",
