@@ -515,7 +515,8 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "Colors", "One label per color, for example for samples or a box. Tick the colors below.", "QR code leads to",
                "The spool", "The color", "Shop page", "Opens the color in PixxelSpool: stock, your spools, shopping list.",
                "QR opens the shop page", "1 color selected", "{0} colors selected", "Only colors you have",
-               "Tick the colors you want labels for."]
+               "Tick the colors you want labels for.", "Landscape", "Portrait", "Open as PDF", "Download PDF",
+               "For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size."]
 
 
 def _label_bases(request: Request, addr_choice: str):

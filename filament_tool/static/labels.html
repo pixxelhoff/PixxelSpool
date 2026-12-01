@@ -89,7 +89,7 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
   -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #111; }
 .slab .sw2 { flex: none; border-radius: 50%; align-self: center; box-shadow: inset 0 0 0 0.25mm #0003; }
 .slab .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.slab .txt > * { white-space: nowrap; overflow: hidden; line-height: 1.12; }
+.slab .txt > * { white-space: nowrap; overflow: hidden; line-height: 1.12; flex: none; }   /* never squeezed: too big must show as overflow for the fit */
 .slab .k { color: #555; }
 .slab .c { font-weight: 800; letter-spacing: -.01em; }
 .slab .txt > .c { white-space: normal; overflow-wrap: normal; flex: none; }
@@ -101,6 +101,16 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
 .bw .slab .k, .bw .slab .d, .bw .slab .p, .bw .slab .qr { color: #000; }
 .bw .slab .sw2 { display: none; }
 .slab .strip { position: absolute; left: 0; top: 0; bottom: 0; background: var(--lc, var(--accent)); }
+/* #133: upright labels: QR code on top, text centred below it, the strip along the top edge */
+.slab.port { flex-direction: column; }
+.slab.port .qr { order: -1; }
+.slab.port .txt { text-align: center; min-height: 0; }   /* may shrink below its text, so the fit sees the overflow */
+.slab.port .strip { right: 0; bottom: auto; }
+.slab .sw3 { display: inline-block; width: .72em; height: .72em; border-radius: 50%; margin-right: .22em; vertical-align: .02em; box-shadow: inset 0 0 0 0.25mm #0003; }
+.bw .slab .sw3 { display: none; }
+.pdfrow { display: flex; gap: 8px; margin-top: 10px; }
+.pdfrow button { flex: 1; font: inherit; font-size: 14px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; }
+.pdfrow button:disabled { opacity: .5; cursor: default; }
 .cut .slab { outline: 0.2mm dashed #bdbdbd; }
 .round .slab { border-radius: 2mm; }
 /* print: the page margin comes from @page (set by the script), each sheet is one page and labels never split */
@@ -144,7 +154,7 @@ const DEFS = {
     color: "#d81b78", cut: true, round: true, gap: 2, margin: 8, skip: 0 },
   spools: { media: "roll", size: "62x40", w: 62, h: 40, type: true, brand: false, colorName: true, swatch: true, no: false, hex: false,
     place: true, cabinet: false, received: false, price: false, qr: true, strip: true, black: true, color: "#d81b78",
-    cut: true, round: false, gap: 2, margin: 8, skip: 0, qrTo: "spool" },
+    cut: true, round: false, gap: 2, margin: 8, skip: 0, qrTo: "spool", port: false },
 };
 // #130: one label per color (samples, boxes): like the spool labels, without storage, date and price
 DEFS.colors = { ...DEFS.spools, place: false, cabinet: false, no: true, qrTo: "color" };
@@ -163,6 +173,8 @@ if (location.hash.startsWith("#s=")) {
 }
 const save = () => { try { localStorage.setItem(KEYS[MODE], JSON.stringify(S)); } catch (e) {} };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// label size as printed: sizes are entered lying (tape width first); upright labels (#133) stand them up
+const dims = () => !PICK ? [S.w, S.h] : S.port ? [Math.min(S.w, S.h), Math.max(S.w, S.h)] : [Math.max(S.w, S.h), Math.min(S.w, S.h)];
 const clamp = (v, lo, hi, d) => { v = parseFloat(String(v).replace(",", ".")); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
 // spools to print: the one the page was opened for, else none until you pick them (not kept between visits)
 let SEL = new Set(MODE === "spools" && D.spool && D.items.some((x) => x.id === D.spool) ? [D.spool] : []);
@@ -203,7 +215,8 @@ function sizeGroup() {
   return `<div class="grp"><b>${esc(T("Size"))}</b><div class="chips">${Object.entries(sz).map(([k, [w, h]]) => `<button class="chip ${S.size === k ? "on" : ""}" data-size="${k}">${w}×${h}</button>`).join("")}
       <button class="chip ${S.size === "c" ? "on" : ""}" data-size="c">${esc(T("Custom"))}</button></div>
       ${S.size === "c" ? `<div class="custom"><input type="number" data-n="w" min="20" max="120" step="1" value="${S.w}"> × <input type="number" data-n="h" min="12" max="120" step="1" value="${S.h}"> mm</div>` : ""}
-      ${PICK && S.media === "roll" ? `<p class="hint">${esc(T("Continuous tape: the first number is the tape width, the second the length of one label."))}</p>` : ""}</div>`;
+      ${PICK && S.media === "roll" ? `<p class="hint">${esc(T("Continuous tape: the first number is the tape width, the second the length of one label."))}</p>` : ""}
+      ${PICK ? `<div class="chips" style="margin-top:8px"><button class="chip ${S.port ? "" : "on"}" data-port="0">${esc(T("Landscape"))}</button><button class="chip ${S.port ? "on" : ""}" data-port="1">${esc(T("Portrait"))}</button></div>` : ""}</div>`;
 }
 function qrGroup() {
   const tos = MODE === "spools" ? [["spool", T("The spool")], ["color", T("The color")], ["shop", T("Shop page")]]
@@ -222,7 +235,11 @@ function sheetGroup() {
 }
 function printGroup() {
   const a4 = MODE === "slots" || S.media === "a4";
-  return `${HOMESCREEN ? `<p class="hint"><b>${esc(T("Printing does not work in the Home Screen app. Copy the link and open it in Safari to print."))}</b></p>
+  // #132: label printers that only print from their app (e.g. Niimbot): a PDF with one page per label, in exactly
+  // the label size, to open and share to the app (on the iPhone: Share in Safari's PDF view)
+  const pdf = PICK ? `<div class="pdfrow"><button id="pdfopen" ${SEL.size ? "" : "disabled"}>${esc(T("Open as PDF"))}</button><button id="pdfdl" ${SEL.size ? "" : "disabled"}>${esc(T("Download PDF"))}</button></div>
+    <p class="hint">${esc(T("For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size."))}</p>` : "";
+  return `${pdf}${HOMESCREEN ? `<p class="hint"><b>${esc(T("Printing does not work in the Home Screen app. Copy the link and open it in Safari to print."))}</b></p>
       <button class="printbtn" id="copy">${esc(T("Copy link"))}</button>`
     : `<button class="printbtn" id="print" ${PICK && !SEL.size ? "disabled" : ""}>${esc(T("Print"))}</button>`}
     <p class="hint">${esc(a4 ? T("In the print dialog choose: paper A4, scale 100 % (not “fit to page”), margins “none” and no headers and footers.")
@@ -279,6 +296,10 @@ function drawSide() {
     S[k] = clamp(i.value, ...RANGES[k]); if (k === "skip") S.skip = Math.round(S.skip); i.value = S[k]; upd(false);
   }));
   $side.querySelectorAll("[data-c]").forEach((i) => (i.oninput = () => { S.color = i.value; upd(false); }));
+  $side.querySelectorAll("[data-port]").forEach((b) => (b.onclick = () => { S.port = b.dataset.port === "1"; upd(true); }));
+  const po = $side.querySelector("#pdfopen"), pd = $side.querySelector("#pdfdl");
+  if (po) po.onclick = () => sharePdf(false, po);
+  if (pd) pd.onclick = () => sharePdf(true, pd);
   $side.querySelectorAll("[data-qrto]").forEach((b) => (b.onclick = () => { S.qrTo = b.dataset.qrto; upd(true); }));
   $side.querySelectorAll("[data-addr]").forEach((b) => (b.onclick = () => { b.classList.add("busy"); refetch("addr", b.dataset.addr); }));
   const lg = $side.querySelector("#logo");
@@ -344,9 +365,9 @@ const swatchBg = (it) => {
 const money = (v) => v == null ? "" : Number(v).toFixed(2).replace(".", document.documentElement.lang === "en" ? "." : ",") + " " + (D.currency || "€");
 function spoolLabel(it) {
   if (!it) return `<div class="slab" style="--pad:0"></div>`;
-  const w = S.w, h = S.h, pad = Math.max(1.2, Math.min(w, h) * 0.07), strip = S.strip ? Math.max(1, h * 0.05) : 0;
-  const qrs = S.qr ? Math.min(h - 2 * pad, w * 0.42) : 0;
-  const dot = S.swatch && !S.black ? Math.min(h * 0.26, 7) : 0;   // #123: smaller dot, more room for the color name
+  const [w, h] = dims(), port = S.port, pad = Math.max(1.2, Math.min(w, h) * 0.07), strip = S.strip ? Math.max(1, Math.min(w, h) * 0.05) : 0;
+  const qrs = S.qr ? (port ? Math.min(w - 2 * pad, (h - 2 * pad - strip) * 0.55) : Math.min(h - 2 * pad, w * 0.42)) : 0;
+  const dot = S.swatch && !S.black && !port ? Math.min(h * 0.26, 7) : 0;   // #123: smaller dot, more room for the color name
   const top = [S.brand ? it.brand : "", S.type ? it.line : ""].filter(Boolean).join(" · ");
   const name = S.colorName ? it.color : "";
   const sp = MODE === "spools";
@@ -355,12 +376,12 @@ function spoolLabel(it) {
   const place = sp ? [S.cabinet ? it.cabName : "", S.place ? it.slot || "" : ""].filter(Boolean).join(" · ") : "";
   const lines = [top, name, det, place].filter(Boolean).length || 1;
   const big = Math.min(h * (lines <= 2 ? 0.3 : lines === 3 ? 0.24 : 0.2), 9), small = Math.max(1.6, big * 0.55);
-  return `<div class="slab" style="--pad:${pad.toFixed(2)}mm;padding-left:${(pad + strip).toFixed(2)}mm">
-    ${strip ? `<span class="strip" style="width:${strip.toFixed(2)}mm"></span>` : ""}
+  return `<div class="slab${port ? " port" : ""}" style="--pad:${pad.toFixed(2)}mm;padding-${port ? "top" : "left"}:${(pad + strip).toFixed(2)}mm">
+    ${strip ? `<span class="strip" style="${port ? "height" : "width"}:${strip.toFixed(2)}mm"></span>` : ""}
     ${dot ? `<span class="sw2" style="width:${dot.toFixed(2)}mm;height:${dot.toFixed(2)}mm;background:${esc(swatchBg(it))}"></span>` : ""}
     <div class="txt" style="gap:${(h * 0.025).toFixed(2)}mm">
       ${top ? `<span class="k" style="font-size:${small.toFixed(2)}mm">${esc(top)}</span>` : ""}
-      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${esc(name)}</span>` : ""}
+      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${port && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name)}</span>` : ""}
       ${det ? `<span class="d" style="font-size:${small.toFixed(2)}mm">${esc(det)}</span>` : ""}
       ${place ? `<span class="p" style="font-size:${(small * 1.12).toFixed(2)}mm">${esc(place)}</span>` : ""}
       ${!top && !name && !det && !place ? `<span class="c" style="font-size:${big.toFixed(2)}mm">#${it.id}</span>` : ""}</div>
@@ -400,7 +421,7 @@ function pageStyle(css) {
   ps.textContent = css;
 }
 function a4Pages(items, cell) {
-  const m = S.margin, g = S.gap, w = S.w, h = S.h;
+  const m = S.margin, g = S.gap, [w, h] = dims();
   const cols = Math.max(1, Math.floor((210 - 2 * m + g) / (w + g))), rows = Math.max(1, Math.floor((297 - 2 * m + g) / (h + g)));
   const per = cols * rows, cells = [...Array(S.skip).fill(null), ...items];
   const pages = [];
@@ -433,10 +454,11 @@ function drawPages() {
       const r = a4Pages(items, spoolLabel);
       $info.textContent = [n, T("{0} per page", r.per), r.pages === 1 ? T("1 page") : T("{0} pages", r.pages), qrInfo].filter(Boolean).join(" · ");
     } else {   // label printer: every label is a page of its own, exactly as large as the label
-      pageStyle(`@page { size: ${S.w}mm ${S.h}mm; margin: 0; }`);
-      $pages.innerHTML = items.length ? `<div class="tape">${items.map((it) => `<div class="one" style="width:${S.w}mm;height:${S.h}mm">${spoolLabel(it)}</div>`).join("")}</div>`
+      const [lw, lh] = dims();
+      pageStyle(`@page { size: ${lw}mm ${lh}mm; margin: 0; }`);
+      $pages.innerHTML = items.length ? `<div class="tape">${items.map((it) => `<div class="one" style="width:${lw}mm;height:${lh}mm">${spoolLabel(it)}</div>`).join("")}</div>`
         : `<p class="info">${esc(MODE === "colors" ? T("Tick the colors you want labels for.") : T("Tick the spools you want labels for."))}</p>`;
-      $info.textContent = [n, `${S.w} × ${S.h} mm`, qrInfo].filter(Boolean).join(" · ");
+      $info.textContent = [n, `${lw} × ${lh} mm`, qrInfo].filter(Boolean).join(" · ");
     }
   }
   fit();
@@ -463,6 +485,9 @@ function setSlab(sl, n) {
 function slabFits(sl) {
   const t = sl.querySelector(".txt"), c = t.querySelector(".c");
   if (t.scrollHeight > t.clientHeight + 0.5) return false;
+  // centred text that is too tall sticks out at the top as well, which scrollHeight does not count
+  const tr = t.getBoundingClientRect(), f = t.firstElementChild?.getBoundingClientRect(), l = t.lastElementChild?.getBoundingClientRect();
+  if (f && (f.top < tr.top - 0.5 || l.bottom > tr.bottom + 0.5)) return false;
   if (c && (c.scrollWidth > c.clientWidth + 0.5 || c.clientHeight > 2.3 * parseFloat(getComputedStyle(c).lineHeight))) return false;
   return [...t.querySelectorAll("span:not(.c)")].every((e) => e.scrollWidth <= e.clientWidth + 0.5);
 }
@@ -478,6 +503,131 @@ function fitSpools() {
     m = Math.min(m, lo);
   });
   sls.forEach((sl) => setSlab(sl, m));
+}
+// ---------------------------------------------------------------- PDF for label printer apps (#132)
+// The labels on screen are drawn onto a canvas piece by piece (strip, color dot, text lines, QR code) at about 300 dpi,
+// then each becomes one page of a PDF in exactly the label size. The PDF is written by hand, no library needed
+// (idea and PDF writer from mohoel's pull request #3).
+const PX = 12;   // canvas pixels per mm
+const rgbs = (css) => (String(css).match(/rgba?\([^)]+\)/g) || []);
+function drawSvg(ctx, svg, [x, y, w, h], color) {
+  const vb = (svg.getAttribute("viewBox") || "0 0 1 1").split(/[\s,]+/).map(Number), sc = w / vb[2];
+  const col = (v) => (!v || v === "currentColor" ? color : v);
+  ctx.save(); ctx.translate(x - vb[0] * sc, y - vb[1] * sc); ctx.scale(sc, sc);
+  for (const e of svg.children) {
+    const fill = e.getAttribute("fill"), stroke = e.getAttribute("stroke");
+    let path;
+    if (e.tagName.toLowerCase() === "path") path = new Path2D(e.getAttribute("d"));
+    else if (e.tagName.toLowerCase() === "rect") {
+      path = new Path2D(); const a = (k) => +e.getAttribute(k) || 0, r = a("rx");
+      if (r && path.roundRect) path.roundRect(a("x"), a("y"), a("width"), a("height"), r); else path.rect(a("x"), a("y"), a("width"), a("height"));
+    } else continue;
+    if (fill !== "none") { ctx.fillStyle = col(fill); ctx.fill(path); }
+    if (stroke && stroke !== "none") { ctx.strokeStyle = col(stroke); ctx.lineWidth = +e.getAttribute("stroke-width") || 1; ctx.stroke(path); }
+  }
+  ctx.restore();
+}
+function drawDot(ctx, el, [x, y, w]) {
+  const cs = getComputedStyle(el), list = rgbs(cs.backgroundImage);
+  const cols = list.length ? list.filter((c, i) => i % 2 === 0) : [cs.backgroundColor];   // conic stops come in pairs
+  const r = w / 2, cx = x + r, cy = y + r;
+  cols.forEach((c, i) => {
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, -Math.PI / 2 + i / cols.length * 2 * Math.PI, -Math.PI / 2 + (i + 1) / cols.length * 2 * Math.PI);
+    ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, r - w * 0.02, 0, 2 * Math.PI); ctx.lineWidth = w * 0.04; ctx.strokeStyle = "rgba(0,0,0,.19)"; ctx.stroke();
+}
+function drawText(ctx, span, box, s, fs) {   // s: screen px -> canvas px, fs: CSS px -> canvas px (the preview may be zoomed)
+  const cs = getComputedStyle(span), [bx, by, bw, bh] = box(span);
+  ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * fs}px ${cs.fontFamily}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = cs.letterSpacing === "normal" ? "0px" : parseFloat(cs.letterSpacing) * fs + "px";
+  ctx.fillStyle = cs.color; ctx.textBaseline = "middle";
+  // the words as the browser laid them out, grouped into lines
+  const lines = [];
+  for (const node of span.childNodes) {
+    if (node.nodeType !== 3) continue;
+    for (const m of node.data.matchAll(/\S+/g)) {
+      const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+      const rc = r.getBoundingClientRect(); if (!rc.width) continue;
+      let ln = lines.find((l) => Math.abs(l.top - rc.top) < rc.height / 2);
+      if (!ln) lines.push(ln = { top: rc.top, bottom: rc.bottom, words: [] });
+      ln.words.push({ t: m[0], left: rc.left });
+    }
+  }
+  const R0 = span.closest(".slab").getBoundingClientRect();
+  lines.forEach((l) => ctx.fillText(l.words.map((w) => w.t).join(" "), (l.words[0].left - R0.left) * s, ((l.top + l.bottom) / 2 - R0.top) * s));
+  ctx.restore();
+}
+function labelCanvas(el, w, h, logo) {
+  const cv = document.createElement("canvas"); cv.width = Math.round(w * PX); cv.height = Math.round(h * PX);
+  const ctx = cv.getContext("2d"), R0 = el.getBoundingClientRect(), s = cv.width / R0.width;
+  const box = (e) => { const r = e.getBoundingClientRect(); return [(r.left - R0.left) * s, (r.top - R0.top) * s, r.width * s, r.height * s]; };
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  const st = el.querySelector(".strip"); if (st) { ctx.fillStyle = getComputedStyle(st).backgroundColor; ctx.fillRect(...box(st)); }
+  el.querySelectorAll(".sw2, .sw3").forEach((d) => { if (getComputedStyle(d).display !== "none") drawDot(ctx, d, box(d)); });
+  el.querySelectorAll(".txt > span").forEach((sp) => drawText(ctx, sp, box, s, cv.width / el.offsetWidth));
+  const q = el.querySelector(".qr svg"); if (q) drawSvg(ctx, q, box(q), getComputedStyle(q.parentElement).color);
+  const im = el.querySelector(".qr img"); if (im && logo) ctx.drawImage(im, ...box(im));
+  return cv;
+}
+async function pdfOf(pages, w, h, grey) {
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const add = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (i, dict, stream) => { offs[i] = len; add(`${i} 0 obj\n${dict}\n`); if (stream) { add("stream\n"); add(stream); add("\nendstream\n"); } add("endobj\n"); };
+  const pw = (w / 25.4 * 72).toFixed(3), ph = (h / 25.4 * 72).toFixed(3), n = pages.length;
+  add("%PDF-1.4\n"); add(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] /Count ${n} >>`);
+  for (let i = 0; i < n; i++) {
+    const cv = pages[i], W = cv.width, H = cv.height, px = cv.getContext("2d").getImageData(0, 0, W, H).data, k = grey ? 1 : 3;
+    const raw = new Uint8Array(W * H * k);
+    for (let a = 0, b = 0; a < px.length; a += 4) {
+      if (grey) raw[b++] = Math.round(px[a] * 0.299 + px[a + 1] * 0.587 + px[a + 2] * 0.114);
+      else { raw[b++] = px[a]; raw[b++] = px[a + 1]; raw[b++] = px[a + 2]; }
+    }
+    let data = raw, filter = "";
+    if (window.CompressionStream) {
+      data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+      filter = "/Filter /FlateDecode ";
+    }
+    const pg = 3 + i * 3, content = enc.encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q\n`);
+    obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${pg + 1} 0 R >> >> /Contents ${pg + 2} 0 R >>`);
+    obj(pg + 1, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /${grey ? "DeviceGray" : "DeviceRGB"} /BitsPerComponent 8 ${filter}/Length ${data.length} >>`, data);
+    obj(pg + 2, `<< /Length ${content.length} >>`, content);
+  }
+  const info = 3 + n * 3, xref = len;
+  obj(info, "<< /Title (PixxelSpool labels) /Producer (PixxelSpool) >>");
+  add(`xref\n0 ${info + 1}\n0000000000 65535 f \n${Array.from({ length: info }, (_, i) => String(offs[i + 1]).padStart(10, "0") + " 00000 n \n").join("")}`);
+  add(`trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+async function labelsPdf() {
+  const [w, h] = dims(), els = [...document.querySelectorAll(".slab")].filter((el) => el.querySelector(".txt"));
+  let logo = true, pages = els.map((el) => labelCanvas(el, w, h, logo));
+  // Safari may lock a canvas with an SVG picture on it (the logo): then without the logo
+  try { pages.forEach((c) => c.getContext("2d").getImageData(0, 0, 1, 1)); }
+  catch (e) { logo = false; pages = els.map((el) => labelCanvas(el, w, h, logo)); }
+  return pdfOf(pages, w, h, S.black);
+}
+let pdfUrl = "";
+async function sharePdf(download, btn) {
+  // the new tab has to be opened right away, browsers block it after waiting for the PDF
+  const win = download ? null : window.open("", "_blank");
+  btn.disabled = true;
+  try {
+    const blob = await labelsPdf();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(blob);
+    if (download) {
+      const a = Object.assign(document.createElement("a"), { href: pdfUrl, download: `PixxelSpool ${T("Labels")}.pdf` });
+      document.body.append(a); a.click(); a.remove();
+    } else if (win) win.location.href = pdfUrl;
+    else location.href = pdfUrl;
+  } catch (e) { win?.close(); alert(e.message || e); }
+  btn.disabled = false;
 }
 const $side = document.getElementById("side"), $pages = document.getElementById("pages"), $info = document.getElementById("info"), $pick = document.getElementById("pick");
 if (MODE === "slots" && D.cab && !localStorage.getItem(KEYS.slots)) S.cabs = [D.cab];
