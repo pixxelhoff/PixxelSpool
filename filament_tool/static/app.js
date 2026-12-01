@@ -114,6 +114,22 @@ function rowLab(c, r) {
 }
 let panel = null;      // { kind, ... } what the side panel shows
 let pick = null;       // { label, onPick(slotId) } while the user picks a slot
+// #128/#131: one place per color in the storage. The storage slot that already holds sp's color (not counting the
+// spools in the target slot), or null
+function colorClash(sp, slotId, otherId) {
+  const to = overview?.slots.find((x) => x.id === slotId);
+  if (!to || to.kind !== "cabinet") return null;
+  const hs = overview.slots.filter((x) => x.kind === "cabinet" && x.id !== slotId)
+    .find((x) => x.spools.some((o) => o.product_id === sp.product_id && o.id !== sp.id && o.id !== otherId));
+  const holder = hs?.spools.find((o) => o.product_id === sp.product_id);
+  return holder ? { hs, holder } : null;
+}
+// "here" (the other spool goes to the reserve), "swap" or null (cancelled)
+function askColorClash(sp, c, slotId) {
+  return ask(L("A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.", `${sp.line} ${cname(sp)}`, c.hs.id), {
+    title: L("Color already in the storage"), ok: L("Put it here, {0} goes to the reserve", c.hs.id),
+    extra: c.hs.id === slotId ? [] : [{ label: L("Swap with {0}", c.hs.id), value: "swap" }] }).then((v) => (v === "swap" ? "swap" : v ? "here" : null));
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
@@ -2167,6 +2183,24 @@ document.addEventListener("click", async (e) => {
     if (!slotEl) return;
     const p = pick, sid = slotEl.dataset.slot;
     const other = p.swapFor && slotEl.matches(".slot:not(.free)") && overview.slots.find((x) => x.id === sid)?.spools.find((o) => o.in_cabinet);
+    // #131: "Move" a spool from the reserve onto a storage slot while its color already has a place there: ask, as in
+    // sort mode (#128), instead of failing with "already in the storage"
+    const clash = p.swapFor && !p.swapFor.in_cabinet && colorClash(p.swapFor, sid, other?.id);
+    if (clash) {
+      const a = p.swapFor, v = await askColorClash(a, clash, sid);
+      if (!v) return;      // stays in pick mode
+      pick = null; markPick();
+      try {
+        if (v === "swap") await spoolAction(a, "swapwith:" + clash.holder.id);
+        else {
+          await api(`/api/spools/${clash.holder.id}/reserve`, { method: "POST" });
+          if (other) await spoolAction(a, "swapwith:" + other.id);
+          else await p.onPick(sid);
+        }
+      } catch (err) { toast(tr(err.message)); }
+      await refresh();
+      return;
+    }
     if (other && other.id !== p.swapFor.id) {
       const a = p.swapFor;
       if (!await askConfirm(L("Swap {0} ({1}) and {2} ({3})?", `${a.line} ${cname(a)}`, a.slot_id || "–", `${other.line} ${cname(other)}`, sid),
