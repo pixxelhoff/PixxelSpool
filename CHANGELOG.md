@@ -8,6 +8,20 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.12] – 2026-12-01
+
+Eleventh bundled release: wireless reader firmware 0.5.1 with updates over Wi-Fi, a clearer status and better spool labels.
+
+### Added
+- **Wireless reader: update over Wi-Fi.** Options › NFC reader › "Update over Wi-Fi": the reader fetches the new firmware itself and restarts. Needs firmware 0.5.1, which has to be installed once more over the USB cable ("Install reader firmware").
+- Moving a spool from the reserve into the storage while that color already has a place there: a dialog offers "Put it here" (the other spool goes to the reserve), "Swap" or "Cancel", instead of an error after "Apply".
+
+### Changed
+- Status menu: the reader on a cable and the wireless readers each have their own line. A wireless reader that sleeps shows "asleep" with an orange dot instead of "Reader disconnected" in red; with only wireless readers there is no red "No reader" line.
+- Wireless reader firmware 0.5.1: the reader reports right before it goes to sleep (PixxelSpool shows "asleep" at once) and when the charger is plugged in or pulled (the ⚡ goes away within seconds).
+- Spool labels: the colour name is the biggest line, the other lines follow its size; the colour dot is a bit smaller. The AMS position is no longer printed, only the storage slot.
+- Installer page: shorter text for the USB power supply.
+
 ## [1.0.0-beta.11] – 2026-12-01
 
 Tenth bundled release: fixes and polish after the beta.10 tests.

@@ -8,14 +8,15 @@
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
-#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local"} -> {"sleep_min"}
-#                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; 401: token removed)
+#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping"} -> {"sleep_min","update"}
+#                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
+#                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
 
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.0-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.1-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_ON   # "Battery fitted" on the reader's page (off: a XIAO on a cable)
@@ -87,6 +88,7 @@ api:
 
 ota:
   - platform: esphome
+  - platform: http_request     # #129: PixxelSpool can order an update, the reader fetches it itself
 
 http_request:
   timeout: 5s
@@ -121,6 +123,12 @@ globals:
     type: bool
     initial_value: "false"
   - id: ui_ready         # set at the end of booting: the select's start value is no change by a person
+    type: bool
+    initial_value: "false"
+  - id: going_to_sleep   # #127: the next hello says goodbye ("sleeping": true)
+    type: bool
+    initial_value: "false"
+  - id: updating         # #129: a firmware update runs: never sleep in the middle of it
     type: bool
     initial_value: "false"
 
@@ -306,12 +314,15 @@ sensor:
     name: "Battery voltage"
     pin: ${pin_battery}
     attenuation: 12db
-    update_interval: 30s
+    update_interval: 5s      # #127: often enough to see the charger being pulled within seconds
     unit_of_measurement: mV
     accuracy_decimals: 0
     filters:
       - multiply: 2000     # 2 equal resistors: the pin sees half the battery voltage (V -> mV)
       - lambda: 'return x < 2500 ? NAN : x;'   # no divider fitted: no value
+      - sliding_window_moving_average:      # smooth the ADC noise
+          window_size: 3
+          send_every: 1
     on_value:
       # publish the percentage right away, so it never lags behind the voltage
       - lambda: |-
@@ -321,9 +332,11 @@ sensor:
           auto &h = id(mv_hist);
           if (isnan(x)) { h.clear(); id(charging_by_volt) = false; return; }
           h.push_back(x);
-          if (h.size() > 4) h.erase(h.begin());
-          float low = *std::min_element(h.begin(), h.end());
-          id(charging_by_volt) = x >= 4170.0f || (h.size() >= 3 && x - low >= 60.0f);
+          if (h.size() > 12) h.erase(h.begin());          // the last minute (one reading every 5 s)
+          float low = *std::min_element(h.begin(), h.end()), high = *std::max_element(h.begin(), h.end());
+          // #127: pulling the charger drops the voltage at once (no charge current any more): not charging, start over
+          if (high - x >= 40.0f) { h.clear(); h.push_back(x); id(charging_by_volt) = false; return; }
+          id(charging_by_volt) = x >= 4170.0f || (h.size() >= 6 && x - low >= 60.0f);
   - platform: template
     id: battery_pct
     name: "Battery"
@@ -353,8 +366,9 @@ interval:
           if (f != id(usb_frame)) { id(usb_frame) = f; id(usb_seen) = millis(); }
           bool c = (id(usb_seen) != 0 && millis() - id(usb_seen) < 3000) || id(charging_by_volt);
           if (!id(charging).has_state() || id(charging).state != c) {
+            bool first = !id(charging).has_state();
             id(charging).publish_state(c);
-            if (c) id(say_hello).execute();     // tell PixxelSpool right away
+            if (!first) id(say_hello).execute();     // #127: plugged in or pulled: tell PixxelSpool right away
           }
   - interval: 30s
     then:
@@ -363,8 +377,13 @@ interval:
     then:
       - if:
           condition:
-            lambda: 'return id(sleep_min) > 0 && millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
+            lambda: 'return !id(updating) && id(sleep_min) > 0 && millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
           then:
+            # #127: say goodbye first, so PixxelSpool shows "asleep" at once (not only after 75 s of silence)
+            - lambda: id(going_to_sleep) = true;
+            - script.stop: say_hello
+            - script.execute: say_hello
+            - script.wait: say_hello
             - lambda: id(reader).power_down();
             - rtttl.play: "sleep:d=16,o=5,b=160:e,c"
             - delay: 400ms
@@ -402,6 +421,7 @@ script:
                   if (bat && !isnan(mv)) n += snprintf(buf + n, sizeof buf - n, ",\"mv\":%d,\"battery\":%d", (int) mv, (int) pct);
                   n += snprintf(buf + n, sizeof buf - n, ",\"sleep_min\":%d,\"sleep_local\":%s", id(sleep_min), id(sleep_local) ? "true" : "false");
                   n += snprintf(buf + n, sizeof buf - n, ",\"charging\":%s", id(charging).state ? "true" : "false");
+                  if (id(going_to_sleep)) n += snprintf(buf + n, sizeof buf - n, ",\"sleeping\":true");
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   snprintf(buf + n, sizeof buf - n, "}");
                   return std::string(buf);
@@ -416,10 +436,27 @@ script:
                         json::parse_json(body, [&](JsonObject root) -> bool {
                           int m = root["sleep_min"] | -1;
                           if (m >= 0 && m <= 240) { id(sleep_min) = m; id(show_sleep).execute(m); }
+                          std::string up = root["update"] | "";
+                          if (!up.empty() && !id(updating) && !id(going_to_sleep)) id(fw_update).execute(up);
                           return true;
                         });
                         id(sleep_local) = false;          // PixxelSpool has it now
                       }
+  - id: fw_update        # #129: fetch the new firmware over Wi-Fi (from the installer page), then restart
+    mode: single
+    parameters:
+      base: string
+    then:
+      - lambda: |-
+          id(updating) = true;
+          id(last_activity) = millis();
+      - rtttl.play: "upd:d=16,o=6,b=200:c,e"
+      - ota.http_request.flash:
+          md5_url: !lambda 'return base + "${name}.ota.bin.md5";'
+          url: !lambda 'return base + "${name}.ota.bin";'
+      # only reached when the update failed (a good one restarts the reader)
+      - lambda: id(updating) = false;
+      - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
   - id: pair
     mode: single
     then:

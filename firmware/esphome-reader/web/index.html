@@ -123,7 +123,7 @@
       <tr data-if="bat"><td data-t="pRes">2 resistors 220 kΩ</td><td data-t="pResN">So PixxelSpool can show the battery level.</td></tr>
       <tr data-if="xiao"><td data-t="pBtn">Push button 6×6 mm</td><td><span data-if="bat" data-t="pBtnN">Wakes the reader up.</span><span data-if="!bat" data-t="pBtnO">Optional: it only wakes the reader, and on a power supply it doesn't need to sleep.</span></td></tr>
       <tr data-if="bz"><td data-t="pBz">Passive buzzer module</td><td data-t="pBzN">For the beeps.</td></tr>
-      <tr data-if="!bat"><td data-t="pPsu">USB power supply</td><td data-t="pPsuN">Any phone charger (5 V) powers the reader later; it does not need a computer.</td></tr>
+      <tr data-if="!bat"><td data-t="pPsu">USB power supply</td><td data-t="pPsuN">5 V, at least 1 A, with a USB plug that fits the board.</td></tr>
       <tr><td data-t="pCable">USB data cable</td><td data-t="pCableN">A charging-only cable doesn't work for the installation.</td></tr>
     </table></div>
   </div>
@@ -271,7 +271,7 @@ const DE = {
   pBat: "LiPo-Akku 3,7 V", pBatN: "z. B. 2000 mAh (103454). An die BAT-Pads unter dem XIAO gelötet, er lädt über USB.",
   pSw: "Schiebeschalter", pSwN: "In die Plus-Leitung des Akkus.",
   pRes: "2 Widerstände 220 kΩ", pResN: "Damit PixxelSpool den Akkustand zeigen kann.",
-  pPsu: "USB-Netzteil", pPsuN: "Ein normales Handy-Ladegerät (5 V) versorgt den Leser später; ein Computer ist nicht nötig.",
+  pPsu: "USB-Netzteil", pPsuN: "5 V, mindestens 1 A, mit passendem USB-Stecker für das Board.",
   pBtn: "Taster 6×6 mm", pBtnN: "Weckt den Leser auf.", pBtnO: "Optional: Er weckt den Leser nur, und am Netzteil muss er nicht schlafen.",
   pBz: "Passives Summer-Modul", pBzN: "Für die Töne.",
   pCable: "USB-Datenkabel", pCableN: "Ein reines Ladekabel geht für die Installation nicht.",

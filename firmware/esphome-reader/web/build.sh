@@ -20,6 +20,11 @@ for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt; d
   BIN=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.factory.bin | head -1)
   [ -n "$BIN" ] || { echo "firmware.factory.bin for $NAME not found"; exit 1; }
   cp "$BIN" "web/out/$NAME.factory.bin"
+  # #129: the image a reader fetches itself over Wi-Fi (PixxelSpool › Options › NFC reader › Update over Wi-Fi)
+  OTA=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.ota.bin | head -1)
+  [ -n "$OTA" ] || { echo "firmware.ota.bin for $NAME not found"; exit 1; }
+  cp "$OTA" "web/out/$NAME.ota.bin"
+  (cd web/out && { command -v md5sum >/dev/null && md5sum "$NAME.ota.bin" || md5 -r "$NAME.ota.bin"; } | cut -d' ' -f1 > "$NAME.ota.bin.md5")
 done
 cp web/index.html web/out/index.html
 # logo and font colours of PixxelSpool for the page

@@ -83,6 +83,12 @@ two low beeps = error or not paired · rising melody = paired · two falling not
   reader then sends no battery values and reports itself as "no battery", so it never sleeps unless you set a time.
 - The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
   only in English.
+- Right before deep sleep the reader sends one more hello with `"sleeping": true`, so PixxelSpool shows "asleep" at
+  once. Plugging in or pulling the charger is sent right away too (firmware 0.5.1).
 - `fw_version` in `pixxelspool-reader.yaml` and `FW_LATEST` in `filament_tool/wireless_reader.py` go together:
   PixxelSpool says "new firmware available" for readers with an older version.
+- **Update over Wi-Fi** (from 0.5.1): Options › NFC reader › "Update over Wi-Fi". PixxelSpool answers the next hello
+  with `"update": "<base URL>"`; the reader fetches `<base>/<name>.ota.bin` (checked with `<name>.ota.bin.md5`) from the
+  installer page and restarts. `web/build.sh` puts these files next to the installer. A failed update plays the error
+  sound and keeps the old firmware. Readers before 0.5.1 must be installed once more over the USB cable.
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.

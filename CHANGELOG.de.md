@@ -8,6 +8,20 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.12] – 2026-12-01
+
+Elfte Sammelversion: Funkleser-Firmware 0.5.1 mit Updates über WLAN, ein klarerer Status und bessere Rollen-Etiketten.
+
+### Neu
+- **Funkleser: Update über WLAN.** Optionen › NFC-Leser › „Über WLAN aktualisieren“: Der Leser holt sich die neue Firmware selbst und startet neu. Braucht Firmware 0.5.1, die einmal noch über das USB-Kabel aufgespielt werden muss („Leser-Firmware installieren“).
+- Rolle aus der Reserve ins Lager ziehen, obwohl die Farbe dort schon einen Platz hat: Ein Dialog bietet „Hierher legen“ (die andere Rolle kommt in die Reserve), „Tauschen“ oder „Abbrechen“, statt nach „Übernehmen“ einen Fehler zu zeigen.
+
+### Geändert
+- Status-Menü: Leser am Kabel und Funkleser haben je eine eigene Zeile. Ein schlafender Funkleser zeigt „schläft“ mit orangem Punkt statt „Leser getrennt“ in Rot; wer nur Funkleser hat, sieht keine rote Zeile „Kein Leser“.
+- Funkleser-Firmware 0.5.1: Der Leser meldet sich direkt vor dem Einschlafen ab (PixxelSpool zeigt sofort „schläft“) und meldet sofort, wenn das Ladekabel angesteckt oder abgezogen wird (der ⚡ verschwindet in Sekunden).
+- Rollen-Etiketten: Der Farbname ist die größte Zeile, die anderen Zeilen richten sich nach ihm; der Farbpunkt ist etwas kleiner. Der AMS-Platz wird nicht mehr gedruckt, nur der Lagerplatz.
+- Installer-Seite: kürzerer Text zum USB-Netzteil.
+
 ## [1.0.0-beta.11] – 2026-12-01
 
 Zehnte Sammelversion: Korrekturen und Feinschliff nach den beta.10-Tests.

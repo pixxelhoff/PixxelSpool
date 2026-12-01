@@ -312,11 +312,12 @@ function spoolLabel(it) {
   if (!it) return `<div class="slab" style="--pad:0"></div>`;
   const w = S.w, h = S.h, pad = Math.max(1.2, Math.min(w, h) * 0.07), strip = S.strip ? Math.max(1, h * 0.05) : 0;
   const qrs = S.qr ? Math.min(h - 2 * pad, w * 0.42) : 0;
-  const dot = S.swatch && !S.black ? Math.min(h * 0.32, 9) : 0;
+  const dot = S.swatch && !S.black ? Math.min(h * 0.26, 7) : 0;   // #123: smaller dot, more room for the color name
   const top = [S.brand ? it.brand : "", S.type ? it.line : ""].filter(Boolean).join(" · ");
   const name = S.colorName ? it.color : "";
   const det = [S.no ? it.no : "", S.hex ? it.hex.toUpperCase() : "", S.received && it.received ? it.received.split("-").reverse().join(".") : "", S.price ? money(it.price) : ""].filter(Boolean).join(" · ");
-  const place = [S.cabinet ? it.cabName : "", S.place ? [it.slot, it.ams].filter(Boolean).join(" · ") || T("not in storage") : ""].filter(Boolean).join(" · ");
+  // #124: only the storage slot, never the AMS position (that changes all the time)
+  const place = [S.cabinet ? it.cabName : "", S.place ? it.slot || "" : ""].filter(Boolean).join(" · ");
   const lines = [top, name, det, place].filter(Boolean).length || 1;
   const big = Math.min(h * (lines <= 2 ? 0.3 : lines === 3 ? 0.24 : 0.2), 9), small = Math.max(1.6, big * 0.55);
   return `<div class="slab" style="--pad:${pad.toFixed(2)}mm;padding-left:${(pad + strip).toFixed(2)}mm">
@@ -397,21 +398,42 @@ function drawPages() {
   fit();
 }
 function fit() {   // shrink texts that would be cut off until they fit (down to 1 mm)
-  // #118: a long color name may take two lines (bigger than squeezing it into one), the whole text must fit the label
-  document.querySelectorAll(".slab .c").forEach((e) => {
-    let fs = parseFloat(e.style.fontSize); const t = e.parentElement;
-    const bad = () => e.scrollWidth > e.clientWidth + 0.5 || e.clientHeight > 2.3 * parseFloat(getComputedStyle(e).lineHeight) || t.scrollHeight > t.clientHeight + 0.5;
-    while (bad() && fs > 1) { fs -= 0.1; e.style.fontSize = fs.toFixed(2) + "mm"; }
-  });
-  document.querySelectorAll(".lab .cab, .lab .pos, .lab b, .slab .txt > span:not(.c)").forEach((e) => {
+  document.querySelectorAll(".lab .cab, .lab .pos, .lab b").forEach((e) => {
     let fs = parseFloat(e.style.fontSize);
     // measure against the text column: centred lines (no QR code) are only as wide as their text
     const r = document.createRange(), max = e.parentElement.getBoundingClientRect().width * 0.97; r.selectNodeContents(e);   // both scaled the same in a shrunk preview
     while (r.getBoundingClientRect().width > max && fs > 1) { fs -= 0.1; e.style.fontSize = fs.toFixed(2) + "mm"; }
   });
-  // #118: the color name the same size on every spool label: the smallest one that fits
-  const cs = [...document.querySelectorAll(".slab .c")];
-  if (cs.length > 1) { const m = Math.min(...cs.map((e) => parseFloat(e.style.fontSize))); cs.forEach((e) => (e.style.fontSize = m.toFixed(2) + "mm")); }
+  fitSpools();
+}
+// #118/#123: the color name is the biggest line and has the same size on every spool label. The other lines follow it
+// (about half its size), a long name may take two lines. Per label: the largest name size at which everything fits;
+// all labels then use the smallest of these.
+const REL = { k: 0.55, d: 0.55, p: 0.62 };
+function setSlab(sl, n) {
+  sl.querySelectorAll(".txt > span").forEach((e) => {
+    const k = e.classList.contains("c") ? 1 : REL[e.className] || 0.55;
+    e.style.fontSize = (n * k).toFixed(2) + "mm";
+  });
+}
+function slabFits(sl) {
+  const t = sl.querySelector(".txt"), c = t.querySelector(".c");
+  if (t.scrollHeight > t.clientHeight + 0.5) return false;
+  if (c && (c.scrollWidth > c.clientWidth + 0.5 || c.clientHeight > 2.3 * parseFloat(getComputedStyle(c).lineHeight))) return false;
+  return [...t.querySelectorAll("span:not(.c)")].every((e) => e.scrollWidth <= e.clientWidth + 0.5);
+}
+function fitSpools() {
+  const sls = [...document.querySelectorAll(".slab")].filter((sl) => sl.querySelector(".txt"));
+  if (!sls.length) return;
+  let m = Infinity;
+  sls.forEach((sl) => {
+    const c = sl.querySelector(".c"), start = parseFloat((c || sl.querySelector(".txt > span")).style.fontSize) / (c ? 1 : 0.55);
+    let lo = 1, hi = start;
+    setSlab(sl, hi); if (slabFits(sl)) lo = hi;
+    else for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; setSlab(sl, mid); if (slabFits(sl)) lo = mid; else hi = mid; }
+    m = Math.min(m, lo);
+  });
+  sls.forEach((sl) => setSlab(sl, m));
 }
 const $side = document.getElementById("side"), $pages = document.getElementById("pages"), $info = document.getElementById("info"), $pick = document.getElementById("pick");
 if (MODE === "slots" && D.cab && !localStorage.getItem(KEYS.slots)) S.cabs = [D.cab];

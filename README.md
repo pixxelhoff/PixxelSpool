@@ -244,6 +244,8 @@ XIAO ESP32-C3** with a LiPo battery (handheld) and an **ESP32 DevKitC** on a pow
 3. **Sleep:** per reader under Options › NFC reader or on the reader's own page (after 5–60 minutes, or never; the
    newer change counts). A reader without a battery never sleeps. The battery shows in the reader display at the top
    (greyed out while the reader sleeps), and "Today" warns when it is low.
+4. **Updates:** from firmware 0.5.1 on, **Options › NFC reader › Update over Wi-Fi** – the reader fetches the new
+   firmware itself (press its button first if it sleeps). Older readers: install once more over the USB cable.
 
 For Home Assistant users there is a DevKitC variant with an ESPHome **Bluetooth proxy** (β, its own button on the
 installer page).

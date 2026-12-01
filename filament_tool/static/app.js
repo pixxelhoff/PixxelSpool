@@ -771,8 +771,17 @@ function drawStats() {
     ? { className: "ok", textContent: L("Remote access on") + (rs.https ? " · HTTPS" : ""), title: rs.host || "" }
     : rs.state === "error" ? { className: "bad", textContent: L("Remote access: error"), title: rs.detail ? tr(rs.detail) : "" }
     : { className: "", textContent: L("Remote access off"), title: "" };
-  const ok = rd.classList.contains("ok") && !ha.classList.contains("bad") && pr.className !== "bad";
-  const bad = rd.classList.contains("bad") || ha.classList.contains("bad") || pr.className === "bad";
+  // #126: reader on a cable and wireless readers each get their own line; a line only when there is something to say
+  const rdr = overview?.reader || {}, wr = overview?.wreaders || {};
+  const wired = { className: { ready: "ok", disconnected: "bad", missing: "bad" }[rdr.status] || "", textContent: L(I18N.en.reader[rdr.status] || rdr.status || ""), title: tr(rdr.detail || "") };
+  const showWired = !wr.paired || rdr.status !== "missing";     // only wireless readers: no red "no reader" line
+  const wbat = wr.battery != null ? ` · ${wr.charging ? "⚡" : ""}${wr.battery} %` : "";
+  const wrl = !wr.paired ? null : wr.online ? { className: "ok", textContent: L("ready") + wbat }
+    : wr.asleep ? { className: "warn", textContent: L("asleep") + wbat } : { className: "bad", textContent: L("offline") };
+  const lines = [showWired ? wired : null, wrl, pr.className && hasPrinter() ? pr : null].filter(Boolean);
+  const bad = lines.some((x) => x.className === "bad") || ha.classList.contains("bad");
+  const ok = !bad && lines.every((x) => x.className === "ok");
+  const warn = !bad && !ok && lines.some((x) => x.className === "warn");
   // occupancy bar: green up to 70 %, amber up to 90 %, red above
   const pct = s.cabinet_slots ? Math.round(100 * s.cabinet_used / s.cabinet_slots) : 0;
   const lvl = pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
@@ -784,9 +793,9 @@ function drawStats() {
   const body = `<div class="capsec"><div class="caprow"><b>${L("Storage")}</b><span class="sub">${L("{0} of {1} slots", s.cabinet_used, s.cabinet_slots)} · <b class="cap-${lvl}">${pct} %</b></span></div>${capBar("big")}
       <div class="capnums">${nums.map(([n, t]) => `<span><b>${n}</b><span class="sub">${esc(t)}</span></span>`).join("")}</div>
       ${s.unscanned ? `<p class="sub"><a href="#" class="statlink" data-unscanned>${esc(Lp(s.unscanned, "{0} spool not scanned yet", "{0} spools not scanned yet"))} ›</a></p>` : ""}</div>
-    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${conn(L("NFC reader"), rd)}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
+    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("NFC reader"), wired) : ""}${wrl ? conn(L("Wireless reader"), wrl) : ""}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
   const wasOpen = st.classList.contains("open");
-  st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
+  st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : warn ? "warn" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
     <div class="statsbody">${body}</div>`;
   st.querySelector(".statsfold").onclick = (e) => { e.stopPropagation(); $("#bell").classList.remove("open"); st.classList.toggle("open"); fitPop(st.querySelector(".statsbody")); };   // one menu at a time
   // burger menu: status at the top, collapsible (closed after every load)
@@ -1342,14 +1351,33 @@ document.addEventListener("dragover", (e) => {
   if (!t || +t.dataset.spool === dragId) return;
   e.preventDefault(); e.dataTransfer.dropEffect = "move"; t.classList.add("dropok");
 });
-document.addEventListener("drop", (e) => {
+document.addEventListener("drop", async (e) => {
   const t = e.target.closest?.(".slot[data-slot]"); if (dragId == null || !t || !SORT.on) return;
   e.preventDefault();
   const id = dragId, other = t.dataset.spool ? +t.dataset.spool : null, slot = t.dataset.slot;
   if (other === id) return;
-  const from = overview.slots.find((x) => x.spools.some((s) => s.id === id))?.id;
-  const op = { kind: other ? "swap" : "move", id, other, slot, from };
-  SORT.ops.push(op); sortApplyOp(op);
+  const fromSl = overview.slots.find((x) => x.spools.some((s) => s.id === id)), from = fromSl?.id;
+  const ops = [{ kind: other ? "swap" : "move", id, other, slot, from }];
+  // #128: only one spool per color in the storage: a second one from the reserve asks what to do instead of failing later
+  const toSl = overview.slots.find((x) => x.id === slot), sp = fromSl?.spools.find((s) => s.id === id);
+  if (sp && toSl?.kind === "cabinet" && fromSl.kind !== "cabinet") {
+    const hs = overview.slots.filter((x) => x.kind === "cabinet").find((x) => x.spools.some((s) => s.product_id === sp.product_id && s.id !== id && s.id !== other));
+    const holder = hs?.spools.find((s) => s.product_id === sp.product_id);
+    if (holder) {
+      const name = `${sp.line} ${cname(sp)}`;
+      const v = await ask(L("A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.", name, hs.id), {
+        title: L("Color already in the storage"), ok: L("Put it here, {0} goes to the reserve", hs.id),
+        extra: hs.id === slot ? [] : [{ label: L("Swap with {0}", hs.id), value: "swap" }] });
+      if (!v) return;
+      ops.length = 0;
+      if (v === "swap") ops.push({ kind: "swap", id, other: holder.id, slot: hs.id, from });
+      else {
+        ops.push({ kind: "move", id: holder.id, other: null, slot: from, from: hs.id });
+        ops.push({ kind: other ? "swap" : "move", id, other, slot, from });
+      }
+    }
+  }
+  ops.forEach((op) => { SORT.ops.push(op); sortApplyOp(op); });
   if (!sortMoved().length) SORT.ops = [];   // everything is back where it was
   drawStorage(); drawSortBar();
 });
@@ -2207,6 +2235,9 @@ function setReader(r) {
     if (r.status === "ready") { el.textContent = L("Readers ready"); el.title = [tr(r.detail || ""), L("Wireless reader ready"), bat].filter(Boolean).join(" · "); }
     else { el.textContent = L("Wireless reader ready"); el.title = bat; }
     el.className = "pill ok";
+  } else if (wr?.paired && r.status !== "ready") {   // #126: only wireless readers and they sleep: not an error
+    el.textContent = L(wr.asleep ? "Wireless reader asleep" : "Wireless reader offline"); el.title = bat;
+    el.className = `pill ${wr.asleep ? "warn" : "bad"}`;
   } else if (bat) el.title = [el.title, bat].filter(Boolean).join(" · ");
   // #104: the battery of the wireless reader right in the status (greyed out: last known value while it sleeps)
   if (wr?.battery != null) el.insertAdjacentHTML("beforeend", ` <span class="pbat ${wr.battery_old ? "old" : ""} ${wr.battery <= 20 && !wr.charging ? "low" : ""}">· ${wr.charging ? "⚡" : ""}${wr.battery} %</span>`);
@@ -5029,7 +5060,9 @@ async function drawWreaders() {
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : r.no_battery ? L("offline") : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
-      ${r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
+      ${r.updating ? `<span class="sub wrfw">${esc(L("Updating the firmware: the reader restarts by itself, this takes about a minute."))}</span>`
+        : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", d.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || r.no_battery ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
+        : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
       <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label>
       ${r.ip ? `<a class="sub wrpage" href="http://${esc(r.ip)}/" target="_blank" rel="noopener" ${r.online ? "" : `title="${esc(L("The reader is asleep: press its button first, then its page opens."))}"`}>${L("Open reader page")} ›</a>${r.online || r.no_battery ? "" : `<span class="sub wrpagehint"> ${L("(press its button first)")}</span>`}` : ""}</div>
       <button class="linkbtn" data-wrren>${L("Rename")}</button><button class="linkbtn" data-wrdel>${L("Remove")}</button></li>`).join("")}</ul>` : "";
@@ -5055,6 +5088,12 @@ async function drawWreaders() {
     const li = btn.closest("li"), name = li.querySelector("b").textContent;
     if (!await askConfirm(L("Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;
     try { await api(`/api/wreader/${li.dataset.wr}`, { method: "DELETE" }); drawWreaders(); } catch (e) { toast(e.message); }
+  });
+  // #129: the reader fetches the new firmware itself with its next hello
+  $("#wrList").querySelectorAll("[data-wrota]").forEach((btn) => btn.onclick = async () => {
+    btn.disabled = true;
+    try { await api(`/api/wreader/${btn.closest("li").dataset.wr}/update`, { method: "POST" }); toast(L("The reader updates itself within 30 seconds.")); drawWreaders(); }
+    catch (e) { btn.disabled = false; toast(tr(e.message)); }
   });
   $("#wrList").querySelectorAll("[data-wrren]").forEach((btn) => btn.onclick = async () => {
     const li = btn.closest("li"), name = await ask(L("New name for the reader:"), { input: { value: li.querySelector("b").textContent } });

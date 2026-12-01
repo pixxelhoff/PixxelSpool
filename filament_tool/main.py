@@ -1882,6 +1882,18 @@ def wreader_rename(rid: str, payload: dict = Body(...)):
     return wireless_reader.listing()
 
 
+@app.post("/api/wreader/{rid}/update")
+def wreader_update(rid: str):
+    """#129: order a firmware update over Wi-Fi; the reader picks it up with its next hello."""
+    try:
+        wireless_reader.request_update(rid)
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return wireless_reader.listing()
+
+
 @app.delete("/api/wreader/{rid}")
 def wreader_remove(rid: str):
     wireless_reader.remove(rid)
