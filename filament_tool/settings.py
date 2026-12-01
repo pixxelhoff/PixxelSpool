@@ -38,6 +38,7 @@ DEFAULTS = {
     "update_check": True,
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
+    "job_done_h": 12,         # printer card: hide a finished/cancelled print after this many hours (0 = until the next print)
     "update_channel": "off",  # "off" = stable only, "beta" = also beta and rc, "alpha" = also alpha
     "pre_auto": False,        # the channel was set once automatically because a pre-release is installed
     "auto_security": True,    # Pi: install security releases by itself (daily check, rollback if it does not start)
@@ -214,6 +215,8 @@ def save(patch: dict) -> dict:
                                 # green range in the chart: up to ok_hum, yellow from there up to the warning limit
                                 "ok_hum": _clamp(v.get("ok_hum"), 5, mx - 1, max(5, mx - 10))}
             cur["climate"] = clean
+        if str(patch.get("job_done_h")) in ("0", "1", "3", "6", "12", "24"):
+            cur["job_done_h"] = int(patch["job_done_h"])
         if patch.get("camera") in ("off", "eco", "smooth", "max"):
             cur["camera"] = patch["camera"]
         if patch.get("lang") in LANGS:

@@ -198,6 +198,11 @@
         <label class="check toggle"><input type="checkbox" id="hmsquiet"> <span>Also show notes without a description</span></label>
         <p class="sub">Bambu Lab sends some codes without any text, mostly harmless notes about the network. The printer's display does not show them, so PixxelSpool hides them too. Switched on, they appear as a grey line in the printer card.</p>
       </div>
+      <div class="optsub nowiz" id="jobdoneopt">
+        <h4>Finished prints</h4>
+        <div class="optrow"><span>Show in the printer card</span><select id="jobdoneh"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="0">until the next print</option></select></div>
+        <p class="sub">How long a finished or cancelled print stays in the printer card. The time starts when PixxelSpool sees the print as finished.</p>
+      </div>
       <div class="optsub nowiz" id="camopt">
         <h4>Camera</h4>
       <div class="optrow"><span>Camera image</span><div class="seg on-always" id="camseg"><button data-cam="off">Off</button><button data-cam="eco">1 fps</button><button data-cam="smooth">5 fps</button><button data-cam="max">Max</button></div></div>

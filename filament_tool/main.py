@@ -280,7 +280,6 @@ _batch: dict = {"active": False, "tags": [], "items": []}
 _ha = None
 _printers: dict = {}      # printer id -> bambu.BambuThread (one connection per printer)
 _job_done: dict = {}      # printer id -> ((state, job name), first time seen finished/failed)
-JOB_DONE_HIDE_H = 12      # the printer card stops showing a finished/cancelled print after this many hours
 
 
 def _sync_printers(reload: str = "") -> None:
@@ -2147,7 +2146,8 @@ def _printer_card(pid: str, t) -> dict:
         seen = _job_done.get(pid)
         if not seen or seen[0] != key:
             seen = _job_done[pid] = (key, time.time())
-        pv["job_done_old"] = time.time() - seen[1] > JOB_DONE_HIDE_H * 3600
+        hide_h = settings.load().get("job_done_h", 12)   # 0 = keep it until the next print
+        pv["job_done_old"] = bool(hide_h) and time.time() - seen[1] > hide_h * 3600
     else:
         _job_done.pop(pid, None)
     return {**head, "connected": True, **pv}
