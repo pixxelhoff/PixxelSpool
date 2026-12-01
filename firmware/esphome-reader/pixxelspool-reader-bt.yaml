@@ -5,7 +5,7 @@
 
 substitutions:
   name: pixxelspool-reader-bt
-  hw_name: "ESP32 DevKitC (ESPHome, no battery, BT proxy)"
+  hw_name: "ESP32 DevKitC (ESPHome, BT proxy)"
 
 packages:
   reader: !include pixxelspool-reader-esp32.yaml

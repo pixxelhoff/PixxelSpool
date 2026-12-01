@@ -656,6 +656,8 @@ def _no_tag_tray(tray: dict) -> bool:
     name = str(tray.get("name") or "")
     if tray.get("tray_uuid") or not (name.startswith("AMS ") or name.startswith("External spool")):
         return False
+    if name.startswith("External spool"):   # #111: no sensor there, a spool can be assigned even without a material set
+        return True
     return (bool(typ) and typ.lower() != "empty") or (name.startswith("AMS ") and tray.get("occupied") is True)
 
 

@@ -8,6 +8,30 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.10] – 2026-12-01
+
+Ninth bundled release: labels for spools, clearer printer messages and a configurator for the wireless reader.
+
+### Added
+- **Spool labels:** labels to stick on your spools, for a label printer or an A4 sheet. Print one from the spool's view (**Print label**) or pick several under Options › Set up storage › Print labels › Spools (with "Select all"). Choose the content: material, brand, colour name and dot, article number, hex code, storage and slot, filament left, received date, price, drying, QR code. The QR code opens the spool in PixxelSpool. Sizes 62×40, 62×29, 50×30, 40×30 mm or your own; "Black only" for thermal printers. Idea: @mohoel (#3).
+- **Wireless reader:** the battery shows in the reader display at the top and in Options › NFC reader. While the reader sleeps, the last known value is shown greyed out.
+- **Wireless reader:** "Open reader page" in Options › NFC reader links to the reader's own page.
+- **Wireless reader:** the sleep time can also be set on the reader's own page ("Sleep after"); the newer change counts. Needs reader firmware 0.5.0.
+- **Wireless reader:** a XIAO without a battery (on a USB cable) is supported: switch "Battery fitted" off on the reader's page.
+- **Installer page:** a few questions (Bluetooth proxy, battery, on/off switch, board, buzzer) show only the parts, wiring and firmware you need. Texts rewritten in German and English; it now says where name, sleep time and removal are set.
+- Parcel dialog: "Select all" / "Select none" for the spools in a parcel.
+- Option to show printer codes without a description (off by default).
+
+### Changed
+- Running orders are easier to read with several orders: newest first, only the newest is open, slim rows (count, colour, price). Shop, refill, status and quantity appear after **Edit**. The heading shows how much has shipped and how many parcels.
+- Printer messages: codes Bambu Lab has no description for and that are only notes (often about the network) are no longer shown as a message, like on the printer itself. The "message" badge takes the colour of the worst message. Codes without a description name the part of the printer they belong to.
+- External spools: "no spool assigned" instead of "not in use", plus the material set on the printer. "Assign spool" works on every external holder, also without a material set. The holder is only highlighted while a print runs.
+- Labels in the Home Screen app on the iPhone: only "Copy link" (open it in Safari to print); "Open in Safari" did not work there.
+- Reader firmware 0.5.0: install it again with "Install reader firmware".
+
+### Fixed
+- The installer page told Safari and Firefox users in English to use Firefox, which cannot install the reader either. It now says clearly (in red) to use Chrome or Edge on a computer.
+
 ## [1.0.0-beta.9] – 2026-11-30
 
 Eighth bundled release: the wireless reader, tidied up and easier to set up.

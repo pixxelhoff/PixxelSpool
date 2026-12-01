@@ -54,7 +54,7 @@ function translateStatic(root) {
 translateStatic(document.body);
 
 const I18N = {
-  en: { title: "PixxelSpool", tabStorage: "Storage", tabCatalog: "Colors", viewCompact: "Compact", viewDetail: "Detail", viewList: "List", amsSummary: (n) => L("{0} used", n), extTitle: (n) => L("External spools ({0})", n), extUnused: "not in use",
+  en: { title: "PixxelSpool", tabStorage: "Storage", tabCatalog: "Colors", viewCompact: "Compact", viewDetail: "Detail", viewList: "List", amsSummary: (n) => L("{0} used", n), extTitle: (n) => L("External spools ({0})", n),
     overflowTitle: "Reserve", history: "History", search: "Search", searchLong: "Color, number, line, slot …",
     onlyMissing: "missing colors only", onlyOwnedLines: "only lines I own",
     stats: (s) => L("Slots {0}/{1} used · {2} in reserve · {3} in use · {4} not scanned yet", s.cabinet_used, s.cabinet_slots, s.overflow, s.in_use, s.unscanned),
@@ -102,7 +102,7 @@ const cname = (o) => (LANG === "de" ? o.name_de : o.name_en) || o.color_name || 
 const STATUS = new Proxy({}, { get: (_, k) => T(k) });
 
 let overview = null;   // data from /api/overview
-let insights = null, dryOpen = false, shopOpen = false, usageOpen = true, ordOpen = false, ordOpenIds = [];
+let insights = null, dryOpen = false, shopOpen = false, usageOpen = true, ordOpen = false, ordOpenIds = [], ordEdit = new Set();
 const SET = () => overview?.settings || { cabinets: [], low_remain_pct: 5 };
 const CABS = () => SET().cabinets || [];
 const cabOf = (key) => CABS().find((c) => c.key === key);
@@ -449,7 +449,7 @@ function drawCatalog() {
   if (!catalogData) return;
   // #81: one status filter (all / in stock / missing / on the list / on the way / below minimum), material, search
   const onlyOwned = $("#onlyowned").checked, cst = catFilter.state, mat = catFilter.mat, q = catFilter.q.trim().toLowerCase();
-  const showDisc = !!SET().show_discontinued; $("#showdisc").checked = showDisc;
+  const showDisc = !!SET().show_discontinued; $("#showdisc").checked = showDisc; $("#hmsquiet").checked = !!SET().hms_quiet;
   const mats = [...new Set(catalogData.map((l) => catMat(l.line)))].sort();
   const ms = $("#catmat"), mh = `<option value="">${esc(L("All materials"))}</option>` + mats.map((m) => `<option value="${esc(m)}"${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("");
   if (ms._html !== mh) { ms._html = mh; ms.innerHTML = mh; }
@@ -495,6 +495,7 @@ document.querySelectorAll("#catstate [data-cst]").forEach((b) => (b.onclick = ()
 $("#catmat").onchange = () => { catFilter.mat = $("#catmat").value; saveCatFilter(); drawCatalog(); };
 $("#catq").oninput = () => { catFilter.q = $("#catq").value; drawCatalog(); };
 $("#onlyowned").onchange = drawCatalog;
+$("#hmsquiet").onchange = async () => { await saveSettings({ hms_quiet: $("#hmsquiet").checked }); };
 $("#showdisc").onchange = async () => { await saveSettings({ show_discontinued: $("#showdisc").checked }); drawCatalog(); };
 // minimum stock in the catalog: own minimum of the color, else the default for every color you have (or had)
 const wantOf = (p) => minStock(p.id) || (p.ever ? +(SET().min_stock_all || 0) : 0);
@@ -732,8 +733,15 @@ const useTimer = setInterval(async () => {
     if (r.show) showDonate(true);
   } catch (e) { /* offline: try again next minute */ }
 }, 60000);
-// scanned label: #slot=L-1-03 opens that slot
-function openSlotHash() {
+// scanned label: #slot=L-1-03 opens that slot, #spool=12 that spool
+async function openSlotHash() {
+  const sp = location.hash.match(/^#spool=(\d+)$/);
+  if (sp && overview) {
+    history.replaceState(null, "", location.pathname + location.search);
+    showView("storage");
+    try { showSpool(await api(`/api/spools/${sp[1]}`)); } catch (e) { toast(L("This spool doesn't exist any more.")); }
+    return;
+  }
   const m = location.hash.match(/^#slot=(.+)$/);
   if (!m || !overview) return;
   const id = decodeURIComponent(m[1]), sl = overview.slots.find((x) => x.id === id);
@@ -1065,11 +1073,14 @@ function amsItem(t) {
   const col = t.color && !/^#?0{6}00$/i.test(t.color) ? t.color.slice(0, 7) : null;
   const sp = t.spool, pct = !empty && typeof t.remain === "number" && t.remain >= 0 ? t.remain
     : sp?.ams_bound && sp.remain_pct != null ? shownPct(sp) : null;   // assigned by hand: PixxelSpool counts along
-  const what = empty ? (isExt(t) ? T("extUnused") : T("amsEmpty"))
+  const setOnPrinter = isExt(t) && t.type && t.type !== "Empty" ? `<div class="sub">${esc(L("Set on the printer: {0}", t.type))}</div>` : "";
+  const what = empty ? (isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
     : sp ? `${title(sp)}<div class="sub">${sp.ams_bound ? `<span class="beta" title="${esc(L("Experimental"))}">β</span>${esc(L("assigned by hand"))}` : esc(sp.bambu_no ?? "")} · ${T("amsHome")} ${esc(sp.slot_id ?? "–")}</div>`
     : t.match ? `${esc(t.match.line)} ${esc(cname(t.match))}<div class="sub">${esc(L("New spool, not in storage yet"))}</div>`
     : `${esc(t.state || t.type || "?")}<div class="sub">${t.tray_uuid ? T("amsUnknown") : T("amsNoTag")}</div>`;
-  return `<li class="${empty ? "empty" : ""} ${t.active ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
+  // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
+  const busy = PACTIVE.includes((printerData?.printers || []).find((p) => p.id === t.printer)?.state);
+  return `<li class="${empty ? "empty" : ""} ${t.active && busy ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
     <span class="slotname">${esc(tr(t.name))}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
@@ -1815,6 +1826,7 @@ function renderSpool(el, p) {
   if (s.status === "empty") acts.push(`<button class="primary" data-act="return">${T("restore")}</button>`);
   acts.push(`<button data-act="move">${T("move")}</button>`);
   acts.push(`<button data-act="card">${L("Share profile card")}</button>`);
+  if (s.status !== "empty") acts.push(`<a class="btn" href="/labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
   const sib = !s.in_cabinet && s.status !== "empty" && overview?.slots.flatMap((x) => x.spools)
     .find((o) => o.product_id === s.product_id && o.in_cabinet && o.id !== s.id);
   if (s.status !== "empty" && s.in_cabinet) acts.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
@@ -2190,12 +2202,14 @@ function setReader(r) {
   const el = $("#reader"), cls = { ready: "ok", disconnected: "bad", missing: "bad" }[r.status] || "";
   el.textContent = L(I18N.en.reader[r.status] || r.status); el.className = `pill ${cls}`; el.title = tr(r.detail || "");
   const wr = overview?.wreaders;
+  const bat = wr?.battery != null ? L("Battery {0} %", wr.battery) + (wr.charging ? " · " + L("charging") : "") + (wr.battery_old ? " · " + L("last known value") : "") : "";
   if (wr?.online) {        // a wireless reader is awake: say so, also when a reader on a cable is ready
-    const bat = wr.battery != null ? L("Battery {0} %", wr.battery) + (wr.charging ? " · " + L("charging") : "") : "";
     if (r.status === "ready") { el.textContent = L("Readers ready"); el.title = [tr(r.detail || ""), L("Wireless reader ready"), bat].filter(Boolean).join(" · "); }
     else { el.textContent = L("Wireless reader ready"); el.title = bat; }
     el.className = "pill ok";
-  }
+  } else if (bat) el.title = [el.title, bat].filter(Boolean).join(" · ");
+  // #104: the battery of the wireless reader right in the status (greyed out: last known value while it sleeps)
+  if (wr?.battery != null) el.insertAdjacentHTML("beforeend", ` <span class="pbat ${wr.battery_old ? "old" : ""} ${wr.battery <= 20 && !wr.charging ? "low" : ""}">· ${wr.charging ? "⚡" : ""}${wr.battery} %</span>`);
   if (overview) { overview.reader = { ...overview.reader, ...r }; drawReaderTool(); drawStats(); wizSync(); }
 }
 
@@ -2437,6 +2451,7 @@ function parcelDialog(order, id) {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg parceldlg" role="dialog" aria-modal="true"><h3>${L(id ? "Edit parcel" : "Add a parcel")}</h3>
     <p class="sub">${L("Bambu Lab often ships an order in several parcels. Tick the spools in this parcel.")}</p>
+    ${all.length > 1 ? `<div class="pselall"><button class="linkbtn" data-pall></button></div>` : ""}
     <ul class="shop">${all.map((p) => `<li><label class="ordchk"><input type="checkbox" data-pi="${p.id}" ${!id || p.parcel?.id === id ? "checked" : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}<span class="sub"> ${esc(p.bambu_no ?? "")} · ${esc(Lp(p.qty || 1, "{0} spool", "{0} spools"))}</span></span></label></li>`).join("")}</ul>
     <div class="ordgrid pargrid">
       <label class="field"><span class="sub">${L("Carrier")}</span><select id="pCar"><option value="">–</option>${Object.entries(CARRIER_NAMES).map(([k, v]) => `<option value="${k}" ${pa?.carrier === k ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="other" ${pa?.carrier === "other" ? "selected" : ""}>${L("Other")}</option></select></label>
@@ -2453,9 +2468,17 @@ function parcelDialog(order, id) {
       close(); drawInsights(); drawCatalog(); }
     catch (err) { toast(tr(err.message)); }
   };
-  wrap.onchange = () => { wrap.querySelector("[data-pok]").disabled = !wrap.querySelector("[data-pi]:checked"); };
+  // #114: one button ticks or unticks all spools ("Select none" while all are ticked)
+  const sync = () => {
+    wrap.querySelector("[data-pok]").disabled = !wrap.querySelector("[data-pi]:checked");
+    const b = wrap.querySelector("[data-pall]");
+    if (b) b.textContent = wrap.querySelector("[data-pi]:not(:checked)") ? L("Select all") : L("Select none");
+  };
+  wrap.onchange = sync;
+  sync();
   wrap.onclick = (e) => {
     if (e.target === wrap || e.target.closest("[data-px]")) return close();
+    if (e.target.closest("[data-pall]")) { const on = !!wrap.querySelector("[data-pi]:not(:checked)"); wrap.querySelectorAll("[data-pi]").forEach((x) => (x.checked = on)); return sync(); }
     if (e.target.closest("[data-pdel]")) return save([]);
     if (e.target.closest("[data-pok]")) return save([...wrap.querySelectorAll("[data-pi]:checked")].map((x) => +x.dataset.pi));
   };
@@ -2539,13 +2562,15 @@ function shareList() {
 function ordSection(ordered) {
   const n = ordered.reduce((a, p) => a + (p.qty || 1), 0), groups = [];
   for (const p of ordered) { const g = groups.find((x) => x.id === (p.order || "")); if (g) g.items.push(p); else groups.push({ id: p.order || "", items: [p] }); }
-  groups.sort((a, b) => a.id.localeCompare(b.id));
+  groups.sort((a, b) => b.id.localeCompare(a.id));   // #115: newest first
   const day = (id) => { const m = /(\d{4})(\d\d)(\d\d)/.exec(id); return m ? dateShort(`${m[1]}-${m[2]}-${m[3]}`) : ""; };
   const head = (g) => { const p = g.items[0], k = g.items.reduce((a, x) => a + (x.qty || 1), 0), d = p.order_date ? dateShort(p.order_date) : day(g.id);
     const t = p.order_date ? L("Order of {0}", d) : d ? L("Marked as ordered on {0}", d) : L("Marked as ordered");
     return `<div class="ordgrp"><b>${esc(t)}</b><span class="sub"> · ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}</span>
       <span class="grow"></span>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>`; };
-  const items = (list) => `<ul class="shop">${list.map((p) => chipP(p, p.price != null ? " · " + L("{0} per spool", money(p.price)) : "", true)).join("")}</ul>`;
+  // #115: slim rows (count, color, price); shop, refill, status and quantity only after "Edit"
+  const items = (list) => `<ul class="shop ordrows">${list.map((p) => chipP(p, (p.refill ? " · " + L("Refill") : "") + (p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""), true)
+    .replace(/<span class="grow">/, `<b class="oqty">${p.qty || 1}×</b><span class="grow">`)).join("")}</ul>`;
   // #71: an order can come in several parcels: each with carrier and tracking number, then what is not shipped yet
   const body = (g) => {
     const pids = [...new Set(g.items.filter((x) => x.parcel).map((x) => x.parcel.id))];
@@ -2560,9 +2585,11 @@ function ordSection(ordered) {
   // #73: a card of its own; every order folds on its own (folded unless opened on this device)
   const fold = (g) => { const k = g.items.reduce((a, x) => a + (x.qty || 1), 0), sh = g.items.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0), p = g.items[0];
     const d = p.order_date ? dateShort(p.order_date) : day(g.id), t = p.order_date ? L("Order of {0}", d) : d ? L("Marked as ordered on {0}", d) : L("Marked as ordered");
-    const on = ordOpenIds.includes(g.id);
-    return `<div class="ordbox${on ? " open" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span>${esc(t)} <span class="sub">· ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${sh ? " · " + esc(L("{0} shipped", sh)) : ""}</span></span><span class="chev">›</span></h4>
-      <div class="foldbody"><div class="ordgrp"><span class="grow"></span><button class="small" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>${body(g)}</div></div>`; };
+    // #115: only the newest order is open unless opened or closed on this device ("!id" = closed)
+    const on = ordOpenIds.includes(g.id) || (g === groups[0] && !ordOpenIds.includes("!" + g.id));
+    const np = new Set(g.items.filter((x) => x.parcel).map((x) => x.parcel.id)).size;
+    return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span>${esc(t)} <span class="sub">· ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${sh ? " · " + esc(sh >= k ? L("all shipped") : L("{0} of {1} shipped", sh, k)) : ""}${np ? " · 📦 " + np : ""}</span></span><span class="chev">›</span></h4>
+      <div class="foldbody"><div class="ordgrp"><button class="small" data-oedit="${esc(g.id)}" aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button><span class="grow"></span><button class="small" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>${body(g)}</div></div>`; };
   const shipped = ordered.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
   return foldHead("ordfold", L("Running orders"), esc(Lp(n, "{0} spool", "{0} spools")) + (groups.length > 1 ? " · " + esc(Lp(groups.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
     `<div class="foldbody"><p class="sub">${L("Spools disappear from here when you scan them.")}</p>${groups.map(fold).join("")}</div>`;
@@ -2619,9 +2646,10 @@ function drawInsights() {
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
   drawDelivery();
   const of = $("#ordfold"); if (of) of.onclick = () => { ordOpen = !ordOpen; setPref("ordFold", ordOpen ? "1" : "0"); oe.classList.toggle("open", ordOpen); };
+  oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => { const id = b.dataset.oedit; ordEdit.has(id) ? ordEdit.delete(id) : ordEdit.add(id); oe._html = ""; drawInsights(); }));
   oe.querySelectorAll("[data-ogt]").forEach((h) => (h.onclick = () => {
-    const id = h.dataset.ogt, on = !ordOpenIds.includes(id);
-    ordOpenIds = on ? [...ordOpenIds, id].slice(-20) : ordOpenIds.filter((x) => x !== id);
+    const id = h.dataset.ogt, on = !h.parentElement.classList.contains("open");
+    ordOpenIds = [...ordOpenIds.filter((x) => x !== id && x !== "!" + id), on ? id : "!" + id].slice(-20);
     setPref("ordOpenIds", JSON.stringify(ordOpenIds)); h.parentElement.classList.toggle("open", on);
   }));
   se.querySelectorAll("[data-note]").forEach((b) => (b.onclick = () => setNoted(+b.dataset.note, true)));
@@ -3768,14 +3796,22 @@ function shownPrinter() {
   if (view === "printerview") return list.find((p) => p.id === pOpen) || list[0] || null;   // its own page: always unfolded
   return list.length === 1 ? (pSingleOpen ? list[0] : null) : list.find((p) => p.id === pOpen) || null;
 }
-function pcls(p) { return p.state === "failed" || (p.messages || []).length ? "bad" : p.state === "running" ? "ok" : p.state === "pause" ? "warn" : ""; }
+// #110: the worst printer message decides the colour; quiet codes (no text, only a note) don't count
+const loudMsgs = (p) => (p.messages || []).filter((m) => !m.quiet);
+const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.includes("bad") ? "bad" : ls.includes("warn") ? "warn" : ls.length ? "info" : ""; };
+function pcls(p) { return p.state === "failed" || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" ? "ok" : ""; }
 function pfull(p) {
   const active = PACTIVE.includes(p.state);
   const temps = (p.temps || []).filter((t) => t.cur != null).map((t) =>
     `<span><span class="sub">${esc(tr(t.label))}</span><span>${Math.round(t.cur)}°${t.tar ? `<span class="sub">/${Math.round(t.tar)}°</span>` : ""}</span></span>`).join("");
   const air = p.air ? `<span><span class="sub">${L("Air")}</span><span>${esc(tr(p.air))}</span></span>` : "";
-  const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
-      <span class="grow">${m.text ? esc(m.text) : L("Unknown message, details on the printer or in the wiki.")}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
+  const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
+    Camera: L("Camera"), "AMS lite": "AMS lite", "AMS HT": "AMS HT", "Hotend rack": L("Hotend rack"), "Air filter": L("Air filter") };
+  const area = (m) => m.area ? ` (${esc(areas[m.area] || m.area)})` : "";
+  const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
+    ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
+    : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
+      <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
   const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}</span></li>`
     : `<li><span class="rpos">${esc(tr(n.where))}</span><b>${n.diameter != null ? n.diameter.toFixed(1) : "?"} mm</b>
       <span class="sub">${esc([n.flow, n.material].filter(Boolean).map((x) => tr(x)).join(" · "))}</span>
@@ -3814,7 +3850,7 @@ function drawPrinter() {
   el.innerHTML = list.map((p) => {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
-    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(tr(p.state_text))}</span>${(p.messages || []).length ? ` <span class="pill bad">${Lp(p.messages.length, "{0} message", "{0} messages")}</span>` : ""}` : "";
+    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(tr(p.state_text))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : "";
     const light = p.connected && p.light && (isOpen || !multi) && !PACTIVE.includes(p.state) ?   // hidden while printing: no accidental switch-off mid-print
        `<button class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
@@ -4332,7 +4368,7 @@ function drawStatsView() {
   bindPrintRows(box);
   if ($("#phline")) { $("#phline").onchange = () => { phSel = +$("#phline").value; drawPriceChart(); }; drawPriceChart(); }
   box.querySelectorAll("[data-goord]").forEach((b) => (b.onclick = () => {
-    const id = b.dataset.goord; if (!ordOpenIds.includes(id)) { ordOpenIds.push(id); setPref("ordOpenIds", JSON.stringify(ordOpenIds)); }
+    const id = b.dataset.goord; if (!ordOpenIds.includes(id)) { ordOpenIds = [...ordOpenIds.filter((x) => x !== "!" + id), id]; setPref("ordOpenIds", JSON.stringify(ordOpenIds)); }
     ordOpen = true; showView("catalog"); drawInsights(); setTimeout(() => $("#orders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
   }));
   applyStatTab();
@@ -4989,9 +5025,10 @@ async function drawWreaders() {
   $("#wrWiring").href = d.installer + "#wiring";
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : L("asleep")}${r.battery != null ? " · " + L("Battery {0} %", r.battery) : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a USB cable") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a USB cable") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
-      <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label></div>
+      <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label>
+      ${r.ip ? `<a class="sub wrpage" href="http://${esc(r.ip)}/" target="_blank" rel="noopener" ${r.online ? "" : `title="${esc(L("The reader is asleep: press its button first, then its page opens."))}"`}>${L("Open reader page")} ›</a>${r.online || r.no_battery ? "" : `<span class="sub wrpagehint"> ${L("(press its button first)")}</span>`}` : ""}</div>
       <button class="linkbtn" data-wrren>${L("Rename")}</button><button class="linkbtn" data-wrdel>${L("Remove")}</button></li>`).join("")}</ul>` : "";
   // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
   const listChanged = $("#wrList").dataset.h !== listHtml;

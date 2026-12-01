@@ -33,6 +33,7 @@ body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
 .sw input:disabled + i { opacity: .4; }
 .custom { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
 .custom input { width: 64px; font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: right; }
+.printbtn:disabled { opacity: .45; cursor: default; }
 .printbtn { margin-top: 22px; width: 100%; font: inherit; font-size: 16px; font-weight: 600; padding: 12px; border: 0; border-radius: 999px; background: var(--blue); color: #fff; cursor: pointer; }
 a.printbtn { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
 .copy { font: inherit; font-size: 14px; width: 100%; margin-top: 8px; padding: 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
@@ -64,11 +65,50 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
 .lab .qr svg { width: 100%; height: 100%; display: block; }
 .lab .qr img { position: absolute; left: 50%; top: 50%; width: 25%; height: 25%; transform: translate(-50%, -50%); }
 .lab.center .txt { align-items: center; text-align: center; }
+.modes { display: flex; gap: 0; margin: 12px 0 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: #f6f5f2; }
+.modes button { flex: 1; font: inherit; font-size: 14px; padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; }
+.modes button.on { background: var(--ink); color: #fff; }
+.pick { max-width: 900px; margin: 0 auto 20px; background: var(--card); border-radius: 14px; box-shadow: 0 1px 6px #0001; padding: 12px 14px; }
+.pick .ptop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.pick .ptop b { flex: 1; font-size: 15px; }
+.pick .ptop button, .pick .find { font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: #f6f5f2; color: var(--ink); cursor: pointer; }
+.pick .find { cursor: text; min-width: 160px; background: #fff; }
+.pick h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet); }
+.pick ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 14px; }
+.pick li label { display: flex; align-items: center; gap: 8px; padding: 5px 4px; font-size: 13.5px; border-radius: 8px; cursor: pointer; }
+.pick li label:hover { background: #f6f5f2; }
+.pick li input { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+.pick .dot { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px #0002; }
+.pick .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .sl { color: var(--quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pick .none { color: var(--quiet); font-size: 14px; padding: 10px 4px; }
+.tape { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.tape .one { background: #fff; box-shadow: 0 2px 10px #0002; display: flex; flex: none; }
+.slab { position: relative; display: flex; align-items: stretch; gap: var(--pad); padding: var(--pad); background: #fff; overflow: hidden; width: 100%; height: 100%;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #111; }
+.slab .sw2 { flex: none; border-radius: 50%; align-self: center; box-shadow: inset 0 0 0 0.25mm #0003; }
+.slab .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.slab .txt > * { white-space: nowrap; overflow: hidden; line-height: 1.12; }
+.slab .k { color: #555; }
+.slab .c { font-weight: 800; letter-spacing: -.01em; }
+.slab .d { color: #444; font-variant-numeric: tabular-nums; }
+.slab .p { font-weight: 700; color: var(--lc, var(--accent)); }
+.slab .qr { flex: none; align-self: center; position: relative; color: var(--lc, var(--accent)); }
+.slab .qr svg { width: 100%; height: 100%; display: block; }
+.slab .qr img { position: absolute; left: 50%; top: 50%; width: 25%; height: 25%; transform: translate(-50%, -50%); }
+.bw .slab .k, .bw .slab .d, .bw .slab .p, .bw .slab .qr { color: #000; }
+.bw .slab .sw2 { display: none; }
+.cut .slab { outline: 0.2mm dashed #bdbdbd; }
+.round .slab { border-radius: 2mm; }
 /* print: the page margin comes from @page (set by the script), each sheet is one page and labels never split */
 @media print {
   body { background: #fff; }
   .app { display: block; }
-  .side, .info, .sheet .pno { display: none; }
+  .side, .info, .sheet .pno, .pick { display: none; }
+  .tape { display: block; }
+  .tape .one { box-shadow: none; break-after: page; page-break-after: always; }
+  .tape .one:last-child { break-after: auto; page-break-after: auto; }
+  .cut .tape .slab, .round .tape .slab { outline: 0; border-radius: 0; }
   .lab.empty { visibility: hidden; }
   .main { padding: 0; overflow: visible; }
   .pages { gap: 0; display: block; }
@@ -86,28 +126,41 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
 </style></head><body>
 <div class="app">
   <aside class="side" id="side"></aside>
-  <main class="main"><p class="info" id="info"></p><div class="pages" id="pages"></div></main>
+  <main class="main"><div class="pick" id="pick" hidden></div><p class="info" id="info"></p><div class="pages" id="pages"></div></main>
 </div>
 <script>
 const D = __DATA__, T = (k, ...a) => (D.T[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 // Safari and other WebKit browsers on the Mac/iPhone (Chrome, Edge and Firefox there name themselves)
 const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|Android/.test(navigator.userAgent);
 document.documentElement.classList.toggle("webkit", WEBKIT);
-// iPhone/iPad Home Screen app: iOS does not offer window.print() there, so the page sends you to Safari instead
+// iPhone/iPad Home Screen app: iOS does not offer window.print() there, so the page offers its link for Safari instead
 const HOMESCREEN = navigator.standalone === true;
-const DEF = { cabs: [], reserve: false, size: "m", w: 52, h: 26, head: true, purpose: false, pos: true, qr: true, strip: true,
-  color: "#d81b78", cut: true, round: true, gap: 2, margin: 8, skip: 0 };
-const SIZES = { s: [38, 21], m: [52, 26], l: [70, 35] };
+// slot labels (A4 sheet) and spool labels (label printer or A4 sheet) keep their own settings
+const DEFS = {
+  slots: { cabs: [], reserve: false, size: "m", w: 52, h: 26, head: true, purpose: false, pos: true, qr: true, strip: true,
+    color: "#d81b78", cut: true, round: true, gap: 2, margin: 8, skip: 0 },
+  spools: { media: "roll", size: "62x40", w: 62, h: 40, type: true, brand: false, colorName: true, swatch: true, no: false, hex: false,
+    place: true, cabinet: false, left: false, received: false, price: false, dry: false, qr: true, black: true, color: "#d81b78",
+    cut: true, round: false, gap: 2, margin: 8, skip: 0 },
+};
+const KEYS = { slots: "labelSettings", spools: "spoolLabelSettings" };
+const SIZES = { slots: { s: [38, 21], m: [52, 26], l: [70, 35] },
+  spools: { "62x40": [62, 40], "62x29": [62, 29], "50x30": [50, 30], "40x30": [40, 30] } };
+const MODE = D.mode === "spools" ? "spools" : "slots";
+const DEF = DEFS[MODE];
 let S = { ...DEF };
-try { S = { ...DEF, ...JSON.parse(localStorage.getItem("labelSettings") || "{}") }; } catch (e) {}
+try { S = { ...DEF, ...JSON.parse(localStorage.getItem(KEYS[MODE]) || "{}") }; } catch (e) {}
 // settings handed over from the Home Screen app (Safari has its own storage)
 if (location.hash.startsWith("#s=")) {
-  try { S = { ...DEF, ...JSON.parse(decodeURIComponent(location.hash.slice(3))) }; localStorage.setItem("labelSettings", JSON.stringify(S)); } catch (e) {}
+  try { S = { ...DEF, ...JSON.parse(decodeURIComponent(location.hash.slice(3))) }; localStorage.setItem(KEYS[MODE], JSON.stringify(S)); } catch (e) {}
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
-const save = () => { try { localStorage.setItem("labelSettings", JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEYS[MODE], JSON.stringify(S)); } catch (e) {} };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const clamp = (v, lo, hi, d) => { v = parseFloat(String(v).replace(",", ".")); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
+// spools to print: the one the page was opened for, else none until you pick them (not kept between visits)
+let SEL = new Set(MODE === "spools" && D.spool && D.items.some((x) => x.id === D.spool) ? [D.spool] : []);
+let FIND = "";
 
 function sw(key, label, dis) {
   return `<label class="row"><span>${esc(label)}</span><span class="sw"><input type="checkbox" data-k="${key}" ${S[key] ? "checked" : ""} ${dis ? "disabled" : ""}><i></i></span></label>`;
@@ -115,46 +168,80 @@ function sw(key, label, dis) {
 function num(key, label, lo, hi, step, unit) {
   return `<label class="row"><span>${esc(label)}</span><span><input type="number" data-n="${key}" min="${lo}" max="${hi}" step="${step}" value="${S[key]}"><span class="unit">${unit || ""}</span></span></label>`;
 }
+const RANGES = { w: [20, 120, 52], h: [12, 120, 26], gap: [0, 10, 2], margin: [0, 20, 8], skip: [0, 200, 0] };
+function sizeGroup() {
+  const sz = SIZES[MODE];
+  return `<div class="grp"><b>${esc(T("Size"))}</b><div class="chips">${Object.entries(sz).map(([k, [w, h]]) => `<button class="chip ${S.size === k ? "on" : ""}" data-size="${k}">${w}×${h}</button>`).join("")}
+      <button class="chip ${S.size === "c" ? "on" : ""}" data-size="c">${esc(T("Custom"))}</button></div>
+      ${S.size === "c" ? `<div class="custom"><input type="number" data-n="w" min="20" max="120" step="1" value="${S.w}"> × <input type="number" data-n="h" min="12" max="120" step="1" value="${S.h}"> mm</div>` : ""}
+      ${MODE === "spools" && S.media === "roll" ? `<p class="hint">${esc(T("Continuous tape: the first number is the tape width, the second the length of one label."))}</p>` : ""}</div>`;
+}
+function qrGroup() {
+  return `${sw("qr", T("QR code"))}${S.qr && D.bases.length > 1 ? `<div class="row qraddr"><span>${esc(T("QR code opens"))}</span></div>
+        <div class="chips">${D.bases.map((b) => `<button class="chip ${D.addr === b.key ? "on" : ""}" data-addr="${esc(b.key)}" title="${esc(b.url)}">${esc(b.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</button>`).join("")}</div>
+        <p class="hint">${esc(T("The .local name keeps working when the router gives PixxelSpool a new IP address."))}</p>` : ""}${D.logo !== null ? `<label class="row"><span>${esc(T("Logo in the QR code"))}</span><span class="sw"><input type="checkbox" id="logo" ${D.logo ? "checked" : ""} ${S.qr ? "" : "disabled"}><i></i></span></label>` : ""}`;
+}
+function sheetGroup() {
+  return `<div class="grp"><b>${esc(T("Sheet"))}</b>
+      ${num("gap", T("Gap between labels"), 0, 10, 0.5, "mm")}${num("margin", T("Page margin"), 0, 20, 1, "mm")}
+      ${num("skip", T("Skip fields at the start"), 0, 200, 1, "")}
+      <p class="hint">${esc(T("For a sheet that is already partly used: the first fields stay empty."))}</p></div>`;
+}
+function printGroup() {
+  const a4 = MODE === "slots" || S.media === "a4";
+  return `${HOMESCREEN ? `<p class="hint"><b>${esc(T("Printing does not work in the Home Screen app. Copy the link and open it in Safari to print."))}</b></p>
+      <button class="printbtn" id="copy">${esc(T("Copy link"))}</button>`
+    : `<button class="printbtn" id="print" ${MODE === "spools" && !SEL.size ? "disabled" : ""}>${esc(T("Print"))}</button>`}
+    <p class="hint">${esc(a4 ? T("In the print dialog choose: paper A4, scale 100 % (not “fit to page”), margins “none” and no headers and footers.")
+      : T("In the print dialog choose your label printer, the paper size of your labels (continuous tape: its width), scale 100 % and margins “none”."))}</p>
+    ${WEBKIT ? `<p class="hint"><b>${esc(T("Safari: switch off “Print headers and footers” in the print dialog, otherwise the labels do not fit on the page."))}</b></p>` : ""}
+    <button class="reset" id="reset">${esc(T("Reset settings"))}</button>`;
+}
 function drawSide() {
-  const cabChips = D.cabs.map((c) => `<button class="chip ${S.cabs.includes(c.key) ? "on" : ""}" data-cab="${esc(c.key)}">${esc(c.name)}</button>`).join("");
-  $side.innerHTML = `<a class="back" href="/" translate="no">‹ PixxelSpool</a><h1><img src="/static/logo.svg" alt="">${esc(T("Labels"))}</h1>
-    <p class="sub">${esc(T("Labels for your storage slots. The QR code opens the slot in PixxelSpool."))}</p>
+  const modes = `<div class="modes"><button data-mode="slots" class="${MODE === "slots" ? "on" : ""}">${esc(T("Storage slots"))}</button><button data-mode="spools" class="${MODE === "spools" ? "on" : ""}">${esc(T("Spools"))}</button></div>`;
+  const head = `<a class="back" href="/" translate="no">‹ PixxelSpool</a><h1><img src="/static/logo.svg" alt="">${esc(T("Labels"))}</h1>${modes}`;
+  if (MODE === "slots") {
+    const cabChips = D.cabs.map((c) => `<button class="chip ${S.cabs.includes(c.key) ? "on" : ""}" data-cab="${esc(c.key)}">${esc(c.name)}</button>`).join("");
+    $side.innerHTML = `${head}<p class="sub">${esc(T("Labels for your storage slots. The QR code opens the slot in PixxelSpool."))}</p>
     <div class="grp"><b>${esc(T("Storage"))}</b><div class="chips"><button class="chip ${S.cabs.length ? "" : "on"}" data-cab="">${esc(T("all"))}</button>${cabChips}</div>
       ${sw("reserve", T("Reserve areas too"))}</div>
-    <div class="grp"><b>${esc(T("Size"))}</b><div class="chips">${Object.entries(SIZES).map(([k, [w, h]]) => `<button class="chip ${S.size === k ? "on" : ""}" data-size="${k}">${w}×${h}</button>`).join("")}
-      <button class="chip ${S.size === "c" ? "on" : ""}" data-size="c">${esc(T("Custom"))}</button></div>
-      ${S.size === "c" ? `<div class="custom"><input type="number" data-n="w" min="25" max="100" step="1" value="${S.w}"> × <input type="number" data-n="h" min="12" max="70" step="1" value="${S.h}"> mm</div>` : ""}</div>
+    ${sizeGroup()}
     <div class="grp"><b>${esc(T("Content"))}</b>
       ${sw("head", T("Storage name"))}${sw("purpose", T("Purpose / label"), !S.head)}${sw("pos", T("Position (level and slot)"))}
-      ${sw("qr", T("QR code"))}${S.qr && D.bases.length > 1 ? `<div class="row qraddr"><span>${esc(T("QR code opens"))}</span></div>
-        <div class="chips">${D.bases.map((b) => `<button class="chip ${D.addr === b.key ? "on" : ""}" data-addr="${esc(b.key)}" title="${esc(b.url)}">${esc(b.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</button>`).join("")}</div>
-        <p class="hint">${esc(T("The .local name keeps working when the router gives PixxelSpool a new IP address."))}</p>` : ""}${D.logo !== null ? `<label class="row"><span>${esc(T("Logo in the QR code"))}</span><span class="sw"><input type="checkbox" id="logo" ${D.logo ? "checked" : ""} ${S.qr ? "" : "disabled"}><i></i></span></label>` : ""}</div>
+      ${qrGroup()}</div>
     <div class="grp"><b>${esc(T("Look"))}</b>
       ${sw("strip", T("Colored strip"))}
       <label class="row"><span>${esc(T("Color"))}</span><input type="color" data-c="color" value="${esc(S.color)}"></label>
       ${sw("round", T("Rounded corners"))}${sw("cut", T("Cut lines"))}</div>
-    <div class="grp"><b>${esc(T("Sheet"))}</b>
-      ${num("gap", T("Gap between labels"), 0, 10, 0.5, "mm")}${num("margin", T("Page margin"), 0, 20, 1, "mm")}
-      ${num("skip", T("Skip fields at the start"), 0, 200, 1, "")}
-      <p class="hint">${esc(T("For a sheet that is already partly used: the first fields stay empty."))}</p></div>
-    ${HOMESCREEN ? `<p class="hint"><b>${esc(T("Printing does not work in the Home Screen app. Open this page in Safari and print it there."))}</b></p>
-      <a class="printbtn" id="safari" href="#" target="_blank" rel="noopener">${esc(T("Open in Safari"))}</a>
-      <button class="copy" id="copy">${esc(T("Copy link"))}</button>`
-    : `<button class="printbtn" id="print">${esc(T("Print"))}</button>`}
-    <p class="hint">${esc(T("In the print dialog choose: paper A4, scale 100 % (not “fit to page”), margins “none” and no headers and footers."))}</p>
-    ${WEBKIT ? `<p class="hint"><b>${esc(T("Safari: switch off “Print headers and footers” in the print dialog, otherwise the labels do not fit on the page."))}</b></p>` : ""}
-    <button class="reset" id="reset">${esc(T("Reset settings"))}</button>`;
+    ${sheetGroup()}${printGroup()}`;
+  } else {
+    $side.innerHTML = `${head}<p class="sub">${esc(T("Labels to stick on your spools. The QR code opens the spool in PixxelSpool."))}</p>
+    <div class="grp"><b>${esc(T("Print on"))}</b><div class="chips"><button class="chip ${S.media === "roll" ? "on" : ""}" data-media="roll">${esc(T("Label printer"))}</button><button class="chip ${S.media === "a4" ? "on" : ""}" data-media="a4">${esc(T("A4 sheet"))}</button></div></div>
+    ${sizeGroup()}
+    <div class="grp"><b>${esc(T("Content"))}</b>
+      ${sw("type", T("Material"))}${sw("brand", T("Brand"))}${sw("colorName", T("Color name"))}${sw("swatch", T("Color dot"), S.black)}
+      ${sw("no", T("Article number"))}${sw("hex", T("Hex code"))}${sw("cabinet", T("Storage name"))}${sw("place", T("Storage slot"))}${sw("left", T("Filament left"))}
+      ${sw("received", T("Received"))}${sw("price", T("Price"))}${sw("dry", T("Drying"))}
+      ${qrGroup()}</div>
+    <div class="grp"><b>${esc(T("Look"))}</b>
+      ${sw("black", T("Black only (thermal printers)"))}
+      ${S.black ? "" : `<label class="row"><span>${esc(T("Color"))}</span><input type="color" data-c="color" value="${esc(S.color)}"></label>`}
+      ${S.media === "a4" ? sw("round", T("Rounded corners")) + sw("cut", T("Cut lines")) : ""}</div>
+    ${S.media === "a4" ? sheetGroup() : ""}${printGroup()}`;
+  }
+  $side.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { if (b.dataset.mode !== MODE) { save(); const u = new URL(location.href); u.searchParams.set("mode", b.dataset.mode); u.searchParams.delete("spool"); location.href = u.href; } }));
   $side.querySelectorAll("[data-cab]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.cab;
     S.cabs = !k ? [] : S.cabs.includes(k) ? S.cabs.filter((x) => x !== k) : [...S.cabs, k];
     if (S.cabs.length === D.cabs.length) S.cabs = [];
     upd(true);
   }));
-  $side.querySelectorAll("[data-size]").forEach((b) => (b.onclick = () => { S.size = b.dataset.size; if (SIZES[S.size]) [S.w, S.h] = SIZES[S.size]; upd(true); }));
+  $side.querySelectorAll("[data-media]").forEach((b) => (b.onclick = () => { S.media = b.dataset.media; upd(true); }));
+  $side.querySelectorAll("[data-size]").forEach((b) => (b.onclick = () => { S.size = b.dataset.size; if (SIZES[MODE][S.size]) [S.w, S.h] = SIZES[MODE][S.size]; upd(true); }));
   $side.querySelectorAll("[data-k]").forEach((i) => (i.onchange = () => { S[i.dataset.k] = i.checked; upd(true); }));
   $side.querySelectorAll("[data-n]").forEach((i) => (i.onchange = () => {
-    const k = i.dataset.n, r = { w: [25, 100, 52], h: [12, 70, 26], gap: [0, 10, 2], margin: [0, 20, 8], skip: [0, 200, 0] }[k];
-    S[k] = clamp(i.value, ...r); if (k === "skip") S.skip = Math.round(S.skip); i.value = S[k]; upd(false);
+    const k = i.dataset.n;
+    S[k] = clamp(i.value, ...RANGES[k]); if (k === "skip") S.skip = Math.round(S.skip); i.value = S[k]; upd(false);
   }));
   $side.querySelectorAll("[data-c]").forEach((i) => (i.oninput = () => { S.color = i.value; upd(false); }));
   $side.querySelectorAll("[data-addr]").forEach((b) => (b.onclick = () => { b.classList.add("busy"); refetch("addr", b.dataset.addr); }));
@@ -162,10 +249,8 @@ function drawSide() {
   if (lg) lg.onchange = () => refetch("logo", lg.checked ? 1 : 0);
   const pr = $side.querySelector("#print");
   if (pr) pr.onclick = () => print();
-  const sf = $side.querySelector("#safari");
-  if (sf) sf.href = safariUrl();
   const cp = $side.querySelector("#copy");
-  if (cp) cp.onclick = () => { copyText(safariUrl()); cp.textContent = T("Link copied"); };
+  if (cp) cp.onclick = () => { copyText(shareUrl()); cp.textContent = T("Link copied"); };
   $side.querySelector("#reset").onclick = () => { S = { ...DEF }; upd(true); };
 }
 // new QR codes come from the server: fetch them in the background instead of reloading the page
@@ -182,9 +267,13 @@ async function refetch(key, val) {
     document.body.classList.remove("loading"); drawSide(); drawPages();
   } catch (e) { location.href = u.href; }
 }
-function upd(side) { save(); if (side) drawSide(); drawPages(); const sf = $side.querySelector("#safari"); if (sf) sf.href = safariUrl(); }
-// this page with the current settings, for Safari (it does not share the Home Screen app's storage)
-function safariUrl() { return location.href.split("#")[0] + "#s=" + encodeURIComponent(JSON.stringify(S)); }
+function upd(side) { save(); if (side) drawSide(); drawPages(); }
+// this page with the current settings (and chosen spools), for Safari: it does not share the Home Screen app's storage
+function shareUrl() {
+  const u = new URL(location.href.split("#")[0]);
+  if (MODE === "spools" && SEL.size === 1) u.searchParams.set("spool", [...SEL][0]);
+  return u.href + "#s=" + encodeURIComponent(JSON.stringify(S));
+}
 function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often runs on plain http at home
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => {}); return; }
   const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.position = "fixed"; a.style.opacity = "0";
@@ -193,6 +282,7 @@ function copyText(t) {   // navigator.clipboard needs https, PixxelSpool often r
   a.remove();
 }
 
+// ---------------------------------------------------------------- slot labels
 function label(it) {
   if (!it) return `<div class="lab empty"></div>`;
   const w = S.w, h = S.h, pad = h * 0.09, strip = S.strip ? Math.max(1, h * 0.05) : 0;
@@ -209,13 +299,61 @@ function label(it) {
       <b style="font-size:${fs.toFixed(2)}mm">${esc(it.id)}</b>${S.pos ? `<span class="pos" style="font-size:${small.toFixed(2)}mm">${esc(it.where)}</span>` : ""}</div>
     ${S.qr ? `<div class="qr" style="width:${qrs}mm;height:${qrs}mm">${it.qr}${D.logo ? `<img src="/static/logo-round.svg" alt="">` : ""}</div>` : ""}</div>`;
 }
-function drawPages() {
-  document.documentElement.style.setProperty("--accent", S.color);
+
+// ---------------------------------------------------------------- spool labels
+const swatchBg = (it) => {
+  const cs = (String(it.colors || "").match(/#[0-9a-f]{6}/gi) || []);   // colors: '["#FF6A13", "#000000"]'
+  return cs.length > 1 ? `conic-gradient(${cs.map((c, i) => `${c} ${(i / cs.length * 100).toFixed(1)}% ${((i + 1) / cs.length * 100).toFixed(1)}%`).join(",")})` : it.hex;
+};
+const money = (v) => v == null ? "" : Number(v).toFixed(2).replace(".", document.documentElement.lang === "en" ? "." : ",") + " " + (D.currency || "€");
+function spoolLabel(it) {
+  if (!it) return `<div class="slab" style="--pad:0"></div>`;
+  const w = S.w, h = S.h, pad = Math.max(1.2, Math.min(w, h) * 0.07);
+  const qrs = S.qr ? Math.min(h - 2 * pad, w * 0.42) : 0;
+  const dot = S.swatch && !S.black ? Math.min(h * 0.32, 9) : 0;
+  const top = [S.brand ? it.brand : "", S.type ? it.line : ""].filter(Boolean).join(" · ");
+  const name = S.colorName ? it.color : "";
+  const det = [S.no ? it.no : "", S.hex ? it.hex.toUpperCase() : "", S.left && it.left != null ? `${it.left} g` : "",
+    S.dry ? it.dry : "", S.received && it.received ? it.received.split("-").reverse().join(".") : "", S.price ? money(it.price) : ""].filter(Boolean).join(" · ");
+  const place = [S.cabinet ? it.cabName : "", S.place ? [it.slot, it.ams].filter(Boolean).join(" · ") || T("not in storage") : ""].filter(Boolean).join(" · ");
+  const lines = [top, name, det, place].filter(Boolean).length || 1;
+  const big = Math.min(h * (lines <= 2 ? 0.3 : lines === 3 ? 0.24 : 0.2), 9), small = Math.max(1.6, big * 0.55);
+  return `<div class="slab" style="--pad:${pad.toFixed(2)}mm">
+    ${dot ? `<span class="sw2" style="width:${dot.toFixed(2)}mm;height:${dot.toFixed(2)}mm;background:${esc(swatchBg(it))}"></span>` : ""}
+    <div class="txt" style="gap:${(h * 0.025).toFixed(2)}mm">
+      ${top ? `<span class="k" style="font-size:${small.toFixed(2)}mm">${esc(top)}</span>` : ""}
+      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${esc(name)}</span>` : ""}
+      ${det ? `<span class="d" style="font-size:${small.toFixed(2)}mm">${esc(det)}</span>` : ""}
+      ${place ? `<span class="p" style="font-size:${(small * 1.12).toFixed(2)}mm">${esc(place)}</span>` : ""}
+      ${!top && !name && !det && !place ? `<span class="c" style="font-size:${big.toFixed(2)}mm">#${it.id}</span>` : ""}</div>
+    ${S.qr ? `<div class="qr" style="width:${qrs.toFixed(2)}mm;height:${qrs.toFixed(2)}mm">${it.qr}${D.logo && !S.black ? `<img src="/static/logo-round.svg" alt="">` : ""}</div>` : ""}</div>`;
+}
+const spoolName = (it) => [it.line, it.color].filter(Boolean).join(" ");
+function drawPick() {
+  const q = FIND.trim().toLowerCase();
+  const shown = D.items.filter((it) => !q || [spoolName(it), it.slot, it.cabName, it.brand, it.no].join(" ").toLowerCase().includes(q));
+  const groups = [];
+  shown.forEach((it) => { const g = it.cabName || T("not in storage"); let e = groups.find((x) => x.n === g); if (!e) groups.push(e = { n: g, items: [] }); e.items.push(it); });
+  const all = shown.length && shown.every((it) => SEL.has(it.id));
+  $pick.innerHTML = `<div class="ptop"><b>${esc(SEL.size === 1 ? T("1 spool selected") : T("{0} spools selected", SEL.size))}</b>
+      <input class="find" type="search" placeholder="${esc(T("Search"))}" value="${esc(FIND)}">
+      <button data-all>${esc(all ? T("Select none") : T("Select all"))}</button></div>
+    ${D.items.length ? groups.map((g) => `<h4>${esc(g.n)}</h4><ul>${g.items.map((it) => `<li><label><input type="checkbox" data-id="${it.id}" ${SEL.has(it.id) ? "checked" : ""}>
+      <span class="dot" style="background:${esc(swatchBg(it))}"></span><span class="nm">${esc(spoolName(it))}</span><span class="sl">${esc(it.slot || it.ams || "")}</span></label></li>`).join("")}</ul>`).join("")
+      || `<p class="none">${esc(T("Nothing found."))}</p>` : `<p class="none">${esc(T("There are no spools in storage yet."))}</p>`}`;
+  $pick.querySelectorAll("[data-id]").forEach((i) => (i.onchange = () => { const id = +i.dataset.id; i.checked ? SEL.add(id) : SEL.delete(id); drawPick(); drawPages(); drawSide(); }));
+  $pick.querySelector("[data-all]").onclick = () => { shown.forEach((it) => (all ? SEL.delete(it.id) : SEL.add(it.id))); drawPick(); drawPages(); drawSide(); };
+  const f = $pick.querySelector(".find");
+  f.oninput = () => { FIND = f.value; const pos = f.selectionStart; drawPick(); const n = $pick.querySelector(".find"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+
+// ---------------------------------------------------------------- pages
+function pageStyle(css) {
   let ps = document.getElementById("pagestyle");
   if (!ps) { ps = document.createElement("style"); ps.id = "pagestyle"; document.head.append(ps); }
-  ps.textContent = `@page { size: A4 portrait; margin: ${S.margin}mm; }`;
-  document.body.classList.toggle("cut", S.cut); document.body.classList.toggle("round", S.round);
-  const items = D.items.filter((x) => (!S.cabs.length || S.cabs.includes(x.cab)) && (S.reserve || !x.res));
+  ps.textContent = css;
+}
+function a4Pages(items, cell) {
   const m = S.margin, g = S.gap, w = S.w, h = S.h;
   const cols = Math.max(1, Math.floor((210 - 2 * m + g) / (w + g))), rows = Math.max(1, Math.floor((297 - 2 * m + g) / (h + g)));
   const per = cols * rows, cells = [...Array(S.skip).fill(null), ...items];
@@ -225,20 +363,48 @@ function drawPages() {
   const left = (210 - (cols * w + (cols - 1) * g)) / 2;      // centered horizontally, so the margins are even
   const rowsOf = (pg) => { const out = []; for (let i = 0; i < pg.length; i += cols) out.push(pg.slice(i, i + cols)); return out; };
   $pages.innerHTML = pages.map((pg, i) => `<div class="sheet"><div class="grid" style="left:${left}mm;top:${m}mm;gap:${g}mm">
-    ${rowsOf(pg).map((r) => `<div class="lrow" style="gap:${g}mm;height:${h}mm">${r.map((it) => `<div style="width:${w}mm;height:${h}mm;display:flex">${label(it)}</div>`).join("")}</div>`).join("")}</div><span class="pno">${i + 1} / ${pages.length}</span></div>`).join("");
-  $info.textContent = [items.length === 1 ? T("1 label") : T("{0} labels", items.length), T("{0} per page", per),
-    pages.length === 1 ? T("1 page") : T("{0} pages", pages.length), T("QR opens {0}", D.base)].join(" · ");
+    ${rowsOf(pg).map((r) => `<div class="lrow" style="gap:${g}mm;height:${h}mm">${r.map((it) => `<div style="width:${w}mm;height:${h}mm;display:flex">${cell(it)}</div>`).join("")}</div>`).join("")}</div><span class="pno">${i + 1} / ${pages.length}</span></div>`).join("");
+  return { per, pages: pages.length };
+}
+function drawPages() {
+  document.documentElement.style.setProperty("--accent", S.color);
+  document.documentElement.style.setProperty("--lc", MODE === "spools" && S.black ? "#000" : S.color);
+  document.body.classList.toggle("cut", S.cut); document.body.classList.toggle("round", S.round);
+  document.body.classList.toggle("bw", MODE === "spools" && S.black);
+  const qrInfo = S.qr ? T("QR opens {0}", D.base) : "";
+  if (MODE === "slots") {
+    pageStyle(`@page { size: A4 portrait; margin: ${S.margin}mm; }`);
+    const items = D.items.filter((x) => (!S.cabs.length || S.cabs.includes(x.cab)) && (S.reserve || !x.res));
+    const r = a4Pages(items, label);
+    $info.textContent = [items.length === 1 ? T("1 label") : T("{0} labels", items.length), T("{0} per page", r.per),
+      r.pages === 1 ? T("1 page") : T("{0} pages", r.pages), qrInfo].filter(Boolean).join(" · ");
+  } else {
+    const items = D.items.filter((x) => SEL.has(x.id));
+    const n = items.length === 1 ? T("1 label") : T("{0} labels", items.length);
+    if (S.media === "a4") {
+      pageStyle(`@page { size: A4 portrait; margin: ${S.margin}mm; }`);
+      const r = a4Pages(items, spoolLabel);
+      $info.textContent = [n, T("{0} per page", r.per), r.pages === 1 ? T("1 page") : T("{0} pages", r.pages), qrInfo].filter(Boolean).join(" · ");
+    } else {   // label printer: every label is a page of its own, exactly as large as the label
+      pageStyle(`@page { size: ${S.w}mm ${S.h}mm; margin: 0; }`);
+      $pages.innerHTML = items.length ? `<div class="tape">${items.map((it) => `<div class="one" style="width:${S.w}mm;height:${S.h}mm">${spoolLabel(it)}</div>`).join("")}</div>`
+        : `<p class="info">${esc(T("Tick the spools you want labels for."))}</p>`;
+      $info.textContent = [n, `${S.w} × ${S.h} mm`, qrInfo].filter(Boolean).join(" · ");
+    }
+  }
   fit();
 }
 function fit() {   // shrink texts that would be cut off until they fit (down to 1 mm)
-  document.querySelectorAll(".lab .cab, .lab .pos, .lab b").forEach((e) => {
+  document.querySelectorAll(".lab .cab, .lab .pos, .lab b, .slab .txt > span").forEach((e) => {
     let fs = parseFloat(e.style.fontSize);
     // measure against the text column: centred lines (no QR code) are only as wide as their text
-    const r = document.createRange(), max = e.parentElement.clientWidth * 0.94; r.selectNodeContents(e);
+    const r = document.createRange(), max = e.parentElement.clientWidth * 0.97; r.selectNodeContents(e);
     while (r.getBoundingClientRect().width > max && fs > 1) { fs -= 0.1; e.style.fontSize = fs.toFixed(2) + "mm"; }
   });
 }
-const $side = document.getElementById("side"), $pages = document.getElementById("pages"), $info = document.getElementById("info");
-if (D.cab && !localStorage.getItem("labelSettings")) S.cabs = [D.cab];
+const $side = document.getElementById("side"), $pages = document.getElementById("pages"), $info = document.getElementById("info"), $pick = document.getElementById("pick");
+if (MODE === "slots" && D.cab && !localStorage.getItem(KEYS.slots)) S.cabs = [D.cab];
+$pick.hidden = MODE !== "spools";
+if (MODE === "spools") drawPick();
 drawSide(); drawPages();
 </script></body></html>

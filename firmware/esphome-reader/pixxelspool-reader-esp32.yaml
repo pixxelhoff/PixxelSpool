@@ -13,8 +13,10 @@ substitutions:
   pin_button: GPIO0      # BOOT button
   pin_buzzer: GPIO25
   pin_battery: GPIO34
-  hw_name: "ESP32 DevKitC (ESPHome, no battery)"
+  hw_name: "ESP32 DevKitC (ESPHome)"
   sleep_default: "0"     # on a cable: stay awake
+  battery_default: ALWAYS_OFF          # no battery input on this board
+  battery_switch_internal: "true"
 
 packages:
   reader: !include pixxelspool-reader.yaml

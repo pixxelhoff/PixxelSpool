@@ -60,6 +60,19 @@
   footer { text-align:center; color:var(--quiet); font-size:.9rem; margin-top:24px; }
   footer a { color:var(--accent); }
   @media (max-width:560px) { .card { padding:16px; } .brand { font-size:1.3rem; } }
+  .warnbox { border:2px solid var(--vcc); background:color-mix(in srgb, var(--vcc) 10%, transparent); color:var(--ink); border-radius:12px; padding:12px 16px; margin:10px 0; font-weight:600; }
+  .warnbox b { color:var(--vcc); }
+  .q { margin:14px 0 4px; }
+  .q > b { display:block; margin-bottom:6px; }
+  .seg { display:inline-flex; flex-wrap:wrap; gap:6px; }
+  .seg button { font:inherit; font-size:.95rem; border:1px solid var(--line); background:none; color:var(--ink); border-radius:99px; padding:7px 16px; cursor:pointer; }
+  .seg button.on { background:var(--pink); border-color:var(--pink); color:#fff; }
+  .q .sub { display:block; font-size:.88rem; margin-top:4px; }
+  .result { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+  .result .big { font-size:1.1rem; font-weight:700; }
+  .tag { display:inline-block; font-size:.8rem; border:1px solid var(--line); border-radius:99px; padding:1px 9px; margin:2px 4px 2px 0; color:var(--quiet); }
+  [data-if] { }
+  .hide { display:none !important; }
 </style>
 </head>
 <body>
@@ -72,63 +85,57 @@
     <div class="lang" role="group" aria-label="Language"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
   </header>
 
+  <div class="warnbox hide" id="nobrowser"><b data-t="nbH">This browser can't install the reader.</b> <span data-t="nbP">Please use Chrome or Edge on a computer. Safari, Firefox and phones don't work.</span></div>
+
   <div class="card">
-    <p data-t="intro">A small reader you build yourself: an ESP32 with a PN532 module reads the spool tag and sends it to PixxelSpool over Wi-Fi. It works at the same time as a reader on a cable. Experimental.</p>
-    <div class="boards">
-      <div class="board"><b>Seeed XIAO ESP32-C3</b><span class="sub" data-t="xiaoSub">Handheld with battery. Sleeps when idle, the button wakes it.</span></div>
-      <div class="board"><b>ESP32 DevKitC</b><span class="sub" data-t="devSub">On a USB cable, no battery. Stays awake. Optional: Bluetooth proxy for Home Assistant.</span></div>
-    </div>
-    <p class="sub" data-t="parts">Parts and wiring: see <a href="#wiring">below</a>.</p>
+    <p data-t="intro">Build your own NFC reader: it reads a spool's tag and sends it to PixxelSpool over Wi-Fi, alongside a reader on a cable. Experimental.</p>
   </div>
 
   <div class="card">
-    <h2><span class="n">1</span><span data-t="h1">Install and join Wi-Fi</span></h2>
-    <p data-t="s1">Use Chrome or Edge on a computer. Connect the reader with a USB data cable, click <b>Install</b> and choose its port. The page detects the board by itself. After the installation the same window asks for your Wi-Fi (sent to the reader over the cable).</p>
-    <div class="install">
-      <esp-web-install-button manifest="manifest.json"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
-    </div>
-    <p><small data-t="boot">Nothing happens? XIAO: hold its B button while plugging in USB. ESP32 DevKitC: hold BOOT while clicking Install. Then try again.</small></p>
-    <h3 data-t="btH">ESP32 DevKitC with Bluetooth proxy (β)</h3>
-    <p class="sub" data-t="btP">For Home Assistant users: the reader also forwards Bluetooth devices around it to Home Assistant (ESPHome Bluetooth proxy). Only for a DevKitC on a cable, it has to stay awake. Home Assistant finds it by itself.</p>
-    <div class="install">
-      <esp-web-install-button class="alt" manifest="manifest-bt.json"><button slot="activate" data-t="installBt">Install with Bluetooth proxy</button></esp-web-install-button>
-    </div>
+    <h2><span class="n">1</span><span data-t="h1">Your reader</span></h2>
+    <p class="sub" data-t="h1s">Answer a few questions. Parts, wiring and the right firmware follow below.</p>
+    <div class="q"><b data-t="qBt">Use it as a Bluetooth proxy for Home Assistant?</b>
+      <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div>
+      <span class="sub" data-t="qBtS">Forwards Bluetooth devices nearby to Home Assistant. The reader then stays on a USB cable and never sleeps.</span></div>
+    <div class="q" data-if="!bt"><b data-t="qBat">Fit a battery?</b>
+      <div class="seg" data-q="bat"><button data-v="1" data-t="batYes">Yes, a handheld reader</button><button data-v="0" data-t="batNo">No, it stays on a USB cable</button></div></div>
+    <div class="q" data-if="!bt&amp;bat"><b data-t="qSw">An on/off switch for the battery?</b>
+      <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div>
+      <span class="sub" data-t="qSwS">Off, it uses no power at all, so the battery lasts much longer. It only charges while the switch is on.</span></div>
+    <div class="q" data-if="!bt&amp;!bat"><b data-t="qBoard">Which board?</b>
+      <div class="seg" data-q="board"><button data-v="xiao">XIAO ESP32-C3</button><button data-v="dev">ESP32 DevKitC</button></div>
+      <span class="sub" data-t="qBoardS">Both are cheap. The XIAO is much smaller but needs its small Wi-Fi antenna. The DevKitC is bigger, has the antenna on board and a BOOT button you can use.</span></div>
+    <div class="q"><b data-t="qBz">Should the reader beep?</b>
+      <div class="seg" data-q="bz"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div>
+      <span class="sub" data-t="qBzS">A short beep for each spool, two for “look at PixxelSpool”. Needs a small buzzer.</span></div>
+    <div class="result"><span class="sub" data-t="yourReader">Your reader:</span> <span class="big" id="rsum"></span></div>
   </div>
 
   <div class="card">
-    <h2><span class="n">2</span><span data-t="h2">Pair with PixxelSpool</span></h2>
-    <ol class="tips">
-      <li data-t="p1">In PixxelSpool open <b>Options › NFC reader › Pair wireless reader</b>. It shows a 6-digit code.</li>
-      <li data-t="p2">Open the reader's own page: click <b>Visit device</b> in the install window, or open <code>http://&lt;reader address&gt;/</code> (your router shows it, the name starts with <code>pixxelspool-reader</code>).</li>
-      <li data-t="p3">Enter the <b>PixxelSpool address</b> (e.g. <code>http://192.168.1.20</code>) and press Enter, then the <b>Pairing code</b> and press Enter.</li>
-      <li data-t="p4">A rising melody means paired. The reader's page then says <b>Paired with PixxelSpool</b>.</li>
-    </ol>
-    <p class="sub" data-t="p5">In PixxelSpool you can then rename the reader and choose when it goes to sleep (or never). Without a computer: the reader opens its own Wi-Fi <b>PixxelSpool-Reader</b> when it cannot join one.</p>
+    <h2><span class="n">2</span><span data-t="h2">Parts</span></h2>
+    <div class="scroll"><table>
+      <tr><th data-t="thPart">Part</th><th data-t="thNote">Note</th></tr>
+      <tr data-if="xiao"><td>Seeed XIAO ESP32-C3</td><td data-t="xAnt">Plug in the small Wi-Fi antenna that comes with it. Without it the range is very short.</td></tr>
+      <tr data-if="dev"><td>ESP32 DevKitC</td><td data-t="dBoard">Any plain ESP32 dev board (e.g. AZDelivery, NodeMCU-32S with CP2102). Powered over USB.</td></tr>
+      <tr><td>PN532 NFC module V3</td><td><span data-t="pn">Set its switches to SW1 ON, SW2 OFF (I2C).</span> <span data-if="bat" data-t="pnLed">Tip: remove its power LED, it drains the battery.</span></td></tr>
+      <tr data-if="bat"><td data-t="pBat">LiPo battery 3.7 V</td><td data-t="pBatN">e.g. 2000 mAh (103454). Soldered to the BAT pads under the XIAO, it charges over USB.</td></tr>
+      <tr data-if="sw"><td data-t="pSw">Slide switch</td><td data-t="pSwN">In the battery's plus line.</td></tr>
+      <tr data-if="bat"><td data-t="pRes">2 resistors 220 kΩ</td><td data-t="pResN">So PixxelSpool can show the battery level.</td></tr>
+      <tr data-if="xiao"><td data-t="pBtn">Push button 6×6 mm</td><td><span data-if="bat" data-t="pBtnN">Wakes the reader up.</span><span data-if="!bat" data-t="pBtnO">Optional: it only wakes the reader, and on a cable it doesn't need to sleep.</span></td></tr>
+      <tr data-if="bz"><td data-t="pBz">Passive buzzer module</td><td data-t="pBzN">For the beeps.</td></tr>
+      <tr><td data-t="pCable">USB data cable</td><td data-t="pCableN">A charging-only cable doesn't work for the installation.</td></tr>
+    </table></div>
   </div>
 
   <div class="card" id="wiring">
-    <h2><span class="n">3</span><span data-t="h3">Parts and wiring</span></h2>
-    <div class="tabs" role="tablist"><button data-board="xiao">XIAO ESP32-C3</button><button data-board="dev">ESP32 DevKitC</button></div>
-
-    <div data-boardpane="xiao">
-      <h3 data-t="partsH">Parts</h3>
-      <div class="scroll"><table>
-        <tr><th data-t="thPart">Part</th><th data-t="thNote">Note</th></tr>
-        <tr><td>Seeed XIAO ESP32-C3</td><td data-t="xAnt">Attach the small Wi-Fi antenna, without it the range is very short.</td></tr>
-        <tr><td>PN532 NFC module V3</td><td data-t="xPn">Switches: SW1 ON, SW2 OFF (I2C). Tip: remove its power LED, it drains the battery.</td></tr>
-        <tr><td data-t="xBat">LiPo battery 3.7 V</td><td data-t="xBatN">e.g. 2000 mAh (103454), soldered to the BAT pads under the XIAO. The XIAO charges it over USB.</td></tr>
-        <tr><td data-t="xSw">Slide switch</td><td data-t="xSwN">In the battery plus line: switches the reader off completely.</td></tr>
-        <tr><td data-t="xRes">2 resistors 220 kΩ</td><td data-t="xResN">Voltage divider, so PixxelSpool can show the battery level.</td></tr>
-        <tr><td data-t="xBtn">Push button 6×6 mm</td><td data-t="xBtnN">Wakes the reader from sleep. <span class="opt">Optional if you set sleep to “never”.</span></td></tr>
-        <tr><td data-t="xBz">Passive buzzer module</td><td data-t="xBzN">Beeps for each spool. <span class="opt">Optional.</span></td></tr>
-      </table></div>
-      <h3 data-t="wireH">Wiring</h3>
+    <h2><span class="n">3</span><span data-t="h3">Wiring</span></h2>
+    <div data-if="xiao">
       <svg class="wire" viewBox="0 0 720 330" role="img" aria-label="Wiring XIAO ESP32-C3">
         <rect class="box" x="270" y="40" width="170" height="250" rx="12"/>
         <text x="355" y="30" text-anchor="middle">XIAO ESP32-C3</text>
         <g class="lbl">
-          <text x="282" y="80">D0</text><text x="282" y="115">D1</text><text x="282" y="150">D3</text><text x="282" y="185">D4 SDA</text><text x="282" y="220">D5 SCL</text>
-          <text x="428" y="115" text-anchor="end">GND</text><text x="428" y="150" text-anchor="end">3V3</text><text x="428" y="255" text-anchor="end">BAT+ / BAT−</text>
+          <text x="282" y="80" data-if="bat">D0</text><text x="282" y="115">D1</text><text x="282" y="150" data-if="bz">D3</text><text x="282" y="185">D4 SDA</text><text x="282" y="220">D5 SCL</text>
+          <text x="428" y="115" text-anchor="end">GND</text><text x="428" y="150" text-anchor="end">3V3</text><text x="428" y="255" text-anchor="end" data-if="bat">BAT+ / BAT−</text>
         </g>
         <rect class="box" x="520" y="120" width="170" height="130" rx="12"/>
         <text x="605" y="110" text-anchor="middle">PN532 V3</text>
@@ -137,15 +144,15 @@
         <path d="M440 110 H490 V170 H520" style="stroke:var(--gnd)"/>
         <path d="M270 180 H250 V300 H500 V195 H520" style="stroke:var(--sda)"/>
         <path d="M270 215 H258 V310 H510 V220 H520" style="stroke:var(--scl)"/>
-        <rect class="box" x="40" y="88" width="120" height="44" rx="10"/><text x="100" y="115" text-anchor="middle" data-t="svgBtn">Button</text>
-        <path d="M160 110 H270" style="stroke:var(--btn)"/><text class="lbl" x="100" y="150" text-anchor="middle" data-t="svgToGnd">other leg → GND</text>
-        <rect class="box" x="40" y="168" width="120" height="44" rx="10"/><text x="100" y="195" text-anchor="middle" data-t="svgBz">Buzzer</text>
-        <path d="M160 190 H215 V145 H270" style="stroke:var(--bz)"/><text class="lbl" x="100" y="230" text-anchor="middle">+ 3V3 · − GND</text>
-        <rect class="box" x="40" y="10" width="120" height="44" rx="10"/><text x="100" y="37" text-anchor="middle" data-t="svgDiv">Divider</text>
+        <g data-if="bat|xiao"><rect class="box" x="40" y="88" width="120" height="44" rx="10"/><text x="100" y="115" text-anchor="middle" data-t="svgBtn">Button</text>
+        <path d="M160 110 H270" style="stroke:var(--btn)"/><text class="lbl" x="100" y="150" text-anchor="middle" data-t="svgToGnd">other leg → GND</text></g>
+        <g data-if="bz"><rect class="box" x="40" y="168" width="120" height="44" rx="10"/><text x="100" y="195" text-anchor="middle" data-t="svgBz">Buzzer</text>
+        <path d="M160 190 H215 V145 H270" style="stroke:var(--bz)"/><text class="lbl" x="100" y="230" text-anchor="middle">+ 3V3 · − GND</text></g>
+        <g data-if="bat"><rect class="box" x="40" y="10" width="120" height="44" rx="10"/><text x="100" y="37" text-anchor="middle" data-t="svgDiv">Divider</text>
         <path d="M160 32 H230 V75 H270" style="stroke:var(--bat)"/>
         <text class="lbl" x="100" y="70" text-anchor="middle">BAT+ – 220k – D0 – 220k – GND</text>
-        <rect class="box" x="40" y="258" width="120" height="44" rx="10"/><text x="100" y="285" text-anchor="middle" data-t="svgBat">Battery + switch</text>
-        <path d="M160 280 H245 V250 H270" style="stroke:var(--bat)"/>
+        <rect class="box" x="40" y="258" width="120" height="44" rx="10"/><text x="100" y="285" text-anchor="middle"><tspan data-if="sw" data-t="svgBatSw">Battery + switch</tspan><tspan data-if="!sw" data-t="svgBat">Battery</tspan></text>
+        <path d="M160 280 H245 V250 H270" style="stroke:var(--bat)"/></g>
       </svg>
       <div class="scroll"><table>
         <tr><th>PN532 / <span data-t="thPart">Part</span></th><th>XIAO</th></tr>
@@ -153,30 +160,20 @@
         <tr><td><span class="dot" style="background:var(--gnd)"></span>GND</td><td>GND</td></tr>
         <tr><td><span class="dot" style="background:var(--sda)"></span>SDA</td><td>D4 (GPIO 6)</td></tr>
         <tr><td><span class="dot" style="background:var(--scl)"></span>SCL</td><td>D5 (GPIO 7)</td></tr>
-        <tr><td><span class="dot" style="background:var(--btn)"></span><span data-t="tBtn">Button (other leg to GND)</span></td><td>D1 (GPIO 3)</td></tr>
-        <tr><td><span class="dot" style="background:var(--bz)"></span><span data-t="tBz">Buzzer signal (+ to 3V3, − to GND)</span></td><td>D3 (GPIO 5)</td></tr>
-        <tr><td><span class="dot" style="background:var(--bat)"></span><span data-t="tDiv">Divider middle (BAT+ – 220k – D0 – 220k – GND)</span></td><td>D0 (GPIO 2)</td></tr>
-        <tr><td><span class="dot" style="background:var(--bat)"></span><span data-t="tBat">Battery via slide switch</span></td><td data-t="tBatPads">BAT+ / BAT− pads (underside)</td></tr>
+        <tr><td><span class="dot" style="background:var(--btn)"></span><span data-t="tBtn">Button (other leg to GND)</span><span data-if="!bat" class="opt"> · <span data-t="optional">optional</span></span></td><td>D1 (GPIO 3)</td></tr>
+        <tr data-if="bz"><td><span class="dot" style="background:var(--bz)"></span><span data-t="tBz">Buzzer signal (+ to 3V3, − to GND)</span></td><td>D3 (GPIO 5)</td></tr>
+        <tr data-if="bat"><td><span class="dot" style="background:var(--bat)"></span><span data-t="tDiv">Divider middle (BAT+ – 220k – D0 – 220k – GND)</span></td><td>D0 (GPIO 2)</td></tr>
+        <tr data-if="bat"><td><span class="dot" style="background:var(--bat)"></span><span data-if="sw" data-t="tBatSw">Battery via the slide switch</span><span data-if="!sw" data-t="tBat">Battery</span></td><td data-t="tBatPads">BAT+ / BAT− pads (underside)</td></tr>
       </table></div>
     </div>
-
-    <div data-boardpane="dev" hidden>
-      <h3 data-t="partsH">Parts</h3>
-      <div class="scroll"><table>
-        <tr><th data-t="thPart">Part</th><th data-t="thNote">Note</th></tr>
-        <tr><td>ESP32 DevKitC</td><td data-t="dBoard">A plain ESP32 dev board (e.g. AZDelivery, NodeMCU-32S with CP2102). Power over USB, no battery.</td></tr>
-        <tr><td>PN532 NFC module V3</td><td data-t="dPn">Switches: SW1 ON, SW2 OFF (I2C). The PN532 reads its switches only when it is switched on.</td></tr>
-        <tr><td data-t="xBtn">Push button 6×6 mm</td><td data-t="dBtn">Not needed: the BOOT button on the board is used.</td></tr>
-        <tr><td data-t="xBz">Passive buzzer module</td><td data-t="xBzN">Beeps for each spool. <span class="opt">Optional.</span></td></tr>
-      </table></div>
-      <h3 data-t="wireH">Wiring</h3>
+    <div data-if="dev">
       <svg class="wire" viewBox="0 0 720 280" role="img" aria-label="Wiring ESP32 DevKitC">
         <rect class="box" x="230" y="30" width="190" height="230" rx="12"/>
         <text x="325" y="22" text-anchor="middle">ESP32 DevKitC</text>
         <g class="lbl">
           <text x="408" y="75" text-anchor="end">3V3</text><text x="408" y="105" text-anchor="end">GND</text>
           <text x="408" y="135" text-anchor="end">GPIO21 SDA</text><text x="408" y="165" text-anchor="end">GPIO22 SCL</text>
-          <text x="242" y="200">GPIO25</text><text x="242" y="240" data-t="svgBoot">BOOT (built in)</text>
+          <text x="242" y="200" data-if="bz">GPIO25</text><text x="242" y="240" data-t="svgBoot">BOOT (built in)</text>
         </g>
         <rect class="box" x="510" y="55" width="170" height="130" rx="12"/>
         <text x="595" y="45" text-anchor="middle">PN532 V3</text>
@@ -185,8 +182,8 @@
         <path d="M420 100 H475 V105 H510" style="stroke:var(--gnd)"/>
         <path d="M420 130 H510" style="stroke:var(--sda)"/>
         <path d="M420 160 H465 V155 H510" style="stroke:var(--scl)"/>
-        <rect class="box" x="30" y="173" width="120" height="44" rx="10"/><text x="90" y="200" text-anchor="middle" data-t="svgBz">Buzzer</text>
-        <path d="M150 195 H230" style="stroke:var(--bz)"/><text class="lbl" x="90" y="235" text-anchor="middle">+ 3V3 · − GND</text>
+        <g data-if="bz"><rect class="box" x="30" y="173" width="120" height="44" rx="10"/><text x="90" y="200" text-anchor="middle" data-t="svgBz">Buzzer</text>
+        <path d="M150 195 H230" style="stroke:var(--bz)"/><text class="lbl" x="90" y="235" text-anchor="middle">+ 3V3 · − GND</text></g>
       </svg>
       <div class="scroll"><table>
         <tr><th>PN532 / <span data-t="thPart">Part</span></th><th>ESP32 DevKitC</th></tr>
@@ -194,22 +191,54 @@
         <tr><td><span class="dot" style="background:var(--gnd)"></span>GND</td><td>GND</td></tr>
         <tr><td><span class="dot" style="background:var(--sda)"></span>SDA</td><td>GPIO 21</td></tr>
         <tr><td><span class="dot" style="background:var(--scl)"></span>SCL</td><td>GPIO 22</td></tr>
-        <tr><td><span class="dot" style="background:var(--bz)"></span><span data-t="tBz">Buzzer signal (+ to 3V3, − to GND)</span></td><td>GPIO 25</td></tr>
+        <tr data-if="bz"><td><span class="dot" style="background:var(--bz)"></span><span data-t="tBz">Buzzer signal (+ to 3V3, − to GND)</span></td><td>GPIO 25</td></tr>
         <tr><td><span class="dot" style="background:var(--btn)"></span><span data-t="tBoot">Button</span></td><td data-t="tBootPin">BOOT (GPIO 0, built in)</td></tr>
       </table></div>
     </div>
+    <p class="sub" data-t="pnNote">The PN532 reads its switches only when it gets power: set them first, then connect it.</p>
   </div>
 
   <div class="card">
-    <h2><span class="n">4</span><span data-t="h4">Sounds and buttons</span></h2>
+    <h2><span class="n">4</span><span data-t="h4">Install</span></h2>
+    <p data-t="s4">Connect the reader to the computer with the USB cable, click <b>Install</b> and pick its port. Afterwards the same window asks for your Wi-Fi.</p>
+    <div class="install">
+      <esp-web-install-button manifest="manifest.json" data-if="!bt"><button slot="activate" data-t="install">Install</button><span slot="unsupported" class="warnbox" data-t="nbShort">Please use Chrome or Edge on a computer. Safari, Firefox and phones don't work.</span></esp-web-install-button>
+      <esp-web-install-button manifest="manifest-bt.json" data-if="bt"><button slot="activate" data-t="installBt">Install with Bluetooth proxy</button><span slot="unsupported" class="warnbox" data-t="nbShort">Please use Chrome or Edge on a computer. Safari, Firefox and phones don't work.</span></esp-web-install-button>
+    </div>
+    <p><small><span data-t="bootH">Not found?</span> <span data-if="xiao" data-t="bootX">Hold the B button on the XIAO while you plug in the cable.</span><span data-if="dev" data-t="bootD">Hold BOOT on the board while you click Install.</span> <span data-t="bootA">Then try again.</span></small></p>
+    <p class="sub" data-if="bt" data-t="btHa">Home Assistant finds the reader by itself (ESPHome integration).</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span><span data-t="h5">Pair with PixxelSpool</span></h2>
+    <ol class="tips">
+      <li data-t="p1">In PixxelSpool tap <b>Options › NFC reader › Pair wireless reader</b>. You get a 6-digit code.</li>
+      <li data-t="p2">Open the reader's page: <b>Visit device</b> in the install window, or the reader's address in your browser (your router shows it, the name starts with <code>pixxelspool-reader</code>).</li>
+      <li data-t="p3">Enter the <b>PixxelSpool address</b> (e.g. <code>http://192.168.1.20</code>), then the <b>Pairing code</b>. Press Enter after each.</li>
+      <li data-t="p4">A rising melody means paired. The reader's page then shows <b>Paired with PixxelSpool</b>.</li>
+    </ol>
+    <p class="sub" data-t="p5">No computer at hand? A reader without Wi-Fi opens its own network <b>PixxelSpool-Reader</b>.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">6</span><span data-t="h6">Settings</span></h2>
+    <ul class="tips">
+      <li data-t="set1"><b>Name, sleep time, remove:</b> in PixxelSpool under <b>Options › NFC reader</b>. PixxelSpool also shows the battery there and links to the reader's page.</li>
+      <li data-t="set2">The sleep time can also be changed on the reader's own page (<b>Sleep after</b>). The newer change counts.</li>
+      <li data-if="xiao&amp;!bat" data-t="set3">XIAO without a battery: on the reader's page switch <b>Battery fitted</b> off, then it shows no battery values and stays awake.</li>
+    </ul>
+  </div>
+
+  <div class="card" data-if="bz|xiao|dev">
+    <h2><span class="n">7</span><span data-t="h7">Sounds and button</span></h2>
     <div class="scroll"><table>
-      <tr><td data-t="snd1">Short click</td><td data-t="snd1d">Button pressed / woken up</td></tr>
-      <tr><td data-t="snd2">One high beep</td><td data-t="snd2d">Spool booked</td></tr>
-      <tr><td data-t="snd3">Two high beeps</td><td data-t="snd3d">Look at PixxelSpool (new or unknown spool)</td></tr>
-      <tr><td data-t="snd4">Two low beeps</td><td data-t="snd4d">Error, or not paired yet</td></tr>
-      <tr><td data-t="snd5">Rising melody</td><td data-t="snd5d">Paired</td></tr>
-      <tr><td data-t="snd6">Two falling notes</td><td data-t="snd6d">Going to sleep</td></tr>
-      <tr><td data-t="snd7">Hold the button 10 s</td><td data-t="snd7d">Forget the pairing</td></tr>
+      <tr data-if="bz"><td data-t="snd1">Short click</td><td data-t="snd1d">Button pressed or woken up</td></tr>
+      <tr data-if="bz"><td data-t="snd2">One high beep</td><td data-t="snd2d">Spool booked</td></tr>
+      <tr data-if="bz"><td data-t="snd3">Two high beeps</td><td data-t="snd3d">Look at PixxelSpool (new or unknown spool)</td></tr>
+      <tr data-if="bz"><td data-t="snd4">Two low beeps</td><td data-t="snd4d">Error, or not paired yet</td></tr>
+      <tr data-if="bz"><td data-t="snd5">Rising melody</td><td data-t="snd5d">Paired</td></tr>
+      <tr data-if="bz"><td data-t="snd6">Two falling notes</td><td data-t="snd6d">Going to sleep</td></tr>
+      <tr><td data-t="snd7">Hold the button for 10 s</td><td data-t="snd7d">Forget the pairing</td></tr>
     </table></div>
   </div>
 
@@ -218,67 +247,102 @@
 <script>
 const DE = {
   sub: "Kabelloser NFC-Leser",
-  intro: "Ein kleiner Leser zum Selbstbauen: Ein ESP32 mit PN532-Modul liest den Chip der Rolle und schickt ihn per WLAN an PixxelSpool. Er funktioniert gleichzeitig mit einem Leser am Kabel. Experimentell.",
-  xiaoSub: "Handleser mit Akku. Schläft, wenn er nicht gebraucht wird, der Knopf weckt ihn.",
-  devSub: "Am USB-Kabel, ohne Akku. Bleibt wach. Optional: Bluetooth-Proxy für Home Assistant.",
-  parts: 'Teile und Verkabelung: siehe <a href="#wiring">unten</a>.',
-  h1: "Installieren und WLAN einrichten",
-  s1: "Nimm Chrome oder Edge an einem Computer. Schließ den Leser mit einem USB-Datenkabel an, klick auf <b>Installieren</b> und wähle seinen Anschluss. Die Seite erkennt das Board selbst. Danach fragt dasselbe Fenster nach deinem WLAN (es geht über das Kabel an den Leser).",
-  install: "Installieren",
-  boot: "Passiert nichts? XIAO: B-Taste halten, während du USB einsteckst. ESP32 DevKitC: BOOT halten, während du auf Installieren klickst. Dann noch einmal versuchen.",
-  btH: "ESP32 DevKitC mit Bluetooth-Proxy (β)",
-  btP: "Für Home Assistant: Der Leser leitet zusätzlich Bluetooth-Geräte in seiner Nähe an Home Assistant weiter (ESPHome-Bluetooth-Proxy). Nur für einen DevKitC am Kabel, er muss immer wach bleiben. Home Assistant findet ihn von selbst.",
-  installBt: "Mit Bluetooth-Proxy installieren",
-  h2: "Mit PixxelSpool koppeln",
-  p1: "Öffne in PixxelSpool <b>Optionen › NFC-Leser › Kabellosen Leser koppeln</b>. Dort steht ein 6-stelliger Code.",
-  p2: "Öffne die Seite des Lesers: Klick im Installationsfenster auf <b>Visit device</b> oder öffne <code>http://&lt;Adresse des Lesers&gt;/</code> (dein Router zeigt sie, der Name beginnt mit <code>pixxelspool-reader</code>).",
-  p3: "Gib die <b>PixxelSpool address</b> ein (z. B. <code>http://192.168.1.20</code>) und drück Enter, dann den <b>Pairing code</b> und drück Enter.",
-  p4: "Eine aufsteigende Melodie heißt: gekoppelt. Auf der Seite des Lesers steht dann <b>Paired with PixxelSpool</b>.",
-  p5: "In PixxelSpool kannst du den Leser danach umbenennen und einstellen, wann er schlafen geht (oder nie). Ohne Computer: Findet der Leser kein WLAN, öffnet er sein eigenes WLAN <b>PixxelSpool-Reader</b>.",
-  h3: "Teile und Verkabelung",
-  partsH: "Teile", thPart: "Teil", thNote: "Hinweis",
-  xAnt: "Die kleine WLAN-Antenne anstecken, ohne sie ist die Reichweite sehr kurz.",
-  xPn: "Schalter: SW1 ON, SW2 OFF (I2C). Tipp: die Strom-LED entfernen, sie leert den Akku.",
-  xBat: "LiPo-Akku 3,7 V", xBatN: "z. B. 2000 mAh (103454), an die BAT-Pads unter dem XIAO gelötet. Der XIAO lädt ihn über USB.",
-  xSw: "Schiebeschalter", xSwN: "In der Plus-Leitung des Akkus: schaltet den Leser ganz aus.",
-  xRes: "2 Widerstände 220 kΩ", xResN: "Spannungsteiler, damit PixxelSpool den Akkustand zeigen kann.",
-  xBtn: "Taster 6×6 mm", xBtnN: 'Weckt den Leser auf. <span class="opt">Nicht nötig, wenn Schlafen auf „nie“ steht.</span>',
-  xBz: "Passives Summer-Modul", xBzN: 'Piept bei jeder Rolle. <span class="opt">Optional.</span>',
-  wireH: "Verkabelung",
-  svgBtn: "Taster", svgToGnd: "anderes Bein → GND", svgBz: "Summer", svgDiv: "Teiler", svgBat: "Akku + Schalter", svgBoot: "BOOT (eingebaut)",
+  nbH: "Mit diesem Browser lässt sich der Leser nicht installieren.",
+  nbP: "Bitte Chrome oder Edge an einem Computer nehmen. Safari, Firefox und Handys gehen nicht.",
+  nbShort: "Bitte Chrome oder Edge an einem Computer nehmen. Safari, Firefox und Handys gehen nicht.",
+  intro: "Bau dir deinen eigenen NFC-Leser: Er liest den Chip einer Rolle und schickt ihn per WLAN an PixxelSpool, auch neben einem Leser am Kabel. Experimentell.",
+  h1: "Dein Leser", h1s: "Ein paar Fragen, dann stehen unten die passenden Teile, die Verkabelung und die richtige Firmware.",
+  yes: "Ja", no: "Nein",
+  qBt: "Als Bluetooth-Proxy für Home Assistant nutzen?",
+  qBtS: "Leitet Bluetooth-Geräte in der Nähe an Home Assistant weiter. Der Leser hängt dann am USB-Kabel und schläft nie.",
+  qBat: "Mit Akku?", batYes: "Ja, als Handleser", batNo: "Nein, er bleibt am USB-Kabel",
+  qSw: "Ein/Aus-Schalter für den Akku?",
+  qSwS: "Ausgeschaltet braucht er gar keinen Strom, der Akku hält viel länger. Laden geht nur bei eingeschaltetem Schalter.",
+  qBoard: "Welches Board?",
+  qBoardS: "Beide sind günstig. Der XIAO ist viel kleiner, braucht aber seine kleine WLAN-Antenne. Der DevKitC ist größer, hat die Antenne auf dem Board und eine BOOT-Taste, die du nutzen kannst.",
+  qBz: "Soll der Leser piepen?",
+  qBzS: "Ein kurzer Ton bei jeder Rolle, zwei bei „schau auf PixxelSpool“. Dafür brauchst du einen kleinen Summer.",
+  yourReader: "Dein Leser:",
+  h2: "Teile", thPart: "Teil", thNote: "Hinweis",
+  xAnt: "Die kleine WLAN-Antenne aus der Packung anstecken. Ohne sie ist die Reichweite sehr kurz.",
+  dBoard: "Ein normales ESP32-Board (z. B. AZDelivery, NodeMCU-32S mit CP2102). Strom über USB.",
+  pn: "Schalter auf SW1 ON, SW2 OFF (I2C).", pnLed: "Tipp: Die Strom-LED entfernen, sie leert den Akku.",
+  pBat: "LiPo-Akku 3,7 V", pBatN: "z. B. 2000 mAh (103454). An die BAT-Pads unter dem XIAO gelötet, er lädt über USB.",
+  pSw: "Schiebeschalter", pSwN: "In die Plus-Leitung des Akkus.",
+  pRes: "2 Widerstände 220 kΩ", pResN: "Damit PixxelSpool den Akkustand zeigen kann.",
+  pBtn: "Taster 6×6 mm", pBtnN: "Weckt den Leser auf.", pBtnO: "Optional: Er weckt den Leser nur, und am Kabel muss der nicht schlafen.",
+  pBz: "Passives Summer-Modul", pBzN: "Für die Töne.",
+  pCable: "USB-Datenkabel", pCableN: "Ein reines Ladekabel geht für die Installation nicht.",
+  h3: "Verkabelung", optional: "optional",
+  svgBtn: "Taster", svgToGnd: "anderes Bein → GND", svgBz: "Summer", svgDiv: "Teiler", svgBatSw: "Akku + Schalter", svgBat: "Akku", svgBoot: "BOOT (eingebaut)",
   tBtn: "Taster (anderes Bein an GND)", tBz: "Summer Signal (+ an 3V3, − an GND)", tDiv: "Mitte Spannungsteiler (BAT+ – 220k – D0 – 220k – GND)",
-  tBat: "Akku über Schiebeschalter", tBatPads: "BAT+ / BAT− Pads (Unterseite)",
-  dBoard: "Ein normales ESP32-Board (z. B. AZDelivery, NodeMCU-32S mit CP2102). Strom über USB, kein Akku.",
-  dPn: "Schalter: SW1 ON, SW2 OFF (I2C). Der PN532 liest seine Schalter nur beim Einschalten.",
-  dBtn: "Nicht nötig: Die BOOT-Taste auf dem Board wird benutzt.",
+  tBatSw: "Akku über den Schiebeschalter", tBat: "Akku", tBatPads: "BAT+ / BAT− Pads (Unterseite)",
   tBoot: "Taster", tBootPin: "BOOT (GPIO 0, eingebaut)",
-  h4: "Töne und Taste",
-  snd1: "Kurzer Klick", snd1d: "Taste gedrückt / aufgewacht", snd2: "Ein hoher Ton", snd2d: "Rolle gebucht",
+  pnNote: "Der PN532 liest seine Schalter nur, wenn er Strom bekommt: erst die Schalter stellen, dann anschließen.",
+  h4: "Installieren",
+  s4: "Schließ den Leser mit dem USB-Kabel an den Computer an, klick auf <b>Installieren</b> und wähle seinen Anschluss. Danach fragt dasselbe Fenster nach deinem WLAN.",
+  install: "Installieren", installBt: "Mit Bluetooth-Proxy installieren",
+  bootH: "Wird er nicht gefunden?", bootX: "Halte die B-Taste am XIAO gedrückt, während du das Kabel einsteckst.", bootD: "Halte BOOT am Board gedrückt, während du auf Installieren klickst.", bootA: "Dann noch einmal versuchen.",
+  btHa: "Home Assistant findet den Leser von selbst (ESPHome-Integration).",
+  h5: "Mit PixxelSpool koppeln",
+  p1: "Tippe in PixxelSpool auf <b>Optionen › NFC-Leser › Kabellosen Leser koppeln</b>. Du bekommst einen 6-stelligen Code.",
+  p2: "Öffne die Seite des Lesers: <b>Visit device</b> im Installationsfenster oder die Adresse des Lesers im Browser (dein Router zeigt sie, der Name beginnt mit <code>pixxelspool-reader</code>).",
+  p3: "Gib die <b>PixxelSpool address</b> ein (z. B. <code>http://192.168.1.20</code>), dann den <b>Pairing code</b>. Nach jedem Feld Enter drücken.",
+  p4: "Eine aufsteigende Melodie heißt: gekoppelt. Auf der Seite des Lesers steht dann <b>Paired with PixxelSpool</b>.",
+  p5: "Kein Computer zur Hand? Ein Leser ohne WLAN öffnet sein eigenes Netz <b>PixxelSpool-Reader</b>.",
+  h6: "Einstellungen",
+  set1: "<b>Name, Schlafzeit, Entfernen:</b> in PixxelSpool unter <b>Optionen › NFC-Leser</b>. Dort zeigt PixxelSpool auch den Akkustand und verlinkt die Seite des Lesers.",
+  set2: "Die Schlafzeit lässt sich auch auf der Seite des Lesers ändern (<b>Sleep after</b>). Es gilt die neuere Änderung.",
+  set3: "XIAO ohne Akku: Auf der Seite des Lesers <b>Battery fitted</b> ausschalten, dann zeigt er keine Akkuwerte und bleibt wach.",
+  h7: "Töne und Taste",
+  snd1: "Kurzer Klick", snd1d: "Taste gedrückt oder aufgewacht", snd2: "Ein hoher Ton", snd2d: "Rolle gebucht",
   snd3: "Zwei hohe Töne", snd3d: "Schau auf PixxelSpool (neue oder unbekannte Rolle)", snd4: "Zwei tiefe Töne", snd4d: "Fehler oder noch nicht gekoppelt",
   snd5: "Aufsteigende Melodie", snd5d: "Gekoppelt", snd6: "Zwei fallende Töne", snd6d: "Geht schlafen",
   snd7: "Taste 10 s halten", snd7d: "Kopplung vergessen",
   foot: "Quelltext und Details:",
+  sumXiaoBat: "XIAO ESP32-C3, Handleser mit Akku", sumXiaoCable: "XIAO ESP32-C3 am USB-Kabel", sumDev: "ESP32 DevKitC am USB-Kabel",
+  sumBt: "ESP32 DevKitC am USB-Kabel, mit Bluetooth-Proxy", sumSw: "mit Ein/Aus-Schalter", sumBz: "mit Summer", sumNoBz: "ohne Summer",
 };
-const EN = {};
+const EN = { sumXiaoBat: "XIAO ESP32-C3, handheld with battery", sumXiaoCable: "XIAO ESP32-C3 on a USB cable", sumDev: "ESP32 DevKitC on a USB cable",
+  sumBt: "ESP32 DevKitC on a USB cable, with Bluetooth proxy", sumSw: "with on/off switch", sumBz: "with buzzer", sumNoBz: "without buzzer" };
 document.querySelectorAll("[data-t]").forEach((e) => { if (!(e.dataset.t in EN)) EN[e.dataset.t] = e.innerHTML; });
 let lang = "en";
 try { lang = localStorage.getItem("readerLang") || ""; } catch (e) {}
 if (!lang) lang = (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
+const T = (k) => (lang === "de" ? DE : EN)[k] ?? EN[k] ?? k;
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
-  const T = l === "de" ? DE : EN;
-  document.querySelectorAll("[data-t]").forEach((e) => { const v = T[e.dataset.t]; if (v != null) e.innerHTML = v; });
+  document.querySelectorAll("[data-t]").forEach((e) => { const v = T(e.dataset.t); if (v != null) e.innerHTML = v; });
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === l));
   document.title = l === "de" ? "PixxelSpool Funkleser" : "PixxelSpool wireless reader";
   try { localStorage.setItem("readerLang", l); } catch (e) {}
+  draw();
 }
 document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
-function setBoard(b) {
-  document.querySelectorAll("[data-board]").forEach((x) => x.classList.toggle("on", x.dataset.board === b));
-  document.querySelectorAll("[data-boardpane]").forEach((x) => (x.hidden = x.dataset.boardpane !== b));
+// #107: Web Serial only exists in Chrome and Edge on a computer
+if (!("serial" in navigator)) document.getElementById("nobrowser").classList.remove("hide");
+// #108: configurator. Bluetooth proxy => DevKitC on a cable; battery => XIAO; switch only with a battery
+let C = { bt: 0, bat: 1, sw: 1, board: "xiao", bz: 1 };
+try { C = { ...C, ...JSON.parse(localStorage.getItem("readerCfg") || "{}") }; } catch (e) {}
+function facts() {
+  const bt = !!C.bt, bat = !bt && !!C.bat, board = bt ? "dev" : bat ? "xiao" : C.board === "dev" ? "dev" : "xiao";
+  return { bt, bat, sw: bat && !!C.sw, xiao: board === "xiao", dev: board === "dev", bz: !!C.bz };
 }
-document.querySelectorAll("[data-board]").forEach((x) => (x.onclick = () => setBoard(x.dataset.board)));
-setBoard("xiao"); setLang(lang);
+// data-if="bat", "!bt&bat", "bz|xiao": & binds tighter than |
+const test = (expr, f) => expr.split("|").some((part) => part.split("&").every((t) => t.startsWith("!") ? !f[t.slice(1)] : !!f[t]));
+function draw() {
+  const f = facts();
+  document.querySelectorAll("[data-if]").forEach((e) => e.classList.toggle("hide", !test(e.dataset.if, f)));
+  document.querySelectorAll("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", String(C[g.dataset.q]) === b.dataset.v)));
+  document.getElementById("rsum").textContent = [f.bt ? T("sumBt") : f.bat ? T("sumXiaoBat") : f.xiao ? T("sumXiaoCable") : T("sumDev"),
+    f.sw ? T("sumSw") : "", f.bz ? T("sumBz") : T("sumNoBz")].filter(Boolean).join(", ");
+}
+document.querySelectorAll("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+  const v = b.dataset.v; C[g.dataset.q] = /^\d+$/.test(v) ? +v : v;
+  try { localStorage.setItem("readerCfg", JSON.stringify(C)); } catch (e) {}
+  draw();
+})));
+setLang(lang);
 </script>
 </body>
 </html>

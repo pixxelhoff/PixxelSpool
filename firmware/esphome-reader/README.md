@@ -75,8 +75,12 @@ two low beeps = error or not paired · rising melody = paired · two falling not
   A tag that does not open is tried again on the next polls (spool only half on the antenna); after `retries`
   failures `on_read_error` fires.
 - The YAML sends that with `http_request` to `POST /api/wreader/scan` (token as Bearer header), says hello every
-  30 s (battery, charging, signal, firmware, board) and goes to deep sleep after the idle time PixxelSpool sends
-  (`sleep_min`, set per reader under Options › NFC reader; 0 = never, the default for boards without a battery).
+  30 s (battery, charging, signal, firmware, board, sleep time) and goes to deep sleep after the idle time
+  (`sleep_min`; 0 = never, the default for boards without a battery). It can be set in PixxelSpool (Options › NFC
+  reader) or on the reader's page (**Sleep after**): a change on the page is sent with `"sleep_local": true` and
+  wins, otherwise the reader takes the value PixxelSpool answers with.
+- **Battery fitted** (XIAO only, on by default): switch it off for a XIAO on a USB cable without a battery. The
+  reader then sends no battery values and reports itself as "no battery", so it never sleeps unless you set a time.
 - The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
   only in English.
 - `fw_version` in `pixxelspool-reader.yaml` and `FW_LATEST` in `filament_tool/wireless_reader.py` go together:

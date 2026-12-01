@@ -8,6 +8,30 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.10] – 2026-12-01
+
+Neunte Sammelversion: Etiketten für Rollen, verständlichere Drucker-Meldungen und ein Konfigurator für den Funkleser.
+
+### Neu
+- **Rollen-Etiketten:** Etiketten zum Aufkleben auf die Rollen, für Etikettendrucker oder A4-Bogen. Eine Rolle direkt aus ihrer Ansicht drucken (**Etikett drucken**) oder mehrere unter Optionen › Lager einrichten › Etiketten drucken › Rollen auswählen (mit „Alle auswählen“). Inhalt frei wählbar: Material, Marke, Farbname und Farbpunkt, Artikelnummer, Hexcode, Lager und Platz, Restmenge, Eingangsdatum, Preis, Trocknung, QR-Code. Der QR-Code öffnet die Rolle in PixxelSpool. Größen 62×40, 62×29, 50×30, 40×30 mm oder eigene; „Nur Schwarz“ für Thermodrucker. Idee: @mohoel (#3).
+- **Funkleser:** Der Akkustand steht oben in der Leser-Anzeige und unter Optionen › NFC-Leser. Schläft der Leser, steht dort grau der zuletzt bekannte Wert.
+- **Funkleser:** „Leser-Seite öffnen“ unter Optionen › NFC-Leser führt zur Seite des Lesers.
+- **Funkleser:** Die Schlafzeit lässt sich auch auf der Seite des Lesers einstellen („Sleep after“); es gilt die neuere Änderung. Braucht Leser-Firmware 0.5.0.
+- **Funkleser:** Ein XIAO ohne Akku (am USB-Kabel) geht jetzt: auf der Seite des Lesers „Battery fitted“ ausschalten.
+- **Installer-Seite:** Ein paar Fragen (Bluetooth-Proxy, Akku, Ein/Aus-Schalter, Board, Summer) zeigen nur die Teile, Verkabelung und Firmware, die du brauchst. Texte auf Deutsch und Englisch neu geschrieben; dort steht jetzt auch, wo Name, Schlafzeit und Entfernen eingestellt werden.
+- Paket erfassen: „Alle auswählen“ / „Alle abwählen“ für die Rollen eines Pakets.
+- Option, Drucker-Codes ohne Beschreibung anzuzeigen (standardmäßig aus).
+
+### Geändert
+- Laufende Bestellungen sind bei mehreren Bestellungen übersichtlicher: neueste oben, nur die neueste aufgeklappt, schlanke Zeilen (Anzahl, Farbe, Preis). Shop, Refill, Status und Anzahl erscheinen nach **Bearbeiten**. Die Überschrift zeigt, wie viel versendet ist und wie viele Pakete.
+- Drucker-Meldungen: Codes, zu denen Bambu Lab keine Beschreibung hat und die nur Hinweise sind (oft zum Netzwerk), erscheinen nicht mehr als Meldung, wie am Drucker selbst. Der Hinweis „Meldung“ hat die Farbe der schwersten Meldung. Codes ohne Beschreibung nennen den Bereich des Druckers.
+- Externe Spulen: „keine Rolle zugeordnet“ statt „nicht belegt“, dazu das am Drucker eingestellte Material. „Rolle zuordnen“ geht bei jedem externen Halter, auch ohne eingestelltes Material. Der Halter wird nur während eines Drucks hervorgehoben.
+- Etiketten in der Homescreen-App am iPhone: nur noch „Link kopieren“ (in Safari öffnen und dort drucken); „In Safari öffnen“ ging dort nicht.
+- Leser-Firmware 0.5.0: mit „Leser-Firmware installieren“ neu aufspielen.
+
+### Behoben
+- Die Installer-Seite schickte Safari- und Firefox-Nutzer auf Englisch zu Firefox, das den Leser auch nicht installieren kann. Jetzt steht dort deutlich (rot): Chrome oder Edge an einem Computer nehmen.
+
 ## [1.0.0-beta.9] – 2026-11-30
 
 Achtes Sammelrelease: der Funkleser, aufgeräumt und leichter einzurichten.

@@ -22,6 +22,9 @@ LINK = "https://e.bambulab.com/index.php?e={ecode}&d={dev}&s=device_hms&lang={la
 REFRESH = 7 * 24 * 3600
 LANGS = {"de": "de", "en": "en", "es": "es"}
 LEVEL = {1: "bad", 2: "bad", 3: "warn", 4: "info"}   # 1 fatal, 2 serious, 3 common, 4 info
+# part of the printer a code belongs to (first byte of the code), for codes Bambu Lab has no text for
+AREA = {"03": "Motion system", "05": "Mainboard / network", "07": "AMS", "08": "Toolhead", "0C": "Camera",
+        "12": "AMS lite", "18": "AMS HT", "1A": "Hotend rack", "29": "Air filter"}
 
 _lock = threading.Lock()
 _mem: dict = {}
@@ -80,8 +83,9 @@ def _dev(serial: str) -> str:
     return s or "0"
 
 
-def decode(hms: list, print_error: int, serial: str, lang: str) -> list:
-    """Current messages as a list of {code, ecode, text, level, url}."""
+def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = False) -> list:
+    """Current messages as a list of {code, ecode, text, level, area, quiet, url}. Codes without a text that are only
+    "common" or "info" are left out unless `quiet` (Options: show them as a quiet line)."""
     lang = LANGS.get(lang, "en")
     dev = _dev(serial)
     t = _texts(dev, lang)
@@ -95,8 +99,11 @@ def decode(hms: list, print_error: int, serial: str, lang: str) -> list:
         if ecode in seen:
             continue
         seen.add(ecode)
+        text, level = t["hms"].get(ecode, ""), LEVEL.get(code >> 16, "bad")
+        # #110: no text and only "common"/"info": the printer itself does not show these (e.g. network codes)
         out.append({"code": "_".join(ecode[i:i + 4] for i in range(0, 16, 4)), "ecode": ecode,
-                    "text": t["hms"].get(ecode, ""), "level": LEVEL.get(code >> 16, "bad"),
+                    "text": text, "level": level, "area": AREA.get(ecode[:2], ""),
+                    "quiet": not text and level in ("warn", "info"),
                     "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
     try:
         pe = int(print_error or 0)
@@ -106,5 +113,6 @@ def decode(hms: list, print_error: int, serial: str, lang: str) -> list:
         ecode = f"{pe:08X}"
         if not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
             out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": t["err"].get(ecode, ""),
-                        "level": "bad", "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
-    return out
+                        "level": "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
+                        "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
+    return out if quiet else [m for m in out if not m["quiet"]]

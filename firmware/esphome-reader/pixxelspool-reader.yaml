@@ -8,15 +8,18 @@
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
-#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi"} -> {"sleep_min"} (0 = never sleep; 401: token removed)
+#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local"} -> {"sleep_min"}
+#                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
 
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.4.0-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.0-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
+  battery_default: RESTORE_DEFAULT_ON   # "Battery fitted" on the reader's page (off: a XIAO on a cable)
+  battery_switch_internal: "false"      # boards without a battery input hide that switch
   pin_sda: GPIO6        # XIAO D4
   pin_scl: GPIO7        # XIAO D5
   pin_button: GPIO3     # XIAO D1, to GND; wakes the reader
@@ -37,6 +40,8 @@ esphome:
     then:
       - lambda: |-
           id(last_activity) = millis();
+          id(show_sleep).execute(id(sleep_min));
+          id(ui_ready) = true;
           id(pair_state).publish_state(id(token).state.empty()
             ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Paired with PixxelSpool");
       - if:
@@ -108,6 +113,16 @@ globals:
   - id: charging_by_volt
     type: bool
     initial_value: "false"
+  - id: sleep_local      # the sleep time was changed on this page and PixxelSpool doesn't know it yet
+    type: bool
+    restore_value: true
+    initial_value: "false"
+  - id: sleep_sync       # the select is being set from sleep_min (not by a person): don't mark it as a local change
+    type: bool
+    initial_value: "false"
+  - id: ui_ready         # set at the end of booting: the select's start value is no change by a person
+    type: bool
+    initial_value: "false"
 
 text:
   - platform: template
@@ -151,6 +166,41 @@ text:
       - lambda: |-
           id(pair_state).publish_state(x.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code"
                                                  : "Paired with PixxelSpool");
+
+# #105: the sleep time can be set here and in PixxelSpool (Options > NFC reader); the newer change wins
+select:
+  - platform: template
+    id: sleep_select
+    name: "Sleep after"
+    icon: mdi:sleep
+    optimistic: true
+    options: ["Never", "5 min", "10 min", "30 min", "60 min"]
+    initial_option: "10 min"
+    entity_category: config
+    on_value:
+      - lambda: |-
+          if (id(sleep_sync) || !id(ui_ready)) return;
+          int m = x == "Never" ? 0 : atoi(x.c_str());
+          if (m == id(sleep_min)) return;
+          id(sleep_min) = m;
+          id(sleep_local) = true;
+          id(last_activity) = millis();
+      - script.execute: say_hello
+
+# #108: a XIAO without a battery (on a USB cable): no battery values, never sleeps unless set in PixxelSpool
+switch:
+  - platform: template
+    id: has_battery
+    name: "Battery fitted"
+    icon: mdi:battery
+    optimistic: true
+    restore_mode: ${battery_default}
+    entity_category: config
+    internal: ${battery_switch_internal}
+    on_turn_on:
+      - script.execute: say_hello
+    on_turn_off:
+      - script.execute: say_hello
 
 i2c:
   sda: ${pin_sda}
@@ -321,6 +371,17 @@ interval:
             - deep_sleep.enter: sleeper
 
 script:
+  - id: show_sleep       # sleep_min (0 = never) in the "Sleep after" select, not counted as a change on this page
+    mode: queued
+    parameters:
+      m: int
+    then:
+      - lambda: |-
+          const char *opt = m == 0 ? "Never" : m <= 5 ? "5 min" : m <= 10 ? "10 min" : m <= 30 ? "30 min" : "60 min";
+          if (id(sleep_select).current_option() == std::string(opt)) return;
+          id(sleep_sync) = true;
+          id(sleep_select).make_call().set_option(opt).perform();
+          id(sleep_sync) = false;
   - id: say_hello
     mode: single
     then:
@@ -334,10 +395,12 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
-                  char buf[220];
+                  char buf[300];
                   float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
-                  int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\"");
-                  if (!isnan(mv)) n += snprintf(buf + n, sizeof buf - n, ",\"mv\":%d,\"battery\":%d", (int) mv, (int) pct);
+                  bool bat = id(has_battery).state;
+                  int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}%s\"", bat ? "" : ", no battery");
+                  if (bat && !isnan(mv)) n += snprintf(buf + n, sizeof buf - n, ",\"mv\":%d,\"battery\":%d", (int) mv, (int) pct);
+                  n += snprintf(buf + n, sizeof buf - n, ",\"sleep_min\":%d,\"sleep_local\":%s", id(sleep_min), id(sleep_local) ? "true" : "false");
                   n += snprintf(buf + n, sizeof buf - n, ",\"charging\":%s", id(charging).state ? "true" : "false");
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   snprintf(buf + n, sizeof buf - n, "}");
@@ -352,9 +415,10 @@ script:
                       if (response->status_code == 200) {
                         json::parse_json(body, [&](JsonObject root) -> bool {
                           int m = root["sleep_min"] | -1;
-                          if (m >= 0 && m <= 240) id(sleep_min) = m;
+                          if (m >= 0 && m <= 240) { id(sleep_min) = m; id(show_sleep).execute(m); }
                           return true;
                         });
+                        id(sleep_local) = false;          // PixxelSpool has it now
                       }
   - id: pair
     mode: single
@@ -364,7 +428,8 @@ script:
           request_headers:
             Content-Type: application/json
           body: !lambda |-
-            return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\"}";
+            return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}"
+                   + std::string(id(has_battery).state ? "" : ", no battery") + "\"}";
           capture_response: true
           on_response:
             - lambda: |-

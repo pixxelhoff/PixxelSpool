@@ -80,6 +80,9 @@
 - Remaining filament with a kitchen scale: weigh the spool, PixxelSpool subtracts the empty spool.
 - Printable labels for each slot in three sizes (Options › Set up storage › Print labels): storage name, slot code,
   position and a QR code (optionally with the PixxelSpool logo). Scanning a code with the phone opens that slot.
+- Labels to stick on the spools, for a label printer or an A4 sheet: one spool from its view (**Print label**), or
+  several at once under Print labels › Spools. You choose what is on it (material, colour, slot, filament left, price,
+  drying …); the QR code opens that spool. "Black only" for thermal printers.
 - Drying hints per material (can be switched off).
 
 <p align="center">
@@ -238,13 +241,15 @@ XIAO ESP32-C3** with a LiPo battery (handheld) and an **ESP32 DevKitC** on a USB
 2. **Pair it:** **Options › NFC reader › Pair wireless reader** shows a 6-digit code. Open the reader's own page
    (the installer and your router show its address), enter the PixxelSpool address and the code. A rising melody
    means paired.
-3. **Sleep:** per reader under Options › NFC reader (after 5–60 minutes, or never). The DevKitC on a cable never
-   sleeps. "Today" warns when a reader's battery is low.
+3. **Sleep:** per reader under Options › NFC reader or on the reader's own page (after 5–60 minutes, or never; the
+   newer change counts). A reader without a battery never sleeps. The battery shows in the reader display at the top
+   (greyed out while the reader sleeps), and "Today" warns when it is low.
 
 For Home Assistant users there is a DevKitC variant with an ESPHome **Bluetooth proxy** (β, its own button on the
 installer page).
 
-Parts and wiring diagrams (German and English): on the installer page. Sounds and building it yourself: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+Which parts you need: the installer page asks a few questions (battery, switch, buzzer, Bluetooth proxy) and shows
+the parts, the wiring and the right firmware (German and English). Sounds and building it yourself: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
 ## Spools from other brands
 

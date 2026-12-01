@@ -35,7 +35,7 @@ SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))  
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
 LOW_BATTERY = 20            # % at or below which "Today" warns (unless the reader is charging)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
-FW_LATEST = "0.4.0-esphome"
+FW_LATEST = "0.5.0-esphome"
 MAX_READERS = 20
 _lock = threading.Lock()
 _code: dict = {"code": "", "until": 0.0, "fails": 0}
@@ -119,7 +119,7 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
         token = secrets.token_urlsafe(32)
         n = len(data["readers"]) + 1
         entry = {"id": rid, "name": _clean_name(name, f"Wireless reader {n}"), "token": _hash(token),
-                 "fw": str(fw or "")[:20], "hw": str(hw or "")[:40], "paired": int(time.time())}
+                 "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time())}
         data["readers"].append(entry)
         _save(data)
         _code.update(code="", until=0.0, fails=0)
@@ -151,27 +151,47 @@ def _num(v, lo, hi):
     return max(lo, min(hi, v))
 
 
-def hello(reader: dict, payload: dict) -> dict:
-    """Reader is awake: remember battery, signal and firmware. Returns what the reader should know."""
+def _ip(v) -> str:
+    v = str(v or "").strip()
+    return v if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", v) else ""
+
+
+def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
+    """Reader is awake: remember battery, signal, firmware and its address. Returns what the reader should know."""
     rid = reader["id"]
     st = _live.setdefault(rid, {})
     was_online = online(rid)
+    old = (st.get("battery"), st.get("charging"))
     pct, mv, rssi = _num(payload.get("battery"), 0, 100), _num(payload.get("mv"), 0, 6000), _num(payload.get("rssi"), -120, 0)
     st.update(last_seen=time.time(), battery=None if pct is None else int(pct), mv=None if mv is None else int(mv),
               rssi=None if rssi is None else int(rssi), charging=payload.get("charging") is True,
               fw=str(payload.get("fw") or reader.get("fw") or "")[:20])
-    hw = str(payload.get("hw") or "")[:40]       # sent since firmware 0.4.0 (board can change after reflashing)
-    if st["fw"] != reader.get("fw") or (hw and hw != reader.get("hw")):
+    hw = str(payload.get("hw") or "")[:60]       # sent since firmware 0.4.0 (board can change after reflashing)
+    ip = _ip(payload.get("ip")) or _ip(client_ip)   # #106: link to the reader's own page
+    # #105 (firmware 0.5.0): the sleep time was changed on the reader's own page: that change is the newest
+    local = _num(payload.get("sleep_min"), 0, 240) if payload.get("sleep_local") is True else None
+    local = int(local) if local is not None and int(local) in SLEEP_CHOICES else None
+    changes = {}
+    if st["fw"] != reader.get("fw"):
+        changes["fw"] = st["fw"]
+    if hw and hw != reader.get("hw"):
+        changes["hw"] = hw
+    if ip and ip != reader.get("ip"):
+        changes["ip"] = ip
+    # #104: keep the last battery reading, so a sleeping reader still shows it (saved only when it changes)
+    if st["battery"] is not None and st["battery"] != reader.get("bat"):
+        changes.update(bat=st["battery"], bat_ts=int(time.time()))
+    if local is not None and local != reader.get("sleep_min"):
+        changes["sleep_min"] = local
+    if changes:
         with _lock:
             data = _load()
             for r in data["readers"]:
                 if r["id"] == rid:
-                    r["fw"] = st["fw"]
-                    if hw:
-                        r["hw"] = hw
-                        reader["hw"] = hw
+                    r.update(changes)
             _save(data)
-    if not was_online:
+        reader.update(changes)
+    if not was_online or old != (st.get("battery"), st.get("charging")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
         _on_change()
     return {"ok": True, "name": reader["name"], "sleep_min": sleep_minutes(reader)}
 
@@ -257,12 +277,15 @@ def listing() -> dict:
     for r in _load()["readers"]:
         st = _live.get(r["id"], {})
         fw = st.get("fw") or r.get("fw", "")
+        on = online(r["id"])
+        # #104: while it sleeps the last known value (also kept over a restart of PixxelSpool)
+        bat = None if _no_battery(r) else st.get("battery") if on and st.get("battery") is not None else r.get("bat")
         out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""),
-                    "online": online(r["id"]), "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
-                    "battery": None if _no_battery(r) else st.get("battery"),
-                    "charging": bool(st.get("charging")) and online(r["id"]) and not _no_battery(r),
+                    "online": on, "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
+                    "battery": bat, "battery_old": bat is not None and not (on and st.get("battery") is not None),
+                    "charging": bool(st.get("charging")) and on and not _no_battery(r),
                     "rssi": st.get("rssi"), "sleep_min": sleep_minutes(r), "no_battery": _no_battery(r),
-                    "fw_update": fw_outdated(fw)})
+                    "ip": r.get("ip", ""), "fw_update": fw_outdated(fw)})
     return {"readers": out, "code_active": code_active(), "code_left": max(0, int(_code["until"] - time.time())) if code_active() else 0,
             "sleep_choices": list(SLEEP_CHOICES), "fw_latest": FW_LATEST}
 
@@ -271,12 +294,14 @@ def summary() -> dict:
     """For the status line: how many wireless readers are paired and online, lowest battery of the online ones."""
     rs = listing()["readers"]
     on = [r for r in rs if r["online"]]
-    bats = [r["battery"] for r in on if r["battery"] is not None]
+    bats = [r["battery"] for r in on if r["battery"] is not None and not r["battery_old"]]
+    # #104: no reader with a battery awake: the lowest last known value, shown greyed out
+    old = [r["battery"] for r in rs if r["battery"] is not None]
     # last known battery, also of sleeping readers: a reader that went to sleep almost empty should still warn
     low = [{"id": r["id"], "name": r["name"], "battery": r["battery"]} for r in rs
            if r["battery"] is not None and r["battery"] <= LOW_BATTERY and not r["charging"]]
-    return {"paired": len(rs), "online": len(on), "battery": min(bats) if bats else None,
-            "charging": any(r["charging"] for r in on), "low": low}
+    return {"paired": len(rs), "online": len(on), "battery": min(bats) if bats else min(old) if old else None,
+            "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low}
 
 
 def rename(rid: str, name: str) -> None:

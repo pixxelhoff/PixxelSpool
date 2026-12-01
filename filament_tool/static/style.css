@@ -2199,6 +2199,13 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .ordbox.open > .fold .chev { transform: rotate(90deg); }
 .ordbox .ordgrp { margin: 0; }
 .ordbox .ordgrp:empty, .ordbox .ordgrp:has(> .grow:only-child) { display: none; }
+/* #115: slim order rows; the controls only in edit mode */
+.ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
+.ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }
+.ordbox:not(.edit) .ordrows li > :is(a.btn, .rfl, .stsel, .qty, .discmark) { display: none; }
+.ordbox:not(.edit) .ordrows li.st-ordered .grow { opacity: 1; }
+.ordbox.edit .ordrows .oqty { display: none; }
+.ordbox:not(.edit) .ordrows .rfl.on { display: none; }
 /* #75: catalog errors by e-mail */
 .catsheet .csmail { margin: 10px 0 0; text-align: center; font-size: 12px; }
 .catsheet .csmail a, .catnote a.catmail { color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; }
@@ -2296,3 +2303,11 @@ body.hasdeliv main, body.hasdeliv #catalog { padding-bottom: 120px; }
 .wrsteps { margin: 8px 0 4px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .wrsteps code { word-break: break-all; }
 #wrActions .linkbtn { align-self: center; }
+/* #114 parcel dialog: tick or untick all spools */
+.pselall { display: flex; justify-content: flex-end; margin: 4px 0 -4px; }
+.pmsgs li.quiet { background: none; padding: 2px 0; }
+/* #104 battery of the wireless reader in the status pill */
+.pbat { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pbat.old { opacity: .55; }
+.pbat.low:not(.old) { color: var(--bad); }
+.wrpage { display: inline-block; margin-left: 12px; white-space: nowrap; }

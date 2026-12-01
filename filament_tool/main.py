@@ -501,13 +501,22 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "Reset settings", "1 label", "{0} labels", "{0} per page", "1 page", "{0} pages", "QR opens {0}",
                "Safari: switch off “Print headers and footers” in the print dialog, otherwise the labels do not fit on the page.",
                "QR code opens", "The .local name keeps working when the router gives PixxelSpool a new IP address.",
-               "Printing does not work in the Home Screen app. Open this page in Safari and print it there.",
-               "Open in Safari", "Copy link", "Link copied"]
+               "Printing does not work in the Home Screen app. Copy the link and open it in Safari to print.",
+               "Copy link", "Link copied", "Storage slots", "Spools",
+               "Labels to stick on your spools. The QR code opens the spool in PixxelSpool.", "Print on", "Label printer",
+               "A4 sheet", "Continuous tape: the first number is the tape width, the second the length of one label.",
+               "Material", "Brand", "Color name", "Color dot", "Article number", "Hex code", "Storage slot", "Filament left",
+               "Received", "Price", "Drying", "Black only (thermal printers)",
+               "In the print dialog choose your label printer, the paper size of your labels (continuous tape: its width), "
+               "scale 100 % and margins “none”.",
+               "not in storage", "1 spool selected", "{0} spools selected", "Search", "Select none", "Select all",
+               "Nothing found.", "There are no spools in storage yet.", "Tick the spools you want labels for."]
 
 
 @app.get("/labels")
-def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: str = ""):
-    """Printable slot labels: a label designer with an A4 preview (static/labels.html), the QR codes come from here."""
+def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: str = "", mode: str = "", spool: int = 0):
+    """Printable labels (static/labels.html): slot labels on an A4 sheet, or spool labels (mode=spools) for a label
+    printer or an A4 sheet. The QR codes come from here."""
     from fastapi.responses import HTMLResponse
     from html import escape
     addr_choice = addr
@@ -526,24 +535,53 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
     bases = [{"key": "", "url": here}] + ([{"key": "local", "url": local}] if local else [])
     base = local if addr_choice == "local" and local else here
     cabs = {c["key"]: c for c in settings.load()["cabinets"]}
-    with db.session() as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM slots ORDER BY cabinet, kind, row, pos")]
+    mode = "spools" if mode == "spools" else "slots"
     _t = push._tr
+
+    def where_of(c: dict, kind: str, row: int, pos: int) -> str:
+        if kind != "cabinet":
+            return _t("Reserve")
+        unit = _t("Rod") if c.get("unit") == "rod" else _t("Level")
+        return _t("{0} {1} · slot {2}").format(unit, db.row_label(c, row) if c else row, pos)
+
     items = []
-    for r in rows:
-        c = cabs.get(r["cabinet"], {})
-        if r["kind"] == "cabinet":
-            unit = _t("Rod") if c.get("unit") == "rod" else _t("Level")
-            where = _t("{0} {1} · slot {2}").format(unit, db.row_label(c, r["row"]) if c else r["row"], r["pos"])
+    with db.session() as conn:
+        if mode == "slots":
+            for r in conn.execute("SELECT * FROM slots ORDER BY cabinet, kind, row, pos"):
+                c = cabs.get(r["cabinet"], {})
+                items.append({"id": r["id"], "cab": r["cabinet"], "cabName": str(c.get("name") or r["cabinet"]),
+                              "purpose": str(c.get("label") or ""), "where": where_of(c, r["kind"], r["row"], r["pos"]),
+                              "res": r["kind"] != "cabinet",
+                              "qr": remote.qr_label_svg(base + "#slot=" + r["id"], logo=bool(logo), accent="currentColor")})
         else:
-            where = _t("Reserve")
-        items.append({"id": r["id"], "cab": r["cabinet"], "cabName": str(c.get("name") or r["cabinet"]),
-                      "purpose": str(c.get("label") or ""), "where": where, "res": r["kind"] != "cabinet",
-                      "qr": remote.qr_label_svg(base + "#slot=" + r["id"], logo=bool(logo), accent="currentColor")})
-    data = {"base": base, "bases": bases, "addr": "local" if base == local and local else "", "logo": bool(logo), "cab": cab if cab in cabs else "", "items": items,
+            lang = settings.lang()
+            rows = conn.execute(logic.SPOOL_SELECT.replace("sl.kind AS slot_kind", "sl.kind AS slot_kind, sl.cabinet AS slot_cab, "
+                                                           "sl.row AS slot_row, sl.pos AS slot_pos")
+                                + " WHERE s.status != 'empty' ORDER BY sl.cabinet IS NULL, sl.cabinet, sl.kind, sl.row, sl.pos, s.id")
+            for r in rows:
+                r = dict(r)
+                c = cabs.get(r["slot_cab"] or "", {})
+                cname = (r["name_de"] if lang == "de" else r["name_en"]) or r["color_name"] or ""
+                net = r["net_g"] or 1000
+                pct = r["remain_pct"]
+                left = round(net * pct / 100) if pct is not None else (None if r["status"] == "in_use" else net)
+                items.append({
+                    "id": r["id"], "cab": r["slot_cab"] or "", "cabName": str(c.get("name") or r["slot_cab"] or ""),
+                    "slot": r["slot_id"] or "", "where": where_of(c, r["slot_kind"], r["slot_row"], r["slot_pos"]) if r["slot_id"] else "",
+                    "res": bool(r["slot_id"]) and r["slot_kind"] != "cabinet", "ams": r["ams_slot"] or "",
+                    "line": r["line"] or "", "color": cname, "brand": r["brand"] or "Bambu Lab",
+                    "no": r["sku"] or (str(r["bambu_no"]) if r["bambu_no"] else ""),
+                    "hex": "#" + str(r["hex"] or "888888").lstrip("#")[:6], "colors": r["colors"] or "",
+                    "left": left, "net": net, "received": (r["received_at"] or "")[:10],
+                    "price": r["price"] if r["price"] is not None else r["line_price"],
+                    "dry": f"{r['dry_temp']} °C · {r['dry_hours']:g} h" if r["dry_temp"] and r["dry_hours"] else "",
+                    "refill": bool(r["is_refill"]),
+                    "qr": remote.qr_label_svg(base + f"#spool={r['id']}", logo=bool(logo), accent="currentColor")})
+    data = {"mode": mode, "spool": spool, "base": base, "bases": bases, "addr": "local" if base == local and local else "",
+            "logo": bool(logo), "cab": cab if cab in cabs else "", "items": items, "currency": settings.load().get("currency") or "€",
             "cabs": [{"key": k, "name": str(c.get("name") or k)} for k, c in cabs.items()],
             "T": {k: _t(k) for k in LABEL_TEXTS}}
-    if fmt == "json":   # the page switches the QR address or logo without reloading itself
+    if fmt == "json":   # the page switches the QR address, logo or mode without reloading itself
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
     page = (Path(__file__).parent / "static" / "labels.html").read_text(encoding="utf-8")
     page = (page.replace("__LANG__", settings.lang()).replace("__TITLE__", escape("PixxelSpool " + _t("Labels")))
@@ -1860,7 +1898,7 @@ def wreader_pair(payload: dict = Body(...)):
 @app.post("/api/wreader/hello")
 def wreader_hello(request: Request, payload: dict = Body(default={})):
     r, err = _wreader_auth(request)
-    return err or wireless_reader.hello(r, payload)
+    return err or wireless_reader.hello(r, payload, request.client.host if request.client else "")
 
 
 @app.post("/api/wreader/scan")
@@ -2021,7 +2059,7 @@ def _printer_card(pid: str, t) -> dict:
     snap = t.snapshot()
     pv = bambu.printer_view(snap)
     pr = snap.get("print") or {}
-    pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang())
+    pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
     if ids:
         with db.session() as conn:
