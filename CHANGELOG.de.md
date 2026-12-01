@@ -10,10 +10,12 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [1.0.0-beta.12] – 2026-12-01
 
-Elfte Sammelversion: Funkleser-Firmware 0.5.1 mit Updates über WLAN, ein klarerer Status und bessere Rollen-Etiketten.
+Elfte Sammelversion: Funkleser-Firmware 0.5.1 mit Updates über WLAN, ein klarerer Status, Etiketten je Farbe und bessere Rollen-Etiketten.
 
 ### Neu
 - **Funkleser: Update über WLAN.** Optionen › NFC-Leser › „Über WLAN aktualisieren“: Der Leser holt sich die neue Firmware selbst und startet neu. Braucht Firmware 0.5.1, die einmal noch über das USB-Kabel aufgespielt werden muss („Leser-Firmware installieren“).
+- **Etiketten je Farbe.** Etiketten › „Farben“: ein Etikett pro Farbe statt pro Rolle, für Muster oder eine Kiste. Jede Farbe aus dem Katalog lässt sich wählen, auch ohne Rolle.
+- Etiketten: wählbar, wohin der QR-Code führt: zur Rolle, zur Farbe in PixxelSpool (Bestand, Rollen, Einkaufsliste) oder zur Shop-Seite.
 - Rolle aus der Reserve ins Lager ziehen, obwohl die Farbe dort schon einen Platz hat: Ein Dialog bietet „Hierher legen“ (die andere Rolle kommt in die Reserve), „Tauschen“ oder „Abbrechen“, statt nach „Übernehmen“ einen Fehler zu zeigen.
 
 ### Geändert

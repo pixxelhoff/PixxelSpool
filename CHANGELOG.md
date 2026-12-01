@@ -10,10 +10,12 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [1.0.0-beta.12] – 2026-12-01
 
-Eleventh bundled release: wireless reader firmware 0.5.1 with updates over Wi-Fi, a clearer status and better spool labels.
+Eleventh bundled release: wireless reader firmware 0.5.1 with updates over Wi-Fi, a clearer status, labels per color and better spool labels.
 
 ### Added
 - **Wireless reader: update over Wi-Fi.** Options › NFC reader › "Update over Wi-Fi": the reader fetches the new firmware itself and restarts. Needs firmware 0.5.1, which has to be installed once more over the USB cable ("Install reader firmware").
+- **Labels per color.** Labels › "Colors": one label per color instead of per spool, for samples or a box. Every color of the catalog can be picked, also ones without a spool.
+- Labels: choose where the QR code leads: the spool, the color in PixxelSpool (stock, spools, shopping list) or the shop page.
 - Moving a spool from the reserve into the storage while that color already has a place there: a dialog offers "Put it here" (the other spool goes to the reserve), "Swap" or "Cancel", instead of an error after "Apply".
 
 ### Changed

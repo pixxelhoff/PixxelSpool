@@ -511,16 +511,16 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "In the print dialog choose your label printer, the paper size of your labels (continuous tape: its width), "
                "scale 100 % and margins “none”.",
                "not in storage", "1 spool selected", "{0} spools selected", "Search", "Select none", "Select all",
-               "Nothing found.", "There are no spools in storage yet.", "Tick the spools you want labels for."]
+               "Nothing found.", "There are no spools in storage yet.", "Tick the spools you want labels for.",
+               "Colors", "One label per color, for example for samples or a box. Tick the colors below.", "QR code leads to",
+               "The spool", "The color", "Shop page", "Opens the color in PixxelSpool: stock, your spools, shopping list.",
+               "QR opens the shop page", "1 color selected", "{0} colors selected", "Only colors you have",
+               "Tick the colors you want labels for."]
 
 
-@app.get("/labels")
-def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: str = "", mode: str = "", spool: int = 0):
-    """Printable labels (static/labels.html): slot labels on an A4 sheet, or spool labels (mode=spools) for a label
-    printer or an A4 sheet. The QR codes come from here."""
-    from fastapi.responses import HTMLResponse
-    from html import escape
-    addr_choice = addr
+def _label_bases(request: Request, addr_choice: str):
+    """Addresses a label's QR code can open: the one the page was opened with (on the PC itself: its LAN address)
+    and the device's .local name. Returns (bases, chosen base, local)."""
     addr = request.headers.get("host") or "pixxelspool.local:8000"
     scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
     name, _, port = addr.partition(":") if addr.count(":") <= 1 else (addr, "", "")
@@ -535,8 +535,52 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
     local = f"http://{mdns}" + (f":{own_port}" if own_port and str(own_port) != "80" else "") + "/" if mdns and name != mdns else ""
     bases = [{"key": "", "url": here}] + ([{"key": "local", "url": local}] if local else [])
     base = local if addr_choice == "local" and local else here
+    return bases, base, local
+
+
+def _shop_url(brand: str, shop_url: str, line: str, name_en: str, color_name: str) -> str:
+    """Shop page of a color, as in the app: Bambu Lab store search, other brands their shop link (else a web search)."""
+    from urllib.parse import quote
+    if brand:
+        return shop_url or "https://www.google.com/search?q=" + quote(f"{line} {color_name or ''} filament")
+    return "https://eu.store.bambulab.com/search?q=" + quote(f"{line} {name_en or color_name or ''}")
+
+
+def _color_targets(conn, ids: list) -> dict:
+    """product id -> shop page, for the QR codes of color labels."""
+    if not ids:
+        return {}
+    q = ("SELECT p.id, p.name_en, p.color_name, l.name AS line, l.brand, l.shop_url FROM products p JOIN lines l ON l.id = p.line_id "
+         f"WHERE p.id IN ({','.join('?' * len(ids))})")
+    return {r["id"]: _shop_url(r["brand"] or "", r["shop_url"] or "", r["line"], r["name_en"] or "", r["color_name"] or "")
+            for r in conn.execute(q, ids)}
+
+
+@app.get("/labels/qr")
+def label_qrs(request: Request, target: str = "color", ids: str = "", logo: int = 1, addr: str = ""):
+    """QR codes for color labels (#130), fetched by the labels page for the colors you tick: target "color" opens the
+    color in PixxelSpool, "shop" its shop page. There are too many colors to send every code with the page."""
+    _, base, _ = _label_bases(request, addr)
+    pids = [int(x) for x in ids.split(",") if x.strip().isdigit()][:500]
+    with db.session() as conn:
+        shop = _color_targets(conn, pids) if target == "shop" else {}
+    out = {}
+    for pid in pids:
+        url = shop.get(pid) if target == "shop" else base + f"#color={pid}"
+        if url:
+            out[pid] = remote.qr_label_svg(url, logo=bool(logo) and target != "shop", accent="currentColor")
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/labels")
+def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: str = "", mode: str = "", spool: int = 0):
+    """Printable labels (static/labels.html): slot labels on an A4 sheet, spool labels (mode=spools) or color labels
+    (mode=colors, #130: one per color, e.g. for samples) for a label printer or an A4 sheet. The QR codes come from here."""
+    from fastapi.responses import HTMLResponse
+    from html import escape
+    bases, base, local = _label_bases(request, addr)
     cabs = {c["key"]: c for c in settings.load()["cabinets"]}
-    mode = "spools" if mode == "spools" else "slots"
+    mode = mode if mode in ("spools", "colors") else "slots"
     _t = push._tr
 
     def where_of(c: dict, kind: str, row: int, pos: int) -> str:
@@ -554,6 +598,17 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                               "purpose": str(c.get("label") or ""), "where": where_of(c, r["kind"], r["row"], r["pos"]),
                               "res": r["kind"] != "cabinet",
                               "qr": remote.qr_label_svg(base + "#slot=" + r["id"], logo=bool(logo), accent="currentColor")})
+        elif mode == "colors":
+            lang = settings.lang()
+            for r in conn.execute(
+                    "SELECT p.id, p.bambu_no, p.sku, p.name_en, p.name_de, p.color_name, p.hex, p.colors, p.discontinued, "
+                    "l.name AS line, l.brand, (SELECT COUNT(*) FROM spools s WHERE s.product_id = p.id AND s.status != 'empty') AS owned "
+                    "FROM products p JOIN lines l ON l.id = p.line_id ORDER BY l.brand IS NOT NULL AND l.brand != '', l.brand, l.name, p.bambu_no"):
+                items.append({"id": r["id"], "line": r["line"] or "", "brand": r["brand"] or "Bambu Lab",
+                              "color": (r["name_de"] if lang == "de" else r["name_en"]) or r["color_name"] or "",
+                              "no": r["sku"] or (str(r["bambu_no"]) if r["bambu_no"] else ""),
+                              "hex": "#" + str(r["hex"] or "888888").lstrip("#")[:6], "colors": r["colors"] or "",
+                              "owned": r["owned"], "disc": bool(r["discontinued"])})
         else:
             lang = settings.lang()
             rows = conn.execute(logic.SPOOL_SELECT.replace("sl.kind AS slot_kind", "sl.kind AS slot_kind, sl.cabinet AS slot_cab, "
@@ -576,7 +631,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                     "left": left, "net": net, "received": (r["received_at"] or "")[:10],
                     "price": r["price"] if r["price"] is not None else r["line_price"],
                     "dry": f"{r['dry_temp']} °C · {r['dry_hours']:g} h" if r["dry_temp"] and r["dry_hours"] else "",
-                    "refill": bool(r["is_refill"]),
+                    "refill": bool(r["is_refill"]), "pid": r["product_id"],
                     "qr": remote.qr_label_svg(base + f"#spool={r['id']}", logo=bool(logo), accent="currentColor")})
     data = {"mode": mode, "spool": spool, "base": base, "bases": bases, "addr": "local" if base == local and local else "",
             "logo": bool(logo), "cab": cab if cab in cabs else "", "items": items, "currency": settings.load().get("currency") or "€",

@@ -553,7 +553,9 @@ $("#catlines").addEventListener("click", (e) => {
   const el = e.target.closest("[data-cat]");
   if (!el) return;
   const pid = +el.dataset.cat, p = catalogData.flatMap((l) => l.products).find((x) => x.id === pid);
-  if (!p) return;
+  if (p) openCatSheet(pid, p);
+});
+function openCatSheet(pid, p) {
   closeCatSheet();
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg catsheet" role="dialog" aria-modal="true"></div>`;
@@ -567,7 +569,7 @@ $("#catlines").addEventListener("click", (e) => {
   drawCatSheet();
   requestAnimationFrame(() => wrap.classList.add("in"));
   wrap.querySelector(".sheetx")?.focus();
-});
+}
 
 let reorgData = [];
 async function loadReorg() {
@@ -733,8 +735,25 @@ const useTimer = setInterval(async () => {
     if (r.show) showDonate(true);
   } catch (e) { /* offline: try again next minute */ }
 }, 60000);
-// scanned label: #slot=L-1-03 opens that slot, #spool=12 that spool
+// scanned label: #slot=L-1-03 opens that slot, #spool=12 that spool, #color=5 that color's card (#130)
 async function openSlotHash() {
+  const co = location.hash.match(/^#color=(\d+)$/);
+  if (co && overview) {
+    history.replaceState(null, "", location.pathname + location.search);
+    showView("catalog");
+    const pid = +co[1];
+    try {
+      if (!catalogData) catalogData = await api("/api/catalog");
+      let p = catalogData.flatMap((l) => l.products).find((x) => x.id === pid);
+      if (!p) {   // other brands are not in the Colors view: build the card from the product list
+        const q = (await api("/api/products")).find((x) => x.id === pid);
+        if (q) p = { ...q, owned: spoolsOf(pid).length, ever: spoolsOf(pid).length > 0 };
+      }
+      if (!p) return toast(L("This color doesn't exist any more."));
+      openCatSheet(pid, p);
+    } catch (e) { toast(tr(e.message)); }
+    return;
+  }
   const sp = location.hash.match(/^#spool=(\d+)$/);
   if (sp && overview) {
     history.replaceState(null, "", location.pathname + location.search);
