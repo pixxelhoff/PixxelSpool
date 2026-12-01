@@ -913,7 +913,7 @@ dl.facts .linkbtn { margin-left: 6px; }
 .selbar button { font: inherit; padding: 6px 10px; }
 body.selecting #storage [data-spool] { cursor: copy; }
 #storage .sel { outline: 3px solid #d81b78; outline-offset: -3px; box-shadow: 0 0 0 3px rgba(216,27,120,.25); }
-#storage .chip.sel { outline-offset: 0; }
+#storage .chip.sel { outline-offset: -3px; box-shadow: none; }   /* inside the chip: the reserve card has only 2px around it, an outer frame ran into its border */
 
 /* ------------------------------------------------------------------------------------------------------------
    Liquid Glass (2.0): translucent, blurred surfaces with a light edge over a soft colored backdrop, capsule
