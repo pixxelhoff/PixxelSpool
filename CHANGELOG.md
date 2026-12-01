@@ -8,6 +8,28 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.14] – 2026-12-02
+
+Thirteenth bundled release: one labels page for slots, spools and colors with a quick preview, the display time of finished prints, and fixes.
+
+### Added
+- **Storage slot labels with all options:** label printer or A4 sheet, landscape or portrait, black only (thermal printers) and PDF, like spool and color labels. Single slots can be picked in a list, grouped by storage.
+- Options › Printer › "Finished prints": how long a finished or cancelled print stays in the printer card (1 to 24 hours or until the next print; before always 12 hours).
+
+### Changed
+- **Labels page:** only the first label is shown as a preview; "Generate labels" makes all of them (printing and the PDF do it by themselves). QR codes are only made for these labels, in small batches, and are much smaller, so the page stays quick with hundreds of labels and a Raspberry Pi has far less work.
+- Labels on an A4 sheet: the PDF has the A4 pages.
+- Spool card (picture to share): the remaining amount in grams instead of percent.
+
+### Fixed
+- Statistics › Costs: shipping and credits of an order still counted after its spools were taken off the order.
+- Storage: cancelling "Move" left the slots marked orange.
+- Storage › Select: the frame around selected reserve spools ran over the edge of the card.
+- Printer card: "External spools (2) · 0 of 2 used" showed the number twice.
+- Climate chart: the first date could run into the numbers of the axis.
+- Spool card: "Bed 0 °C" for spools whose tag has no bed temperature; it shows the usual value of the material now.
+- Options › Printer messages: the switch could show the wrong state after reloading the page.
+
 ## [1.0.0-beta.13] – 2026-12-01
 
 Twelfth bundled release: labels as a PDF for label printer apps and upright labels, the Filament Track Switch and AMS power supplies in the AMS window.
