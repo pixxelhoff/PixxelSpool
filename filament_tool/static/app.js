@@ -3920,7 +3920,7 @@ function pext(p) {
   const ext = (overview?.ams || []).filter((t) => isExt(t) && t.printer === p.id);
   // #119: folds like the hotend rack; most with an AMS never use the external holder (open by default only when a spool is assigned)
   const used = ext.filter((t) => t.spool).length, open = extOpen === "" ? used > 0 : extOpen === "1";
-  return ext.length ? `<div class="ams open pext"><details class="pextd" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${T("extTitle", ext.length)} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
+  return ext.length ? `<div class="ams open pext"><details class="pextd" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
 }
 function pmini(p) {
   if (!p.connected) return `<div class="sub">${esc(tr(p.status === "off" ? (p.detail || "off") : p.status === "error" ? "Error" : "not connected"))}</div>`;

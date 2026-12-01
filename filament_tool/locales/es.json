@@ -377,6 +377,7 @@
  "Ext.": "Ext.",
  "External spool": "Bobina externa",
  "External spool {0}": "Bobina externa {0}",
+ "External spools": "Bobinas externas",
  "External spools ({0})": "Bobinas externas ({0})",
  "FTP sends the password and the backup unencrypted through the network. Better use FTPS or a network share (SMB).": "FTP envía la contraseña y la copia sin cifrar por la red. Mejor usa FTPS o un recurso de red (SMB).",
  "Failed": "Fallida",
