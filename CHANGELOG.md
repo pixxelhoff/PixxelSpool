@@ -8,6 +8,21 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.13] – 2026-12-01
+
+Twelfth bundled release: labels as a PDF for label printer apps and upright labels, the Filament Track Switch and AMS power supplies in the AMS window.
+
+### Added
+- **Labels as a PDF** for label printers that only print from their own app (e.g. Niimbot): "Open as PDF" or "Download PDF" on the labels page for spools and colors. One page per label in exactly the label size; on the iPhone share it from Safari to the printer's app. Suggested by mohoel, the PDF part follows his pull request.
+- **Upright labels:** spool and color labels can be printed in portrait, with the QR code on top and the text below.
+- **Filament Track Switch** (H2 series): the AMS window shows which slot is in each input of the switch and which nozzle it feeds.
+- AMS window: a ⚡ shows an AMS that runs on its own power supply.
+- "Move" from the reserve onto a storage slot while that color already has a place there: the same dialog as in sort mode ("Put it here", "Swap", "Cancel") instead of an error.
+
+### Fixed
+- H2 series: the AMS window marked the wrong slot as active, and spools used in a print could be booked on the wrong slot, when the printer reports slots with their unit number (with a Filament Track Switch). The AMS units are also listed in order again (AMS 1 before AMS 2).
+- Spool labels: a line that is too long is no longer squeezed and cut off; the text gets smaller until everything fits.
+
 ## [1.0.0-beta.12] – 2026-12-01
 
 Eleventh bundled release: wireless reader firmware 0.5.1 with updates over Wi-Fi, a clearer status, labels per color and better spool labels.

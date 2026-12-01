@@ -8,6 +8,21 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.13] – 2026-12-01
+
+Zwölfte Sammelversion: Etiketten als PDF für Drucker-Apps und hochkant, Filament Track Switch und AMS-Netzteile im AMS-Fenster.
+
+### Neu
+- **Etiketten als PDF** für Etikettendrucker, die nur über ihre eigene App drucken (z. B. Niimbot): „Als PDF öffnen“ oder „PDF herunterladen“ auf der Etiketten-Seite für Rollen und Farben. Eine Seite pro Etikett in genau Etikettengröße; auf dem iPhone in Safari über „Teilen“ an die App des Druckers schicken. Vorschlag von mohoel, der PDF-Teil folgt seinem Pull Request.
+- **Etiketten hochkant:** Rollen- und Farb-Etiketten lassen sich hochkant drucken, oben der QR-Code, darunter der Text.
+- **Filament Track Switch** (H2-Serie): Das AMS-Fenster zeigt, welcher Slot in welchem Eingang des Switches steckt und welche Düse er versorgt.
+- AMS-Fenster: Ein ⚡ zeigt ein AMS mit eigenem Netzteil.
+- „Verschieben“ aus der Reserve auf einen Lagerplatz, obwohl die Farbe dort schon einen Platz hat: derselbe Dialog wie im Sortier-Modus („Hierher legen“, „Tauschen“, „Abbrechen“) statt einer Fehlermeldung.
+
+### Behoben
+- H2-Serie: Das AMS-Fenster hat den falschen Slot als aktiv markiert, und der Verbrauch beim Druck konnte auf den falschen Slot gebucht werden, wenn der Drucker Slots mit AMS-Nummer meldet (mit Filament Track Switch). Die AMS stehen außerdem wieder in der richtigen Reihenfolge (AMS 1 vor AMS 2).
+- Rollen-Etiketten: Eine zu lange Zeile wird nicht mehr gestaucht und abgeschnitten; der Text wird kleiner, bis alles passt.
+
 ## [1.0.0-beta.12] – 2026-12-01
 
 Elfte Sammelversion: Funkleser-Firmware 0.5.1 mit Updates über WLAN, ein klarerer Status, Etiketten je Farbe und bessere Rollen-Etiketten.
