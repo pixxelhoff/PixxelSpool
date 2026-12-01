@@ -1153,8 +1153,16 @@ function drawAms() {
   const limit = SET().ams_hum_max > 0 ? SET().ams_hum_max : Math.min(40, ...ams.filter((t) => !isEmpty(t)).map(need));   // own limit from the options wins
   const hcls = (h) => h <= limit ? "hum-ok" : h <= limit + 10 ? "hum-warn" : "hum-bad";
   const humid = hu ? ` · <span class="${hcls(hu.humidity)}" title="${esc(L("Target for the loaded material: at most {0} %", limit))}">${L("{0} % humidity", Math.round(hu.humidity))}</span>${hu.ams_temp != null ? `, ${Math.round(hu.ams_temp)} °C` : ""}` : "";
+  // #112: Filament Track Switch: which slot sits in each of its two inputs and which nozzle it feeds
+  const swRow = (ts) => {
+    const sw = (printerData?.printers || []).find((p) => p.id === ts[0]?.printer)?.switch;
+    if (!sw) return "";
+    const noz = { right: L("right nozzle"), left: L("left nozzle") };
+    const lanes = sw.lanes.map((l, i) => l.slot ? `${esc(tr(l.slot))}${l.nozzle ? " → " + esc(noz[l.nozzle]) : ""}` : esc(L("Input {0} empty", i + 1)));
+    return `<li class="swrow"><span class="slotname">${esc(L("Track Switch"))}</span><span class="what sub">${lanes.join(" · ")}</span></li>`;
+  };
   el.innerHTML = `<h3 class="fold" id="amsfold">${T("amsTitle")} <span class="sub foldsum">${T("amsSummary", loaded)}${humid}</span><span class="chev">›</span></h3><ul>` +
-    byPrinter((ts) => ts.filter((t) => !isExt(t)).map(item).join("")) +
+    byPrinter((ts) => swRow(ts) + ts.filter((t) => !isExt(t)).map(item).join("")) +
     (ext.length ? `<li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li>` : "") +
     `</ul>`;
   $("#amsfold").onclick = () => { amsOpen = !amsOpen; setPref("amsOpen", amsOpen ? "1" : "0"); el.classList.toggle("open", amsOpen); };

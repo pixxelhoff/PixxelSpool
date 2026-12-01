@@ -262,9 +262,9 @@ def trays(state: dict) -> list:
     """AMS slots (and external spools) in one uniform shape."""
     p = state.get("print") or {}
     ams = p.get("ams") or {}
-    now = str(ams.get("tray_now", ""))
+    now = _active(p)
     out = []
-    for unit in ams.get("ams") or []:
+    for unit in _units(ams):
         uid = int(_f(unit.get("id"), 0))
         hum_raw = _f(unit.get("humidity_raw"))
         for t in unit.get("tray") or []:
@@ -277,7 +277,7 @@ def trays(state: dict) -> list:
                 "type": t.get("tray_type") or "", "sub": t.get("tray_sub_brands") or "",
                 "color": (t.get("tray_color") or "")[:6].upper(), "cols": [c[:6].upper() for c in t.get("cols") or []],
                 "material_id": t.get("tray_info_idx") or "", "remain": _f(t.get("remain")),
-                "weight": _f(t.get("tray_weight")), "active": now == str(gid),
+                "weight": _f(t.get("tray_weight")), "active": str(gid) in now,
                 "humidity": int(_f(unit.get("humidity"), 0)) or None,
                 "humidity_pct": hum_raw, "temp": _f(unit.get("temp")),
                 "dry_time": _f(unit.get("dry_time")),
@@ -289,7 +289,7 @@ def trays(state: dict) -> list:
             "type": ext.get("tray_type") or "", "sub": ext.get("tray_sub_brands") or "",
             "color": (ext.get("tray_color") or "")[:6].upper(), "cols": [],
             "material_id": ext.get("tray_info_idx") or "", "remain": _f(ext.get("remain")),
-            "weight": _f(ext.get("tray_weight")), "active": now == str(ext.get("id")),
+            "weight": _f(ext.get("tray_weight")), "active": str(ext.get("id")) in now,
             "humidity": None, "humidity_pct": None, "temp": None, "dry_time": None,
         })
     return out
@@ -318,6 +318,11 @@ def _gid(uid: int, tid: int) -> int:
     return uid if uid >= HT_BASE else uid * 4 + tid
 
 
+def _units(ams: dict) -> list:
+    """AMS units in id order: with a Filament Track Switch the H2C reports them in another order (unit 1 first)."""
+    return sorted((u for u in ams.get("ams") or [] if isinstance(u, dict)), key=lambda u: _f(u.get("id"), 0))
+
+
 def _own_power(unit: dict) -> bool:
     """#113: the AMS runs on its own power supply. In the unit's "info" (hex) bits 12-15 are 2 with a power supply of
     its own and 1 when the printer powers it (H2C with AMS 2 Pro, seen by pulling the plug)."""
@@ -331,11 +336,45 @@ def _slot_name(uid: int, tid: int) -> str:
     return f"AMS HT {uid - HT_BASE + 1}" if uid >= HT_BASE else f"AMS {uid + 1} · Slot {tid + 1}"
 
 
+def _split_slot(v: int):
+    """#134: H2 models (always in the nozzle info, with a Filament Track Switch also in the print mapping) name a slot
+    as (unit id << 8) + slot, e.g. 258 = unit 1, slot 2. Returns (unit, slot), or None for "nothing"."""
+    hi, lo = v >> 8, v & 0xFF
+    if v < 0 or hi == 0xFF or lo == 0xFF:      # 65535 and 65279 (0xFEFF): nothing loaded
+        return None
+    return hi, lo
+
+
 def _map_name(m: int) -> str:
-    """Slot name for a value of the print mapping (0-15 AMS, 128-135 AMS HT, 254/255 external holders)."""
+    """Slot name for a value of the print mapping (0-15 AMS, 128-135 AMS HT, 254/255 external holders, or from 256 on
+    (unit << 8) + slot, see _split_slot)."""
     if m in (254, 255):
         return _ext_name(m)
+    if m >= 256:
+        us = _split_slot(m)
+        if us is None:
+            return ""
+        u, t = us
+        return _ext_name(u) if u in (254, 255) else _slot_name(u, t)
     return _slot_name(m, 0) if m >= HT_BASE else _slot_name(m // 4, m % 4)
+
+
+def _active(p: dict) -> set:
+    """Global ids (as strings, see _gid) of the slots feeding a nozzle right now. H2 models report this per nozzle
+    (extruder info "snow"); their tray_now then only holds the slot number without the unit (#134: with a Filament
+    Track Switch tray_now "2" meant unit 1, slot 2). Other models: tray_now."""
+    ext = ((p.get("device") or {}).get("extruder") or {}).get("info") or []
+    snow = [e.get("snow") for e in ext if isinstance(e, dict) and isinstance(e.get("snow"), (int, float))]
+    if not snow:
+        return {str((p.get("ams") or {}).get("tray_now", ""))}
+    # external holders: still by tray_now (254/255); the nozzle info is not known for them yet
+    now = str((p.get("ams") or {}).get("tray_now", ""))
+    out = {now} if now in ("254", "255") else set()
+    for v in snow:
+        us = _split_slot(int(v))
+        if us and us[0] not in (254, 255):
+            out.add(str(_gid(*us)))
+    return out
 
 
 def _present(ams: dict, gid: int) -> bool:
@@ -354,7 +393,7 @@ def ha_trays(state: dict) -> list:
     """Slots in the same shape as homeassistant.fetch_trays, so stock sync and display stay the same."""
     p = state.get("print") or {}
     ams = p.get("ams") or {}
-    now = str(ams.get("tray_now", ""))
+    now = _active(p)
     out = []
 
     def one(t: dict, name: str, gid: str, unit: Optional[dict] = None, ams_no: int = 0) -> dict:
@@ -368,7 +407,7 @@ def ha_trays(state: dict) -> list:
             "entity": f"bambu:{gid}", "name": name,
             "tray_uuid": uuid if uuid and uuid != EMPTY_UUID else None,
             "remain": remain if isinstance(remain, (int, float)) and uuid and uuid != EMPTY_UUID else -1,
-            "active": now == gid, "type": typ or "Empty",
+            "active": gid in now, "type": typ or "Empty",
             "color": "#" + (t.get("tray_color") or "00000000").upper(),
             # "ams" (unit number, 0 = external) and "material_id" as in trays(): the print check needs them for the AMS backup
             "ams": ams_no, "filament_id": t.get("tray_info_idx") or "", "material_id": t.get("tray_info_idx") or "",
@@ -382,7 +421,7 @@ def ha_trays(state: dict) -> list:
 
     for i, ext in enumerate(_ext_trays(p)):
         out.append(one(ext, _ext_name(ext.get("id"), i), str(ext.get("id", 254 + i))))
-    for unit in ams.get("ams") or []:
+    for unit in _units(ams):
         uid = int(_f(unit.get("id"), 0))
         for t in unit.get("tray") or []:
             tid = int(_f(t.get("id"), 0))
@@ -485,8 +524,25 @@ def printer_view(state: dict) -> dict:
         "light": next((l.get("mode") for l in p.get("lights_report") or [] if l.get("node") == "chamber_light"), None),
         "lights": [l.get("node") for l in p.get("lights_report") or [] if l.get("node")],
         "speed": {1: "Silent", 2: "Standard", 3: "Sport", 4: "Turbo"}.get(int(_f(p.get("spd_lvl"), 0) or 0), ""),
-        "mounted": mounted, "rack": rack, "air": air,
+        "mounted": mounted, "rack": rack, "air": air, "switch": track_switch(p),
     }
+
+
+def track_switch(p: dict):
+    """#112: Filament Track Switch (H2 series), None without one. device.fila_switch: "in" = the slot in each of its
+    two inputs ((unit << 8) + slot, -1 = empty), "out" = the extruder each input leads to (0 right, 1 left, 14 = none).
+    Seen on an H2C: idle {in:[-1,-1], out:[14,14], stat:1}, printing from AMS 2 slot 3 {in:[258,-1], out:[0,1], stat:0}."""
+    fs = (p.get("device") or {}).get("fila_switch")
+    if not isinstance(fs, dict):
+        return None
+    ins, outs = fs.get("in") or [], fs.get("out") or []
+    lanes = []
+    for i, v in enumerate(ins[:2]):
+        us = _split_slot(int(v)) if isinstance(v, (int, float)) and v >= 0 else None
+        o = outs[i] if i < len(outs) else None
+        lanes.append({"slot": (_ext_name(us[0]) if us[0] in (254, 255) else _slot_name(*us)) if us else "",
+                      "nozzle": {0: "right", 1: "left"}.get(o, "")})
+    return {"lanes": lanes}
 
 
 def summarize(state: dict) -> dict:

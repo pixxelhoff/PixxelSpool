@@ -311,6 +311,7 @@ details.serial code { display: block; margin-top: 4px; overflow-wrap: anywhere; 
 }
 /* external spools in the AMS box */
 .ams li.extrow { display: block; padding: 6px 0 0; }
+.ams li.swrow .what { font-size: 13px; }
 .extfold summary { cursor: pointer; font-size: 13px; color: var(--quiet); padding: 4px 0; }
 .extfold ul li:first-child { border-top: 1px solid var(--line); }
 /* row label always in column 1 so every rod starts a new grid row */
