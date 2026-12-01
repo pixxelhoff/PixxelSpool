@@ -1676,7 +1676,7 @@ function highlight(slotId, scroll = true, spoolId = null) {
   if (!list && spoolId != null) $("#overflow").querySelector(`.chip[data-spool="${spoolId}"]`)?.classList.add("hl");
 }
 function markPick() {
-  document.querySelectorAll(".target").forEach((e) => e.classList.remove("target"));
+  document.querySelectorAll(".target, .swaptarget").forEach((e) => e.classList.remove("target", "swaptarget"));   // #136: the orange swap marks too
   $("#pickhint").hidden = !pick;
   if (cabMode === "list" && $("#spoollist").hidden === !pick) return drawStorage();   // grid while picking a slot, list again after
   if (!pick) return;
