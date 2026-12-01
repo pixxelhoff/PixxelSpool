@@ -8,6 +8,24 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.11] – 2026-12-01
+
+Zehnte Sammelversion: Korrekturen und Feinschliff nach den beta.10-Tests.
+
+### Neu
+- Rollen-Etiketten: Farbstreifen wie bei den Lagerplatz-Etiketten (abschaltbar).
+
+### Geändert
+- Rollen-Etiketten: „Restmenge“ und „Trocknung“ entfernt (ein Etikett klebt lange, die Werte ändern sich). Der Farbname ist auf allen Etiketten gleich groß; ein langer Name darf zwei Zeilen nehmen. „Nur Schwarz“ behält das Logo im QR-Code, in Schwarz. Ein Schalter, der bei „Nur Schwarz“ nicht gilt (Farbpunkt), steht auf aus.
+- Die externen Halter in der Druckerkarte lassen sich zuklappen. Offen sind sie von selbst nur, wenn eine Rolle zugeordnet ist.
+- Optionen › Drucker: „Drucker-Meldungen“ und „Kamera“ haben je einen eigenen Abschnitt; klarerer Text zu Hinweisen ohne Beschreibung.
+- Laufende Bestellungen: jede Bestellung ein eigener Kasten, mehr Abstand unter den Knöpfen, kein Shop-Knopf mehr. Rollen in einem Paket haben den Status „Versendet“.
+- Funkleser ohne Akku: „am Netzteil“ statt „am USB-Kabel“ (App und Installer-Seite; der Installer nennt ein USB-Netzteil).
+
+### Behoben
+- Ein abgezogener oder eingeschlafener Funkleser stand weiter als „online“ (und „lädt“), bis sich etwas anderes änderte. Jetzt steht nach etwa 75 Sekunden „schläft“ (mit Akku) bzw. „offline“ (ohne Akku).
+- Etiketten-Vorschau in einem schmalen Fenster: Texte wurden stärker gekürzt als nötig.
+
 ## [1.0.0-beta.10] – 2026-12-01
 
 Neunte Sammelversion: Etiketten für Rollen, verständlichere Drucker-Meldungen und ein Konfigurator für den Funkleser.

@@ -417,6 +417,7 @@ async def startup() -> None:
     _watch = notices.Watcher(lambda: dict(_printers), _pname, lambda: _ha, _job_view,
                              lambda: broadcast({"type": "notices", **notices.unread()}))
     _watch.start()
+    wireless_reader.start_watch()
     if host.KIND == "pi":
         threading.Thread(target=_confirm_update, daemon=True, name="update-guard").start()
     from . import power

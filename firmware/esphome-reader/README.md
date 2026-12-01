@@ -3,15 +3,15 @@
 A small battery reader that reads a spool tag itself and sends it to PixxelSpool over Wi-Fi. It works next to a
 reader on a cable. **Experimental (β).** Built with [ESPHome](https://esphome.io): the whole setup is one readable
 YAML file plus one small component (`components/bambu_pn532`) that opens Bambu Lab spool tags. Tested on a XIAO
-ESP32-C3 with a PN532 V3 over I2C (pairing, Bambu spools, battery) and on an ESP32 DevKitC on a USB cable.
+ESP32-C3 with a PN532 V3 over I2C (pairing, Bambu spools, battery) and on an ESP32 DevKitC on a power supply.
 
 ## Hardware
 
-| Part | Handheld (battery) | On a cable |
+| Part | Handheld (battery) | On a power supply |
 |---|---|---|
 | Board | Seeed XIAO ESP32-C3 | ESP32 DevKitC (CP2102, e.g. AZDelivery) |
 | NFC | PN532 V3 module, I2C (SW1 ON, SW2 OFF) | same |
-| Battery | LiPo 3.7 V, e.g. 2000 mAh 103454, on the XIAO battery pads | none, USB power |
+| Battery | LiPo 3.7 V, e.g. 2000 mAh 103454, on the XIAO battery pads | none, USB power supply |
 | Button | 6x6 mm push button | BOOT button on the board |
 | Buzzer | passive buzzer module (3 pins) | same |
 | Battery measurement | 2 × 220 kΩ voltage divider | none |
@@ -37,7 +37,7 @@ SCL -> GPIO22, button = the BOOT button (GPIO0), buzzer GPIO25. No battery: its 
 never goes to sleep. The browser installer offers the right firmware for both chips.
 
 `pixxelspool-reader-bt.yaml` (experimental): the DevKitC variant plus an ESPHome **Bluetooth proxy** for Home
-Assistant. Only for a reader on a cable, the proxy has to stay awake. The installer has its own button for it.
+Assistant. Only for a reader on a power supply, the proxy has to stay awake. The installer has its own button for it.
 
 Wiring diagrams for both boards (German and English): on the installer page, section "Parts and wiring".
 
@@ -79,7 +79,7 @@ two low beeps = error or not paired · rising melody = paired · two falling not
   (`sleep_min`; 0 = never, the default for boards without a battery). It can be set in PixxelSpool (Options › NFC
   reader) or on the reader's page (**Sleep after**): a change on the page is sent with `"sleep_local": true` and
   wins, otherwise the reader takes the value PixxelSpool answers with.
-- **Battery fitted** (XIAO only, on by default): switch it off for a XIAO on a USB cable without a battery. The
+- **Battery fitted** (XIAO only, on by default): switch it off for a XIAO on a power supply without a battery. The
   reader then sends no battery values and reports itself as "no battery", so it never sleeps unless you set a time.
 - The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
   only in English.

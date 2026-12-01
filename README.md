@@ -232,7 +232,7 @@ header the wires do not hold; push them in at an angle only for a quick test.
 
 A small reader you build yourself: an ESP32 with a PN532 module that reads the spool tag itself and sends it to
 PixxelSpool over Wi-Fi. It works next to a reader on a cable, on every platform. Two boards are tested: a **Seeed
-XIAO ESP32-C3** with a LiPo battery (handheld) and an **ESP32 DevKitC** on a USB cable. The firmware is built with
+XIAO ESP32-C3** with a LiPo battery (handheld) and an **ESP32 DevKitC** on a power supply. The firmware is built with
 [ESPHome](https://esphome.io).
 
 1. **Install the firmware from the browser** (Chrome or Edge on a computer): **Options › NFC reader › Install reader

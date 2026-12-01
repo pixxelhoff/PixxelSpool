@@ -91,6 +91,7 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
 .slab .txt > * { white-space: nowrap; overflow: hidden; line-height: 1.12; }
 .slab .k { color: #555; }
 .slab .c { font-weight: 800; letter-spacing: -.01em; }
+.slab .txt > .c { white-space: normal; overflow-wrap: normal; flex: none; }
 .slab .d { color: #444; font-variant-numeric: tabular-nums; }
 .slab .p { font-weight: 700; color: var(--lc, var(--accent)); }
 .slab .qr { flex: none; align-self: center; position: relative; color: var(--lc, var(--accent)); }
@@ -98,6 +99,7 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
 .slab .qr img { position: absolute; left: 50%; top: 50%; width: 25%; height: 25%; transform: translate(-50%, -50%); }
 .bw .slab .k, .bw .slab .d, .bw .slab .p, .bw .slab .qr { color: #000; }
 .bw .slab .sw2 { display: none; }
+.slab .strip { position: absolute; left: 0; top: 0; bottom: 0; background: var(--lc, var(--accent)); }
 .cut .slab { outline: 0.2mm dashed #bdbdbd; }
 .round .slab { border-radius: 2mm; }
 /* print: the page margin comes from @page (set by the script), each sheet is one page and labels never split */
@@ -140,7 +142,7 @@ const DEFS = {
   slots: { cabs: [], reserve: false, size: "m", w: 52, h: 26, head: true, purpose: false, pos: true, qr: true, strip: true,
     color: "#d81b78", cut: true, round: true, gap: 2, margin: 8, skip: 0 },
   spools: { media: "roll", size: "62x40", w: 62, h: 40, type: true, brand: false, colorName: true, swatch: true, no: false, hex: false,
-    place: true, cabinet: false, left: false, received: false, price: false, dry: false, qr: true, black: true, color: "#d81b78",
+    place: true, cabinet: false, received: false, price: false, qr: true, strip: true, black: true, color: "#d81b78",
     cut: true, round: false, gap: 2, margin: 8, skip: 0 },
 };
 const KEYS = { slots: "labelSettings", spools: "spoolLabelSettings" };
@@ -163,7 +165,7 @@ let SEL = new Set(MODE === "spools" && D.spool && D.items.some((x) => x.id === D
 let FIND = "";
 
 function sw(key, label, dis) {
-  return `<label class="row"><span>${esc(label)}</span><span class="sw"><input type="checkbox" data-k="${key}" ${S[key] ? "checked" : ""} ${dis ? "disabled" : ""}><i></i></span></label>`;
+  return `<label class="row"><span>${esc(label)}</span><span class="sw"><input type="checkbox" data-k="${key}" ${S[key] && !dis ? "checked" : ""} ${dis ? "disabled" : ""}><i></i></span></label>`;
 }
 function num(key, label, lo, hi, step, unit) {
   return `<label class="row"><span>${esc(label)}</span><span><input type="number" data-n="${key}" min="${lo}" max="${hi}" step="${step}" value="${S[key]}"><span class="unit">${unit || ""}</span></span></label>`;
@@ -220,11 +222,11 @@ function drawSide() {
     ${sizeGroup()}
     <div class="grp"><b>${esc(T("Content"))}</b>
       ${sw("type", T("Material"))}${sw("brand", T("Brand"))}${sw("colorName", T("Color name"))}${sw("swatch", T("Color dot"), S.black)}
-      ${sw("no", T("Article number"))}${sw("hex", T("Hex code"))}${sw("cabinet", T("Storage name"))}${sw("place", T("Storage slot"))}${sw("left", T("Filament left"))}
-      ${sw("received", T("Received"))}${sw("price", T("Price"))}${sw("dry", T("Drying"))}
+      ${sw("no", T("Article number"))}${sw("hex", T("Hex code"))}${sw("cabinet", T("Storage name"))}${sw("place", T("Storage slot"))}
+      ${sw("received", T("Received"))}${sw("price", T("Price"))}
       ${qrGroup()}</div>
     <div class="grp"><b>${esc(T("Look"))}</b>
-      ${sw("black", T("Black only (thermal printers)"))}
+      ${sw("strip", T("Colored strip"))}${sw("black", T("Black only (thermal printers)"))}
       ${S.black ? "" : `<label class="row"><span>${esc(T("Color"))}</span><input type="color" data-c="color" value="${esc(S.color)}"></label>`}
       ${S.media === "a4" ? sw("round", T("Rounded corners")) + sw("cut", T("Cut lines")) : ""}</div>
     ${S.media === "a4" ? sheetGroup() : ""}${printGroup()}`;
@@ -308,17 +310,17 @@ const swatchBg = (it) => {
 const money = (v) => v == null ? "" : Number(v).toFixed(2).replace(".", document.documentElement.lang === "en" ? "." : ",") + " " + (D.currency || "€");
 function spoolLabel(it) {
   if (!it) return `<div class="slab" style="--pad:0"></div>`;
-  const w = S.w, h = S.h, pad = Math.max(1.2, Math.min(w, h) * 0.07);
+  const w = S.w, h = S.h, pad = Math.max(1.2, Math.min(w, h) * 0.07), strip = S.strip ? Math.max(1, h * 0.05) : 0;
   const qrs = S.qr ? Math.min(h - 2 * pad, w * 0.42) : 0;
   const dot = S.swatch && !S.black ? Math.min(h * 0.32, 9) : 0;
   const top = [S.brand ? it.brand : "", S.type ? it.line : ""].filter(Boolean).join(" · ");
   const name = S.colorName ? it.color : "";
-  const det = [S.no ? it.no : "", S.hex ? it.hex.toUpperCase() : "", S.left && it.left != null ? `${it.left} g` : "",
-    S.dry ? it.dry : "", S.received && it.received ? it.received.split("-").reverse().join(".") : "", S.price ? money(it.price) : ""].filter(Boolean).join(" · ");
+  const det = [S.no ? it.no : "", S.hex ? it.hex.toUpperCase() : "", S.received && it.received ? it.received.split("-").reverse().join(".") : "", S.price ? money(it.price) : ""].filter(Boolean).join(" · ");
   const place = [S.cabinet ? it.cabName : "", S.place ? [it.slot, it.ams].filter(Boolean).join(" · ") || T("not in storage") : ""].filter(Boolean).join(" · ");
   const lines = [top, name, det, place].filter(Boolean).length || 1;
   const big = Math.min(h * (lines <= 2 ? 0.3 : lines === 3 ? 0.24 : 0.2), 9), small = Math.max(1.6, big * 0.55);
-  return `<div class="slab" style="--pad:${pad.toFixed(2)}mm">
+  return `<div class="slab" style="--pad:${pad.toFixed(2)}mm;padding-left:${(pad + strip).toFixed(2)}mm">
+    ${strip ? `<span class="strip" style="width:${strip.toFixed(2)}mm"></span>` : ""}
     ${dot ? `<span class="sw2" style="width:${dot.toFixed(2)}mm;height:${dot.toFixed(2)}mm;background:${esc(swatchBg(it))}"></span>` : ""}
     <div class="txt" style="gap:${(h * 0.025).toFixed(2)}mm">
       ${top ? `<span class="k" style="font-size:${small.toFixed(2)}mm">${esc(top)}</span>` : ""}
@@ -326,7 +328,7 @@ function spoolLabel(it) {
       ${det ? `<span class="d" style="font-size:${small.toFixed(2)}mm">${esc(det)}</span>` : ""}
       ${place ? `<span class="p" style="font-size:${(small * 1.12).toFixed(2)}mm">${esc(place)}</span>` : ""}
       ${!top && !name && !det && !place ? `<span class="c" style="font-size:${big.toFixed(2)}mm">#${it.id}</span>` : ""}</div>
-    ${S.qr ? `<div class="qr" style="width:${qrs.toFixed(2)}mm;height:${qrs.toFixed(2)}mm">${it.qr}${D.logo && !S.black ? `<img src="/static/logo-round.svg" alt="">` : ""}</div>` : ""}</div>`;
+    ${S.qr ? `<div class="qr" style="width:${qrs.toFixed(2)}mm;height:${qrs.toFixed(2)}mm">${it.qr}${D.logo ? `<img src="/static/logo-round${S.black ? "-bw" : ""}.svg" alt="">` : ""}</div>` : ""}</div>`;
 }
 const spoolName = (it) => [it.line, it.color].filter(Boolean).join(" ");
 function drawPick() {
@@ -395,12 +397,21 @@ function drawPages() {
   fit();
 }
 function fit() {   // shrink texts that would be cut off until they fit (down to 1 mm)
-  document.querySelectorAll(".lab .cab, .lab .pos, .lab b, .slab .txt > span").forEach((e) => {
+  // #118: a long color name may take two lines (bigger than squeezing it into one), the whole text must fit the label
+  document.querySelectorAll(".slab .c").forEach((e) => {
+    let fs = parseFloat(e.style.fontSize); const t = e.parentElement;
+    const bad = () => e.scrollWidth > e.clientWidth + 0.5 || e.clientHeight > 2.3 * parseFloat(getComputedStyle(e).lineHeight) || t.scrollHeight > t.clientHeight + 0.5;
+    while (bad() && fs > 1) { fs -= 0.1; e.style.fontSize = fs.toFixed(2) + "mm"; }
+  });
+  document.querySelectorAll(".lab .cab, .lab .pos, .lab b, .slab .txt > span:not(.c)").forEach((e) => {
     let fs = parseFloat(e.style.fontSize);
     // measure against the text column: centred lines (no QR code) are only as wide as their text
-    const r = document.createRange(), max = e.parentElement.clientWidth * 0.97; r.selectNodeContents(e);
+    const r = document.createRange(), max = e.parentElement.getBoundingClientRect().width * 0.97; r.selectNodeContents(e);   // both scaled the same in a shrunk preview
     while (r.getBoundingClientRect().width > max && fs > 1) { fs -= 0.1; e.style.fontSize = fs.toFixed(2) + "mm"; }
   });
+  // #118: the color name the same size on every spool label: the smallest one that fits
+  const cs = [...document.querySelectorAll(".slab .c")];
+  if (cs.length > 1) { const m = Math.min(...cs.map((e) => parseFloat(e.style.fontSize))); cs.forEach((e) => (e.style.fontSize = m.toFixed(2) + "mm")); }
 }
 const $side = document.getElementById("side"), $pages = document.getElementById("pages"), $info = document.getElementById("info"), $pick = document.getElementById("pick");
 if (MODE === "slots" && D.cab && !localStorage.getItem(KEYS.slots)) S.cabs = [D.cab];

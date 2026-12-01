@@ -30,7 +30,7 @@ log = logging.getLogger("wreader")
 PATH = db.DATA_DIR / "wireless_readers.json"
 CODE_SECONDS = 600          # a pairing code is valid this long
 CODE_TRIES = 5              # wrong codes in a row before the current code is dropped
-ONLINE_SECONDS = 90         # a reader counts as online this long after its last hello or scan
+ONLINE_SECONDS = 75         # a reader counts as online this long after its last hello or scan (hello every 30 s)
 SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))   # default idle minutes before a reader sleeps (env: tests)
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
 LOW_BATTERY = 20            # % at or below which "Today" warns (unless the reader is charging)
@@ -268,6 +268,30 @@ def seen(reader: dict) -> None:
 
 def online(rid: str) -> bool:
     return time.time() - _live.get(rid, {}).get("last_seen", 0) < ONLINE_SECONDS
+
+
+def _watch() -> None:
+    """#116: a reader that is unplugged or asleep sends nothing: notice it going offline and tell the open pages
+    (otherwise they keep showing "online" and "charging" until something else changes)."""
+    while True:
+        time.sleep(5)
+        try:
+            gone = False
+            for st in list(_live.values()):
+                seen_at = st.get("last_seen", 0)
+                # told once per silence: a new hello or scan moves last_seen, so the next silence is told again
+                if time.time() - seen_at >= ONLINE_SECONDS and st.get("off_told") != seen_at:
+                    st["off_told"] = seen_at
+                    st.pop("charging", None)
+                    gone = True
+            if gone:
+                _on_change()
+        except Exception:   # never let the watcher die
+            pass
+
+
+def start_watch() -> None:
+    threading.Thread(target=_watch, daemon=True, name="wreader-watch").start()
 
 
 # ---------------------------------------------------------------- list for the options page

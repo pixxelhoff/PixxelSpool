@@ -1470,6 +1470,10 @@ a.statlink[data-goupd] { color: var(--good); }
 /* external spools inside the printer card */
 .ams.pext { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; margin-top: 12px; }
 .ams.pext h3 { font-size: 13px; color: var(--quiet); font-weight: 600; margin: 0 0 4px; }
+.ams.pext { border-top: 1px solid var(--line) !important; padding-top: 8px !important; }
+.pextd summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.pextd summary .sub { font-weight: 400; }
+.pextd > ul { margin-top: 6px; }
 header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* statistics page */
@@ -2191,18 +2195,20 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .parceldlg .ordchk input { width: 18px; height: 18px; flex: none; }
 /* #73: running orders: a card of its own, each order folds */
 #orders .foldbody > p.sub { margin: 0 0 8px; }
-.ordbox { border-top: 1px solid var(--line); padding: 4px 0; }
+.ordbox { border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px 8px; margin-top: 12px;
+  background: color-mix(in srgb, var(--quiet) 5%, transparent); }   /* #121: every order clearly a box of its own */
 .ordbox h4.fold { margin: 6px 0; font-size: 15px; }
 .ordbox h4.fold .sub { font-weight: 400; }
 .ordbox:not(.open) > .foldbody { display: none; }
 .open > .ordbox:not(.open) .chev, .ordbox:not(.open) > .fold .chev { transform: none; }
 .ordbox.open > .fold .chev { transform: rotate(90deg); }
-.ordbox .ordgrp { margin: 0; }
+.ordbox .ordgrp { margin: 0 0 10px; }
 .ordbox .ordgrp:empty, .ordbox .ordgrp:has(> .grow:only-child) { display: none; }
 /* #115: slim order rows; the controls only in edit mode */
 .ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
 .ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }
 .ordbox:not(.edit) .ordrows li > :is(a.btn, .rfl, .stsel, .qty, .discmark) { display: none; }
+.ordrows li > :is(a.btn, .discmark) { display: none; }   /* #121: already ordered, no shop link */
 .ordbox:not(.edit) .ordrows li.st-ordered .grow { opacity: 1; }
 .ordbox.edit .ordrows .oqty { display: none; }
 .ordbox:not(.edit) .ordrows .rfl.on { display: none; }

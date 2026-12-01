@@ -2319,7 +2319,7 @@ const shopUrl = (p) => p.brand
 // #58/#62: status of a listed color (only a note for you) and "buy as refill"
 const SHOP_STATES = () => [["", L("Noted")], ["cart", L("In cart")], ["ordered", L("Ordered")], ["soldout", L("Out of stock")]];
 const stateSel = (p, attr) => `<select class="stsel st-${p.state || "open"}" ${attr}="${p.id}" aria-label="${esc(L("Status"))}" title="${esc(L("Status"))}">${
-  SHOP_STATES().map(([v, l]) => `<option value="${v}"${(p.state || "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  SHOP_STATES().map(([v, l]) => `<option value="${v}"${(p.state || "") === v ? " selected" : ""}>${esc(v === "ordered" && p.parcel ? L("Shipped") : l)}</option>`).join("")}</select>`;   // #121: in a parcel = shipped
 const refillBtn = (p, attr) => `<button class="small rfl${p.refill ? " on" : ""}" ${attr} aria-pressed="${p.refill ? "true" : "false"}" title="${esc(L("Buy as refill (no spool)"))}">${p.refill ? "✓ " : ""}${L("Refill")}</button>`;
 // #69: a color can be on the list once not ordered yet and once per order; openOf is the one not ordered yet
 const openOf = (pid) => insights?.shopping?.noted?.find((x) => x.id === pid && x.state !== "ordered");
@@ -3677,7 +3677,7 @@ const PRINTER_SVG = `<svg class="printerpic" viewBox="0 0 64 64" fill="none" str
   <rect x="8" y="6" width="48" height="52" rx="4"/><path d="M8 14h48"/><rect x="13" y="18" width="38" height="30" rx="2"/>
   <path d="M16 24h32"/><rect x="27" y="22" width="10" height="7" rx="1.2"/><path d="M32 29v3"/>
   <path d="M18 43h28"/><path d="M26 43v-4h12v4"/><circle cx="14" cy="53" r="1.4"/><path d="M20 53h12"/></svg>`;
-let printerData = null, rackOpen = pref("rackOpen", "0") === "1";
+let printerData = null, rackOpen = pref("rackOpen", "0") === "1", extOpen = pref("extOpen", "");
 const LIGHT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>`;
 async function loadPrinter() {
   try { printerData = await api("/api/printer"); } catch (e) { printerData = null; }
@@ -3826,7 +3826,9 @@ function pfull(p) {
 }
 function pext(p) {
   const ext = (overview?.ams || []).filter((t) => isExt(t) && t.printer === p.id);
-  return ext.length ? `<div class="ams open pext"><h3>${T("extTitle", ext.length)}</h3><ul>${ext.map(amsItem).join("")}</ul></div>` : "";
+  // #119: folds like the hotend rack; most with an AMS never use the external holder (open by default only when a spool is assigned)
+  const used = ext.filter((t) => t.spool).length, open = extOpen === "" ? used > 0 : extOpen === "1";
+  return ext.length ? `<div class="ams open pext"><details class="pextd" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${T("extTitle", ext.length)} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
 }
 function pmini(p) {
   if (!p.connected) return `<div class="sub">${esc(tr(p.status === "off" ? (p.detail || "off") : p.status === "error" ? "Error" : "not connected"))}</div>`;
@@ -3875,6 +3877,7 @@ function drawPrinter() {
   el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`/api/spools/${li.dataset.spool}`))));
   const d = el.querySelector("details.rack");
   if (d) d.ontoggle = () => { rackOpen = d.open; setPref("rackOpen", rackOpen ? "1" : "0"); };
+  el.querySelectorAll("details.pextd").forEach((x) => (x.ontoggle = () => { if (x.open !== (x.dataset.o === "1")) { x.dataset.o = x.open ? 1 : 0; extOpen = x.open ? "1" : "0"; setPref("extOpen", extOpen); } }));
   fitJobNames();
   syncCam();
 }
@@ -5025,7 +5028,7 @@ async function drawWreaders() {
   $("#wrWiring").href = d.installer + "#wiring";
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a USB cable") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : r.no_battery ? L("offline") : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
       <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label>
       ${r.ip ? `<a class="sub wrpage" href="http://${esc(r.ip)}/" target="_blank" rel="noopener" ${r.online ? "" : `title="${esc(L("The reader is asleep: press its button first, then its page opens."))}"`}>${L("Open reader page")} ›</a>${r.online || r.no_battery ? "" : `<span class="sub wrpagehint"> ${L("(press its button first)")}</span>`}` : ""}</div>

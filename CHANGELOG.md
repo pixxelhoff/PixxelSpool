@@ -8,6 +8,24 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.11] – 2026-12-01
+
+Tenth bundled release: fixes and polish after the beta.10 tests.
+
+### Added
+- Spool labels: an optional coloured strip, like on the slot labels.
+
+### Changed
+- Spool labels: "Filament left" and "Drying" removed (a label stays on for a long time, those values change). The colour name has the same size on every label; a long name may take two lines. "Black only" keeps the logo in the QR code, in black. A switch that does not apply in black only (colour dot) shows as off.
+- The external holders in the printer card fold away. They are open by default only when a spool is assigned.
+- Options › Printer: "Printer messages" and "Camera" each have their own section; clearer text for notes without a description.
+- Running orders: every order is a box of its own, more space under the buttons, no shop link any more. Spools in a parcel show "Shipped" as their status.
+- Wireless reader without a battery: "on a power supply" instead of "on a USB cable" (app and installer page; the installer lists a USB power supply).
+
+### Fixed
+- A wireless reader that was unplugged or went to sleep still showed "online" (and "charging") until something else changed. After about 75 seconds it now shows "asleep" (with a battery) or "offline" (without).
+- Label preview in a narrow window: texts were shortened more than needed.
+
 ## [1.0.0-beta.10] – 2026-12-01
 
 Ninth bundled release: labels for spools, clearer printer messages and a configurator for the wireless reader.

@@ -193,11 +193,17 @@
       </div>
       <div class="actions" id="bbAddRow"><button class="small" id="bbAdd">+ Add printer</button></div>
       <div id="bbOut"></div>
-      <div class="optrow nowiz"><span>Camera image</span><div class="seg on-always" id="camseg"><button data-cam="off">Off</button><button data-cam="eco">1 fps</button><button data-cam="smooth">5 fps</button><button data-cam="max">Max</button></div></div>
+      <div class="optsub nowiz" id="hmsopt">
+        <h4>Printer messages</h4>
+        <label class="check toggle"><input type="checkbox" id="hmsquiet"> <span>Also show notes without a description</span></label>
+        <p class="sub">Bambu Lab sends some codes without any text, mostly harmless notes about the network. The printer's display does not show them, so PixxelSpool hides them too. Switched on, they appear as a grey line in the printer card.</p>
+      </div>
+      <div class="optsub nowiz" id="camopt">
+        <h4>Camera</h4>
+      <div class="optrow"><span>Camera image</span><div class="seg on-always" id="camseg"><button data-cam="off">Off</button><button data-cam="eco">1 fps</button><button data-cam="smooth">5 fps</button><button data-cam="max">Max</button></div></div>
       <p class="sub nowiz">Shows the camera image in the printer card. 1 fps: hardly any load. 5 fps: needs about one CPU core. Max: every frame the printer sends (up to 30 per second), needs much more computing power. The camera only runs while someone is looking at the card.</p>
       <p class="sub nowiz expnote">Experimental: the camera image has only been tested with a few printers so far and may not work with yours.</p>
-      <label class="check toggle nowiz"><input type="checkbox" id="hmsquiet"> <span>Show printer codes without a description</span></label>
-      <p class="sub nowiz">Some codes have no description from Bambu Lab and are only notes (often about the network). The printer does not show them either. Switched on, they appear as a quiet line in the printer card.</p>
+      </div>
     </div>
     <div class="tool" id="readertool">
       <h3>NFC reader</h3>
@@ -230,7 +236,7 @@
       </details>
       <div class="wreaders nowiz" id="wreaders">
         <h4 class="rsec"><span class="beta" title="Experimental">β</span>Wireless readers <span class="rtag warn">experimental</span></h4>
-        <p class="sub">A reader you build yourself: an ESP32 with a PN532 that sends spools over Wi-Fi, on a battery or on a USB cable. Works at the same time as a reader on a cable.</p>
+        <p class="sub">A reader you build yourself: an ESP32 with a PN532 that sends spools over Wi-Fi, on a battery or on a power supply. Works at the same time as a reader on a cable.</p>
         <div id="wrList"></div>
         <div id="wrCode" hidden></div>
         <div class="actions" id="wrActions"><button id="wrPair">Pair wireless reader</button><button id="wrInstall">Install reader firmware</button><a class="linkbtn" id="wrWiring" href="#" target="_blank" rel="noopener">Parts and wiring</a></div>

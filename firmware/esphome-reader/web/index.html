@@ -96,9 +96,9 @@
     <p class="sub" data-t="h1s">Answer a few questions. Parts, wiring and the right firmware follow below.</p>
     <div class="q"><b data-t="qBt">Use it as a Bluetooth proxy for Home Assistant?</b>
       <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div>
-      <span class="sub" data-t="qBtS">Forwards Bluetooth devices nearby to Home Assistant. The reader then stays on a USB cable and never sleeps.</span></div>
+      <span class="sub" data-t="qBtS">Forwards Bluetooth devices nearby to Home Assistant. The reader then runs on a power supply and never sleeps.</span></div>
     <div class="q" data-if="!bt"><b data-t="qBat">Fit a battery?</b>
-      <div class="seg" data-q="bat"><button data-v="1" data-t="batYes">Yes, a handheld reader</button><button data-v="0" data-t="batNo">No, it stays on a USB cable</button></div></div>
+      <div class="seg" data-q="bat"><button data-v="1" data-t="batYes">Yes, a handheld reader</button><button data-v="0" data-t="batNo">No, it runs on a power supply</button></div></div>
     <div class="q" data-if="!bt&amp;bat"><b data-t="qSw">An on/off switch for the battery?</b>
       <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div>
       <span class="sub" data-t="qSwS">Off, it uses no power at all, so the battery lasts much longer. It only charges while the switch is on.</span></div>
@@ -116,13 +116,14 @@
     <div class="scroll"><table>
       <tr><th data-t="thPart">Part</th><th data-t="thNote">Note</th></tr>
       <tr data-if="xiao"><td>Seeed XIAO ESP32-C3</td><td data-t="xAnt">Plug in the small Wi-Fi antenna that comes with it. Without it the range is very short.</td></tr>
-      <tr data-if="dev"><td>ESP32 DevKitC</td><td data-t="dBoard">Any plain ESP32 dev board (e.g. AZDelivery, NodeMCU-32S with CP2102). Powered over USB.</td></tr>
+      <tr data-if="dev"><td>ESP32 DevKitC</td><td data-t="dBoard">Any plain ESP32 dev board (e.g. AZDelivery, NodeMCU-32S with CP2102). Powered by a USB power supply.</td></tr>
       <tr><td>PN532 NFC module V3</td><td><span data-t="pn">Set its switches to SW1 ON, SW2 OFF (I2C).</span> <span data-if="bat" data-t="pnLed">Tip: remove its power LED, it drains the battery.</span></td></tr>
       <tr data-if="bat"><td data-t="pBat">LiPo battery 3.7 V</td><td data-t="pBatN">e.g. 2000 mAh (103454). Soldered to the BAT pads under the XIAO, it charges over USB.</td></tr>
       <tr data-if="sw"><td data-t="pSw">Slide switch</td><td data-t="pSwN">In the battery's plus line.</td></tr>
       <tr data-if="bat"><td data-t="pRes">2 resistors 220 kΩ</td><td data-t="pResN">So PixxelSpool can show the battery level.</td></tr>
-      <tr data-if="xiao"><td data-t="pBtn">Push button 6×6 mm</td><td><span data-if="bat" data-t="pBtnN">Wakes the reader up.</span><span data-if="!bat" data-t="pBtnO">Optional: it only wakes the reader, and on a cable it doesn't need to sleep.</span></td></tr>
+      <tr data-if="xiao"><td data-t="pBtn">Push button 6×6 mm</td><td><span data-if="bat" data-t="pBtnN">Wakes the reader up.</span><span data-if="!bat" data-t="pBtnO">Optional: it only wakes the reader, and on a power supply it doesn't need to sleep.</span></td></tr>
       <tr data-if="bz"><td data-t="pBz">Passive buzzer module</td><td data-t="pBzN">For the beeps.</td></tr>
+      <tr data-if="!bat"><td data-t="pPsu">USB power supply</td><td data-t="pPsuN">Any phone charger (5 V) powers the reader later; it does not need a computer.</td></tr>
       <tr><td data-t="pCable">USB data cable</td><td data-t="pCableN">A charging-only cable doesn't work for the installation.</td></tr>
     </table></div>
   </div>
@@ -254,8 +255,8 @@ const DE = {
   h1: "Dein Leser", h1s: "Ein paar Fragen, dann stehen unten die passenden Teile, die Verkabelung und die richtige Firmware.",
   yes: "Ja", no: "Nein",
   qBt: "Als Bluetooth-Proxy für Home Assistant nutzen?",
-  qBtS: "Leitet Bluetooth-Geräte in der Nähe an Home Assistant weiter. Der Leser hängt dann am USB-Kabel und schläft nie.",
-  qBat: "Mit Akku?", batYes: "Ja, als Handleser", batNo: "Nein, er bleibt am USB-Kabel",
+  qBtS: "Leitet Bluetooth-Geräte in der Nähe an Home Assistant weiter. Der Leser hängt dann am Netzteil und schläft nie.",
+  qBat: "Mit Akku?", batYes: "Ja, als Handleser", batNo: "Nein, er hängt am Netzteil",
   qSw: "Ein/Aus-Schalter für den Akku?",
   qSwS: "Ausgeschaltet braucht er gar keinen Strom, der Akku hält viel länger. Laden geht nur bei eingeschaltetem Schalter.",
   qBoard: "Welches Board?",
@@ -265,12 +266,13 @@ const DE = {
   yourReader: "Dein Leser:",
   h2: "Teile", thPart: "Teil", thNote: "Hinweis",
   xAnt: "Die kleine WLAN-Antenne aus der Packung anstecken. Ohne sie ist die Reichweite sehr kurz.",
-  dBoard: "Ein normales ESP32-Board (z. B. AZDelivery, NodeMCU-32S mit CP2102). Strom über USB.",
+  dBoard: "Ein normales ESP32-Board (z. B. AZDelivery, NodeMCU-32S mit CP2102). Strom über ein USB-Netzteil.",
   pn: "Schalter auf SW1 ON, SW2 OFF (I2C).", pnLed: "Tipp: Die Strom-LED entfernen, sie leert den Akku.",
   pBat: "LiPo-Akku 3,7 V", pBatN: "z. B. 2000 mAh (103454). An die BAT-Pads unter dem XIAO gelötet, er lädt über USB.",
   pSw: "Schiebeschalter", pSwN: "In die Plus-Leitung des Akkus.",
   pRes: "2 Widerstände 220 kΩ", pResN: "Damit PixxelSpool den Akkustand zeigen kann.",
-  pBtn: "Taster 6×6 mm", pBtnN: "Weckt den Leser auf.", pBtnO: "Optional: Er weckt den Leser nur, und am Kabel muss der nicht schlafen.",
+  pPsu: "USB-Netzteil", pPsuN: "Ein normales Handy-Ladegerät (5 V) versorgt den Leser später; ein Computer ist nicht nötig.",
+  pBtn: "Taster 6×6 mm", pBtnN: "Weckt den Leser auf.", pBtnO: "Optional: Er weckt den Leser nur, und am Netzteil muss er nicht schlafen.",
   pBz: "Passives Summer-Modul", pBzN: "Für die Töne.",
   pCable: "USB-Datenkabel", pCableN: "Ein reines Ladekabel geht für die Installation nicht.",
   h3: "Verkabelung", optional: "optional",
@@ -300,11 +302,11 @@ const DE = {
   snd5: "Aufsteigende Melodie", snd5d: "Gekoppelt", snd6: "Zwei fallende Töne", snd6d: "Geht schlafen",
   snd7: "Taste 10 s halten", snd7d: "Kopplung vergessen",
   foot: "Quelltext und Details:",
-  sumXiaoBat: "XIAO ESP32-C3, Handleser mit Akku", sumXiaoCable: "XIAO ESP32-C3 am USB-Kabel", sumDev: "ESP32 DevKitC am USB-Kabel",
-  sumBt: "ESP32 DevKitC am USB-Kabel, mit Bluetooth-Proxy", sumSw: "mit Ein/Aus-Schalter", sumBz: "mit Summer", sumNoBz: "ohne Summer",
+  sumXiaoBat: "XIAO ESP32-C3, Handleser mit Akku", sumXiaoCable: "XIAO ESP32-C3 am Netzteil", sumDev: "ESP32 DevKitC am Netzteil",
+  sumBt: "ESP32 DevKitC am Netzteil, mit Bluetooth-Proxy", sumSw: "mit Ein/Aus-Schalter", sumBz: "mit Summer", sumNoBz: "ohne Summer",
 };
-const EN = { sumXiaoBat: "XIAO ESP32-C3, handheld with battery", sumXiaoCable: "XIAO ESP32-C3 on a USB cable", sumDev: "ESP32 DevKitC on a USB cable",
-  sumBt: "ESP32 DevKitC on a USB cable, with Bluetooth proxy", sumSw: "with on/off switch", sumBz: "with buzzer", sumNoBz: "without buzzer" };
+const EN = { sumXiaoBat: "XIAO ESP32-C3, handheld with battery", sumXiaoCable: "XIAO ESP32-C3 on a power supply", sumDev: "ESP32 DevKitC on a power supply",
+  sumBt: "ESP32 DevKitC on a power supply, with Bluetooth proxy", sumSw: "with on/off switch", sumBz: "with buzzer", sumNoBz: "without buzzer" };
 document.querySelectorAll("[data-t]").forEach((e) => { if (!(e.dataset.t in EN)) EN[e.dataset.t] = e.innerHTML; });
 let lang = "en";
 try { lang = localStorage.getItem("readerLang") || ""; } catch (e) {}
