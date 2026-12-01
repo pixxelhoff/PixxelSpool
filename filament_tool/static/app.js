@@ -3741,7 +3741,10 @@ function climSvg(c, W = 600) {
   for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
     const d = new Date(t * 1000);   // timestamps are local time stored as if UTC
     const lab = climDays <= 1 ? `${String(d.getUTCHours()).padStart(2, "0")}:00` : `${d.getUTCDate()}.${d.getUTCMonth() + 1}.`;
-    days.push(`<text x="${x(t)}" y="${H - 4}" class="ct" text-anchor="middle">${lab}</text>`);
+    // #140: a label that does not fit between the axis numbers and the right edge is left out (it ran into the "25" of the axis)
+    const xt = x(t), half = lab.length * 3.3;
+    if (xt - half < pl - 2 || xt + half > W) continue;
+    days.push(`<text x="${xt}" y="${H - 4}" class="ct" text-anchor="middle">${lab}</text>`);
   }
   return `<svg class="climsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L("Humidity"))}">${grad}${grid}${days.join("")}
     <rect x="${pl}" width="${W - pl - pr}" y="${y(ok)}" height="${Math.max(0, H - pb - y(ok))}" class="cok"/>
