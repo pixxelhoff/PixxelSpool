@@ -8,6 +8,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import secrets
 import subprocess
 import threading
@@ -515,7 +516,10 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "The spool", "The color", "Shop page", "Opens the color in PixxelSpool: stock, your spools, shopping list.",
                "QR opens the shop page", "1 color selected", "{0} colors selected", "Only colors you have",
                "Tick the colors you want labels for.", "Landscape", "Portrait", "Open as PDF", "Download PDF",
-               "For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size."]
+               "For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size.",
+               "Generate labels ({0})", "Preview of the first label", "Example", "Back to the preview", "1 slot selected",
+               "{0} slots selected", "Tick the slots you want labels for.", "Reserve",
+               "A PDF with the A4 pages, to print or keep."]
 
 
 def _label_bases(request: Request, addr_choice: str):
@@ -558,17 +562,23 @@ def _color_targets(conn, ids: list) -> dict:
 
 @app.get("/labels/qr")
 def label_qrs(request: Request, target: str = "color", ids: str = "", logo: int = 1, addr: str = ""):
-    """QR codes for color labels (#130), fetched by the labels page for the colors you tick: target "color" opens the
-    color in PixxelSpool, "shop" its shop page. There are too many colors to send every code with the page."""
+    """QR codes for the labels page, fetched only for the labels that are made (#143: making every code with the page
+    was too much work for a Pi): target "slot" opens a storage slot, "spool" a spool, "color" a color in PixxelSpool
+    (#130), "shop" a color's shop page."""
     _, base, _ = _label_bases(request, addr)
-    pids = [int(x) for x in ids.split(",") if x.strip().isdigit()][:500]
+    raw = [x.strip() for x in ids.split(",") if x.strip()][:500]
+    if target == "slot":
+        keys = [x for x in raw if re.fullmatch(r"[\w.\-]{1,40}", x)]
+    else:
+        keys = [int(x) for x in raw if x.isdigit()]
     with db.session() as conn:
-        shop = _color_targets(conn, pids) if target == "shop" else {}
+        shop = _color_targets(conn, keys) if target == "shop" else {}
     out = {}
-    for pid in pids:
-        url = shop.get(pid) if target == "shop" else base + f"#color={pid}"
+    for k in keys:
+        url = (shop.get(k) if target == "shop" else base + "#slot=" + k if target == "slot"
+               else base + f"#spool={k}" if target == "spool" else base + f"#color={k}")
         if url:
-            out[pid] = remote.qr_label_svg(url, logo=bool(logo) and target != "shop", accent="currentColor")
+            out[k] = remote.qr_label_svg(url, logo=bool(logo) and target != "shop", accent="currentColor")
     return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 
@@ -596,8 +606,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                 c = cabs.get(r["cabinet"], {})
                 items.append({"id": r["id"], "cab": r["cabinet"], "cabName": str(c.get("name") or r["cabinet"]),
                               "purpose": str(c.get("label") or ""), "where": where_of(c, r["kind"], r["row"], r["pos"]),
-                              "res": r["kind"] != "cabinet",
-                              "qr": remote.qr_label_svg(base + "#slot=" + r["id"], logo=bool(logo), accent="currentColor")})
+                              "res": r["kind"] != "cabinet"})
         elif mode == "colors":
             lang = settings.lang()
             for r in conn.execute(
@@ -631,8 +640,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                     "left": left, "net": net, "received": (r["received_at"] or "")[:10],
                     "price": r["price"] if r["price"] is not None else r["line_price"],
                     "dry": f"{r['dry_temp']} °C · {r['dry_hours']:g} h" if r["dry_temp"] and r["dry_hours"] else "",
-                    "refill": bool(r["is_refill"]), "pid": r["product_id"],
-                    "qr": remote.qr_label_svg(base + f"#spool={r['id']}", logo=bool(logo), accent="currentColor")})
+                    "refill": bool(r["is_refill"]), "pid": r["product_id"]})
     data = {"mode": mode, "spool": spool, "base": base, "bases": bases, "addr": "local" if base == local and local else "",
             "logo": bool(logo), "cab": cab if cab in cabs else "", "items": items, "currency": settings.load().get("currency") or "€",
             "cabs": [{"key": k, "name": str(c.get("name") or k)} for k, c in cabs.items()],

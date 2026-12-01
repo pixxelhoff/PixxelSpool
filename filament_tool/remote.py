@@ -76,17 +76,22 @@ def qr_label_svg(text: str, logo: bool = True, accent: str = "#d81b78") -> str:
     in_eye = lambda x, y: any(ex <= x < ex + 7 and ey <= y < ey + 7 for ex, ey in eyes)
     c = n / 2
     hole = n * 0.13 if logo else 0                      # radius of the logo spot (about 26 % of the width)
-    dots = []
+    # #143: every dot is a tiny stroke with round caps, moved to relatively from the one before: about a quarter of
+    # the size of one arc per dot (a label page with hundreds of codes stays light for a Pi). The stroke is .01 long,
+    # not 0: canvas drops zero-length strokes, and the labels PDF draws these paths on a canvas.
+    dots, cx, cy = [], None, None
     for y in range(n):
         for x in range(n):
             if m[y][x] and not in_eye(x, y) and (not hole or (x + .5 - c) ** 2 + (y + .5 - c) ** 2 > (hole + .9) ** 2):
-                dots.append(f"M{x + .5:g} {y + .08:g}a.42.42 0 1 0 .001 0z")
+                dots.append(f"M{x + .5:g} {y + .5:g}h.01" if cx is None
+                            else f"m{round(x + .5 - cx, 2):g} {y + .5 - cy:g}h.01".replace("m0.", "m.").replace("m-0.", "m-."))
+                cx, cy = x + .51, y + .5
     eye_svg = "".join(f'<rect x="{ex + .5}" y="{ey + .5}" width="6" height="6" rx="1.9" fill="none" stroke="{accent}" stroke-width="1"/>'
                       f'<rect x="{ex + 2}" y="{ey + 2}" width="3" height="3" rx=".9" fill="{accent}"/>' for ex, ey in eyes)
     b = 2                                                # quiet zone
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-b} {-b} {n + 2 * b} {n + 2 * b}">'
             f'<rect x="{-b}" y="{-b}" width="{n + 2 * b}" height="{n + 2 * b}" fill="#fff"/>'
-            f'<path fill="#1a1a1a" d="{"".join(dots)}"/>{eye_svg}</svg>')
+            f'<path fill="none" stroke="#1a1a1a" stroke-width=".84" stroke-linecap="round" d="{"".join(dots)}"/>{eye_svg}</svg>')
 
 
 def serve_on() -> bool:
