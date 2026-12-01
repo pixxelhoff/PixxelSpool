@@ -167,7 +167,35 @@ def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optio
             lst.insert(i, e)                     # keeps its place (#68: sorted like the order)
         else:
             lst.append(e)
+    elif order is not None and got == 0:
+        # #135: an ordered color taken off by hand before any spool of it came in: it was not bought after all. Take
+        # it out of the recorded order too; an order left empty goes away with its shipping and credits.
+        orders = _drop_from_order(settings.load(), order, product_id)
+        if orders is not None:
+            settings.save({"shop_list": lst, **orders})
+            return
     settings.save({"shop_list": lst})
+
+
+def _drop_from_order(st: dict, oid: str, product_id: int) -> Optional[dict]:
+    """The settings patch that removes a color from recorded order oid (None if the order or the color is not in it):
+    the order without it, or no order at all, and the credits balance without what an empty order changed."""
+    orders = list(st.get("orders") or [])
+    k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid), None)
+    if k is None:
+        return None
+    o = orders[k]
+    items = [it for it in o.get("items") or [] if str(it.get("id")) != str(product_id)]
+    if len(items) == len(o.get("items") or []):
+        return None
+    if items:
+        sub = round(sum(float(it.get("total") or 0) for it in items), 2)
+        orders[k] = {**o, "items": items, "subtotal": sub,
+                     "total": round(sub + float(o.get("shipping") or 0) - int(o.get("credits_used") or 0) / CREDITS_PER_UNIT, 2)}
+        return {"orders": orders}
+    orders.pop(k)
+    credits = max(0, int(st.get("credits") or 0) + int(o.get("credits_used") or 0) - int(o.get("credits_earned") or 0))
+    return {"orders": orders, "credits": credits}
 
 
 def set_entry(product_id: int, state: Optional[str] = None, refill: Optional[bool] = None, order: Optional[str] = None) -> None:
@@ -287,6 +315,28 @@ def order_again(conn: sqlite3.Connection, oid: str) -> int:
     return n
 
 
+def drop_cancelled_orders(conn: sqlite3.Connection) -> int:
+    """#135: orders recorded before the fix whose colors were all taken off the list by hand: nothing of them is on
+    the list any more and no spool of their colors came in since the order day. They were not bought, so their
+    shipping and credits must not count. Removes them (credits balance back as before) and returns how many."""
+    st = settings.load()
+    listed = {str(e.get("order") or "") for e in st.get("shop_list") or []}
+    gone = []
+    for o in st.get("orders") or []:
+        if not isinstance(o, dict) or not o.get("id") or o["id"] in listed:
+            continue
+        ids = [int(it["id"]) for it in o.get("items") or [] if str(it.get("id", "")).isdigit()]
+        day = str(o.get("date") or "")
+        if ids and day and not conn.execute(
+                f"SELECT 1 FROM spools WHERE product_id IN ({','.join('?' * len(ids))}) AND created_at >= ? LIMIT 1", (*ids, day)).fetchone():
+            gone.append(o)
+    if not gone:
+        return 0
+    credits = int(st.get("credits") or 0) + sum(int(o.get("credits_used") or 0) - int(o.get("credits_earned") or 0) for o in gone)
+    settings.save({"orders": [o for o in st.get("orders") or [] if o not in gone], "credits": max(0, credits)})
+    return len(gone)
+
+
 def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
     """#77: what the spools cost: per month (by the day received), per line with the price per kg, and what the
     Bambu Lab credits saved. Uses the price paid per spool (entered per delivery, or filled in from an order).
@@ -312,6 +362,7 @@ def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
         d["per_kg"] = round(d.pop("avg") * 1000 / (d.pop("net_g") or 1000), 2)
         lines.append(d)
     unpriced = conn.execute("SELECT COUNT(*) FROM spools WHERE price IS NULL").fetchone()[0]
+    drop_cancelled_orders(conn)
     orders = [o for o in settings.load().get("orders") or [] if lo <= str(o.get("date") or "") <= hi]
     return {"months": list(reversed(months)), "lines": lines, "unpriced": unpriced,
             "total": round(sum(m["total"] or 0 for m in months), 2),
