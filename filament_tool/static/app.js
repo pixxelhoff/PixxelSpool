@@ -1840,7 +1840,7 @@ function tagDetails(t) {
   if (!t) return "";
   return `<dl><dt>${T("variant")}</dt><dd>${esc(t.variant_id)} / ${esc(t.material_id)}</dd>
     <dt>${T("weight")}</dt><dd>${t.weight_g} g · ${t.length_m} m</dd>
-    <dt>${T("nozzle")}</dt><dd>${t.hotend_min_c}–${t.hotend_max_c} °C · ${T("bed")} ${t.bed_temp_c} °C</dd>
+    <dt>${T("nozzle")}</dt><dd>${t.hotend_min_c}–${t.hotend_max_c} °C${t.bed_temp_c ? ` · ${T("bed")} ${t.bed_temp_c} °C` : ""}</dd>
     <dt>${T("drying")}</dt><dd>${t.drying_temp_c} °C, ${t.drying_time_h} h</dd></dl>${serialFold(t.tray_uid)}`;
 }
 function serialFold(uid) {
@@ -3073,8 +3073,9 @@ const DEFAULTS = [  // typical values when the spool has no tag data yet
   [/^PLA/, { n: "190–230", b: 55, d: "55 °C · 8 h" }]];
 function cardData(s) {
   let t = null; try { t = s.tag_json ? JSON.parse(s.tag_json) : null; } catch (e) {}
-  if (t) return { nozzle: `${t.hotend_min_c}–${t.hotend_max_c} °C`, bed: `${t.bed_temp_c} °C`, dry: `${t.drying_temp_c} °C · ${t.drying_time_h} h`, approx: false };
   const d = (DEFAULTS.find(([re]) => re.test(s.line)) || [null, null])[1];
+  // many Bambu tags carry 0 for the bed temperature: then the usual value of the material instead of "0 °C"
+  if (t) return { nozzle: `${t.hotend_min_c}–${t.hotend_max_c} °C`, bed: t.bed_temp_c ? `${t.bed_temp_c} °C` : d ? `${d.b} °C` : "–", dry: `${t.drying_temp_c} °C · ${t.drying_time_h} h`, approx: false };
   return d ? { nozzle: `${d.n} °C`, bed: `${d.b} °C`, dry: d.d, approx: true } : { nozzle: "–", bed: "–", dry: "–", approx: true };
 }
 function shareCard(s) {
@@ -3094,7 +3095,7 @@ function shareCard(s) {
   g.font = "500 40px -apple-system, Helvetica, sans-serif"; g.fillStyle = quiet;
   g.fillText([s.bambu_no, (s.hex || "").toUpperCase()].filter(Boolean).join("  ·  "), W / 2, top + 395);
   const d = cardData(s), rows = [[L("Nozzle"), d.nozzle], [L("Bed"), d.bed], [L("Drying"), d.dry],
-    [L("Remaining"), s.remain_pct != null ? `${shownPct(s)} %` : (s.weight_g ? L("{0} g spool", s.weight_g) : "–")]];
+    [L("Remaining"), gramsLeft(s) != null ? `${gramsLeft(s)} g` : "–"]];   // grams, not percent
   rows.forEach(([k, v], i) => {
     const x = 90 + (i % 2) * 470, y = top + 490 + Math.floor(i / 2) * 110;
     g.textAlign = "left"; g.fillStyle = quiet; g.font = "500 34px -apple-system, Helvetica, sans-serif"; g.fillText(k, x, y);
