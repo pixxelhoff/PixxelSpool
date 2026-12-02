@@ -10,35 +10,23 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [1.0.0-beta.14] – 2026-12-02
 
-Dreizehnte Sammelversion: eine Etiketten-Seite für Plätze, Rollen und Farben mit schneller Vorschau, einstellbare Anzeigedauer fertiger Drucke, aufgeräumtes Layout und Fehlerbehebungen.
+Dreizehnte Sammelversion: eine Etiketten-Seite für Plätze, Rollen und Farben mit schneller Vorschau, aufgeräumtes Layout und Fehlerbehebungen.
 
 ### Neu
-- **Lagerplatz-Etiketten mit allen Optionen:** Etikettendrucker oder A4-Bogen, quer oder hochkant, nur Schwarz (Thermodrucker) und PDF, wie bei Rollen- und Farb-Etiketten. Einzelne Plätze lassen sich in einer Liste auswählen, gruppiert nach Lager.
-- Optionen › Drucker › „Fertige Drucke“: wie lange ein fertiger oder abgebrochener Druck in der Druckerkarte stehen bleibt (1 bis 24 Stunden oder bis zum nächsten Druck; bisher immer 12 Stunden).
-- Lager › Heute: wie viele Drucke heute gemacht wurden; Tippen öffnet Statistik › Drucke.
-- Druckerkarte (H2C): welches Hotend auf der linken und rechten Düse sitzt und aus welchem Rack-Platz es kam.
+- **Lagerplatz-Etiketten mit allen Optionen:** Etikettendrucker oder A4-Bogen, quer oder hochkant, nur Schwarz und PDF, wie bei Rollen- und Farb-Etiketten; einzelne Plätze lassen sich in einer Liste auswählen.
+- Optionen › Drucker › „Fertige Drucke“: wie lange ein fertiger Druck in der Druckerkarte stehen bleibt.
+- Druckerkarte (H2C): welches Hotend auf welcher Düse sitzt und aus welchem Rack-Platz es kam.
+- Lager › Heute: Anzahl der heutigen Drucke.
 
 ### Geändert
-- **Etiketten-Seite:** Rechts steht nur das erste Etikett als Vorschau; „Etiketten erzeugen“ erzeugt alle (Drucken und PDF machen das von selbst). QR-Codes entstehen nur für diese Etiketten, in kleinen Portionen, und sind deutlich kleiner. So bleibt die Seite auch bei Hunderten Etiketten schnell, und ein Raspberry Pi hat viel weniger Arbeit.
-- Etiketten auf einem A4-Bogen: Das PDF enthält die A4-Seiten.
-- Steckbrief (Bild zum Teilen): der Rest in Gramm statt in Prozent.
-- Projekt planen: der Rest in Gramm statt in Prozent.
-- Statistik › Überblick: Verbrauch der letzten 30 Tage statt diesen Monat.
-- AMS-Fenster: dickere Linie zwischen zwei AMS.
-- Farben: Der Katalog-Kopf ist eine eigene Karte; Einkaufsliste, Bestellungen und Linien sind gleich breit.
-- Alle Ansichten haben dieselbe Breite (Drucken, Statistik und Optionen waren schmaler).
-- Katalog-Filter „Bestellt“ statt „Unterwegs“.
+- **Etiketten-Seite:** Vorschau eines Etiketts, „Etiketten erzeugen“ erzeugt alle; deutlich kleinere QR-Codes, damit die Seite auch auf einem Raspberry Pi schnell bleibt.
+- **Layout:** Alle Ansichten haben dieselbe Breite; der Farben-Katalog ist aufgeräumt.
+- Reste in Gramm statt Prozent (Steckbrief, Projekt planen); die Statistik zeigt den Verbrauch der letzten 30 Tage.
 
 ### Behoben
-- Statistik › Kosten: Versand und Credits einer Bestellung zählten weiter, nachdem ihre Rollen aus der Bestellung entfernt wurden.
-- Lager: „Verschieben“ abbrechen ließ die Plätze orange markiert.
-- Lager › Auswählen: Der Rahmen um ausgewählte Reserve-Rollen lief über den Kartenrand.
-- Druckerkarte: „Externe Spulen (2) · 0 von 2 belegt“ zeigte die Anzahl doppelt.
-- Klima-Diagramm: Das erste Datum konnte an die Zahlen der Achse stoßen.
-- Steckbrief: „Bett 0 °C“ bei Rollen, deren Chip keine Betttemperatur hat; jetzt steht der übliche Wert des Materials.
-- Druckerkarte (H2C): Das Hotend-Rack zeigte „High Flow“ bei Standard-Hotends; Fluss und Material werden jetzt richtig gelesen.
-- Statistik › Verbrauch: Das Startdatum steht im Format der Sprache.
-- Optionen › Druckermeldungen: Der Schalter konnte nach dem Neuladen den falschen Stand zeigen.
+- Druckerkarte (H2C): Standard-Hotends wurden als „High Flow“ angezeigt.
+- Statistik › Kosten: Versand einer Bestellung zählte weiter, nachdem ihre Rollen daraus entfernt wurden.
+- Mehrere kleine Anzeigefehler (Verschieben, Reserve, externe Spulen, Klima-Diagramm, Steckbrief, Datumsformat).
 
 ## [1.0.0-beta.13] – 2026-12-01
 

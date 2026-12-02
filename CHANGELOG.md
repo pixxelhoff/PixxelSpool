@@ -10,35 +10,23 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [1.0.0-beta.14] – 2026-12-02
 
-Thirteenth bundled release: one labels page for slots, spools and colors with a quick preview, the display time of finished prints, a tidier layout, and fixes.
+Thirteenth bundled release: one labels page for slots, spools and colors with a quick preview, a tidier layout, and fixes.
 
 ### Added
-- **Storage slot labels with all options:** label printer or A4 sheet, landscape or portrait, black only (thermal printers) and PDF, like spool and color labels. Single slots can be picked in a list, grouped by storage.
-- Options › Printer › "Finished prints": how long a finished or cancelled print stays in the printer card (1 to 24 hours or until the next print; before always 12 hours).
-- Storage › Today: how many prints were made today; tap to open Statistics › Prints.
-- Printer card (H2C): which hotend sits on the left and right nozzle, and from which rack slot it came.
+- **Storage slot labels with all options:** label printer or A4 sheet, landscape or portrait, black only and PDF, like spool and color labels; single slots can be picked from a list.
+- Options › Printer › "Finished prints": how long a finished print stays in the printer card.
+- Printer card (H2C): which hotend sits on each nozzle and which rack slot it came from.
+- Storage › Today: number of prints made today.
 
 ### Changed
-- **Labels page:** only the first label is shown as a preview; "Generate labels" makes all of them (printing and the PDF do it by themselves). QR codes are only made for these labels, in small batches, and are much smaller, so the page stays quick with hundreds of labels and a Raspberry Pi has far less work.
-- Labels on an A4 sheet: the PDF has the A4 pages.
-- Spool card (picture to share): the remaining amount in grams instead of percent.
-- Plan a project: the remaining amount in grams instead of percent.
-- Statistics › Overview: usage of the last 30 days instead of this month.
-- AMS window: a thicker line between two AMS units.
-- Colors: the catalog head is a card of its own; shopping list, orders and lines have the same width.
-- All views use the same width (Print, Statistics and Options were narrower).
-- German: catalog filter "Bestellt" instead of "Unterwegs".
+- **Labels page:** a preview of one label, "Generate labels" makes all of them; much smaller QR codes, so the page stays quick on a Raspberry Pi.
+- **Layout:** all views have the same width; the color catalog is tidied up.
+- Remaining amounts in grams instead of percent (spool card, project planner); statistics show the usage of the last 30 days.
 
 ### Fixed
-- Statistics › Costs: shipping and credits of an order still counted after its spools were taken off the order.
-- Storage: cancelling "Move" left the slots marked orange.
-- Storage › Select: the frame around selected reserve spools ran over the edge of the card.
-- Printer card: "External spools (2) · 0 of 2 used" showed the number twice.
-- Climate chart: the first date could run into the numbers of the axis.
-- Spool card: "Bed 0 °C" for spools whose tag has no bed temperature; it shows the usual value of the material now.
-- Printer card (H2C): the hotend rack showed "High Flow" for standard hotends; flow and material are read correctly now.
-- Statistics › Usage: the start date is shown in the format of the language.
-- Options › Printer messages: the switch could show the wrong state after reloading the page.
+- Printer card (H2C): standard hotends were shown as "High Flow".
+- Statistics › Costs: shipping of an order still counted after its spools were removed from it.
+- Several small display fixes (move mode, reserve, external spools, climate chart, spool card, date format).
 
 ## [1.0.0-beta.13] – 2026-12-01
 
