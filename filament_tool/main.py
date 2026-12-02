@@ -678,6 +678,7 @@ async def events(request: Request):
 def overview():
     with db.session() as conn:
         data = logic.overview(conn)
+        data["prints_today"] = conn.execute("SELECT COUNT(*) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()[0]
     data["reader"] = _reader_state
     data["wreaders"] = wireless_reader.summary()
     data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors",)}

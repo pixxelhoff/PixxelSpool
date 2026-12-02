@@ -1298,7 +1298,9 @@ function drawToday() {
   const ord = insights?.shopping ? (insights.shopping.noted || []).filter((p) => p.state === "ordered").reduce((n, p) => n + Math.max(0, p.qty || 0), 0) : 0;
   const sh = insights?.shopping, low = sh ? sh.low.length + (sh.below_min || []).length : 0;
   const list = sh ? (sh.noted || []).filter((p) => p.state !== "ordered").length + (sh.below_min || []).length : 0, dry = insights?.drying?.length || 0;
+  const pt = overview.prints_today || 0;
   const chips = [
+    pt && ["prints", "print", Lp(pt, "{0} print today", "{0} prints today")],
     gone && ["gone", "low", Lp(gone, "{0} spool is empty according to the AMS", "{0} spools are empty according to the AMS")],
     ret && ["returns", "undo", Lp(ret, "{0} spool to put back", "{0} spools to put back")],
     low && ["shop", "low", Lp(low, "{0} color almost used up", "{0} colors almost used up")],
@@ -1313,6 +1315,7 @@ function drawToday() {
 $("#today").addEventListener("click", (e) => {
   const b = e.target.closest("[data-today]"); if (!b) return;
   const go = b.dataset.today;
+  if (go === "prints") { statTab = "prints"; setPref("statTab", statTab); showView("statsview"); applyStatTab(); window.scrollTo(0, 0); }
   if (go === "returns") $("#returns").scrollIntoView({ behavior: "smooth", block: "center" });
   if (go === "gone") { const sp = overview.slots.flatMap((sl) => sl.spools).filter(usedUp); if (sp.length === 1) api(`/api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
@@ -2779,7 +2782,7 @@ function drawInsights() {
   setHtml(ue, foldHead("usagefold", L("Usage"), u.since ? L("{0} in 30 days", gkg(total30)) : L("no data yet")) + `<div class="foldbody">` +
     (u.since ? `${statsData?.prints_total?.count ? "" : `<div class="months">${u.months.map((m) => `<div class="mbar"><i style="height:${(100 * m.grams / max).toFixed(0)}%"></i><b>${m.grams ? gkg(m.grams) : ""}</b><span>${m.month.slice(5)}/${m.month.slice(2, 4)}</span></div>`).join("")}</div>`}
       <h4>${L("Most used (30 days)")}</h4><ul class="shop">${u.top30.map((p) => `<li>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}</span><b>${gkg(p.grams)}</b></li>`).join("") || `<li class="sub">–</li>`}</ul>
-      <p class="sub">${L("Calculated from the AMS percentages since {0}.", esc(u.since.slice(0, 10)))}</p>`
+      <p class="sub">${L("Calculated from the AMS percentages since {0}.", esc(parseDay(u.since) ? fmtDay(parseDay(u.since)) : u.since.slice(0, 10)))}</p>`
       : `<p class="sub">${L("Recorded from the AMS percentages from now on.")}</p>`) + `</div>`);
   $("#usagefold").onclick = () => { usageOpen = !usageOpen; ue.classList.toggle("open", usageOpen); };
 }
@@ -4448,7 +4451,7 @@ function drawStatsView() {
       <div class="kpi"><span class="sub">${L("Spools in stock")}</span><b>${st.spools}</b></div>
       <div class="kpi"><span class="sub">${L("Filament in stock")}</span><b>${kg(st.grams)}</b></div>
       <div class="kpi"><span class="sub">${L("Stock value")}</span><b>${st.priced ? money(st.value) : "–"}</b>${st.priced < st.spools ? `<span class="sub">${L("{0} of {1} spools with a price", st.priced, st.spools)}</span>` : ""}</div>
-      <div class="kpi"><span class="sub">${L("Usage this month")}</span><b>${gkg(costM.grams)}</b>${costM.cost ? `<span class="sub">${money(costM.cost)}</span>` : ""}</div>
+      <div class="kpi"><span class="sub">${L("Usage last 30 days")}</span><b>${gkg(costM.grams)}</b>${costM.cost ? `<span class="sub">${money(costM.cost)}</span>` : ""}</div>
       <div class="kpi"><span class="sub">${L("Prints recorded")}</span><b>${pa.count}</b>${pa.cost != null ? `<span class="sub">${money(pa.cost)}</span>` : ""}</div>
     </div>
     ${ordOverview()}

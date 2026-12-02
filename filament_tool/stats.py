@@ -324,7 +324,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
         "price_history": price_history(conn, lo, hi),
         "range": {"from": frm, "to": to, "custom": custom},
         "this_month": dict(conn.execute("SELECT COUNT(*) AS prints, COALESCE(SUM(grams), 0) AS grams, SUM(cost) AS cost FROM prints "
-                                        "WHERE substr(ts, 1, 7) = ?", (date.today().strftime("%Y-%m"),)).fetchone()),
+                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')").fetchone()),
         "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost FROM prints").fetchone()),
         "by_printer": sorted(({**b, "grams": round(b["grams"])} for b in by_printer.values()), key=lambda b: -b["grams"])
         if len(by_printer) > 1 else [],
