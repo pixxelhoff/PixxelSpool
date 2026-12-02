@@ -734,7 +734,7 @@
  "On the Raspberry Pi, enter this in the terminal. It removes the password, your data stays as it is:": "Gib am Raspberry Pi im Terminal Folgendes ein. Das entfernt das Kennwort, deine Daten bleiben, wie sie sind:",
  "On the list": "Auf der Liste",
  "On the shopping list": "Auf der Einkaufsliste",
- "On the way": "Unterwegs",
+ "On the way": "Bestellt",
  "On your shopping list": "Auf deiner Einkaufsliste",
  "Once the password is on, you can also sign in with a passkey (fingerprint, face or device PIN). Only works with Tailscale switched on and PixxelSpool opened over https.": "Ist das Kennwort an, kannst du dich auch mit einem Passkey anmelden (Fingerabdruck, Gesicht oder Geräte-PIN). Geht nur mit eingeschaltetem Tailscale und Aufruf über https.",
  "Once your printer is connected, PixxelSpool detects a Bambu Lab spool you put into the AMS and asks whether to add it to storage. To put it away, simply take it out again: PixxelSpool shows you its slot.": "Ist dein Drucker verbunden, erkennt PixxelSpool eine Bambu-Lab-Rolle, die du ins AMS legst, und fragt, ob sie ins Lager soll. Zum Einlagern nimmst du sie einfach wieder heraus: PixxelSpool zeigt dir ihren Platz.",
