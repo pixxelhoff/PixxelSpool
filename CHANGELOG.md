@@ -8,6 +8,27 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.15] – 2026-12-03
+
+Fourteenth bundled release: the color catalog now matches the current Bambu Lab store, plus fixes.
+
+### Added
+- **Color catalog checked against the Bambu Lab store (12/2026):** every color and every line was compared by hand with the German Bambu Lab store, with the current color names, which colors are sold only as a refill or only with a spool, the RRP and the notes of every line. Thanks to the many hours of work that went into this list, the catalog now shows what you can really buy.
+  - Colors sold only as a refill or only with a spool have a small spool icon; the color card says so, with the date of the check.
+  - New **i** button per line: RRP, features and notes (diameter, AMS, nozzle, enclosure, drying) in the same order and wording for every line; important notes in red.
+  - Colors and lines no longer in the store are marked as no longer available.
+- Shopping list: colors sold only as a refill are always bought as refills, colors sold only with a spool have no refill button.
+
+### Changed
+- Color catalog sorted by material: PLA, PETG, ABS/ASA, TPU, engineering filaments, supports.
+- Storage: the "Sort" button moved to the end of the Today bar; in sort mode, reserve spools can be dragged too.
+- Labels page: shorter texts, "black only" before "color strip".
+
+### Fixed
+- Statistics › Costs: the price chart was drawn far too large on wide screens.
+- Color from picture: on tall pictures the point landed beside the tap.
+- Printer view: the divider above "External spools" was curved at the sides.
+
 ## [1.0.0-beta.14] – 2026-12-02
 
 Thirteenth bundled release: one labels page for slots, spools and colors with a quick preview, a tidier layout, and fixes.

@@ -8,6 +8,27 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.15] – 2026-12-03
+
+Vierzehnte Sammelversion: Der Farben-Katalog entspricht jetzt dem aktuellen Bambu-Lab-Shop, dazu Fehlerbehebungen.
+
+### Neu
+- **Farben-Katalog mit dem Bambu-Lab-Shop abgeglichen (Stand 12.2026):** Jede Farbe und jede Linie wurde von Hand mit dem deutschen Bambu-Lab-Shop verglichen – mit den aktuellen Farbnamen, welche Farben es nur als Refill oder nur mit Spule gibt, der UVP und den Hinweisen jeder Linie. Dank der vielen Stunden Arbeit, die in dieser Liste stecken, zeigt der Katalog jetzt, was man wirklich kaufen kann.
+  - Farben, die es nur als Refill oder nur mit Spule gibt, haben ein kleines Spulen-Symbol; der Farb-Steckbrief sagt es mit Datum des Abgleichs.
+  - Neuer **i**-Knopf je Linie: UVP, Eigenschaften und Hinweise (Durchmesser, AMS, Düse, Gehäuse, Trocknen) bei jeder Linie in gleicher Reihenfolge und gleichem Wortlaut; wichtige Hinweise in Rot.
+  - Farben und Linien, die es im Shop nicht mehr gibt, sind als nicht mehr erhältlich markiert.
+- Einkaufsliste: Farben, die es nur als Refill gibt, werden immer als Refill gekauft; Farben, die es nur mit Spule gibt, haben keinen Refill-Knopf.
+
+### Geändert
+- Farben-Katalog nach Material sortiert: PLA, PETG, ABS/ASA, TPU, technische Filamente, Supports.
+- Lager: Der Knopf „Sortieren“ steht jetzt am Ende der Heute-Leiste; im Sortieren-Modus lassen sich auch Reserve-Rollen ziehen.
+- Etiketten-Seite: kürzere Texte, „nur Schwarz“ vor „Farbstreifen“.
+
+### Behoben
+- Statistik › Kosten: Das Preisdiagramm war auf breiten Bildschirmen viel zu groß.
+- Farbe aus Bild: Bei Hochkant-Bildern landete der Punkt neben der Tippstelle.
+- Drucker: Der Trenner über „Externe Spulen“ war an den Seiten gekrümmt.
+
 ## [1.0.0-beta.14] – 2026-12-02
 
 Dreizehnte Sammelversion: eine Etiketten-Seite für Plätze, Rollen und Farben mit schneller Vorschau, aufgeräumtes Layout und Fehlerbehebungen.
