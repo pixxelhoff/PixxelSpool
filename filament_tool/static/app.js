@@ -1309,8 +1309,11 @@ function drawToday() {
     ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
     ...(overview.wreaders?.low || []).map((w) => ["wreader", "low", L("Reader battery low: {0} ({1} %)", w.name, w.battery)]),
   ].filter(Boolean);
-  el.hidden = !chips.length;
+  // #156: "Sort" sits at the end of this bar (before: next to the first storage only)
+  const sb = $("#sortmode"); sb?.remove();
   el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map(([go, ic, t]) => `<button class="tchip t-${ic}" data-today="${go}">${t}</button>`).join("") : "";
+  if (sb) { el.insertAdjacentHTML("beforeend", '<span class="grow"></span>'); el.append(sb); }
+  el.hidden = !chips.length && (!sb || sb.hidden);
 }
 $("#today").addEventListener("click", (e) => {
   const b = e.target.closest("[data-today]"); if (!b) return;
@@ -1466,6 +1469,7 @@ function drawStorage() {
   $("#spoollist").hidden = !asList;
   $("#cabmode").hidden = false; $("#selmode").hidden = false;
   $("#sortmode").hidden = asList || !DRAG.matches;   // list view: always offered (way back to the grid)
+  $("#today").hidden = !$("#today .tchip") && $("#sortmode").hidden;
   $("#cabs").hidden = asList;
   $("#ovhead").hidden = asList;
   if (asList) {
