@@ -1474,7 +1474,7 @@ a.statlink[data-goupd] { color: var(--good); }
 /* external spools inside the printer card */
 .ams.pext { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; margin-top: 12px; }
 .ams.pext h3 { font-size: 13px; color: var(--quiet); font-weight: 600; margin: 0 0 4px; }
-.ams.pext { border-top: 1px solid var(--line) !important; padding-top: 8px !important; }
+.ams.pext { border-top: 1px solid var(--line) !important; padding-top: 8px !important; border-radius: 0 !important; }
 .pextd summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .pextd summary .sub { font-weight: 400; }
 .pextd > ul { margin-top: 6px; }
