@@ -684,6 +684,8 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 .printer .rack li > .sub:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
 .printer .rack li.empty { grid-template-columns: 78px 1fr; opacity: .6; }
 .printer .rack .rpos { color: var(--quiet); }
+.printer .rack .rpos { grid-row: 1 / 3; align-self: start; }
+.printer .rack .rpos .sub { display: block; font-size: 11px; }   /* "from Rack 5" under "Nozzle R" */
 .printer .rack .rfil { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
 .printer .rack .rfil .swatch { width: 14px; height: 14px; }
 .printer .rack .rh { text-align: right; font-variant-numeric: tabular-nums; }

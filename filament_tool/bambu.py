@@ -499,20 +499,37 @@ def printer_view(state: dict) -> dict:
         temps.append({"label": "Chamber", "cur": _f(ch), "tar": None})
 
     def nozzle(n: dict) -> dict:
-        typ = n.get("type") or ""
+        # type code of the H2 series, e.g. "HS01": the first two letters are the flow (HS standard, HH high flow),
+        # the digits the nozzle material (00 stainless steel, 01 hardened steel). A stock H2C reports HS01 for its
+        # 0.4/0.6 mm hotends and HS00 for the 0.2 mm one. Before, "H…" was read as hardened and "…01" as high flow.
+        typ = (n.get("type") or "").upper()
+        chip = n.get("sn") not in (None, "", "N/A")
         return {"id": int(n.get("id", -1)), "diameter": _f(n.get("diameter")), "type": typ,
-                "material": "hardened steel" if typ.startswith("H") else "stainless steel" if typ.startswith("S") else "",
-                "flow": "High Flow" if typ.endswith("01") else "Standard" if typ.endswith("00") else "",
-                "hours": round((_f(n.get("p_t"), 0) or 0) / 3600, 1), "filament_id": n.get("fila_id") or "",
+                "material": {"00": "stainless steel", "01": "hardened steel"}.get(typ[2:4], ""),
+                "flow": {"HH": "High Flow", "HS": "Standard"}.get(typ[:2], ""),
+                # a hotend without a chip (the left one of the H2C) has no running time
+                "hours": round((_f(n.get("p_t"), 0) or 0) / 3600, 1) if chip or _f(n.get("p_t"), 0) else None,
+                "filament_id": n.get("fila_id") or "",
                 "color": "#" + (n.get("color_m") or "00000000")[:6] if (n.get("color_m") or "00000000")[6:8] not in ("00", "") else None,
                 "sn": n.get("sn") if n.get("sn") not in (None, "N/A") else ""}
-    mounted = [dict(nozzle(n), where=f"Extruder {int(n['id']) + 1}") for n in noz if int(n.get("id", -1)) < 16]
+    # on the nozzles: id 0 is the right one, 1 the left one (H2 series); left first, as the temperatures
+    two = len(ext) > 1 or sum(1 for n in noz if int(n.get("id", -1)) < 16) > 1
+    side = lambda i: ("Nozzle R" if i == 0 else "Nozzle L") if two else "Nozzle"
+    mounted = [dict(nozzle(n), where=side(int(n["id"])))
+               for n in sorted((n for n in noz if int(n.get("id", -1)) < 16), key=lambda n: -int(n["id"]))]
     rack = []
     if has_rack:
         by = {int(n.get("id")): n for n in noz}
+        # the rack slot the hotend on the right nozzle was taken from (src_id), when that slot is empty now
+        src = int(_f((dev.get("nozzle") or {}).get("src_id"), -1) or -1)
+        src = src if 16 <= src < 22 and src not in by else None
         for pos in range(16, 22):
             n = by.get(pos)
-            rack.append(dict(nozzle(n), where=f"Rack {pos - 15}") if n else {"id": pos, "where": f"Rack {pos - 15}", "empty": True})
+            rack.append(dict(nozzle(n), where=f"Rack {pos - 15}") if n else
+                        dict({"id": pos, "where": f"Rack {pos - 15}", "empty": True}, **({"on": side(0)} if pos == src else {})))
+        for m in mounted:
+            if m["id"] == 0 and src:
+                m["from"] = f"Rack {src - 15}"
     hms = p.get("hms") or []
     duct = dev.get("airduct") or {}
     air = AIR_MODES.get(duct.get("modeCur")) if isinstance(duct, dict) and duct.get("modeList") else None

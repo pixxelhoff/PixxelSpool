@@ -3910,11 +3910,12 @@ function pfull(p) {
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
       <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
-  const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}</span></li>`
-    : `<li><span class="rpos">${esc(tr(n.where))}</span><b>${n.diameter != null ? n.diameter.toFixed(1) : "?"} mm</b>
+  // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
+  const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}${n.on ? " · " + esc(L("on {0}", tr(n.on))) : ""}</span></li>`
+    : `<li><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1) : "?"} mm</b>
       <span class="sub">${esc([n.flow, n.material].filter(Boolean).map((x) => tr(x)).join(" · "))}</span>
       <span class="rfil">${n.color ? sw(n.color) : ""}<span class="sub">${esc(n.filament || "–")}</span></span>
-      <span class="rh">${n.hours} h</span></li>`;
+      <span class="rh">${n.hours != null ? n.hours + " h" : "–"}</span></li>`;
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${L("Hotend-Rack")} <span class="sub">${L("{0} of {1} used", p.rack.filter((n) => !n.empty).length, p.rack.length)}</span></summary>
       <ul>${(p.mounted || []).map(noz).join("")}${p.rack.map(noz).join("")}</ul></details>` : "";
   return `${active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old) ? `<div class="pjob"><div class="optrow"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b><b>${p.progress != null ? Math.round(p.progress) + " %" : ""}</b></div>
