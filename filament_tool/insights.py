@@ -135,7 +135,9 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
         keep.append(e)
         state = e.get("state") or ("cart" if e.get("cart") else "")
         o = orders.get(e.get("order")) if state == "ordered" else None
-        out.append({**dict(p), "qty": want - g, "qty_total": want, "state": state, "refill": bool(e.get("refill")),
+        out.append({**dict(p), "qty": want - g, "qty_total": want, "state": state,
+                    # beta.15: colors Bambu Lab sells only one way are always bought that way
+                    "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
                     "price": e.get("price"), "order": e.get("order") or "", "price_hint": brands.last_price(conn, e["id"]),
                     **({"order_date": o.get("date"), "order_total": o.get("total")} if o else {}),
                     **({"parcel": parcels[e["parcel"]]} if state == "ordered" and e.get("parcel") in parcels else {})})

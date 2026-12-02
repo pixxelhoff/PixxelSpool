@@ -2780,7 +2780,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "72100",
