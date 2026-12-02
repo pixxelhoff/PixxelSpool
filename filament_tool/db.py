@@ -441,7 +441,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for name, typ in [("name_en", "TEXT"), ("name_de", "TEXT"), ("variant_id", "TEXT"),
                       ("material_id", "TEXT"), ("colors", "TEXT"), ("kind", "TEXT"),
                       ("in_catalog", "INTEGER NOT NULL DEFAULT 0"),
-                      ("discontinued", "INTEGER NOT NULL DEFAULT 0")]:     # no longer sold by Bambu Lab
+                      ("discontinued", "INTEGER NOT NULL DEFAULT 0"),      # no longer sold by Bambu Lab
+                      ("sold_as", "TEXT")]:     # beta.15: "refill" / "spool" = Bambu Lab sells it only that way
         if name not in cols:
             conn.execute(f"ALTER TABLE products ADD COLUMN {name} {typ}")
     if "sku" not in cols:
@@ -516,16 +517,17 @@ def sync_catalog(conn: sqlite3.Connection, path: Path) -> int:
         args = (c["name_en"], c["name_de"], c["variant_id"], c["material_id"],
                 json.dumps(c["colors"]), c["kind"])
         disc = 1 if c.get("discontinued") else 0
+        sold = c.get("sold_as")
         if row:
             conn.execute("UPDATE products SET name_en = ?, name_de = ?, color_name = ?, variant_id = ?, "
-                         "material_id = ?, colors = ?, kind = ?, in_catalog = 1, discontinued = ?, "
+                         "material_id = ?, colors = ?, kind = ?, in_catalog = 1, discontinued = ?, sold_as = ?, "
                          "hex = COALESCE(hex, ?) WHERE id = ?",
-                         (args[0], args[1], args[1], *args[2:], disc, hex_color, row[0]))
+                         (args[0], args[1], args[1], *args[2:], disc, sold, hex_color, row[0]))
         else:
             conn.execute("INSERT INTO products (line_id, color_name, bambu_no, hex, name_en, name_de, "
-                         "variant_id, material_id, colors, kind, in_catalog, discontinued) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
-                         (line_id, c["name_de"], c["bambu_no"], hex_color, *args, disc))
+                         "variant_id, material_id, colors, kind, in_catalog, discontinued, sold_as) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                         (line_id, c["name_de"], c["bambu_no"], hex_color, *args, disc, sold))
     # lines left without any colour (all moved to a new line) are removed
     conn.execute("DELETE FROM lines WHERE brand IS NULL AND NOT EXISTS (SELECT 1 FROM products p WHERE p.line_id = lines.id)")
     return len(colors)

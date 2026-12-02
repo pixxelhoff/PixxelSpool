@@ -14,6 +14,7 @@ datas = [
     (ROOT + "/filament_tool/static", "filament_tool/static"),
     (ROOT + "/filament_tool/locales", "filament_tool/locales"),
     (ROOT + "/filament_tool/bambu_katalog.json", "filament_tool"),
+    (ROOT + "/filament_tool/bambu_linien.json", "filament_tool"),
     (ROOT + "/VERSION", "."),
     (ROOT + "/CHANGELOG.md", "."),
     (ROOT + "/CHANGELOG.de.md", "."),     # "what's new" dialog after an update

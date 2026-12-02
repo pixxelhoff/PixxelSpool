@@ -13,7 +13,8 @@
 "#FF6A13"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10301",
@@ -34,12 +35,13 @@
 "line": "PLA Basic",
 "variant_id": "A00-B1",
 "name_en": "Blue Gray",
-"name_de": "Blau-Grau",
+"name_de": "Blaugrau",
 "colors": [
 "#5B6579"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10604",
@@ -52,7 +54,8 @@
 "#0056B8"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10605",
@@ -65,7 +68,8 @@
 "#00B1B7"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10603",
@@ -117,7 +121,8 @@
 "#A6A9AA"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10104",
@@ -130,7 +135,8 @@
 "#D1D3D5"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10105",
@@ -143,7 +149,8 @@
 "#545454"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10502",
@@ -169,7 +176,8 @@
 "#BECF00"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10501",
@@ -320,7 +328,8 @@
 "#9D432C"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10802",
@@ -346,7 +355,8 @@
 "#F7E6DE"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10203",
@@ -359,7 +369,8 @@
 "#F55A74"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10701",
@@ -385,7 +396,8 @@
 "#5E43B7"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10202",
@@ -398,7 +410,8 @@
 "#EC008C"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10200",
@@ -424,7 +437,8 @@
 "#9D2235"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10204",
@@ -463,7 +477,8 @@
 "#F4EE2A"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10402",
@@ -489,7 +504,8 @@
 "#847D48"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "10401",
@@ -502,7 +518,8 @@
 "#E4BD68"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11300",
@@ -510,7 +527,7 @@
 "line": "PLA Matte",
 "variant_id": "A01-A2",
 "name_en": "Mandarin Orange",
-"name_de": "Mandarine-Orange",
+"name_de": "Mandarinorange",
 "colors": [
 "#F99963"
 ],
@@ -528,7 +545,8 @@
 "#56B7E6"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11600",
@@ -554,7 +572,8 @@
 "#A3D8E1"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11602",
@@ -567,7 +586,8 @@
 "#042F56"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11104",
@@ -580,7 +600,8 @@
 "#757575"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11102",
@@ -606,7 +627,8 @@
 "#C2E189"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11500",
@@ -619,7 +641,8 @@
 "#61C680"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11501",
@@ -632,7 +655,8 @@
 "#68724D"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11101",
@@ -640,7 +664,7 @@
 "line": "PLA Matte",
 "variant_id": "A01-K1",
 "name_en": "Charcoal",
-"name_de": "Kohlschwarz",
+"name_de": "Anthrazit",
 "colors": [
 "#000000"
 ],
@@ -653,12 +677,13 @@
 "line": "PLA Matte",
 "variant_id": "A01-N0",
 "name_en": "Dark Chocolate",
-"name_de": "Dunkel-Schokoladenbraun",
+"name_de": "Dunkle Schokolade",
 "colors": [
 "#4D3324"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11800",
@@ -666,12 +691,13 @@
 "line": "PLA Matte",
 "variant_id": "A01-N1",
 "name_en": "Latte Brown",
-"name_de": "Milchkaffee-Braun",
+"name_de": "Latte-Braun",
 "colors": [
 "#D3B7A7"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11801",
@@ -684,7 +710,8 @@
 "#7D6556"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11803",
@@ -697,7 +724,8 @@
 "#AE835B"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11201",
@@ -705,12 +733,13 @@
 "line": "PLA Matte",
 "variant_id": "A01-P3",
 "name_en": "Sakura Pink",
-"name_de": "Sakura-Pink",
+"name_de": "Sakura-Rosa",
 "colors": [
 "#E8AFCF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11700",
@@ -718,12 +747,13 @@
 "line": "PLA Matte",
 "variant_id": "A01-P4",
 "name_en": "Lilac Purple",
-"name_de": "Flieder-Violett",
+"name_de": "Fliederlila",
 "colors": [
 "#AE96D4"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11200",
@@ -749,7 +779,8 @@
 "#B15533"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11204",
@@ -762,7 +793,8 @@
 "#950051"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11202",
@@ -775,7 +807,8 @@
 "#BB3D43"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11100",
@@ -801,7 +834,8 @@
 "#CBC6B8"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11400",
@@ -814,7 +848,8 @@
 "#F7D959"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "11401",
@@ -822,12 +857,13 @@
 "line": "PLA Matte",
 "variant_id": "A01-Y3",
 "name_en": "Desert Tan",
-"name_de": "Wüstenbraun",
+"name_de": "Wüstengelb",
 "colors": [
 "#E8DBB7"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "13601",
@@ -840,7 +876,8 @@
 "#147BD1"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13104",
@@ -853,7 +890,8 @@
 "#EAECEB"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13502",
@@ -866,7 +904,8 @@
 "#4CE4A0"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13300",
@@ -879,7 +918,8 @@
 "#5E4B3C"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13202",
@@ -892,7 +932,8 @@
 "#EEB1C1"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13701",
@@ -905,7 +946,8 @@
 "#854CE4"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13901",
@@ -919,7 +961,8 @@
 "#C16784"
 ],
 "kind": "multi",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13902",
@@ -933,7 +976,8 @@
 "#7D1B49"
 ],
 "kind": "multi",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13903",
@@ -947,7 +991,8 @@
 "#BB22A3"
 ],
 "kind": "multi",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13904",
@@ -961,7 +1006,8 @@
 "#70C884"
 ],
 "kind": "multi",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13905",
@@ -969,13 +1015,14 @@
 "line": "PLA Silk Multi-Color",
 "variant_id": "A05-T5",
 "name_en": "Velvet Eclipse (Black-Red)",
-"name_de": "Dunkler Samt (Schwarz-Rot)",
+"name_de": "Dunkler Samt",
 "colors": [
 "#000000",
 "#A34342"
 ],
 "kind": "multi",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13105",
@@ -988,7 +1035,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13401",
@@ -1001,7 +1049,8 @@
 "#E5B03D"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13603",
@@ -1014,7 +1063,8 @@
 "#A8C6EE"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13604",
@@ -1027,7 +1077,8 @@
 "#008BDA"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13108",
@@ -1066,7 +1117,8 @@
 "#018814"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13507",
@@ -1079,7 +1131,8 @@
 "#96DCB9"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13702",
@@ -1092,7 +1145,8 @@
 "#8671CB"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13205",
@@ -1105,7 +1159,8 @@
 "#D02727"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13206",
@@ -1118,7 +1173,8 @@
 "#BA9594"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13207",
@@ -1131,7 +1187,8 @@
 "#F7ADA6"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13110",
@@ -1157,7 +1214,8 @@
 "#F3CFB2"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13405",
@@ -1209,7 +1267,8 @@
 "#483D8B"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13102",
@@ -1222,7 +1281,8 @@
 "#8E9089"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13501",
@@ -1235,7 +1295,8 @@
 "#3F5443"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13101",
@@ -1248,7 +1309,8 @@
 "#2D2B28"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13200",
@@ -1261,7 +1323,8 @@
 "#792B36"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13402",
@@ -1274,7 +1337,8 @@
 "#CEA629"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "12300",
@@ -1287,7 +1351,8 @@
 "#FF7F41"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12600",
@@ -1300,7 +1365,8 @@
 "#0085AD"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12700",
@@ -1313,7 +1379,8 @@
 "#6667AB"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12102",
@@ -1326,7 +1393,8 @@
 "#515A6C"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12103",
@@ -1339,7 +1407,8 @@
 "#898D8D"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12500",
@@ -1352,7 +1421,8 @@
 "#00482B"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12101",
@@ -1365,7 +1435,8 @@
 "#25282A"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12200",
@@ -1378,7 +1449,8 @@
 "#DD3C22"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12100",
@@ -1391,7 +1463,8 @@
 "#F9F7F4"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "12400",
@@ -1404,7 +1477,8 @@
 "#FEDB00"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "14104",
@@ -1417,7 +1491,8 @@
 "#CDCECA"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "14103",
@@ -1430,7 +1505,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "14102",
@@ -1443,7 +1519,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "15300",
@@ -1456,7 +1533,8 @@
 "#FF9D5B"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "15600",
@@ -1469,7 +1547,8 @@
 "#7AC0E9"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "15500",
@@ -1482,7 +1561,8 @@
 "#A1FFAC"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "15200",
@@ -1495,7 +1575,8 @@
 "#F17B8F"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "15400",
@@ -1508,7 +1589,8 @@
 "#F8FF80"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "15100",
@@ -1521,7 +1603,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13602",
@@ -1534,7 +1617,8 @@
 "#594177"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13503",
@@ -1547,7 +1631,8 @@
 "#3B665E"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13504",
@@ -1560,7 +1645,8 @@
 "#424379"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13203",
@@ -1573,7 +1659,8 @@
 "#684A43"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13505",
@@ -1755,7 +1842,8 @@
 "#FF6A13"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40600",
@@ -1768,7 +1856,8 @@
 "#0A2CA5"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40601",
@@ -1776,12 +1865,13 @@
 "line": "ABS",
 "variant_id": "B00-B4",
 "name_en": "Azure",
-"name_de": "Azurblau",
+"name_de": "Azure",
 "colors": [
 "#489FDF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40602",
@@ -1794,7 +1884,8 @@
 "#0C2340"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40501",
@@ -1807,7 +1898,8 @@
 "#7AE1BF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "40102",
@@ -1828,12 +1920,13 @@
 "line": "ABS",
 "variant_id": "B00-G6",
 "name_en": "Bambu Green",
-"name_de": "Bambusgrün",
+"name_de": "Bambu Green",
 "colors": [
 "#00AE42"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40502",
@@ -1846,7 +1939,8 @@
 "#789D4A"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40101",
@@ -1872,7 +1966,8 @@
 "#7248BD"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "40700",
@@ -1885,7 +1980,8 @@
 "#AF1685"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "40200",
@@ -1898,7 +1994,8 @@
 "#D32941"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40100",
@@ -1924,7 +2021,8 @@
 "#FCE900"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "40402",
@@ -1932,12 +2030,13 @@
 "line": "ABS",
 "variant_id": "B00-Y1",
 "name_en": "Tangerine Yellow",
-"name_de": "Mandarinengelb",
+"name_de": "Mandaringelb",
 "colors": [
 "#FFC72C"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "40401",
@@ -1950,7 +2049,8 @@
 "#DFD1A7"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "45600",
@@ -1976,7 +2076,8 @@
 "#8A949E"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "45500",
@@ -2041,7 +2142,8 @@
 "#F5F1DD"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41300",
@@ -2054,7 +2156,8 @@
 "#F48438"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41600",
@@ -2067,7 +2170,8 @@
 "#0C3B95"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41102",
@@ -2080,7 +2184,8 @@
 "#C6C6C6"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41500",
@@ -2093,7 +2198,8 @@
 "#61BF36"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "41101",
@@ -2106,7 +2212,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41200",
@@ -2119,7 +2226,8 @@
 "#E83100"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41100",
@@ -2132,7 +2240,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "41400",
@@ -2145,7 +2254,8 @@
 "#FFE133"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "46101",
@@ -2158,7 +2268,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "60102",
@@ -2171,7 +2282,8 @@
 "#686865"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "60103",
@@ -2184,7 +2296,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "60101",
@@ -2197,7 +2310,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "60100",
@@ -2210,7 +2324,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "63102",
@@ -2223,7 +2338,8 @@
 "#A8A8AA"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "63100",
@@ -2236,7 +2352,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "63101",
@@ -2249,7 +2366,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "32300",
@@ -2257,12 +2375,13 @@
 "line": "PETG Translucent",
 "variant_id": "G01-A0",
 "name_en": "Translucent Orange",
-"name_de": "Durchsichtiges Orange",
+"name_de": "Orange",
 "colors": [
 "#FF911A"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "32600",
@@ -2270,7 +2389,7 @@
 "line": "PETG Translucent",
 "variant_id": "G01-B0",
 "name_en": "Translucent Light Blue",
-"name_de": "Durchsichtiges Hellblau",
+"name_de": "Lichtblau",
 "colors": [
 "#61B0FF"
 ],
@@ -2283,7 +2402,7 @@
 "line": "PETG Translucent",
 "variant_id": "G01-C0",
 "name_en": "Clear",
-"name_de": "Klar",
+"name_de": "Transparent",
 "colors": [
 "#000000"
 ],
@@ -2296,12 +2415,13 @@
 "line": "PETG Translucent",
 "variant_id": "G01-D0",
 "name_en": "Translucent Gray",
-"name_de": "Durchsichtiges Grau",
+"name_de": "Grau",
 "colors": [
 "#8E8E8E"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "32500",
@@ -2309,12 +2429,13 @@
 "line": "PETG Translucent",
 "variant_id": "G01-G0",
 "name_en": "Translucent Olive",
-"name_de": "Durchsichtiges Olivgrün",
+"name_de": "Oliv",
 "colors": [
 "#748C45"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "32501",
@@ -2322,7 +2443,7 @@
 "line": "PETG Translucent",
 "variant_id": "G01-G1",
 "name_en": "Translucent Teal",
-"name_de": "Durchsichtiges Blaugrün",
+"name_de": "Blaugrün",
 "colors": [
 "#77EDD7"
 ],
@@ -2335,12 +2456,13 @@
 "line": "PETG Translucent",
 "variant_id": "G01-N0",
 "name_en": "Translucent Brown",
-"name_de": "Durchsichtiges Braun",
+"name_de": "Braun",
 "colors": [
 "#C9A381"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "32700",
@@ -2348,12 +2470,13 @@
 "line": "PETG Translucent",
 "variant_id": "G01-P0",
 "name_en": "Translucent Purple",
-"name_de": "Durchsichtiges Lila",
+"name_de": "Violett",
 "colors": [
 "#D6ABFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "32200",
@@ -2361,12 +2484,13 @@
 "line": "PETG Translucent",
 "variant_id": "G01-P1",
 "name_en": "Translucent Pink",
-"name_de": "Durchsichtiges Pink",
+"name_de": "Pink",
 "colors": [
 "#F9C1BD"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "refill"
 },
 {
 "bambu_no": "33300",
@@ -2379,7 +2503,8 @@
 "#F75403"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33600",
@@ -2392,7 +2517,8 @@
 "#002E96"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33601",
@@ -2405,7 +2531,8 @@
 "#1F79E5"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33101",
@@ -2418,7 +2545,8 @@
 "#ADB1B2"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33103",
@@ -2431,7 +2559,8 @@
 "#515151"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33500",
@@ -2444,7 +2573,8 @@
 "#00AE42"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33501",
@@ -2457,7 +2587,8 @@
 "#6EE53C"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33502",
@@ -2470,7 +2601,8 @@
 "#39541A"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33102",
@@ -2483,7 +2615,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33801",
@@ -2496,7 +2629,8 @@
 "#875718"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33200",
@@ -2509,7 +2643,8 @@
 "#BC0900"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33100",
@@ -2522,7 +2657,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33400",
@@ -2535,7 +2671,8 @@
 "#FFD00B"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "33401",
@@ -2548,7 +2685,8 @@
 "#F9DFB9"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "31600",
@@ -2561,7 +2699,8 @@
 "#324585"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "31101",
@@ -2587,7 +2726,8 @@
 "#16b08e"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "31100",
@@ -2626,7 +2766,8 @@
 "#9f332a"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "70100",
@@ -2652,7 +2793,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "73100",
@@ -2665,7 +2807,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72600",
@@ -2678,7 +2821,8 @@
 "#75AED8"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72102",
@@ -2691,7 +2835,8 @@
 "#EAEAE4"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72103",
@@ -2704,7 +2849,8 @@
 "#353533"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72500",
@@ -2717,7 +2863,8 @@
 "#C5ED48"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72104",
@@ -2730,7 +2877,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72800",
@@ -2743,7 +2891,8 @@
 "#5B492F"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72200",
@@ -2756,7 +2905,8 @@
 "#FF4800"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "72400",
@@ -2769,7 +2919,8 @@
 "#FFCE00"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "65500",
@@ -2782,7 +2933,8 @@
 "#C0DF16"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "66400",
@@ -2795,7 +2947,8 @@
 "#F0F1A8"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "65102",
@@ -2808,7 +2961,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "65103",
@@ -2821,7 +2975,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "66100",
@@ -2834,7 +2989,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "71100",
@@ -2847,7 +3003,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "76100",
@@ -2860,7 +3017,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51600",
@@ -2873,7 +3031,8 @@
 "#0072CE"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51101",
@@ -2886,7 +3045,8 @@
 "#898D8D"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51100",
@@ -2899,7 +3059,8 @@
 "#101820"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51200",
@@ -2912,7 +3073,8 @@
 "#C8102E"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51102",
@@ -2925,7 +3087,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51400",
@@ -2938,7 +3101,8 @@
 "#F3E600"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "50101",
@@ -2951,7 +3115,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "50100",
@@ -2964,7 +3129,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "53600",
@@ -2977,7 +3143,8 @@
 "#5898DD"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "53102",
@@ -2990,7 +3157,8 @@
 "#939393"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "53500",
@@ -3003,7 +3171,8 @@
 "#90FF1A"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "53101",
@@ -3029,7 +3198,8 @@
 "#ED0000"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "53100",
@@ -3042,7 +3212,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "53400",
@@ -3055,7 +3226,8 @@
 "#F9EF41"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "16100",
@@ -3068,7 +3240,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16400",
@@ -3081,7 +3254,8 @@
 "#EFE255"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16103",
@@ -3094,7 +3268,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16600",
@@ -3107,7 +3282,8 @@
 "#4DAFDA"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16200",
@@ -3120,7 +3296,8 @@
 "#C6001A"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16101",
@@ -3133,7 +3310,8 @@
 "#999D9D"
 ],
 "kind": "single",
-"de_source": "bambu"
+"de_source": "bambu",
+"discontinued": true
 },
 {
 "bambu_no": "13210",
@@ -3146,7 +3324,8 @@
 "#B50011"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13211",
@@ -3159,7 +3338,8 @@
 "#F5B6CD"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13301",
@@ -3172,7 +3352,8 @@
 "#F74E02"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13410",
@@ -3180,12 +3361,13 @@
 "line": "PLA Translucent",
 "variant_id": "A17-Y0",
 "name_en": "Mellow Yellow",
-"name_de": "Sanftgelb",
+"name_de": "Zartgelb",
 "colors": [
 "#F5DBAB"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13510",
@@ -3193,12 +3375,13 @@
 "line": "PLA Translucent",
 "variant_id": "A17-G0",
 "name_en": "Light Jade",
-"name_de": "Helljade",
+"name_de": "Helles Jade",
 "colors": [
 "#96D8AF"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13610",
@@ -3211,7 +3394,8 @@
 "#B8CDE9"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13611",
@@ -3224,7 +3408,8 @@
 "#0047BB"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13612",
@@ -3232,12 +3417,13 @@
 "line": "PLA Translucent",
 "variant_id": "A17-B2",
 "name_en": "Teal",
-"name_de": "Petrol",
+"name_de": "Türkis",
 "colors": [
 "#009FA1"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13710",
@@ -3250,7 +3436,8 @@
 "#8344B0"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "13711",
@@ -3263,7 +3450,8 @@
 "#B8ACD6"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13906",
@@ -3271,13 +3459,14 @@
 "line": "PLA Silk Multi-Color",
 "variant_id": "A05-M1",
 "name_en": "South Beach",
-"name_de": "South Beach",
+"name_de": "Südstrand",
 "colors": [
 "#F772A4",
 "#00918B"
 ],
 "kind": "gradient",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13909",
@@ -3291,7 +3480,8 @@
 "#006EC9"
 ],
 "kind": "gradient",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13912",
@@ -3299,7 +3489,7 @@
 "line": "PLA Silk Multi-Color",
 "variant_id": "A05-M8",
 "name_en": "Dawn Radiance",
-"name_de": "Morgenröte",
+"name_de": "Morgenglanz",
 "colors": [
 "#EC984C",
 "#6CD4BC",
@@ -3307,7 +3497,8 @@
 "#D87694"
 ],
 "kind": "gradient",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51103",
@@ -3320,7 +3511,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51105",
@@ -3333,7 +3525,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51305",
@@ -3346,7 +3539,8 @@
 "#F68B1B"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51500",
@@ -3354,12 +3548,13 @@
 "line": "TPU 85A",
 "variant_id": "U04-G0",
 "name_en": "Light Cyan",
-"name_de": "Hellcyan",
+"name_de": "Licht Cyan",
 "colors": [
 "#C3E2D6"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51900",
@@ -3367,13 +3562,14 @@
 "line": "TPU 90A",
 "variant_id": "U03-M0",
 "name_en": "Frozen",
-"name_de": "Frost",
+"name_de": "Eingefroren",
 "colors": [
 "#40B6E4",
 "#FFFFFF"
 ],
 "kind": "gradient",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51901",
@@ -3381,13 +3577,14 @@
 "line": "TPU 90A",
 "variant_id": "U03-M1",
 "name_en": "Blaze",
-"name_de": "Feuerrot",
+"name_de": "Blaze",
 "colors": [
 "#D21B3C",
 "#F1AAA8"
 ],
 "kind": "gradient",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "65104",
@@ -3400,7 +3597,8 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "12104",
@@ -3439,7 +3637,8 @@
 "#959698"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "12107",
@@ -3465,7 +3664,8 @@
 "#DC3A27"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "12401",
@@ -3478,7 +3678,8 @@
 "#F4D53F"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "12601",
@@ -3491,7 +3692,8 @@
 "#009BD8"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13100",
@@ -3504,7 +3706,8 @@
 "#43403D"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bestand",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13400",
@@ -3517,7 +3720,8 @@
 "#B39B84"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bestand",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13500",
@@ -3530,7 +3734,8 @@
 "#1D7C6A"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bestand",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13600",
@@ -3543,7 +3748,8 @@
 "#39699E"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bestand",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13800",
@@ -3556,7 +3762,8 @@
 "#AA6443"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bestand",
+"sold_as": "spool"
 },
 {
 "bambu_no": "16601",
@@ -3569,7 +3776,8 @@
 "#004EA8"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16401",
@@ -3582,7 +3790,8 @@
 "#FFB549"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16501",
@@ -3595,7 +3804,8 @@
 "#00BB31"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16301",
@@ -3608,7 +3818,8 @@
 "#FF671F"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16700",
@@ -3621,7 +3832,8 @@
 "#ECC3B2"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"discontinued": true
 },
 {
 "bambu_no": "16800",
@@ -3634,7 +3846,8 @@
 "#745335"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "16102",
@@ -3647,7 +3860,8 @@
 "#8c8b8c"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"discontinued": true
 },
 {
 "bambu_no": "13913",
@@ -3655,13 +3869,14 @@
 "line": "PLA Silk Multi-Color",
 "variant_id": "A05-T7",
 "name_en": "Mystic Magenta",
-"name_de": "Mystisches Magenta",
+"name_de": "Mystic Magenta",
 "colors": [
 "#720062",
 "#3a913f"
 ],
 "kind": "multi",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "13916",
@@ -3675,7 +3890,8 @@
 "#000000"
 ],
 "kind": "multi",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51601",
@@ -3683,12 +3899,13 @@
 "line": "TPU 90A",
 "variant_id": "U03-B1",
 "name_en": "Crystal Blue",
-"name_de": "Kristallblau",
+"name_de": "Crystal Blue",
 "colors": [
 "#7eb4e1"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51106",
@@ -3696,12 +3913,13 @@
 "line": "TPU 90A",
 "variant_id": "U03-D0",
 "name_en": "Quicksilver",
-"name_de": "Quecksilber",
+"name_de": "Quicksilver",
 "colors": [
 "#9ea2a2"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51201",
@@ -3709,12 +3927,13 @@
 "line": "TPU 85A",
 "variant_id": "U04-P0",
 "name_en": "Rose Beige/Flesh",
-"name_de": "Rosébeige/Hautfarbe",
+"name_de": "Rosébeige/Hautfarben",
 "colors": [
 "#F3CFB2"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51700",
@@ -3727,7 +3946,8 @@
 "#D6ABFF"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51107",
@@ -3740,7 +3960,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51501",
@@ -3748,12 +3969,13 @@
 "line": "TPU 85A",
 "variant_id": "U04-G1",
 "name_en": "Lime Green",
-"name_de": "Limettengrün",
+"name_de": "Limonengrün",
 "colors": [
 "#CDEA80"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "51800",
@@ -3766,7 +3988,8 @@
 "#5C4738"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "30105",
@@ -3839,12 +4062,12 @@
 "line": "PETG Basic",
 "variant_id": "G00-B00",
 "name_en": "Reflex Blue",
-"name_de": "Reflexblau",
+"name_de": "Reflex Blue",
 "colors": [
 "#001489"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu"
 },
 {
 "bambu_no": "30800",
@@ -3891,12 +4114,12 @@
 "line": "PETG Basic",
 "variant_id": "G00-G01",
 "name_en": "Pine Green",
-"name_de": "Piniengrün",
+"name_de": "Pinien-Grün",
 "colors": [
 "#034638"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bambu"
 },
 {
 "bambu_no": "30604",
@@ -3904,12 +4127,12 @@
 "line": "PETG Basic",
 "variant_id": "G00-B01",
 "name_en": "Navy Blue",
-"name_de": "Marine Blau",
+"name_de": "Marineblau",
 "colors": [
 "#0086d6"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "bambu"
 },
 {
 "bambu_no": "30108",
@@ -3917,12 +4140,12 @@
 "line": "PETG Basic",
 "variant_id": "G00-D01",
 "name_en": "Misty Blue",
-"name_de": "Nebelblau",
+"name_de": "Misty Blue",
 "colors": [
 "#688197"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu"
 },
 {
 "bambu_no": "30403",
@@ -4013,7 +4236,8 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "30701",
@@ -4026,8 +4250,7 @@
 "#8A75D1"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie",
-"discontinued": true
+"de_source": "bambu-andere-linie"
 },
 {
 "bambu_no": "30404",
@@ -4035,13 +4258,12 @@
 "line": "PETG Basic",
 "variant_id": "G00-Y04",
 "name_en": "Sunflower Yellow",
-"name_de": "Sonnenblumen-Gelb",
+"name_de": "Sonnenblumengelb",
 "colors": [
 "#FFB81C"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie",
-"discontinued": true
+"de_source": "bambu"
 },
 {
 "bambu_no": "30504",
@@ -4054,8 +4276,7 @@
 "#97D700"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie",
-"discontinued": true
+"de_source": "bambu-andere-linie"
 },
 {
 "bambu_no": "30702",
@@ -4063,13 +4284,12 @@
 "line": "PETG Basic",
 "variant_id": "G00-P02",
 "name_en": "Hot Pink",
-"name_de": "Heißes Pink",
+"name_de": "Hot Pink",
 "colors": [
 "#F277C6"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie",
-"discontinued": true
+"de_source": "bambu"
 },
 {
 "bambu_no": "35100",
@@ -4082,7 +4302,7 @@
 "#FFFFFF"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35101",
@@ -4095,7 +4315,7 @@
 "#000000"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35500",
@@ -4103,12 +4323,12 @@
 "line": "PETG Matte",
 "variant_id": "G03-G00",
 "name_en": "Lime",
-"name_de": "Lime",
+"name_de": "Limette",
 "colors": [
 "#c0df16"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35102",
@@ -4121,7 +4341,7 @@
 "#7F7E83"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35700",
@@ -4134,7 +4354,7 @@
 "#FABBCB"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35600",
@@ -4147,7 +4367,7 @@
 "#B9D9EB"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35701",
@@ -4174,7 +4394,7 @@
 "#A7A4E0"
 ],
 "kind": "single",
-"de_source": "bestand"
+"de_source": "übersetzt"
 },
 {
 "bambu_no": "35501",
@@ -4312,7 +4532,8 @@
 "#fbdb65"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56401",
@@ -4325,7 +4546,8 @@
 "#f1e6b2"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "übersetzt",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56500",
@@ -4338,7 +4560,8 @@
 "#617354"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56501",
@@ -4351,7 +4574,8 @@
 "#7ccc6c"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56300",
@@ -4359,12 +4583,13 @@
 "line": "TPU 75A (2.85mm)",
 "variant_id": "U06-A00",
 "name_en": "Mandarin Orange",
-"name_de": "Mandarine-Orange",
+"name_de": "Mandarinorange",
 "colors": [
 "#ffa06a"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56700",
@@ -4377,7 +4602,8 @@
 "#ad96dc"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56701",
@@ -4390,7 +4616,8 @@
 "#fabbcb"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56200",
@@ -4403,7 +4630,8 @@
 "#e4002b"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "56600",
@@ -4416,7 +4644,8 @@
 "#00a3e1"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "18600",
@@ -4429,7 +4658,8 @@
 "#0090da"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "18200",
@@ -4442,7 +4672,8 @@
 "#E24585"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "18400",
@@ -4455,7 +4686,8 @@
 "#fce300"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "18100",
@@ -4468,7 +4700,8 @@
 "#ffffff"
 ],
 "kind": "single",
-"de_source": "bambu-andere-linie"
+"de_source": "bambu-andere-linie",
+"sold_as": "spool"
 },
 {
 "bambu_no": "18101",
@@ -4476,13 +4709,15 @@
 "line": "PLA Palette",
 "variant_id": "A20-K00",
 "name_en": "Key",
-"name_de": "Key",
+"name_de": "Schwarz",
 "colors": [
 "#000000"
 ],
 "kind": "single",
-"de_source": "übersetzt"
+"de_source": "bambu",
+"sold_as": "spool"
 }
 ],
-"note": "\"discontinued\": colour no longer sold in the Bambu Lab store (kept so existing spools keep their name; hidden in the catalog unless Options › Appearance › \"Show discontinued colours\" is on). Maintained with tools/catalog_check.py."
+"note": "\"discontinued\": colour no longer sold in the Bambu Lab store (kept so existing spools keep their name; hidden in the catalog unless Options › Appearance › \"Show discontinued colours\" is on). Maintained with tools/catalog_check.py. \"sold_as\": \"refill\" = Bambu Lab sells this colour only as a refill, \"spool\" = only with a spool (none = both), as of sold_as_date (Bambu Lab store DE). Names and availability checked against the store 12.2026.",
+"sold_as_date": "2026-12"
 }

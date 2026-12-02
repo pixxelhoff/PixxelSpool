@@ -493,11 +493,11 @@ function drawCatalog() {
     const pc = (n) => (100 * n / Math.max(1, l.total)).toFixed(2) + "%";
     const leg = [[l.owned, "b-stock", L("in stock")], [way, "b-way", L("on the way")], [lst, "b-list", L("on the list")],
       [l.total - l.owned - way - lst, "b-rest", L("missing")]].filter((x) => x[0] > 0);
-    return `<div class="catline"><h3>${esc(l.line)} <span class="sub">${T("colorsOf", l.owned, l.total)}${l.complete ? " · ✓ " + T("complete") : ""}</span></h3>
+    return `<div class="catline"><h3>${esc(l.line)}${l.info ? ` <button class="small linfo" data-linfo="${esc(l.line)}" title="${esc(L("About {0}", l.line))}" aria-label="${esc(L("About {0}", l.line))}">i</button>` : ""} <span class="sub">${T("colorsOf", l.owned, l.total)}${l.complete ? " · ✓ " + T("complete") : ""}</span></h3>
       <div class="bar segbar" title="${esc(leg.map((x) => x[0] + " " + x[2]).join(" · "))}"><i class="b-stock" style="width:${pc(l.owned)}"></i><i class="b-way" style="width:${pc(way)}"></i><i class="b-list" style="width:${pc(lst)}"></i></div>
       ${way || lst ? `<div class="barleg">${leg.map((x) => `<span class="${x[1]}"><i></i>${x[0]} ${esc(x[2])}</span>`).join("")}</div>` : ""}
       <div class="colors">${prods.map((p) => `<div class="color ${p.owned ? "" : "missing"}${p.discontinued ? " disc" : ""}${isBelow(p) ? " below" : ""}${catState(p.id) ? " s-" + catState(p.id) : ""}" data-cat="${p.id}" data-slot-ref="${esc(p.cabinet_slot ?? "")}">
-        ${sw(p)}<span class="cname">${esc(cname(p))}<br><span class="sub">${esc(p.bambu_no ?? "")}</span>${p.discontinued ? `<br><span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : ""}</span>
+        ${sw(p)}<span class="cname">${esc(cname(p))}<br><span class="sub">${esc(p.bambu_no ?? "")}</span>${soldIcon(p)}${p.discontinued ? `<br><span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : ""}</span>
         <span class="meta">${p.owned ? `<b>${esc(p.cabinet_slot ?? "")}</b><br>${wantOf(p) ? minCount(p) : T("spools", p.owned)}` : wantOf(p) ? minCount(p) : p.discontinued || isNoted(p.id) ? "" : T("missing")}${isNoted(p.id) ? `${p.owned || wantOf(p) ? "<br>" : ""}<span class="notedmark">${notedLabel(p.id)}</span>` : ""}</span></div>`).join("")}</div></div>`;
   }).join("") || `<p class="sub catempty">${L("No colors match this filter.")}</p>`;
   $("#catcount").textContent = cst || q ? Lp(shown, "{0} color", "{0} colors") : "";
@@ -521,14 +521,14 @@ const minCount = (p) => `<span class="minc${isBelow(p) ? " low" : ""}" title="${
 // tapping a color: a card with stock and minimum (changed right there), your spools (tap = show in storage), shop and list
 let catSheet = null;
 function drawCatSheet() {
-  const c = catSheet; if (!c) return;
+  const c = catSheet; if (!c || c.info) return;
   const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || c.p; c.p = p;
   const sps = spoolsOf(p.id), want = wantOf(p), own = minStock(p.id), below = isBelow(p);
   const nt = openOf(p.id), need = Math.max(1, want - p.owned), ordN = orderedOf(p.id);
   const where = (s) => s.ams_slot ? esc(amsWhere(s)) : `${esc(s.slot_id ?? "–")}${s.in_cabinet ? "" : " · " + L("reserve")}`;
   c.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
     <div class="cshead">${sw(p, "big")}<div><b>${esc(cname(p))}</b><span class="sub">${esc(p.line)} · ${esc(p.bambu_no ?? "")}</span></div></div>
-    ${p.discontinued ? `<p class="sub discmark">${L("Bambu Lab no longer sells this color.")}</p>` : ""}
+    ${p.discontinued ? `<p class="sub discmark">${L("Bambu Lab no longer sells this color.")}</p>` : p.sold_as ? `<p class="sub soldnote">${soldIcon(p)} ${esc(soldText(p))}</p>` : ""}
     <div class="csstats">
       <div class="csstat${below ? " low" : ""}"><span class="sub">${L("In stock")}</span><b>${p.owned}${want ? ` <small>/ ${want}</small>` : ""}</b></div>
       <div class="csstat"><span class="sub">${L("Minimum stock")}</span><span class="qty"><button class="small" data-cs="min-" ${want ? "" : "disabled"} aria-label="${esc(L("One less"))}">−</button><b>${want || "–"}</b><button class="small" data-cs="min+" aria-label="${esc(L("One more"))}">+</button></span>
@@ -566,7 +566,78 @@ function closeCatSheet() {
   document.removeEventListener("keydown", c.key, true);
   c.el.classList.remove("in"); setTimeout(() => c.el.remove(), 180); c.prev?.focus?.();
 }
+// beta.15: what Bambu Lab sells (as of the store check in bambu_katalog.json): only as refill / only with a spool
+const asOfText = (ym) => { const [y, m] = String(ym || "").split("-").map(Number); return y && m ? String(m).padStart(2, "0") + (LANG === "de" ? "." : "/") + y : ""; };
+const lineOf = (p) => catalogData?.find((l) => l.line === p.line);
+const soldText = (p) => {
+  const d = asOfText(lineOf(p)?.info?.as_of);
+  if (p.sold_as === "refill") return d ? L("Bambu Lab sells this color only as a refill (as of {0}).", d) : L("Bambu Lab sells this color only as a refill.");
+  if (p.sold_as === "spool") return d ? L("Bambu Lab sells this color only with a spool (as of {0}).", d) : L("Bambu Lab sells this color only with a spool.");
+  return "";
+};
+const SPOOL_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>`;
+const NOSPOOL_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/><path d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.8"/></svg>`;
+const soldIcon = (p) => p.discontinued || !p.sold_as ? "" : `<span class="soldicon ${p.sold_as}" title="${esc(soldText(p))}" aria-label="${esc(soldText(p))}" role="img">${p.sold_as === "refill" ? NOSPOOL_SVG : SPOOL_SVG}</span>`;
+// beta.15: line info (i): RRP, features and notes in the same order and wording for every line; warnings in red
+function lineNotes(i) {
+  const n = [], ok = (t) => n.push([t, false]), warn = (t) => n.push([t, true]);
+  const tol = (x) => (+x).toLocaleString(LOCALE, { minimumFractionDigits: 2 });
+  if (i.dia === "285") ok(L("Diameter: 2.85 mm ± {0} mm", tol(0.05)));
+  else ok(i.dia ? L("Diameter: 1.75 mm ± {0} mm", tol(i.dia)) : L("Diameter: 1.75 mm"));
+  if (i.weight === "05") ok(L("Only as a 0.5 kg spool"));
+  if (i.weight === "05_1") ok(L("As a 0.5 kg and a 1 kg spool"));
+  if (i.only === "h3c") warn(L("Only for the Bambu Lab H3C and P3C"));
+  if (i.only === "x1e") warn(L("Only for the X1E and H2 series"));
+  if (i.ams === "all") ok(L("Works with all AMS units"));
+  if (i.ams === "nolite" || i.ams === "glow") ok(i.ams === "glow" ? L("Works with AMS 2 Pro, AMS HT and AMS, but wears them faster") : L("Works with AMS 2 Pro, AMS HT and AMS"));
+  if (i.ams === "limited") warn(L("External spool recommended, works only to a limited extent in AMS, AMS 2 Pro and AMS HT"));
+  if (i.ams === "nolite" || i.ams === "glow" || i.ams === "limited") warn(L("Not for the AMS lite"));
+  if (i.ams === "ht") warn(L("Only for the AMS HT, not for AMS 2 Pro, AMS or AMS lite"));
+  if (i.ams === "external" || i.ams === "external_all") warn(L("External spool only, not for any AMS"));
+  if (i.n02 === "no") warn(L("Not for the 0.2 mm nozzle"));
+  if (i.n02 === "norec") warn(L("0.2 mm nozzle not recommended"));
+  if ((i.extra || []).includes("n06")) ok(L("0.6 mm nozzle recommended"));
+  if (i.steel === "hard") warn(L("Needs a hardened steel nozzle, not for stainless steel"));
+  if (i.steel === "norec") warn(L("Stainless steel nozzle not recommended, use a hardened one"));
+  if (i.encl) warn(L("Needs an enclosed printer"));
+  if (i.only === "support") warn(L("Only for supports, not for whole models"));
+  if (i.only === "support_if") warn(L("Only for support interfaces, not for whole models"));
+  if (i.dry === "must") warn(L("Dry before use"));
+  if (i.dry === "rec") ok(L("Drying before use recommended"));
+  const ex = i.extra || [];
+  if (ex.includes("clean")) warn(L("Clean the build plate before printing"));
+  if (ex.includes("wall40")) warn(L("Slow the outer wall down to 40 mm/s"));
+  if (ex.includes("wall50")) ok(L("Outer wall at 50 mm/s for the best shine"));
+  if (ex.includes("tips")) ok(L("Read Bambu Lab's printing tips before printing"));
+  if (ex.includes("cardboard")) ok(L("Comes on a cardboard spool"));
+  if (ex.includes("pacf")) ok(L("Improved version of PA-CF (PA-CF is discontinued)"));
+  if (ex.includes("asacf")) warn(L("Currently not available: the 1 kg spool is being discontinued, a new size will follow"));
+  return n;
+}
+const eur = (v) => v.toLocaleString(LOCALE, { style: "currency", currency: "EUR" });   // store prices are in euro
+function openLineInfo(name) {
+  const l = catalogData?.find((x) => x.line === name), i = l?.info; if (!i) return;
+  closeCatSheet();
+  const feat = (i.feat || []).map((f) => f[LANG] || f.en), notes = lineNotes(i), d = asOfText(i.as_of);
+  const nRef = l.products.filter((p) => !p.discontinued && p.sold_as === "refill").length, nSp = l.products.filter((p) => !p.discontinued && p.sold_as === "spool").length;
+  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
+  wrap.innerHTML = `<div class="dlg catsheet lineinfo" role="dialog" aria-modal="true" aria-label="${esc(name)}">
+    <button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
+    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${i.uvp != null ? esc(L("RRP {0}", eur(i.uvp))) : esc(L("No RRP listed"))}</span></div></div>
+    <ul class="linotes">${feat.map((t) => `<li>${esc(t)}</li>`).join("")}${notes.map(([t, w]) => `<li class="${w ? "warn" : "tech"}">${esc(t)}</li>`).join("")}</ul>
+    ${nRef || nSp ? `<p class="sub">${nSp ? `${SPOOL_SVG.replace("<svg", '<svg class="soldicon spool"')} ${esc(Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool"))}` : ""}${nRef && nSp ? "<br>" : ""}${nRef ? `${NOSPOOL_SVG.replace("<svg", '<svg class="soldicon refill"')} ${esc(Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"))}` : ""}</p>` : ""}
+    <p class="sub">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
+  document.body.append(wrap);
+  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); } };
+  catSheet = { el: wrap, key, prev: document.activeElement, info: true };
+  document.addEventListener("keydown", key, true);
+  wrap.onclick = (e) => { if (e.target === wrap || e.target.closest("[data-cs=close]")) closeCatSheet(); };
+  requestAnimationFrame(() => wrap.classList.add("in"));
+  wrap.querySelector(".sheetx")?.focus();
+}
 $("#catlines").addEventListener("click", (e) => {
+  const ib = e.target.closest("[data-linfo]");
+  if (ib) return openLineInfo(ib.dataset.linfo);
   const el = e.target.closest("[data-cat]");
   if (!el) return;
   const pid = +el.dataset.cat, p = catalogData.flatMap((l) => l.products).find((x) => x.id === pid);

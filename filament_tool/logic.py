@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from pathlib import Path
 from typing import Optional
 
 from . import db
@@ -455,7 +456,7 @@ def catalog(conn: sqlite3.Connection) -> list:
     """All lines with all colors and the user's stock for each."""
     rows = conn.execute(
         "SELECT p.id, p.bambu_no, p.name_en, p.name_de, p.color_name, p.hex, p.colors, p.kind, "
-        "  p.in_catalog, p.discontinued, l.name AS line, l.shop_url, l.brand, "
+        "  p.in_catalog, p.discontinued, p.sold_as, l.name AS line, l.shop_url, l.brand, "
         "  (SELECT COUNT(*) FROM spools s WHERE s.product_id = p.id AND s.status != 'empty') AS owned, "
         "  (SELECT slot_id FROM spools s WHERE s.product_id = p.id AND s.in_cabinet = 1) AS cabinet_slot, "
         "  EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id) AS ever "      # had a spool once: default minimum applies
@@ -464,15 +465,33 @@ def catalog(conn: sqlite3.Connection) -> list:
     lines: dict = {}
     for r in rows:
         lines.setdefault(r["line"], []).append(dict(r))
+    info = line_info()
+    order = {n: i for i, n in enumerate(info.get("order", []))}
     out = []
     for name, products in lines.items():
         # colours Bambu Lab no longer sells do not count as missing (only shown when switched on in the options)
         active = [p for p in products if not p["discontinued"]]
         owned = sum(1 for p in active if p["owned"])
         out.append({"line": name, "total": len(active), "owned": owned,
-                    "complete": owned == len(active), "products": products})
-    out.sort(key=lambda x: (-x["owned"], x["line"]))
+                    "complete": owned == len(active), "products": products,
+                    "info": {**info["lines"][name], "as_of": info.get("as_of")} if name in info.get("lines", {}) else None})
+    # beta.15: material groups (PLA, PETG, ABS/ASA, TPU, engineering, supports), lines Bambu Lab no longer sells last in their group
+    out.sort(key=lambda x: (order.get(x["line"], len(order)), x["line"]))
     return out
+
+
+_LINE_INFO: dict = {}
+
+
+def line_info() -> dict:
+    """RRP, notes and order of the Bambu Lab lines (bambu_linien.json, as listed in the Bambu Lab store)."""
+    if not _LINE_INFO:
+        try:
+            with open(Path(__file__).resolve().parent / "bambu_linien.json", encoding="utf-8") as f:
+                _LINE_INFO.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+    return _LINE_INFO
 
 
 def lines_summary(conn: sqlite3.Connection) -> list:

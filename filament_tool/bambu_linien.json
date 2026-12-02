@@ -1,0 +1,1167 @@
+{
+ "as_of": "2026-12",
+ "source": "Bambu Lab store (DE), 12.2026",
+ "currency": "EUR",
+ "order": [
+  "PLA Basic",
+  "PLA Matte",
+  "PLA Basic Gradient",
+  "PLA Pure",
+  "PLA Lite",
+  "PLA Tough+",
+  "PLA Tough",
+  "PLA Silk+",
+  "PLA Silk",
+  "PLA Silk Multi-Color",
+  "PLA Metal",
+  "PLA Galaxy",
+  "PLA Sparkle",
+  "PLA Marble",
+  "PLA Wood",
+  "PLA Translucent",
+  "PLA Glow",
+  "PLA Palette",
+  "PLA Dynamic",
+  "PLA Aero",
+  "PLA-CF",
+  "PETG Basic",
+  "PETG Matte",
+  "PETG HF",
+  "PETG Translucent",
+  "PETG-CF",
+  "ABS",
+  "ABS-GF",
+  "ASA",
+  "ASA Aero",
+  "ASA-CF",
+  "TPU for AMS",
+  "TPU 95A HF",
+  "TPU 95A",
+  "TPU 90A",
+  "TPU 85A",
+  "TPU 75A (2.85mm)",
+  "PC",
+  "PC FR",
+  "PA6-CF",
+  "PA6-GF",
+  "PAHT-CF",
+  "PET-CF",
+  "PPA-CF",
+  "PPS-CF",
+  "Support for PLA",
+  "Support for PLA/PETG",
+  "Support for ABS",
+  "Support for PA/PET",
+  "PVA"
+ ],
+ "lines": {
+  "PLA Basic": {
+   "uvp": 16.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "Easy to print, good for beginners",
+     "de": "Einfach zu drucken & anfängerfreundlich",
+     "es": "Fácil de imprimir, ideal para principiantes"
+    },
+    {
+     "en": "Smooth surface",
+     "de": "Glatte Oberfläche",
+     "es": "Superficie lisa"
+    },
+    {
+     "en": "Made from biodegradable PLA",
+     "de": "Hergestellt aus biologisch abbaubarem PLA",
+     "es": "Fabricado con PLA biodegradable"
+    },
+    {
+     "en": "Low emissions when printing indoors",
+     "de": "Geringe Emissionen beim Drucken in Innenräumen",
+     "es": "Bajas emisiones al imprimir en interiores"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Matte": {
+   "uvp": 16.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "Easy to print, good for beginners",
+     "de": "Einfach zu drucken & anfängerfreundlich",
+     "es": "Fácil de imprimir, ideal para principiantes"
+    },
+    {
+     "en": "Matte surface",
+     "de": "Matte Oberfläche",
+     "es": "Superficie mate"
+    },
+    {
+     "en": "Made from renewable PLA",
+     "de": "Hergestellt aus erneuerbarem PLA",
+     "es": "Fabricado con PLA renovable"
+    },
+    {
+     "en": "Low emissions when printing indoors, UL GREENGUARD 2904 certified",
+     "de": "Geringe Emissionen beim Drucken in Innenräumen, zertifiziert nach UL GREENGUARD 2904",
+     "es": "Bajas emisiones en interiores, certificado UL GREENGUARD 2904"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PETG Basic": {
+   "uvp": 15.99,
+   "ams": "all",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Strong and tough",
+     "de": "Stark und robust",
+     "es": "Fuerte y resistente"
+    },
+    {
+     "en": "Affordable for outdoor use",
+     "de": "Kostengünstig für den Außenbereich",
+     "es": "Económico para exteriores"
+    },
+    {
+     "en": "Less stringing, excellent surface",
+     "de": "Weniger Fadenbildung, hervorragende Oberfläche",
+     "es": "Menos hilos, superficie excelente"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PETG Matte": {
+   "uvp": 15.99,
+   "ams": "all",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Soft matte surface",
+     "de": "Sanft matte Oberfläche",
+     "es": "Superficie mate suave"
+    },
+    {
+     "en": "Easy printing with less stringing",
+     "de": "Einfaches Drucken mit weniger Fadenbildung",
+     "es": "Impresión fácil con menos hilos"
+    },
+    {
+     "en": "Supports come off easily",
+     "de": "Stützstrukturen lassen sich leicht entfernen",
+     "es": "Los soportes se retiran fácilmente"
+    },
+    {
+     "en": "Better moisture resistance",
+     "de": "Verbesserte Feuchtigkeitsbeständigkeit",
+     "es": "Mejor resistencia a la humedad"
+    },
+    {
+     "en": "Low emissions when printing indoors",
+     "de": "Geringe Emissionen beim Drucken in Innenräumen",
+     "es": "Bajas emisiones al imprimir en interiores"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Metal": {
+   "uvp": 27.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "Metallic texture and shine",
+     "de": "Metallische Oberflächentextur und metallischer Glanz",
+     "es": "Textura y brillo metálicos"
+    },
+    {
+     "en": "No metal particles",
+     "de": "Keine Metallpartikel-Füllung",
+     "es": "Sin partículas de metal"
+    },
+    {
+     "en": "Fairly high impact strength",
+     "de": "Verhältnismäßig hohe Stoßfestigkeit",
+     "es": "Resistencia al impacto bastante alta"
+    },
+    {
+     "en": "Comes with a reusable Basic spool",
+     "de": "Lieferung enthält eine wiederverwendbare Basic-Spule",
+     "es": "Incluye una bobina Basic reutilizable"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Pure": {
+   "uvp": 21.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "Five ingredients, each certified to EU food contact tests",
+     "de": "Fünf Inhaltsstoffe, jeweils nach EU-Lebensmittelkontaktprüfung zertifiziert",
+     "es": "Cinco ingredientes, cada uno certificado según las pruebas de contacto alimentario de la UE"
+    },
+    {
+     "en": "Low emissions when printing indoors",
+     "de": "Geringe Emissionen beim Drucken in Innenräumen",
+     "es": "Bajas emisiones al imprimir en interiores"
+    },
+    {
+     "en": "Made for toys, tested to the EU toy safety standard EN 71-3",
+     "de": "Für Spielzeugmodelle, nach der EU-Spielzeugsicherheitsnorm EN 71-3 getestet",
+     "es": "Pensado para juguetes, probado según la norma europea EN 71-3"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Galaxy": {
+   "uvp": 27.99,
+   "ams": "all",
+   "n02": "norec",
+   "feat": [
+    {
+     "en": "Looks good from every angle",
+     "de": "Aus jedem Blickwinkel ansprechend",
+     "es": "Atractivo desde cualquier ángulo"
+    },
+    {
+     "en": "Elegant glossy surface",
+     "de": "Elegante, glänzende Oberfläche",
+     "es": "Superficie brillante y elegante"
+    },
+    {
+     "en": "Effortless printing",
+     "de": "Müheloses Drucken",
+     "es": "Impresión sin esfuerzo"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "ABS": {
+   "uvp": 16.99,
+   "ams": "nolite",
+   "encl": true,
+   "feat": [
+    {
+     "en": "Tough and durable",
+     "de": "Robust und langlebig",
+     "es": "Resistente y duradero"
+    },
+    {
+     "en": "Good heat and frost resistance",
+     "de": "Gute Hitze- und Frostbeständigkeit",
+     "es": "Buena resistencia al calor y a las heladas"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Palette": {
+   "uvp": 19.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "5-color mix covering the whole color wheel",
+     "de": "5-Farben-Mischung für den gesamten Farbkreis",
+     "es": "Mezcla de 5 colores que cubre todo el círculo cromático"
+    },
+    {
+     "en": "Rich, deep colors through precise control of translucency",
+     "de": "Satte, tiefe Farbtöne durch präzise Steuerung der Lichtdurchlässigkeit",
+     "es": "Colores intensos gracias al control preciso de la translucidez"
+    },
+    {
+     "en": "Clear, clean color borders",
+     "de": "Klare, saubere Farbgrenzen",
+     "es": "Bordes de color nítidos"
+    },
+    {
+     "en": "Matches the color preview in Bambu Studio",
+     "de": "Stimmt präzise mit der Farbvorschau in Bambu Studio überein",
+     "es": "Coincide con la vista previa de color de Bambu Studio"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Silk+": {
+   "uvp": 19.99,
+   "ams": "all",
+   "dry": "must",
+   "extra": [
+    "wall50"
+   ],
+   "feat": [
+    {
+     "en": "Shiny like chrome, smooth like silk",
+     "de": "Glänzend wie Chrom, glatt wie Seide",
+     "es": "Brillante como el cromo, suave como la seda"
+    },
+    {
+     "en": "Better layer adhesion",
+     "de": "Verbesserte Schichthaftung",
+     "es": "Mejor adhesión entre capas"
+    },
+    {
+     "en": "A whole spectrum of colors",
+     "de": "Ein ganzes Spektrum an Farben",
+     "es": "Todo un espectro de colores"
+    },
+    {
+     "en": "Effortless printing, flawless results",
+     "de": "Müheloses Drucken, makellose Ergebnisse",
+     "es": "Impresión sin esfuerzo, resultados impecables"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "Support for PLA": {
+   "uvp": 25.99,
+   "dia": "0.05",
+   "ams": "all",
+   "only": "support_if",
+   "weight": "05",
+   "feat": [
+    {
+     "en": "Comes off effortlessly",
+     "de": "Mühelose Entfernung",
+     "es": "Se retira sin esfuerzo"
+    },
+    {
+     "en": "Keeps every detail",
+     "de": "Jedes Detail bewahren",
+     "es": "Conserva cada detalle"
+    },
+    {
+     "en": "Affordable choice",
+     "de": "Preiswerte Wahl",
+     "es": "Opción económica"
+    }
+   ]
+  },
+  "Support for PLA/PETG": {
+   "uvp": 36.99,
+   "dia": "0.05",
+   "ams": "all",
+   "only": "support_if",
+   "dry": "must",
+   "extra": [
+    "tips"
+   ],
+   "weight": "05",
+   "feat": [
+    {
+     "en": "Easy removal without tools",
+     "de": "Einfache und werkzeuglose Entfernung",
+     "es": "Se retira fácilmente sin herramientas"
+    },
+    {
+     "en": "Smooth support interface",
+     "de": "Glatte Stützstruktur-Schnittstelle",
+     "es": "Interfaz de soporte lisa"
+    },
+    {
+     "en": "Recommended for PLA and PETG",
+     "de": "Empfohlen für PLA & PETG",
+     "es": "Recomendado para PLA y PETG"
+    },
+    {
+     "en": "Transparent look",
+     "de": "Transparentes Erscheinungsbild",
+     "es": "Aspecto transparente"
+    }
+   ]
+  },
+  "TPU for AMS": {
+   "uvp": 39.99,
+   "dia": "0.05",
+   "ams": "all",
+   "n02": "no",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Tough yet flexible",
+     "de": "Robust und dennoch flexibel",
+     "es": "Resistente y a la vez flexible"
+    },
+    {
+     "en": "Less stringing for TPU",
+     "de": "Weniger Fadenbildung bei TPU",
+     "es": "Menos hilos para un TPU"
+    },
+    {
+     "en": "Very fast TPU printing",
+     "de": "Ultraschneller TPU-Druck",
+     "es": "Impresión de TPU muy rápida"
+    }
+   ]
+  },
+  "ABS-GF": {
+   "uvp": 31.99,
+   "ams": "nolite",
+   "n02": "no",
+   "encl": true,
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Better strength and stiffness",
+     "de": "Verbesserte Festigkeit und Steifigkeit",
+     "es": "Mayor resistencia y rigidez"
+    },
+    {
+     "en": "Higher dimensional stability",
+     "de": "Höhere Dimensionsstabilität",
+     "es": "Mayor estabilidad dimensional"
+    },
+    {
+     "en": "Fine matte finish",
+     "de": "Feines mattes Finish",
+     "es": "Acabado mate fino"
+    },
+    {
+     "en": "Durable and water resistant",
+     "de": "Haltbar und wasserbeständig",
+     "es": "Duradero y resistente al agua"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "ASA": {
+   "uvp": 24.99,
+   "ams": "nolite",
+   "encl": true,
+   "feat": [
+    {
+     "en": "Exceptional UV resistance",
+     "de": "Außergewöhnliche UV-Beständigkeit",
+     "es": "Resistencia UV excepcional"
+    },
+    {
+     "en": "Exceptional temperature resistance",
+     "de": "Außergewöhnliche Temperaturbeständigkeit",
+     "es": "Resistencia térmica excepcional"
+    },
+    {
+     "en": "High impact strength and durability",
+     "de": "Hohe Schlagfestigkeit und Haltbarkeit",
+     "es": "Alta resistencia al impacto y durabilidad"
+    },
+    {
+     "en": "For long-term outdoor use",
+     "de": "Für langfristigen Außeneinsatz",
+     "es": "Para uso prolongado en exteriores"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "ASA Aero": {
+   "uvp": 51.99,
+   "ams": "nolite",
+   "encl": true,
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Tough with good impact strength",
+     "de": "Robust mit guter Schlagfestigkeit",
+     "es": "Resistente y con buena resistencia al impacto"
+    },
+    {
+     "en": "Ultralight, low density",
+     "de": "Ultraleicht & geringe Dichte",
+     "es": "Ultraligero, baja densidad"
+    },
+    {
+     "en": "Water and UV resistant",
+     "de": "Wasser- & UV-beständig",
+     "es": "Resistente al agua y a los rayos UV"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "ASA-CF": {
+   "uvp": 38.99,
+   "ams": "limited",
+   "n02": "no",
+   "steel": "hard",
+   "encl": true,
+   "dry": "must",
+   "extra": [
+    "asacf"
+   ],
+   "feat": [
+    {
+     "en": "Excellent outdoor durability",
+     "de": "Hervorragende Haltbarkeit im Außenbereich",
+     "es": "Excelente durabilidad en exteriores"
+    },
+    {
+     "en": "Optimized for large models",
+     "de": "Optimiert für große Modelle",
+     "es": "Optimizado para modelos grandes"
+    },
+    {
+     "en": "Elegant matte finish",
+     "de": "Elegantes mattes Finish",
+     "es": "Elegante acabado mate"
+    },
+    {
+     "en": "Higher stiffness for heavy-duty parts",
+     "de": "Erhöhte Steifigkeit für hochbelastbare Anwendungen",
+     "es": "Mayor rigidez para piezas exigentes"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PA6-CF": {
+   "uvp": 44.99,
+   "ams": "external",
+   "n02": "no",
+   "steel": "norec",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Superior strength and stiffness",
+     "de": "Überlegene Festigkeit und Steifigkeit",
+     "es": "Resistencia y rigidez superiores"
+    },
+    {
+     "en": "Tough and vibration resistant",
+     "de": "Zäh & vibrationsbeständig",
+     "es": "Tenaz y resistente a las vibraciones"
+    },
+    {
+     "en": "Exceptional heat resistance",
+     "de": "Außergewöhnliche Hitzebeständigkeit",
+     "es": "Resistencia térmica excepcional"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PA6-GF": {
+   "uvp": 62.99,
+   "ams": "nolite",
+   "n02": "no",
+   "steel": "norec",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Built to last",
+     "de": "Langlebig gebaut",
+     "es": "Hecho para durar"
+    },
+    {
+     "en": "Dimensionally accurate",
+     "de": "Maßhaltig",
+     "es": "Precisión dimensional"
+    },
+    {
+     "en": "Exceptional thermal properties",
+     "de": "Außergewöhnliche thermische Eigenschaften",
+     "es": "Propiedades térmicas excepcionales"
+    },
+    {
+     "en": "Chemical resistance",
+     "de": "Chemische Beständigkeit",
+     "es": "Resistencia química"
+    },
+    {
+     "en": "Smooth surface and more colors",
+     "de": "Glatte Oberfläche und mehr Farben",
+     "es": "Superficie lisa y más colores"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PAHT-CF": {
+   "uvp": null,
+   "ams": "nolite",
+   "n02": "no",
+   "steel": "norec",
+   "encl": true,
+   "dry": "must",
+   "extra": [
+    "n06",
+    "pacf"
+   ],
+   "feat": [
+    {
+     "en": "Low moisture absorption",
+     "de": "Geringe Feuchtigkeitsaufnahme",
+     "es": "Baja absorción de humedad"
+    },
+    {
+     "en": "Exceptional mechanical properties and layer adhesion",
+     "de": "Außergewöhnliche mechanische Eigenschaften & Schichthaftung",
+     "es": "Propiedades mecánicas y adhesión entre capas excepcionales"
+    },
+    {
+     "en": "High tensile strength",
+     "de": "Hohe Zugfestigkeit",
+     "es": "Alta resistencia a la tracción"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PC": {
+   "uvp": 42.99,
+   "ams": "nolite",
+   "encl": true,
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Exceptional heat resistance",
+     "de": "Außergewöhnliche Wärmebeständigkeit",
+     "es": "Resistencia térmica excepcional"
+    },
+    {
+     "en": "Excellent mechanical properties",
+     "de": "Hervorragende mechanische Eigenschaften",
+     "es": "Excelentes propiedades mecánicas"
+    },
+    {
+     "en": "High impact strength and durability",
+     "de": "Hohe Schlagfestigkeit und Haltbarkeit",
+     "es": "Alta resistencia al impacto y durabilidad"
+    },
+    {
+     "en": "Suited for engineering parts",
+     "de": "Für technische Zwecke geeignet",
+     "es": "Apto para piezas técnicas"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PC FR": {
+   "uvp": 56.99,
+   "ams": "nolite",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "UL 94-2023 V-0 flame retardant",
+     "de": "UL 94-2023 V-0 Flammwidrigkeit",
+     "es": "Retardante de llama UL 94-2023 V-0"
+    },
+    {
+     "en": "Engineering-grade mechanical properties",
+     "de": "Mechanische Eigenschaften auf technischem Niveau",
+     "es": "Propiedades mecánicas de nivel técnico"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PET-CF": {
+   "uvp": 48.99,
+   "ams": "external_all",
+   "n02": "no",
+   "steel": "norec",
+   "dry": "must",
+   "weight": "05_1",
+   "feat": [
+    {
+     "en": "Very low moisture absorption",
+     "de": "Sehr geringe Feuchtigkeitsaufnahme",
+     "es": "Absorción de humedad muy baja"
+    },
+    {
+     "en": "Excellent mechanical properties",
+     "de": "Hervorragende mechanische Eigenschaften",
+     "es": "Excelentes propiedades mecánicas"
+    },
+    {
+     "en": "High dimensional stability",
+     "de": "Hohe Dimensionsstabilität",
+     "es": "Alta estabilidad dimensional"
+    },
+    {
+     "en": "Exceptional heat resistance",
+     "de": "Außergewöhnliche Hitzebeständigkeit",
+     "es": "Resistencia térmica excepcional"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PETG Translucent": {
+   "uvp": 16.99,
+   "dia": null,
+   "ams": "all",
+   "dry": "must",
+   "extra": [
+    "tips"
+   ],
+   "feat": [
+    {
+     "en": "Lets light through",
+     "de": "Lichtdurchlässig",
+     "es": "Deja pasar la luz"
+    },
+    {
+     "en": "Strong under load",
+     "de": "Stark belastbar",
+     "es": "Muy resistente"
+    },
+    {
+     "en": "Minimal warping",
+     "de": "Minimales Verziehen",
+     "es": "Deformación mínima"
+    }
+   ]
+  },
+  "PETG-CF": {
+   "uvp": 32.99,
+   "ams": "nolite",
+   "n02": "no",
+   "steel": "norec",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Less clumping and stringing",
+     "de": "Weniger Klumpen- und Fadenbildung",
+     "es": "Menos grumos e hilos"
+    },
+    {
+     "en": "Excellent print surface",
+     "de": "Erstklassige Druckoberfläche",
+     "es": "Superficie de impresión excelente"
+    },
+    {
+     "en": "Better mechanical properties and high flexibility",
+     "de": "Verbesserte mechanische Eigenschaften & hohe Flexibilität",
+     "es": "Mejores propiedades mecánicas y alta flexibilidad"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Aero": {
+   "uvp": 47.99,
+   "ams": "all",
+   "dry": "rec",
+   "feat": [
+    {
+     "en": "Made for 3D-printed RC planes",
+     "de": "Speziell für den Druck von 3D-RC-Flugzeugen",
+     "es": "Pensado para aviones RC impresos en 3D"
+    },
+    {
+     "en": "Low density, light weight",
+     "de": "Geringe Dichte und leichtes Gewicht",
+     "es": "Baja densidad, poco peso"
+    },
+    {
+     "en": "Tough with good impact strength",
+     "de": "Robust mit guter Schlagfestigkeit",
+     "es": "Resistente y con buena resistencia al impacto"
+    },
+    {
+     "en": "Matte finish, easy to paint",
+     "de": "Mattes Finish für einfaches Bemalen",
+     "es": "Acabado mate, fácil de pintar"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Basic Gradient": {
+   "uvp": 27.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "Soft two-color gradient",
+     "de": "Weicher zweifarbiger Farbverlauf",
+     "es": "Degradado suave de dos colores"
+    },
+    {
+     "en": "Fine surface",
+     "de": "Feine Oberfläche",
+     "es": "Superficie fina"
+    },
+    {
+     "en": "Comes with a reusable Basic spool",
+     "de": "Lieferung enthält eine wiederverwendbare Basic-Spule",
+     "es": "Incluye una bobina Basic reutilizable"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Glow": {
+   "uvp": 27.99,
+   "ams": "glow",
+   "n02": "no",
+   "steel": "hard",
+   "feat": [
+    {
+     "en": "Unique glow in low light",
+     "de": "Einzigartiges Leuchten bei schwachen Lichtverhältnissen",
+     "es": "Brillo único con poca luz"
+    },
+    {
+     "en": "Comes with a reusable Basic spool",
+     "de": "Lieferung enthält eine wiederverwendbare Basic-Spule",
+     "es": "Incluye una bobina Basic reutilizable"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Marble": {
+   "uvp": 27.99,
+   "ams": "all",
+   "n02": "no",
+   "feat": [
+    {
+     "en": "Natural stone texture",
+     "de": "Natursteinähnliche Textur",
+     "es": "Textura de piedra natural"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Silk Multi-Color": {
+   "uvp": 27.99,
+   "dia": null,
+   "ams": "all",
+   "dry": "must",
+   "extra": [
+    "wall40"
+   ],
+   "feat": [
+    {
+     "en": "Silky smooth surface with dynamic color changes",
+     "de": "Seidig glatte Oberfläche mit dynamischen Farbwechseln",
+     "es": "Superficie sedosa con cambios de color dinámicos"
+    },
+    {
+     "en": "Adjustable shine",
+     "de": "Regulierbarer Glanz",
+     "es": "Brillo ajustable"
+    }
+   ]
+  },
+  "PLA Sparkle": {
+   "uvp": 27.99,
+   "ams": "all",
+   "n02": "no",
+   "feat": [
+    {
+     "en": "Special glitter look",
+     "de": "Besondere Glitzer-Optik",
+     "es": "Aspecto brillante especial"
+    },
+    {
+     "en": "Fairly high impact strength",
+     "de": "Relativ hohe Schlagfestigkeit",
+     "es": "Resistencia al impacto bastante alta"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Tough+": {
+   "uvp": 23.99,
+   "ams": "all",
+   "feat": [
+    {
+     "en": "Built to last",
+     "de": "Ausgelegt auf Langlebigkeit",
+     "es": "Hecho para durar"
+    },
+    {
+     "en": "Withstands repeated bending",
+     "de": "Hält wiederholtem Biegen stand",
+     "es": "Resiste flexiones repetidas"
+    },
+    {
+     "en": "Prints that last",
+     "de": "Drucke, die lange halten",
+     "es": "Impresiones duraderas"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Translucent": {
+   "uvp": 19.99,
+   "ams": "all",
+   "extra": [
+    "clean"
+   ],
+   "feat": [
+    {
+     "en": "Translucent look that scatters light",
+     "de": "Transluzentes Aussehen, das Licht streut",
+     "es": "Aspecto translúcido que difumina la luz"
+    },
+    {
+     "en": "Bonds with all PLA filaments",
+     "de": "Verbindet sich mit allen PLA-Filamenten",
+     "es": "Se une con todos los filamentos PLA"
+    },
+    {
+     "en": "Durable for continuous use",
+     "de": "Langlebig für den Dauereinsatz",
+     "es": "Duradero para uso continuo"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA Wood": {
+   "uvp": 27.99,
+   "ams": "all",
+   "n02": "no",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Feels like real wood",
+     "de": "Fühlt sich wie echtes Holz an",
+     "es": "Se siente como madera real"
+    },
+    {
+     "en": "Matte surface, fine texture",
+     "de": "Matte Oberfläche, feine Textur",
+     "es": "Superficie mate, textura fina"
+    },
+    {
+     "en": "Combines well with other PLA",
+     "de": "Perfekte Integration mit anderen PLA",
+     "es": "Se combina bien con otros PLA"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PLA-CF": {
+   "uvp": 26.99,
+   "ams": "all",
+   "n02": "no",
+   "steel": "norec",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Carbon fiber texture, less visible layer lines",
+     "de": "Kohlefaser-Textur & minimierte Schichtlinien",
+     "es": "Textura de fibra de carbono, capas menos visibles"
+    },
+    {
+     "en": "Better mechanical properties",
+     "de": "Verbesserte mechanische Eigenschaften",
+     "es": "Mejores propiedades mecánicas"
+    },
+    {
+     "en": "Stable print dimensions",
+     "de": "Stabilisierte Druckabmessungen",
+     "es": "Dimensiones de impresión estables"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "PPA-CF": {
+   "uvp": 155.99,
+   "dia": "0.05",
+   "ams": "external",
+   "n02": "no",
+   "steel": "hard",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Metal-like strength",
+     "de": "Metallähnliche Festigkeit",
+     "es": "Resistencia similar al metal"
+    },
+    {
+     "en": "Industrial-grade precision",
+     "de": "Präzision in Industriequalität",
+     "es": "Precisión de nivel industrial"
+    },
+    {
+     "en": "Stable in humid conditions",
+     "de": "Stabile Leistung unter feuchten Bedingungen",
+     "es": "Estable en condiciones húmedas"
+    },
+    {
+     "en": "Unmatched performance at high temperatures",
+     "de": "Unübertroffene Leistung bei hohen Temperaturen",
+     "es": "Rendimiento inigualable a altas temperaturas"
+    }
+   ]
+  },
+  "PPS-CF": {
+   "uvp": 133.99,
+   "dia": "0.05",
+   "ams": "external",
+   "n02": "no",
+   "steel": "norec",
+   "dry": "must",
+   "only": "x1e",
+   "extra": [
+    "cardboard"
+   ],
+   "feat": [
+    {
+     "en": "Extremely high heat resistance",
+     "de": "Extrem hohe Hitzebeständigkeit",
+     "es": "Resistencia térmica extremadamente alta"
+    },
+    {
+     "en": "Top flame retardancy",
+     "de": "Erstklassige Flammwidrigkeit",
+     "es": "Retardancia a la llama de primera"
+    },
+    {
+     "en": "Unique mechanical properties",
+     "de": "Einzigartige mechanische Eigenschaften",
+     "es": "Propiedades mecánicas únicas"
+    },
+    {
+     "en": "Resistant to solvents and chemicals",
+     "de": "Lösungsmittel- und chemikalienbeständig",
+     "es": "Resistente a disolventes y químicos"
+    },
+    {
+     "en": "Extremely low water absorption",
+     "de": "Extrem niedrige Wasseraufnahme",
+     "es": "Absorción de agua extremadamente baja"
+    }
+   ]
+  },
+  "PVA": {
+   "uvp": 41.99,
+   "ams": "all",
+   "n02": "no",
+   "only": "support",
+   "dry": "must",
+   "extra": [
+    "tips"
+   ],
+   "weight": "05",
+   "feat": [
+    {
+     "en": "Smooth support interface",
+     "de": "Glatte Stützstruktur-Schnittstelle",
+     "es": "Interfaz de soporte lisa"
+    },
+    {
+     "en": "Recommended for PLA",
+     "de": "Empfohlen für PLA",
+     "es": "Recomendado para PLA"
+    }
+   ],
+   "dia": "0.03"
+  },
+  "Support for ABS": {
+   "uvp": 16.99,
+   "dia": "0.05",
+   "ams": "nolite",
+   "only": "support",
+   "encl": true,
+   "dry": "must",
+   "weight": "05",
+   "feat": [
+    {
+     "en": "Supports come off easily",
+     "de": "Einfaches Entfernen der Stützstrukturen",
+     "es": "Los soportes se retiran fácilmente"
+    },
+    {
+     "en": "Excellent support interface",
+     "de": "Hervorragende Qualität der Stützstruktur-Schnittstelle",
+     "es": "Excelente interfaz de soporte"
+    }
+   ]
+  },
+  "TPU 75A (2.85mm)": {
+   "uvp": 51.99,
+   "dia": "285",
+   "ams": "none",
+   "dry": "must",
+   "only": "h3c",
+   "feat": [
+    {
+     "en": "Ultra soft, ready for wearables",
+     "de": "Ultra-weich, bereit für Wearables",
+     "es": "Ultrablando, listo para wearables"
+    },
+    {
+     "en": "2.85 mm: FlexFeed, reliable printing",
+     "de": "2,85 mm: FlexFeed, zuverlässiger Druck",
+     "es": "2,85 mm: FlexFeed, impresión fiable"
+    },
+    {
+     "en": "10 mm³/s flow rate",
+     "de": "10 mm³/s Durchflussrate",
+     "es": "Caudal de 10 mm³/s"
+    },
+    {
+     "en": "Naturally matte, no oily shine",
+     "de": "Natürlich matt, kein öliger Glanz",
+     "es": "Mate natural, sin brillo aceitoso"
+    },
+    {
+     "en": "Tested and certified for skin contact",
+     "de": "Getestet und zertifiziert für Hautkontakt",
+     "es": "Probado y certificado para contacto con la piel"
+    }
+   ]
+  },
+  "TPU 85A": {
+   "uvp": 47.99,
+   "dia": "0.05",
+   "ams": "ht",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Best choice for shock absorption",
+     "de": "Die beste Wahl für Stoßdämpfung",
+     "es": "La mejor opción para absorber impactos"
+    },
+    {
+     "en": "Exceptionally low wear for lasting performance",
+     "de": "Außergewöhnlich geringer Verschleiß für langanhaltende Leistung",
+     "es": "Desgaste excepcionalmente bajo, rendimiento duradero"
+    },
+    {
+     "en": "Multi-material printing with PLA / PETG",
+     "de": "Multi-Material-Druck mit PLA / PETG",
+     "es": "Impresión multimaterial con PLA / PETG"
+    }
+   ]
+  },
+  "TPU 90A": {
+   "uvp": 43.99,
+   "dia": "0.05",
+   "ams": "ht",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "Best choice for shock absorption",
+     "de": "Die beste Wahl für Stoßdämpfung",
+     "es": "La mejor opción para absorber impactos"
+    },
+    {
+     "en": "Exceptional wear resistance for lasting performance",
+     "de": "Außergewöhnliche Verschleißfestigkeit für langanhaltende Leistung",
+     "es": "Resistencia al desgaste excepcional, rendimiento duradero"
+    },
+    {
+     "en": "Multi-material printing with PLA / PETG",
+     "de": "Multi-Material-Druck mit PLA / PETG",
+     "es": "Impresión multimaterial con PLA / PETG"
+    }
+   ]
+  },
+  "TPU 95A HF": {
+   "uvp": 34.99,
+   "ams": "external",
+   "dry": "must",
+   "feat": [
+    {
+     "en": "High-speed TPU printing",
+     "de": "Hochgeschwindigkeits-TPU-Druck",
+     "es": "Impresión de TPU a alta velocidad"
+    },
+    {
+     "en": "Soft, flexible and tough",
+     "de": "Weich, flexibel & robust",
+     "es": "Blando, flexible y resistente"
+    },
+    {
+     "en": "Excellent impact strength and flexibility",
+     "de": "Hervorragende Schlagfestigkeit und Flexibilität",
+     "es": "Excelente resistencia al impacto y flexibilidad"
+    }
+   ],
+   "dia": "0.03"
+  }
+ }
+}
