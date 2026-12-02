@@ -1133,6 +1133,8 @@ function amsItem(t) {
     ${!sp && t.tray_uuid ? `<i class="lbreak"></i><button class="primary small" data-adopt="${esc(t.entity)}" data-printer="${esc(t.printer || "")}">${L("Add to storage")}</button>` : ""}
     ${!sp && t.assignable ? `<i class="lbreak"></i><button class="small" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Experimental: tell PixxelSpool which of your spools this is"))}"><span class="beta">β</span>${L("Assign spool")}</button>` : ""}</li>`;
 }
+// "AMS 2 · Slot 1" -> "AMS 2": a thicker line where the next AMS starts
+const unitOf = (t) => String(t.name || "").split(" · ")[0];
 function drawAms() {
   const list = (overview.ams || []).filter((t) => !extInCard(t)), el = $("#ams");
   el.hidden = !list.length;
@@ -1163,7 +1165,8 @@ function drawAms() {
     return `<li class="swrow"><span class="slotname">${esc(L("Track Switch"))}</span><span class="what sub">${lanes.join(" · ")}</span></li>`;
   };
   el.innerHTML = `<h3 class="fold" id="amsfold">${T("amsTitle")} <span class="sub foldsum">${T("amsSummary", loaded)}${humid}</span><span class="chev">›</span></h3><ul>` +
-    byPrinter((ts) => swRow(ts) + ts.filter((t) => !isExt(t)).map(item).join("")) +
+    byPrinter((ts) => swRow(ts) + ts.filter((t) => !isExt(t)).map((t, i, a) =>
+      i && unitOf(a[i - 1]) !== unitOf(t) ? item(t).replace('<li class="', '<li class="newunit ') : item(t)).join("")) +
     (ext.length ? `<li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li>` : "") +
     `</ul>`;
   $("#amsfold").onclick = () => { amsOpen = !amsOpen; setPref("amsOpen", amsOpen ? "1" : "0"); el.classList.toggle("open", amsOpen); };

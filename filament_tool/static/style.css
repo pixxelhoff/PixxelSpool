@@ -177,6 +177,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .ams ul { list-style: none; margin: 0; padding: 0; }
 .ams li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .ams li:first-child { border-top: 0; }
+.ams li.newunit { border-top: 3px solid color-mix(in srgb, var(--quiet) 55%, transparent); margin-top: 2px; }   /* next AMS */
 .ams li[data-spool] { cursor: pointer; }
 .ams .slotname { width: 104px; flex: none; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .ams .what { flex: 1; min-width: 0; }
