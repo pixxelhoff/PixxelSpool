@@ -3397,7 +3397,11 @@ $("#imgfile").onchange = () => {
 $("#imgcv").onclick = (e) => {
   if (!imgEl) return;
   const cv = $("#imgcv"), r = cv.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  // the canvas is scaled with object-fit: contain: a tall picture sits centered with empty bands beside it,
+  // so the click is measured against the drawn picture, not the whole element
+  const k = Math.min(r.width / cv.width, r.height / cv.height), cw = cv.width * k, ch = cv.height * k;
+  const x = (e.clientX - r.left - (r.width - cw) / 2) / cw, y = (e.clientY - r.top - (r.height - ch) / 2) / ch;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
   // average over a small area of the original image (without markers)
   const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = cv.height;
   const tc = tmp.getContext("2d"); tc.drawImage(imgEl, 0, 0, cv.width, cv.height);
