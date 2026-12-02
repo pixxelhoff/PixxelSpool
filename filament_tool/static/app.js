@@ -1389,20 +1389,22 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-sortok]")) sortEnd(true);
 });
 document.addEventListener("dragstart", (e) => {
-  const el = e.target.closest?.(".slot[data-spool][draggable]"); if (!el || !SORT.on) return;
+  // #137: spools in the reserve can be dragged onto a storage slot too
+  const el = e.target.closest?.(".slot[data-spool][draggable], .shelf .chip[data-spool][draggable]"); if (!el || !SORT.on) return;
   dragId = +el.dataset.spool; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragId));
   el.classList.add("dragging"); document.body.classList.add("dnd");
 });
 document.addEventListener("dragend", () => { dragId = null; document.body.classList.remove("dnd");
-  document.querySelectorAll(".slot.dragging, .slot.dropok").forEach((x) => x.classList.remove("dragging", "dropok")); });
+  document.querySelectorAll(".dragging, .dropok").forEach((x) => x.classList.remove("dragging", "dropok")); });
 document.addEventListener("dragover", (e) => {
   if (dragId == null) return;
-  const t = e.target.closest?.(".slot[data-slot]"); document.querySelectorAll(".slot.dropok").forEach((x) => x !== t && x.classList.remove("dropok"));
+  const t = e.target.closest?.(".slot[data-slot], .shelf[data-slot]"); document.querySelectorAll(".dropok").forEach((x) => x !== t && x.classList.remove("dropok"));
   if (!t || +t.dataset.spool === dragId) return;
+  if (t.classList.contains("shelf") && overview.slots.find((x) => x.id === t.dataset.slot)?.spools.some((s) => s.id === dragId)) return;
   e.preventDefault(); e.dataTransfer.dropEffect = "move"; t.classList.add("dropok");
 });
 document.addEventListener("drop", async (e) => {
-  const t = e.target.closest?.(".slot[data-slot]"); if (dragId == null || !t || !SORT.on) return;
+  const t = e.target.closest?.(".slot[data-slot], .shelf[data-slot]"); if (dragId == null || !t || !SORT.on) return;
   e.preventDefault();
   const id = dragId, other = t.dataset.spool ? +t.dataset.spool : null, slot = t.dataset.slot;
   if (other === id) return;
@@ -1495,7 +1497,7 @@ function drawStorage() {
   }).join("");
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
     `<div class="shelf" data-slot="${sl.id}"><b>${T("shelf", sl.cabinet, sl.row)} · ${T("spools", sl.spools.length)}</b>` +
-    sl.spools.map((sp) => `<div class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)}
+    sl.spools.map((sp) => `<div class="chip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
       <span class="sub">${esc(sp.bambu_no ?? "")}${sp.is_refill ? " · " + T("refill") : ""}</span></div>`).join("") +
     `</div>`).join("");
   const ovN = overview.slots.filter((s) => s.kind === "overflow").reduce((n, s) => n + s.spools.length, 0);
