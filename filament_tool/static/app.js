@@ -3129,7 +3129,7 @@ function drawProject() {
     const sps = spoolsOf(p.id), main = sps.find((s) => s.ams_slot) || sps.find((s) => s.in_cabinet) || sps[0];
     const where = !main ? `<span class="bad">${L("missing")}</span>` :
       main.ams_slot ? `<b>${esc(amsWhere(main))}</b>` : `<b>${esc(main.slot_id ?? "–")}</b>${main.in_cabinet ? "" : " (" + L("reserve") + ")"}`;
-    const rest = main && main.remain_pct != null ? ` · ${shownPct(main)} %` : "";
+    const rest = main && gramsLeft(main) != null ? ` · ${gramsLeft(main)} g` : "";   // grams, not percent
     const more = sps.length > 1 ? " · " + T("spools", sps.length) : "";
     return `<li ${main ? `data-spool="${main.id}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}</span><br><span class="sub">${where}${rest}${more}</span></span>
       ${main ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>` + (openOf(p.id)
