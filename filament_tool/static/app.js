@@ -2727,7 +2727,7 @@ function drawInsights() {
     : `<div class="spoolbal${short > 0 ? " short" : " ok"}">
     <div class="sbres"><b>${short > 0 ? short : "✓"}</b><span>${short > 0 ? esc(Lp(short, "empty spool missing", "empty spools missing")) : esc(L("enough empty spools"))}</span></div>
     <div class="sbcalc"><div class="sbeq">${terms.map((t) => `<span><b>${t[0]}</b> ${esc(t[1])}</span>`).join("<i>+</i>")}${terms.length > 1 ? `<i>=</i><span class="sum"><b>${rNeed}</b> ${esc(L("refills"))}</span>` : ` <span>${esc(L("refills"))}</span>`}</div>
-      <div class="sub">${short > 0 ? esc(L("They need {0} empty spools, you have {1}. Order some colors with a spool instead of as a refill.", rNeed, empt))
+      <div class="sub">${short > 0 ? esc(L("They need {0} empty spools, you have {1}.", rNeed, empt))
         : esc(L("They need {0} empty spools, you have {1}: {2} left over.", rNeed, empt, -short))}</div></div></div>`;   // the count in the heading: colors put on the list and below their minimum, not the suggestions
   se.classList.toggle("open", shopOpen);
   setHtml(se, foldHead("shopfold", L("Shopping list"), onList ? Lp(spoolsOnList, "{0} spool", "{0} spools") : L("list is empty")) + `<div class="foldbody">` +

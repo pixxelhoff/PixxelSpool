@@ -1314,7 +1314,7 @@
  "There must be at least one storage unit": "Debe haber al menos un almacén",
  "There was enough filament for the last print.": "En la última impresión hubo filamento suficiente.",
  "These spools are not where they belong: outside the block of their line, or in a storage that does not suit the material (e.g. PETG outside the dry zone). Spools you put on a slot yourself are not listed. Work through the list from the top and tap “Done” after each move. Greyed-out steps become possible once an earlier step has freed the slot.": "Estas bobinas no están donde les corresponde: fuera del bloque de su línea o en un almacén que no conviene al material (p. ej. PETG fuera de la zona seca). Las bobinas que has colocado tú mismo no aparecen. Recorre la lista desde arriba y pulsa «Hecho» tras cada movimiento. Los pasos en gris serán posibles cuando un paso anterior haya liberado el sitio.",
- "They need {0} empty spools, you have {1}. Order some colors with a spool instead of as a refill.": "Necesitan {0} bobinas vacías, tienes {1}. Pide algunos colores con bobina en vez de como recarga.",
+ "They need {0} empty spools, you have {1}.": "Necesitan {0} bobinas vacías, tienes {1}.",
  "They need {0} empty spools, you have {1}: {2} left over.": "Necesitan {0} bobinas vacías, tienes {1}: sobran {2}.",
  "This AMS has its own power supply": "Este AMS tiene su propia fuente de alimentación",
  "This backup is protected with a password. Please enter it.": "Esta copia está protegida con contraseña. Introdúcela.",
