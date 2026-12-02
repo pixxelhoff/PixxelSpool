@@ -281,7 +281,7 @@ function drawSide() {
     ${sizeGroup()}
     <div class="grp"><b>${esc(T("Content"))}</b>${content}${qrGroup()}</div>
     <div class="grp"><b>${esc(T("Look"))}</b>
-      ${sw("strip", T("Colored strip"))}${sw("black", T("Black only (thermal printers)"))}
+      ${sw("black", T("Black only (thermal printers)"))}${sw("strip", T("Colored strip"))}
       ${S.black ? "" : `<label class="row"><span>${esc(T("Color"))}</span><input type="color" data-c="color" value="${esc(S.color)}"></label>`}
       ${S.media === "a4" ? sw("round", T("Rounded corners")) + sw("cut", T("Cut lines")) : ""}</div>
     ${S.media === "a4" ? sheetGroup() : ""}${printGroup()}`;
