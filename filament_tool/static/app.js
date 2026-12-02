@@ -4537,16 +4537,19 @@ function applyStatTab() {
   document.querySelectorAll("#stattabs [data-st]").forEach((b) => { b.classList.toggle("on", b.dataset.st === statTab); b.setAttribute("aria-selected", b.dataset.st === statTab); });
   document.querySelectorAll("#statsview [data-sv]").forEach((el) => el.classList.toggle("svoff", el.dataset.sv !== statTab));
   if ($("#statrange")) $("#statrange").hidden = statTab === "overview";
+  if (statTab === "money" && $("#phchart") && Math.abs($("#phchart").clientWidth - phW) > 8) drawPriceChart();
 }
 document.querySelectorAll("#stattabs [data-st]").forEach((b) => (b.onclick = () => { statTab = b.dataset.st; setPref("statTab", statTab); applyStatTab(); window.scrollTo(0, 0); }));
 applyStatTab();
 // price history of one line: one line through the delivery prices, the line price as a dashed reference
-let phSel = 0;
+let phSel = 0, phW = 0, phT;
+addEventListener("resize", () => { clearTimeout(phT); phT = setTimeout(() => { const w = $("#phchart")?.clientWidth; if (w && Math.abs(w - phW) > 8) drawPriceChart(); }, 150); });
 function drawPriceChart() {
   const h = statsData?.price_history?.[phSel] || statsData?.price_history?.[0], el = $("#phchart"); if (!h || !el) return;
   // F13: spools and refills are two lines, so a cheaper refill does not look like a price drop
   const series = [{ key: "spool", name: L("Spool"), pts: h.points || [] }, { key: "refill", name: L("Refill"), pts: h.refill_points || [] }].filter((s) => s.pts.length);
-  const all = series.flatMap((s) => s.pts), W = 640, H = 200, pl = 48, pr = 12, pt = 12, pb = 28;
+  // drawn at its real width (a fixed viewBox stretched the text and dots on wide screens)
+  const all = series.flatMap((s) => s.pts), W = Math.max(280, Math.round(el.clientWidth || 640)), H = 200, pl = 48, pr = 12, pt = 12, pb = 28;
   const t = (d) => new Date(d + "T12:00").getTime(), days = all.map((p) => t(p.day)), t0 = Math.min(...days), t1 = Math.max(...days);
   const vals = all.map((p) => p.price).concat(h.line_price != null ? [h.line_price] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(1, (hi - lo) * 0.15); lo = Math.max(0, Math.floor(lo - pad)); hi = Math.ceil(hi + pad);
@@ -4555,6 +4558,7 @@ function drawPriceChart() {
   const cur = SET().currency || "€";
   const first = all.reduce((a, p) => (t(p.day) < t(a.day) ? p : a)), last = all.reduce((a, p) => (t(p.day) > t(a.day) ? p : a));
   const rows = series.flatMap((s) => s.pts.map((p) => ({ ...p, kind: s.name }))).sort((a, b) => t(a.day) - t(b.day));
+  phW = W;
   el.innerHTML = `${series.length > 1 ? `<div class="phlegend">${series.map((s) => `<span class="ph-${s.key}"><i></i>${esc(s.name)}</span>`).join("")}</div>` : ""}<svg class="phsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L("Price history"))} ${esc(h.line)}">
     ${ticks.map((v) => `<line class="phgrid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="phax" x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)} ${esc(cur)}</text>`).join("")}
     ${h.line_price != null ? `<line class="phref" x1="${pl}" x2="${W - pr}" y1="${y(h.line_price)}" y2="${y(h.line_price)}"/><text class="phax" x="${W - pr}" y="${y(h.line_price) - 5}" text-anchor="end">${esc(L("Line price"))} ${esc(money(h.line_price))}</text>` : ""}
