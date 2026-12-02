@@ -256,7 +256,7 @@ function printGroup() {
   // the label size, to open and share to the app (on the iPhone: Share in Safari's PDF view). On an A4 sheet the
   // PDF has the A4 pages (#144)
   const pdf = `<div class="pdfrow"><button id="pdfopen" ${SEL.size ? "" : "disabled"}>${esc(T("Open as PDF"))}</button><button id="pdfdl" ${SEL.size ? "" : "disabled"}>${esc(T("Download PDF"))}</button></div>
-    <p class="hint">${esc(a4 ? T("A PDF with the A4 pages, to print or keep.") : T("For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size."))}</p>`;
+    ${a4 ? `<p class="hint">${esc(T("A PDF with the A4 pages, to print or keep."))}</p>` : ""}`;
   return `${pdf}${HOMESCREEN ? `<p class="hint"><b>${esc(T("Printing does not work in the Home Screen app. Copy the link and open it in Safari to print."))}</b></p>
       <button class="printbtn" id="copy">${esc(T("Copy link"))}</button>`
     : `<button class="printbtn" id="print" ${SEL.size ? "" : "disabled"}>${esc(T("Print"))}</button>`}
@@ -274,9 +274,7 @@ function drawSide() {
     : `${sw("type", T("Material"))}${sw("brand", T("Brand"))}${sw("colorName", T("Color name"))}${sw("swatch", T("Color dot"), S.black)}
       ${sw("no", T("Article number"))}${sw("hex", T("Hex code"))}
       ${MODE === "spools" ? sw("cabinet", T("Storage name")) + sw("place", T("Storage slot")) + sw("received", T("Received")) + sw("price", T("Price")) : ""}`;
-  $side.innerHTML = `${head}<p class="sub">${esc(SLOTS ? T("Labels for your storage slots. The QR code opens the slot in PixxelSpool.")
-      : MODE === "colors" ? T("One label per color, for example for samples or a box. Tick the colors below.")
-      : T("Labels to stick on your spools. The QR code opens the spool in PixxelSpool."))}</p>
+  $side.innerHTML = `${head}
     <div class="grp"><b>${esc(T("Print on"))}</b><div class="chips"><button class="chip ${S.media === "roll" ? "on" : ""}" data-media="roll">${esc(T("Label printer"))}</button><button class="chip ${S.media === "a4" ? "on" : ""}" data-media="a4">${esc(T("A4 sheet"))}</button></div></div>
     ${sizeGroup()}
     <div class="grp"><b>${esc(T("Content"))}</b>${content}${qrGroup()}</div>
