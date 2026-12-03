@@ -1148,6 +1148,29 @@ def _current_job(pid: str) -> Optional[dict]:
             "name": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
 
 
+def _line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) -> list:
+    """What speaks against a Bambu Lab line (entry of bambu_linien.json) on these nozzles and this printer model.
+    The nozzle rules only apply when every candidate nozzle is affected (unknown which one prints). slot: the AMS
+    rules too (None = where the spool goes is not known yet)."""
+    every = lambda test: bool(cand) and all(test(n) for n in cand)
+    issues = []
+    if li.get("n02") in ("no", "norec") and every(lambda n: n.get("diameter") is not None and abs(n["diameter"] - 0.2) < 0.01):
+        issues.append({"code": "n02", "level": li["n02"]})
+    if li.get("steel") in ("hard", "norec") and every(lambda n: n.get("material") == "stainless"):
+        issues.append({"code": "steel", "level": "no" if li["steel"] == "hard" else "norec"})
+    if li.get("encl") and model in bambu.NO_ENCLOSURE:
+        issues.append({"code": "encl", "level": "no"})
+    if slot is not None and slot.startswith("AMS"):
+        ams = li.get("ams")
+        if ams in ("external", "none"):
+            issues.append({"code": "ams", "level": "no"})
+        elif ams == "ht" and not slot.startswith("AMS HT"):
+            issues.append({"code": "ht", "level": "no"})
+        elif ams == "nolite" and model in bambu.AMS_LITE:
+            issues.append({"code": "lite", "level": "no"})
+    return issues
+
+
 def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
     """Filament that does not suit the nozzle or the printer (data per Bambu Lab line, bambu_linien.json): 0.2 mm
     nozzle, stainless steel nozzle, no enclosure, AMS lite, AMS at all, only the AMS HT. One entry per slot with its
@@ -1168,23 +1191,7 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
         li = info.get(line or "")
         if not li:
             continue
-        cand = noz.get(slot) or noz.get("*") or []
-        every = lambda test: bool(cand) and all(test(n) for n in cand)   # unknown nozzle: only when all of them fit the rule
-        issues = []
-        if li.get("n02") in ("no", "norec") and every(lambda n: n["diameter"] is not None and abs(n["diameter"] - 0.2) < 0.01):
-            issues.append({"code": "n02", "level": li["n02"]})
-        if li.get("steel") in ("hard", "norec") and every(lambda n: n["material"] == "stainless"):
-            issues.append({"code": "steel", "level": "no" if li["steel"] == "hard" else "norec"})
-        if li.get("encl") and model in bambu.NO_ENCLOSURE:
-            issues.append({"code": "encl", "level": "no"})
-        in_ams = slot.startswith("AMS")
-        ams = li.get("ams")
-        if in_ams and ams in ("external", "none"):
-            issues.append({"code": "ams", "level": "no"})
-        elif in_ams and ams == "ht" and not slot.startswith("AMS HT"):
-            issues.append({"code": "ht", "level": "no"})
-        elif in_ams and ams == "nolite" and model in bambu.AMS_LITE:
-            issues.append({"code": "lite", "level": "no"})
+        issues = _line_issues(li, noz.get(slot) or noz.get("*") or [], model, slot)
         if issues:
             color = ((sp.get("name_de") if settings.lang() == "de" else sp.get("name_en")) or sp.get("color_name")) if sp else (tr.get("match") or {}).get("color")
             out.append({"slot": slot, "line": line, "color": color or "",
@@ -1284,6 +1291,7 @@ def _ams_view(only: str = "") -> list:
             if (only and pid != only) or not _direct(pid):
                 continue
             name = _pname(pid)
+            mine = []
             for tr in t.state.get("trays") or []:
                 sp = None
                 extra = {}
@@ -1297,7 +1305,13 @@ def _ams_view(only: str = "") -> list:
                                      "AND s.status != 'empty'", (tr["name"], pid)).fetchone()
                     sp = dict(r) if r else None
                     extra = {"assignable": sp is None}
-                out.append({**tr, "spool": sp, "printer": pid, "printer_name": name, **extra})
+                mine.append({**tr, "spool": sp, "printer": pid, "printer_name": name, **extra})
+            # #166: a loaded filament that does not suit the nozzle or the printer gets its reasons along (⚠ in the slot)
+            try:
+                fit = {f["slot"]: f["issues"] for f in _fit_issues(pid, [x["name"] for x in mine if x.get("name")], {x["name"]: x for x in mine if x.get("name")})}
+            except Exception:  # noqa: BLE001 - a hint must never break the AMS view
+                fit = {}
+            out.extend({**x, "fit": fit.get(x.get("name"), [])} for x in mine)
     return out
 
 
@@ -1597,6 +1611,37 @@ async def threemf_job_start(request: Request):
         job = _tmf_jobs[jid] = {"progress": 0.0, "done": False, "cancel": False, "result": None, "error": None, "ended": 0}
     threading.Thread(target=_tmf_run, args=(job, blob), daemon=True, name="3mf").start()
     return {"id": jid}
+
+
+@app.post("/api/fit")
+def fit_check(payload: dict = Body(...)):
+    """#167: do these Bambu Lab lines suit the printer? With "printer"/"nozzles" (from a 3MF file) against those,
+    else against the connected printers: a line is only reported when it suits none of them. Returns {line: issues}."""
+    info = logic.line_info().get("lines") or {}
+    lines = [x for x in (payload.get("lines") or []) if isinstance(x, str)][:100]
+    if payload.get("printer") or payload.get("nozzles"):
+        model = re.sub(r"^Bambu Lab\s+", "", str(payload.get("printer") or "")).strip()
+        cand = []
+        for n in payload.get("nozzles") or []:
+            if isinstance(n, dict):
+                try:
+                    d = float(n["diameter"]) if n.get("diameter") is not None else None
+                except (TypeError, ValueError):
+                    d = None
+                cand.append({"diameter": d, "material": str(n.get("material") or "")})
+        targets = [(model, cand)]
+    else:
+        targets = [(bambu.model_name(t._serial), bambu.slot_nozzles(t.state).get("*") or [])
+                   for pid, t in list(_printers.items()) if _direct(pid)]
+    out = {}
+    for name in lines:
+        li = info.get(name)
+        if not li or not targets:
+            continue
+        per = [_line_issues(li, cand, model) for model, cand in targets]
+        if all(per):
+            out[name] = per[0]
+    return out
 
 
 @app.get("/api/3mf/jobs/{jid}")

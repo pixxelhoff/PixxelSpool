@@ -197,6 +197,21 @@ def _settings(z: zipfile.ZipFile) -> dict:
     return {}
 
 
+def _nozzles(st: dict) -> list:
+    """Nozzles the file was sliced for: diameter and "stainless"/"hardened" (empty when the file does not say)."""
+    as_list = lambda v: v if isinstance(v, list) else ([v] if v not in (None, "") else [])
+    types = [str(t).lower() for t in as_list(st.get("nozzle_type"))]
+    out = []
+    for i, d in enumerate(as_list(st.get("nozzle_diameter"))):
+        t = types[i] if i < len(types) else (types[0] if types else "")
+        try:
+            dia = float(d)
+        except (TypeError, ValueError):
+            dia = None
+        out.append({"diameter": dia, "material": "stainless" if "stainless" in t else "hardened" if "hardened" in t else ""})
+    return out
+
+
 def _num(v, default: float) -> float:
     if isinstance(v, list):
         v = v[0] if v else None
@@ -393,6 +408,7 @@ def analyze(blob: bytes, progress=None) -> dict:
     return {
         "sliced": sliced,
         "printer": st.get("printer_model") or "",
+        "nozzles": _nozzles(st),
         "settings": {"layer_height": lh, "walls": walls, "infill_pct": round(infill * 100), "top_bottom": shells},
         "filaments": fil,
         "objects": parts_out,

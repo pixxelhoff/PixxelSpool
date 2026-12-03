@@ -2368,3 +2368,10 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 .cabbeside.stack .uphead { display: none; }
 .cabbeside.stack > .grid + .grid { margin-top: 5px; }
 .cabedit .chk label.off { opacity: .5; }
+/* #166: ⚠ at an AMS slot whose filament does not suit the nozzle or printer */
+.fitwarn { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--warn, #e0a030); font-size: 13px; line-height: 1; cursor: pointer; }
+.fitwarn.no { color: var(--bad, #e5484d); }
+/* #167: line does not suit the printer (3MF check, project) */
+.fithint { font-size: 12px; margin-top: 2px; }
+.fithint .fitno { color: var(--bad); font-weight: 600; }
+.fithint .fitrec { color: var(--warn); font-weight: 600; }

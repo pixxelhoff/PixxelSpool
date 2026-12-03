@@ -1198,7 +1198,7 @@ function amsItem(t) {
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
   const busy = PACTIVE.includes((printerData?.printers || []).find((p) => p.id === t.printer)?.state);
   return `<li class="${empty ? "empty" : ""} ${t.active && busy ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
-    <span class="slotname">${esc(tr(t.name))}${t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
+    <span class="slotname">${esc(tr(t.name))}${!empty && t.fit?.length ? ` <button class="fitwarn${t.fit.some((i) => i.level === "no") ? " no" : ""}" data-fitinfo="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Does not suit the nozzle or the printer"))}" aria-label="${esc(L("Does not suit the nozzle or the printer"))}">⚠</button>` : ""}${t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
     ${sp && pct === 0 ? `<i class="lbreak"></i><button class="danger small" data-emptyspool="${sp.id}">${L("Empty – remove?")}</button>` : ""}
@@ -1246,7 +1246,14 @@ function drawAms() {
 // buttons in AMS rows, also inside the printer card (capture: before the row's own click opens the spool)
 document.addEventListener("click", async (e) => {
   const em = e.target.closest("[data-emptyspool]"), ad = e.target.closest("[data-adopt]"), as = e.target.closest("[data-assign]");
-  if (as) {
+  const fi = e.target.closest("[data-fitinfo]");
+  if (fi) {
+    e.stopPropagation();
+    const t = (overview?.ams || []).find((x) => x.entity === fi.dataset.fitinfo && (!fi.dataset.printer || x.printer === fi.dataset.printer));
+    if (t?.fit?.length) ask(`<p>${esc(L("{0} does not suit the nozzle or the printer:", [t.spool?.line || t.match?.line, t.spool ? cname(t.spool) : t.match ? cname(t.match) : ""].filter(Boolean).join(" ") || tr(t.name)))}</p>
+      <ul class="fitlist">${t.fit.map((i) => `<li><span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span></li>`).join("")}</ul>`,
+      { block: true, warn: true, noCancel: true, title: tr(t.name) });
+  } else if (as) {
     e.stopPropagation(); as.disabled = true;
     const t = (overview?.ams || []).find((x) => x.entity === as.dataset.assign && (!as.dataset.printer || x.printer === as.dataset.printer));
     if (!(await assignTray(t || { entity: as.dataset.assign, printer: as.dataset.printer }))) as.disabled = false;
@@ -3244,9 +3251,20 @@ function shareCard(s) {
 // ------------------------------------------------------------ project planner
 let project = []; try { project = JSON.parse(pref("project", "[]")); } catch (e) {}
 function spoolsOf(pid) { return (overview?.slots || []).flatMap((x) => x.spools).filter((s) => s.product_id === pid); }
+// #167: Bambu lines that do not suit the printer (3MF: the printer and nozzles of the file; project: the connected printers)
+const fitCache = new Map();
+function fitFor(key, body, redraw) {
+  if (fitCache.has(key)) return fitCache.get(key) || {};
+  fitCache.set(key, null);
+  api("/api/fit", { method: "POST", body }).then((r) => { fitCache.set(key, r || {}); redraw(); }).catch(() => fitCache.set(key, {}));
+  return {};
+}
+const fitHint = (issues) => issues?.length ? `<div class="fithint">⚠︎ ${issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div>` : "";
 function drawProject() {
   if (!products) return;
   const items = project.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+  const pLines = [...new Set(items.filter((p) => !p.brand).map((p) => p.line))];
+  const pFit = pLines.length ? fitFor(`proj|${(printerData?.printers || []).map((p) => p.id).join()}|${pLines.join("|")}`, { lines: pLines }, drawProject) : {};
   const have = items.filter((p) => spoolsOf(p.id).length).length;
   $("#projsum").textContent = items.length ? L("{0}/{1} available", have, items.length) : "";
   $("#projlist").innerHTML = items.map((p) => {
@@ -3255,7 +3273,7 @@ function drawProject() {
       main.ams_slot ? `<b>${esc(amsWhere(main))}</b>` : `<b>${esc(main.slot_id ?? "–")}</b>${main.in_cabinet ? "" : " (" + L("reserve") + ")"}`;
     const rest = main && gramsLeft(main) != null ? ` · ${gramsLeft(main)} g` : "";   // grams, not percent
     const more = sps.length > 1 ? " · " + T("spools", sps.length) : "";
-    return `<li ${main ? `data-spool="${main.id}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}</span><br><span class="sub">${where}${rest}${more}</span></span>
+    return `<li ${main ? `data-spool="${main.id}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}</span><br><span class="sub">${where}${rest}${more}</span>${p.brand ? "" : fitHint(pFit[p.line])}</span>
       ${main ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>` + (openOf(p.id)
         ? `<button class="small" data-projnote="${p.id}" data-on="0" title="${esc(L("Remove from shopping list"))}">✓ ${L("On the list")}</button>`
         : `<button class="small" data-projnote="${p.id}" data-on="1" title="${esc(L("Add to shopping list"))}">${L("To shopping list")}</button>`)}
@@ -3572,6 +3590,8 @@ function drawTmf() {
   if (!tmf) { out.innerHTML = out._tmfHtml = ""; return; }
   const used = tmf.filaments.filter((f) => f.used);
   let total = 0, totalG = 0, costKnown = true, inStock = 0;
+  const tLines = [...new Set(used.map((f) => { const m = tmfMatch(f); return (m.exact || m.near?.p)?.line; }).filter(Boolean))];
+  const tFit = tLines.length ? fitFor(`tmf|${tmf.printer}|${JSON.stringify(tmf.nozzles || [])}|${tLines.join("|")}`, { lines: tLines, printer: tmf.printer, nozzles: tmf.nozzles || [] }, drawTmf) : {};
   const srcs = new Set();
   const rows = used.map((f) => {
     const need = f.exact_g ?? f.est_g, m = tmfMatch(f);
@@ -3593,7 +3613,7 @@ function drawTmf() {
     const amount = f.support && !(need > 0) ? L("supports only") : `${tmf.sliced || need < 1 ? "" : "~"}${gText(need)}${f.support ? " " + L("+ supports") : ""}`;
     const shop = !m.own.length && (m.exact || m.near) && !(m.exact || m.near.p).discontinued ? ` <a class="btn small tmfshop" href="${shopUrl(m.exact || m.near.p)}" target="_blank" rel="noopener">${L("Shop")}</a>` : "";
     return `<li><span class="tmfidx">${f.idx}</span><span title="${esc(f.hex)}">${sw(f.hex)}</span><span class="grow"><span class="tmfname">${name}</span>
-      <span class="sub tmfline">${status}${where}${ri.blocked ? "" : refillHtml(ri)}${shop}</span>${alt}</span>
+      <span class="sub tmfline">${status}${where}${ri.blocked ? "" : refillHtml(ri)}${shop}</span>${fitHint(tFit[(m.exact || m.near?.p)?.line])}${alt}</span>
       <span class="tmfamt">${amount}</span>
       <span class="tmfcost">${cost != null ? `${need < 1 || !tmf.sliced ? "~" : ""}${esc(money(cost))}` : need > 0 ? `<span class="sub">–</span>` : ""}</span></li>`;
   });
