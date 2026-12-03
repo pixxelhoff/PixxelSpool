@@ -2688,7 +2688,8 @@ const bulkCfg = () => ({ on: false, per: "line", tiers: [], skip: [], add: [], .
 // lines with the shop's volume discount (as listed in the store), changed by hand with skip/add
 const bulkLine = (line, c = bulkCfg()) => (insights?.shopping?.bulk_lines || []).includes(line) ? !c.skip.includes(line) : (c.add || []).includes(line);
 const bulkOn = (line, brand) => { const c = bulkCfg(); return c.on && !brand && !!line && bulkLine(line, c); };
-const bulkKey = (line) => bulkCfg().per === "all" ? "*" : line;
+// the shop counts all discounted spools of an order together, lines may be mixed
+const bulkKey = () => "*";
 const bulkRate = (n) => bulkCfg().tiers.reduce((r, t) => n >= t.n ? t.pct : r, 0);
 const bulkNext = (n) => bulkCfg().tiers.find((t) => t.n > n) || null;
 const nIn = (i, n) => `<input data-bn="${i}" type="number" min="1" max="999" inputmode="numeric" value="${n}">`;
@@ -2697,14 +2698,13 @@ function drawBulk(draft) {
   const c = draft || JSON.parse(JSON.stringify(bulkCfg()));
   const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
   box.innerHTML = `<div class="optrow"><label class="chk"><input type="checkbox" id="bulkOn" ${c.on ? "checked" : ""}> ${L("Volume discount is on")}</label></div>
-    <div class="optrow"><span>${L("Count the spools")}</span><select id="bulkPer"><option value="line" ${c.per !== "all" ? "selected" : ""}>${L("per line (e.g. PLA Basic)")}</option><option value="all" ${c.per === "all" ? "selected" : ""}>${L("over all lines together")}</option></select></div>
     <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", ",")}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
       <button class="small" id="bulkAdd">+ ${L("Step")}</button></div>
     <details class="bulklines"><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => bulkLine(l, c)).length, lines.length))}</span></summary>
       <p class="sub">${L("Not every line is part of a sale. Ticked: the lines with volume discount in the Bambu Lab store.")}</p>
       <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${bulkLine(l, c) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div></details>
     <div class="actions"><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button><span class="grow"></span><button class="primary" id="bulkSave">${L("Save")}</button></div>`;
-  const read = () => ({ on: $("#bulkOn").checked, per: $("#bulkPer").value,
+  const read = () => ({ on: $("#bulkOn").checked, per: "all",
     tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || 0, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || 0 })),
     ...bulkPick() });
   const bulkPick = () => { const std = insights?.shopping?.bulk_lines || [], bl = [...box.querySelectorAll("[data-bl]")];
