@@ -1410,6 +1410,7 @@ function drawToday() {
   const sh = insights?.shopping, low = sh ? sh.low.length + (sh.below_min || []).length : 0;
   const list = sh ? (sh.noted || []).filter((p) => p.state !== "ordered").length + (sh.below_min || []).length : 0, dry = insights?.drying?.length || 0;
   const pt = overview.prints_today || 0, ut = overview.used_today || {};
+  const usedTxt = [gText(ut.grams || 0), ut.cost != null ? money(ut.cost) : ""].filter(Boolean).join(SEP);
   const on = todayOn;
   // #173: humidity too high in a storage or an AMS (replaces the yellow note under the bar while this hint is on)
   const cl = overview?.ha?.climate || {};
@@ -1427,8 +1428,10 @@ function drawToday() {
   const idle = on("idle") ? overview.idle_spools || 0 : 0;
   const room = overview?.ha?.room || {}, rbad = roomBad(room);
   const chips = [
-    on("prints") && pt && ["prints", "print", Lp(pt, "{0} print today", "{0} prints today")],
-    on("used") && ut.grams > 0 && ["prints", "print", L("{0} used today", [gText(ut.grams), ut.cost != null ? money(ut.cost) : ""].filter(Boolean).join(SEP))],
+    // prints and filament used today share one chip ("2 prints today · 114 g · 1,20 €")
+    (on("prints") && pt || on("used") && ut.grams > 0) && ["prints", "print", [
+      on("prints") && pt ? Lp(pt, "{0} print today", "{0} prints today") : "",
+      on("used") && ut.grams > 0 ? (on("prints") && pt ? usedTxt : L("{0} today", usedTxt)) : ""].filter(Boolean).join(SEP)],
     ...humid,
     on("air") && rbad.length && ["room", "warn", esc(L("{0} – air the room", roomText(room, rbad)))],
     on("room") && !(on("air") && rbad.length) && Object.keys(room).length > 2 && ["room", "air", esc(L("Room: {0}", roomText(room)))],
