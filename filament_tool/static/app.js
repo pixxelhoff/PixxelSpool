@@ -798,9 +798,9 @@ async function tips(seen) {
   const done = SET().tips_seen || [];
   if (!seen || done.includes("reserves") || (SET().reserves || []).length) return;
   try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "reserves"] } }); } catch (e) { return; }
-  const go = await ask(`<p>${esc(L("Until now every reserve area belonged to a storage unit. Now you can also set up a reserve without storage, e.g. a box in the basement, and set the reserve areas of a storage to 0."))}</p>
-    <p class="sub">${esc(L("Nothing was changed: your reserves stay as they are."))}</p>`,
-    { block: true, title: L("New: reserves without storage"), ok: L("Show me"), cancel: L("Later") });
+  const go = await ask(`<p>${esc(L("You can now also keep spare spools in a place of their own that belongs to no storage, for example a box in the basement."))}</p>
+    <p class="sub">${esc(L("Nothing changes in your storage."))}</p>`,
+    { block: true, title: L("New: reserve in a place of its own"), ok: L("Set up now"), cancel: L("Later") });
   if (go) { openOpt("layouttool"); setTimeout(() => $("#resadd")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); }
 }
 // ------------------------------------------------------------ donations: one-time note after two hours of use, always in Options › About
