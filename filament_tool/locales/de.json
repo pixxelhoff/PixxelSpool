@@ -1544,7 +1544,7 @@
  "Version {0} had trouble starting and going back to {1} did not work. Please check the log.": "Version {0} hatte Startprobleme und die Rückkehr zu {1} hat nicht geklappt. Bitte das Protokoll ansehen.",
  "Views": "Ansichten",
  "Volume discount": "Mengenrabatt",
- "Volume discount is on (a sale is running)": "Mengenrabatt ist an (eine Aktion läuft)",
+ "Volume discount is on": "Mengenrabatt ist an",
  "Volume discount: spools to the next step": "Mengenrabatt: Rollen bis zur nächsten Stufe",
  "Warn above": "Warnen ab",
  "Warn when a filament does not suit the nozzle or the printer": "Warnen, wenn ein Filament nicht zur Düse oder zum Drucker passt",

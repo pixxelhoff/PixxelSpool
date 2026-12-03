@@ -2696,7 +2696,7 @@ function drawBulk(draft) {
   const box = $("#bulkbox"); if (!box) return;
   const c = draft || JSON.parse(JSON.stringify(bulkCfg()));
   const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
-  box.innerHTML = `<div class="optrow"><label class="chk"><input type="checkbox" id="bulkOn" ${c.on ? "checked" : ""}> ${L("Volume discount is on (a sale is running)")}</label></div>
+  box.innerHTML = `<div class="optrow"><label class="chk"><input type="checkbox" id="bulkOn" ${c.on ? "checked" : ""}> ${L("Volume discount is on")}</label></div>
     <div class="optrow"><span>${L("Count the spools")}</span><select id="bulkPer"><option value="line" ${c.per !== "all" ? "selected" : ""}>${L("per line (e.g. PLA Basic)")}</option><option value="all" ${c.per === "all" ? "selected" : ""}>${L("over all lines together")}</option></select></div>
     <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", ",")}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
       <button class="small" id="bulkAdd">+ ${L("Step")}</button></div>
