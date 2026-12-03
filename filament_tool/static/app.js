@@ -3257,6 +3257,12 @@ function helpSpool(x, y, r, i) {
     `<circle class="hub" cx="${x}" cy="${y}" r="${(r * 0.45).toFixed(2)}"/><circle class="hole" cx="${x}" cy="${y}" r="${(r * 0.17).toFixed(2)}"/></g>`;
 }
 function cabHelpPic(kind) {
+  if (kind === "depth") {      // #177: one level from above, a back and a front row
+    let out = `<rect class="body" x="62" y="4" width="192" height="64" rx="5"/>`;
+    for (let k = 0; k < 6; k++) out += `<g opacity=".6">${helpSpool(80 + k * 31, 21, 12, k * 7 + 3)}</g>` + helpSpool(80 + k * 31, 51, 12, k * 7 + 1);
+    out += `<text class="dimt" x="30" y="25">${esc(L("back"))}</text><text class="dimt" x="30" y="55">${esc(L("front"))}</text>`;
+    return `<svg class="cabpic" viewBox="0 0 260 72" aria-hidden="true">${out}</svg>`;
+  }
   if (kind === "rod") {
     let out = `<rect class="wall" x="6" y="4" width="248" height="8" rx="2"/>` +
       `<path class="bracket" d="M20 12v16M240 12v16"/><path class="rod" d="M14 28h232"/>`;
@@ -3287,8 +3293,13 @@ $("#cabhelp").onclick = () => {
     <h4>${L("Example: a rod on the wall")}</h4>
     ${cabHelpPic("rod")}
     <p class="sub">${L("Enter: <b>1 level</b> with as many slots as spools fit on the rod, here <b>8</b>.")}</p>
+    <h4>${L("Two rows one behind the other")}</h4>
+    ${cabHelpPic("depth")}
+    <p class="sub">${L("If spools stand in two rows on one level, choose <b>2 (front/back)</b> under “Rows per level”. The back slots get an H, e.g. S-1-3H. New spools go to the front first, to the back only when the front is full. Above the storage you switch between front, back and both.")}</p>
+    <h4>${L("Divider")}</h4>
+    <p class="sub">${L("A divider splits a storage into an upper and a lower part, e.g. when the lower rods hold other materials. On a wide screen the lower part can stand on the right beside the upper part.")}</p>
     <h4>${L("Reserve")}</h4>
-    <p class="sub">${L("Reserve areas hold spare spools of colors that already have a place in storage. They need no fixed slots or order and can be anywhere, e.g. a box in the basement. Enter 0 if you don't need one.")}</p>
+    <p class="sub">${L("Reserve areas hold spare spools of colors that already have a place in storage. They need no fixed slots or order. A reserve belongs to a storage, or stands on its own with “+ Reserve without storage”, e.g. a box in the basement. Enter 0 if a storage needs none.")}</p>
   </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it") });
 };
 $("#resadd").onclick = () => {
