@@ -1558,18 +1558,26 @@ function drawStorage() {
     const slots = overview.slots.filter((s) => s.kind === "cabinet" && s.cabinet === c.key);
     const rows = [...new Set(slots.map((s) => s.row))];
     const wide = c.per_row > 6, half = Math.ceil(c.per_row / 2);
-    const grid = rows.map((r) => {
+    // option "beside": upper and lower part side by side, each with a heading; fitCabs stacks them again when too narrow
+    const beside = c.lower_beside && c.lower_from > 1 && c.lower_from <= c.rows;
+    const zone = (a, b, cls = "") => `<div class="zonesep${cls}">${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, a)}${b > a ? "–" + rowLab(c, b) : ""}</div>`;
+    const rowsHtml = (rs) => rs.map((r) => {
       const low = c.lower_from && r >= c.lower_from;
-      return (c.lower_from && r === c.lower_from && r > 1 ? `<div class="zonesep">${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, r)}${r < c.rows ? "–" + rowLab(c, c.rows) : ""}</div>` : "") +
+      return (!beside && c.lower_from && r === c.lower_from && r > 1 ? zone(r, c.rows) : "") +
         `<div class="rowlabel${low ? " lower" : ""}" title="${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, r)}">${rowLab(c, r)}</div>` +
         slots.filter((s) => s.row === r).map((s, i) => (wide && i === half ? `<div class="rowlabel split"></div>` : "") +
           (low ? slotHtml(s).replace('class="', 'class="lower ') : slotHtml(s))).join("");
     }).join("");
+    const gridCls = `grid ${wide ? "cabwide" : "cabnarrow"}`, gridSt = `style="--cols:${c.per_row};--half:${half}"`;
     const shut = cabClosed.has(c.key);
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
     return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : `<button class="small selbtn">${L("Select")}</button>` + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
-      `<div id="cab-${esc(c.key)}" ${shut ? "hidden" : ""} class="grid ${wide ? "cabwide" : "cabnarrow"}" style="--cols:${c.per_row};--half:${half}">${grid}</div>`;
+      (beside
+        ? `<div id="cab-${esc(c.key)}" ${shut ? "hidden" : ""} class="cabbeside" ${gridSt}>` +
+          `<div class="${gridCls}" ${gridSt}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
+          `<div class="${gridCls}" ${gridSt}>${zone(c.lower_from, c.rows)}${rowsHtml(rows.filter((r) => r >= c.lower_from))}</div></div>`
+        : `<div id="cab-${esc(c.key)}" ${shut ? "hidden" : ""} class="${gridCls}" ${gridSt}>${rowsHtml(rows)}</div>`);
   }).join("");
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
     `<div class="shelf" data-slot="${sl.id}"><b>${T("shelf", sl.cabinet, sl.row)} · ${T("spools", sl.spools.length)}</b>` +
@@ -1597,6 +1605,12 @@ function drawStorage() {
 // wide screens with little room for the cabinet (iPhone Duo unfolded in landscape, camera column beside it):
 // when a slot gets too narrow for the detail text, that cabinet switches to the compact tiles (color and number)
 function fitCabs() {
+  // side by side only while every slot stays at least 84 px wide (the full-size slot is 104 px), else stacked as usual
+  document.querySelectorAll("#cabs .cabbeside").forEach((b) => {
+    const w = b.clientWidth; if (!w) return;
+    const cols = +getComputedStyle(b).getPropertyValue("--cols") || 1;
+    b.classList.toggle("stack", NARROW_STORAGE.matches || ((w - 28) / 2 - 28 - 5 * cols) / cols < 84);
+  });
   if (NARROW_STORAGE.matches) document.querySelectorAll("#cabs .grid.tight").forEach((g) => g.classList.remove("tight"));
   else document.querySelectorAll("#cabs .grid").forEach((g) => {
     const w = g.clientWidth; if (!w) return;
@@ -3020,6 +3034,7 @@ function drawCabEditor() {
         <label>${L("Reserve areas")}<input data-f="shelves" type="number" min="0" max="9" inputmode="numeric" value="${c.shelves}"></label>
         <label>${L(c.unit === "level" ? "Divider above level" : "Divider above rod")}<select data-f="lower_from"><option value="0">${L("no divider")}</option>${Array.from({ length: c.rows - 1 }, (_, k) => k + 2).map((r) => `<option value="${r}" ${c.lower_from === r ? "selected" : ""}>${rowLab(c, r)}</option>`).join("")}</select></label>
         <span class="chk"><label><input type="checkbox" data-f="dry" ${c.dry ? "checked" : ""}> ${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
+        <span class="chk"><label${c.lower_from ? "" : ' class="off"'}><input type="checkbox" data-f="lower_beside" ${c.lower_beside ? "checked" : ""} ${c.lower_from ? "" : "disabled"}> ${L("Part below the divider beside it, when there is room")}</label></span>
       </div>
       <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}</div>
     </div>`;
@@ -3082,7 +3097,7 @@ $("#cabhelp").onclick = () => {
 };
 $("#cabadd").onclick = () => {
   const d = cabEdits();   // a new storage starts empty, like the first one in the setup assistant
-  d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", shelves: 0, dry: false, lower_from: 0 });
+  d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", shelves: 0, dry: false, lower_from: 0, lower_beside: false });
   cabDraft = d; drawCabEditor(); notApplied();
 };
 $("#bkha").onchange = async () => {

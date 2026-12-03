@@ -128,6 +128,8 @@ def clean_cabinets(raw) -> list:
             "shelves": _clamp(c.get("shelves"), 0, 9, 1),
             "dry": bool(c.get("dry")),
             "lower_from": _clamp(c.get("lower_from"), 0, 26, 0),
+            # show the part below the divider to the right of the upper part when the screen is wide enough
+            "lower_beside": bool(c.get("lower_beside")),
         })
     codes = [c["code"] for c in out]
     if len(set(codes)) != len(codes):

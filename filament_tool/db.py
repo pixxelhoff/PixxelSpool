@@ -48,7 +48,7 @@ if not CATALOG_JSON.exists():
 # one small storage "1" (3 levels of 6 spools plus a shelf), that the setup wizard invites to adjust.
 DEFAULT_CABINETS = [
     {"key": "L", "code": "S", "name": "1", "label": "", "unit": "level", "rows": 3, "per_row": 6,
-     "numbering": "num", "shelves": 1, "dry": False, "lower_from": 0},
+     "numbering": "num", "shelves": 1, "dry": False, "lower_from": 0, "lower_beside": False},
 ]
 # Order of lines on the rods: common lines first, special ones last
 LINE_ORDER = [
