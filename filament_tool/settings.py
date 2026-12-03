@@ -38,6 +38,7 @@ DEFAULTS = {
     "update_check": True,
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
+    "fit_warn": True,         # print start: warn when a filament does not suit the nozzle or the printer
     "job_done_h": 12,         # printer card: hide a finished/cancelled print after this many hours (0 = until the next print)
     "update_channel": "off",  # "off" = stable only, "beta" = also beta and rc, "alpha" = also alpha
     "pre_auto": False,        # the channel was set once automatically because a pre-release is installed
@@ -201,7 +202,7 @@ def save(patch: dict) -> dict:
             cur["time_fmt"] = str(patch["time_fmt"])
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("printer_on", "ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet"):
+        for k in ("printer_on", "ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("climate"), dict):

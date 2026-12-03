@@ -545,6 +545,58 @@ def printer_view(state: dict) -> dict:
     }
 
 
+# printers without an enclosure, and the ones whose AMS is an AMS lite
+NO_ENCLOSURE = ("A1", "A1 mini", "P1P")
+AMS_LITE = ("A1", "A1 mini")
+
+
+def _noz_material(t: str) -> str:
+    """"stainless" or "hardened" from nozzle_type ("stainless_steel", "hardened_steel") or an H2 type code (HS00/HS01)."""
+    t = (t or "").lower()
+    if "stainless" in t or (len(t) >= 4 and t[:1] == "h" and t[2:4] == "00"):
+        return "stainless"
+    if "hardened" in t or (len(t) >= 4 and t[:1] == "h" and t[2:4] == "01"):
+        return "hardened"
+    return ""
+
+
+def slot_nozzles(state: dict) -> dict:
+    """Which nozzle(s) may feed each slot, for the filament check at print start: {slot name: [{"diameter", "material"}]}
+    plus "*" for all nozzles of the printer. H2 series: an AMS is tied to one nozzle (bits 8-11 of its "info":
+    0 right, 1 left, 14 = through a Filament Track Switch, then the switch tells where a loaded slot goes). Slots whose
+    nozzle is unknown (external holders, a slot not in the switch) get all nozzles."""
+    p = state.get("print") or {}
+    dev = p.get("device") or {}
+    noz = [n for n in ((dev.get("nozzle") or {}).get("info") or []) if int(_f(n.get("id"), -1)) < 16]
+    by_ext = {int(_f(n.get("id"), 0)): {"diameter": _f(n.get("diameter")), "material": _noz_material(n.get("type"))} for n in noz}
+    if not by_ext:   # one nozzle
+        d = _f(p.get("nozzle_diameter"))
+        if d is None and not p.get("nozzle_type"):
+            return {}
+        one = [{"diameter": d, "material": _noz_material(p.get("nozzle_type"))}]
+        return {"*": one}
+    out = {"*": list(by_ext.values())}
+    fs = dev.get("fila_switch") if isinstance(dev.get("fila_switch"), dict) else {}
+    lanes = {}
+    for i, v in enumerate((fs.get("in") or [])[:2]):
+        us = _split_slot(int(v)) if isinstance(v, (int, float)) and v >= 0 else None
+        o = (fs.get("out") or [None, None])[i] if i < len(fs.get("out") or []) else None
+        if us and o in by_ext:
+            lanes[us] = by_ext[o]
+    for u in _units(p.get("ams") or {}):
+        uid = int(_f(u.get("id"), 0))
+        try:
+            ext = (int(str(u.get("info") or "0"), 16) >> 8) & 0xF
+        except ValueError:
+            ext = None
+        for tr in u.get("tray") or []:
+            tid = int(_f(tr.get("id"), 0))
+            n = by_ext.get(ext) if ext in (0, 1) else lanes.get((uid, tid))
+            if n:
+                out[_slot_name(uid, tid)] = [n]
+    return out
+
+
 def track_switch(p: dict):
     """#112: Filament Track Switch (H2 series), None without one. device.fila_switch: "in" = the slot in each of its
     two inputs ((unit << 8) + slot, -1 = empty), "out" = the extruder each input leads to (0 right, 1 left, 14 = none).

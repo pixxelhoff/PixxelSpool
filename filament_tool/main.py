@@ -1144,8 +1144,52 @@ def _current_job(pid: str) -> Optional[dict]:
     weights = st.get("weights") or {}
     if not weights or st.get("weights_task") != j.get("task"):
         return None
-    return {"weights": weights, "status": j.get("state"), "progress": j.get("progress"),
+    return {"weights": weights, "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
             "name": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
+
+
+def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
+    """Filament that does not suit the nozzle or the printer (data per Bambu Lab line, bambu_linien.json): 0.2 mm
+    nozzle, stainless steel nozzle, no enclosure, AMS lite, AMS at all, only the AMS HT. One entry per slot with its
+    problems; "no" = not suitable, "norec" = not recommended."""
+    info = (logic.line_info().get("lines") or {})
+    t = _printers.get(pid)
+    if not t:
+        return []
+    model = bambu.model_name(t._serial)
+    noz = bambu.slot_nozzles(t.state)
+    out = []
+    for slot in slots:
+        tr = by_name.get(slot) or {}
+        sp = tr.get("spool") or {}
+        if sp and sp.get("brand"):      # lines of other brands: no data
+            continue
+        line = sp.get("line") or (tr.get("match") or {}).get("line")
+        li = info.get(line or "")
+        if not li:
+            continue
+        cand = noz.get(slot) or noz.get("*") or []
+        every = lambda test: bool(cand) and all(test(n) for n in cand)   # unknown nozzle: only when all of them fit the rule
+        issues = []
+        if li.get("n02") in ("no", "norec") and every(lambda n: n["diameter"] is not None and abs(n["diameter"] - 0.2) < 0.01):
+            issues.append({"code": "n02", "level": li["n02"]})
+        if li.get("steel") in ("hard", "norec") and every(lambda n: n["material"] == "stainless"):
+            issues.append({"code": "steel", "level": "no" if li["steel"] == "hard" else "norec"})
+        if li.get("encl") and model in bambu.NO_ENCLOSURE:
+            issues.append({"code": "encl", "level": "no"})
+        in_ams = slot.startswith("AMS")
+        ams = li.get("ams")
+        if in_ams and ams in ("external", "none"):
+            issues.append({"code": "ams", "level": "no"})
+        elif in_ams and ams == "ht" and not slot.startswith("AMS HT"):
+            issues.append({"code": "ht", "level": "no"})
+        elif in_ams and ams == "nolite" and model in bambu.AMS_LITE:
+            issues.append({"code": "lite", "level": "no"})
+        if issues:
+            color = ((sp.get("name_de") if settings.lang() == "de" else sp.get("name_en")) or sp.get("color_name")) if sp else (tr.get("match") or {}).get("color")
+            out.append({"slot": slot, "line": line, "color": color or "",
+                        "hex": sp.get("hex") or tr.get("color"), "issues": issues})
+    return out
 
 
 def _job_view(pid: str) -> Optional[dict]:
@@ -1212,7 +1256,7 @@ def _job_view(pid: str) -> Optional[dict]:
             rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state,
                          "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup})
     return {"printer": pid, "printer_name": _pname(pid), "status": job.get("status"), "progress": job.get("progress"),
-            "active": active, "rows": rows, "name": job.get("name"), "remaining_min": job.get("remaining_min"),
+            "active": active, "rows": rows, "task": job.get("task"), "fit": _fit_issues(pid, list(job["weights"]), by_name), "name": job.get("name"), "remaining_min": job.get("remaining_min"),
             "layer": job.get("layer"), "layers": job.get("layers")}
 
 

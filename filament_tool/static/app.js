@@ -513,6 +513,7 @@ $("#catq").oninput = () => { catFilter.q = $("#catq").value; drawCatalog(); };
 $("#onlyowned").onchange = drawCatalog;
 $("#hmsquiet").onchange = async () => { await saveSettings({ hms_quiet: $("#hmsquiet").checked }); };
 $("#jobdoneh").onchange = async () => { await saveSettings({ job_done_h: +$("#jobdoneh").value }); };
+$("#fitwarn").onchange = async () => { await saveSettings({ fit_warn: $("#fitwarn").checked }); };
 $("#showdisc").onchange = async () => { await saveSettings({ show_discontinued: $("#showdisc").checked }); drawCatalog(); };
 // minimum stock in the catalog: own minimum of the color, else the default for every color you have (or had)
 const wantOf = (p) => minStock(p.id) || (p.ever ? +(SET().min_stock_all || 0) : 0);
@@ -761,7 +762,7 @@ async function refresh() {
   overview = await api("/api/overview");
   if (SORT.on) sortReplay();   // planned sort changes stay visible while new data comes in
   applyLang(); fillSettings();
-  drawJob();
+  drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
   api("/api/insights").then((i) => { insights = i; drawInsights(); drawProject(); }).catch(() => {});
   loadPrinter(); loadClimate(); drawClimWarn();
@@ -1831,6 +1832,33 @@ function mdNotes(md) {
 // resolves with true/false, or with the typed text / null when there is an input, or with an extra button's value
 // line under an "empty" question: the empty reel goes to the counter of empty spools (for refills)
 const emptyHint = (n = 1) => { const c = +(SET().empty_spools ?? 0); return `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c + n))}</span>`; };
+// Filament check at print start: a filament that does not suit the nozzle or the printer (data per Bambu Lab line).
+// Shown once per print; "Don't show again" switches it off (Options › Printer).
+// the same wording as the line notes in the catalog (i)
+const FIT_TEXT = {
+  n02: { no: "Not for the 0.2 mm nozzle", norec: "0.2 mm nozzle not recommended" },
+  steel: { no: "Needs a hardened steel nozzle, not for stainless steel", norec: "Stainless steel nozzle not recommended, use a hardened one" },
+  encl: { no: "Needs an enclosed printer" },
+  ams: { no: "External spool only, not for any AMS" },
+  ht: { no: "Only for the AMS HT, not for AMS 2 Pro, AMS or AMS lite" },
+  lite: { no: "Not for the AMS lite" },
+};
+let fitAsking = false;
+async function checkFit() {
+  if (fitAsking || SET().fit_warn === false) return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem("fitSeen") || "[]"); } catch (e) {}
+  const j = (overview?.jobs || []).find((x) => x.active && x.fit?.length && !seen.includes(`${x.printer}|${x.task || x.name}`));
+  if (!j) return;
+  localStorage.setItem("fitSeen", JSON.stringify([...seen, `${j.printer}|${j.task || j.name}`].slice(-30)));
+  const rows = j.fit.map((f) => `<li><span class="sw" style="background:${esc(f.hex || "#ccc")}"></span><div><b>${esc([f.line, f.color].filter(Boolean).join(" "))}</b>
+    <span class="sub">${esc(tr(f.slot))}</span><br>${f.issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div></li>`).join("");
+  fitAsking = true;
+  const v = await ask(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
+    { title: L("Check the filament"), block: true, warn: true, noCancel: true, ok: L("OK"), extra: [{ label: L("Don't show again"), value: "never" }] });
+  fitAsking = false;
+  if (v === "never") { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Printer.")); }
+}
+
 function ask(text, o = {}) {
   return new Promise((resolve) => {
     const prev = document.activeElement;
@@ -2911,7 +2939,7 @@ function fillSettings() {
   const st = SET(), set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
   if (!cabDraft && !$("#cabeditor").contains(document.activeElement)) drawCabEditor();
   document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("on", b.dataset.cam === (st.camera || "off")));
-  $("#hmsquiet").checked = !!st.hms_quiet; set("#jobdoneh", String(st.job_done_h ?? 12));
+  $("#hmsquiet").checked = !!st.hms_quiet; set("#jobdoneh", String(st.job_done_h ?? 12)); $("#fitwarn").checked = st.fit_warn !== false;
   $("#datefmt").value = st.date_fmt || "auto";
   document.querySelectorAll("[data-tf]").forEach((b) => b.classList.toggle("on", b.dataset.tf === String(st.time_fmt || "auto")));
   document.querySelectorAll("[data-haon]").forEach((b) => b.classList.toggle("on", (b.dataset.haon === "1") === (st.ha_on !== false)));

@@ -198,6 +198,11 @@
         <label class="check toggle"><input type="checkbox" id="hmsquiet"> <span>Also show notes without a description</span></label>
         <p class="sub">Bambu Lab sends some codes without any text, mostly harmless notes about the network. The printer's display does not show them, so PixxelSpool hides them too. Switched on, they appear as a grey line in the printer card.</p>
       </div>
+      <div class="optsub nowiz" id="fitopt">
+        <h4>Filament check at print start</h4>
+        <label class="check toggle"><input type="checkbox" id="fitwarn"> <span>Warn when a filament does not suit the nozzle or the printer</span></label>
+        <p class="sub">For Bambu Lab filament, PixxelSpool knows what each line needs: for example no 0.2 mm nozzle, a hardened steel nozzle, an enclosure or a spool holder instead of the AMS. When a print starts with such a filament, a note shows up once.</p>
+      </div>
       <div class="optsub nowiz" id="jobdoneopt">
         <h4>Finished prints</h4>
         <div class="optrow"><span>Show in the printer card</span><select id="jobdoneh"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="0">until the next print</option></select></div>
