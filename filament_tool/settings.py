@@ -175,7 +175,9 @@ def clean_reserves(raw, cabs: list) -> list:
         keys.add(key)
         out.append({"key": key, "code": code, "name": _clean_text(c.get("name"), code),
                     "areas": _clamp(c.get("areas"), 1, 9, 1), "dry": bool(c.get("dry"))})
-    codes = [c["code"] for c in cabs] + [c["code"] for c in out]
+    # a reserve may carry the code of a storage unit (its slots are Ü-<code><n>, the storage's <code>-…), unless
+    # that storage has reserve areas of its own: those are Ü-<code><n> as well
+    codes = [c["code"] for c in cabs if c.get("shelves")] + [c["code"] for c in out]
     if len(set(codes)) != len(codes):
         raise ValueError("Each code may only be used once")
     for a in codes:

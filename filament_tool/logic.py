@@ -97,7 +97,7 @@ def reserve_slot(conn: sqlite3.Connection, home: str) -> str:
     """The reserve slot of a storage (or, if it has none, of any other storage). Raises when no reserve exists,
     e.g. a storage set up without reserve: then a second spool of a color already on a rod has no place."""
     want = db.overflow_id(home)
-    if conn.execute("SELECT 1 FROM slots WHERE id = ?", (want,)).fetchone():
+    if conn.execute("SELECT 1 FROM slots WHERE id = ? AND cabinet = ?", (want, home)).fetchone():
         return want
     # #174: a reserve without storage unit, the one matching the dry zone first
     dry = next((bool(c.get("dry")) for c in db.cabinets() if c["key"] == home), False)
