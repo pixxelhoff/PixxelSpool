@@ -32,6 +32,8 @@ def _factory_reset() -> None:
         for name in RESET_FILES:
             if (DATA_DIR / name).exists():
                 (DATA_DIR / name).unlink()
+        for img in (DATA_DIR / "printer-images").glob("*.img"):     # #169: own printer pictures
+            img.unlink()
         RESET_MARKER.unlink()
         logging.getLogger("db").info("PixxelSpool reset: data files deleted")
     except OSError as e:

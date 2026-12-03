@@ -56,7 +56,7 @@
  ],
  "lines": {
   "PLA Basic": {
-   "uvp": 16.99,
+   "uvp": 19.99,
    "ams": "all",
    "feat": [
     {
@@ -80,10 +80,12 @@
      "es": "Bajas emisiones al imprimir en interiores"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 16.99,
+   "bulk": true
   },
   "PLA Matte": {
-   "uvp": 16.99,
+   "uvp": 19.99,
    "ams": "all",
    "feat": [
     {
@@ -107,10 +109,12 @@
      "es": "Bajas emisiones en interiores, certificado UL GREENGUARD 2904"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 16.99,
+   "bulk": true
   },
   "PETG Basic": {
-   "uvp": 15.99,
+   "uvp": 18.99,
    "ams": "all",
    "dry": "must",
    "feat": [
@@ -130,10 +134,12 @@
      "es": "Menos hilos, superficie excelente"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 15.99,
+   "bulk": true
   },
   "PETG Matte": {
-   "uvp": 15.99,
+   "uvp": 18.99,
    "ams": "all",
    "dry": "must",
    "feat": [
@@ -163,7 +169,9 @@
      "es": "Bajas emisiones al imprimir en interiores"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 15.99,
+   "bulk": true
   },
   "PLA Metal": {
    "uvp": 27.99,
@@ -190,7 +198,8 @@
      "es": "Incluye una bobina Basic reutilizable"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA Pure": {
    "uvp": 21.99,
@@ -212,7 +221,9 @@
      "es": "Pensado para juguetes, probado según la norma europea EN 71-3"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 18.99,
+   "bulk": true
   },
   "PLA Galaxy": {
    "uvp": 27.99,
@@ -235,10 +246,11 @@
      "es": "Impresión sin esfuerzo"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "ABS": {
-   "uvp": 16.99,
+   "uvp": 19.99,
    "ams": "nolite",
    "encl": true,
    "feat": [
@@ -253,7 +265,9 @@
      "es": "Buena resistencia al calor y a las heladas"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 16.99,
+   "bulk": true
   },
   "PLA Palette": {
    "uvp": 19.99,
@@ -280,7 +294,8 @@
      "es": "Coincide con la vista previa de color de Bambu Studio"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA Silk+": {
    "uvp": 19.99,
@@ -311,7 +326,9 @@
      "es": "Impresión sin esfuerzo, resultados impecables"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 16.99,
+   "bulk": true
   },
   "Support for PLA": {
    "uvp": 25.99,
@@ -392,7 +409,8 @@
      "de": "Ultraschneller TPU-Druck",
      "es": "Impresión de TPU muy rápida"
     }
-   ]
+   ],
+   "uvp_refill": 35.99
   },
   "ABS-GF": {
    "uvp": 31.99,
@@ -679,7 +697,7 @@
    "dia": "0.03"
   },
   "PETG Translucent": {
-   "uvp": 16.99,
+   "uvp": 19.99,
    "dia": null,
    "ams": "all",
    "dry": "must",
@@ -702,10 +720,12 @@
      "de": "Minimales Verziehen",
      "es": "Deformación mínima"
     }
-   ]
+   ],
+   "uvp_refill": 16.99,
+   "bulk": true
   },
   "PETG-CF": {
-   "uvp": 32.99,
+   "uvp": 35.99,
    "ams": "nolite",
    "n02": "no",
    "steel": "norec",
@@ -727,7 +747,9 @@
      "es": "Mejores propiedades mecánicas y alta flexibilidad"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 32.99,
+   "bulk": true
   },
   "PLA Aero": {
    "uvp": 47.99,
@@ -796,7 +818,8 @@
      "es": "Incluye una bobina Basic reutilizable"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA Marble": {
    "uvp": 27.99,
@@ -809,7 +832,8 @@
      "es": "Textura de piedra natural"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA Silk Multi-Color": {
    "uvp": 27.99,
@@ -848,10 +872,11 @@
      "es": "Resistencia al impacto bastante alta"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA Tough+": {
-   "uvp": 23.99,
+   "uvp": 26.99,
    "ams": "all",
    "feat": [
     {
@@ -870,7 +895,9 @@
      "es": "Impresiones duraderas"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 23.99,
+   "bulk": true
   },
   "PLA Translucent": {
    "uvp": 19.99,
@@ -895,7 +922,8 @@
      "es": "Duradero para uso continuo"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA Wood": {
    "uvp": 27.99,
@@ -919,10 +947,11 @@
      "es": "Se combina bien con otros PLA"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "bulk": true
   },
   "PLA-CF": {
-   "uvp": 26.99,
+   "uvp": 29.99,
    "ams": "all",
    "n02": "no",
    "steel": "norec",
@@ -944,7 +973,9 @@
      "es": "Dimensiones de impresión estables"
     }
    ],
-   "dia": "0.03"
+   "dia": "0.03",
+   "uvp_refill": 26.99,
+   "bulk": true
   },
   "PPA-CF": {
    "uvp": 155.99,

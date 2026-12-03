@@ -80,10 +80,23 @@ def name_of(pid: str) -> str:
     return next((p["name"] for p in _read() if p["id"] == pid), pid or "")
 
 
+# #169: own picture per printer (data dir, written by main.py), None = the drawn standard printer
+IMAGE_DIR = db.DATA_DIR / "printer-images"
+
+
+def image_version(pid: str) -> Optional[int]:
+    """Modification time of the printer's own picture, used as cache key in its URL."""
+    try:
+        return int((IMAGE_DIR / f"{pid}.img").stat().st_mtime) if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", pid or "") else None
+    except OSError:
+        return None
+
+
 def public_config() -> dict:
     """For the UI – without access codes."""
     return {"printers": [{"id": p["id"], "name": p["name"], "ip": p.get("ip") or "", "serial": p.get("serial") or "",
-                          "has_code": bool(p.get("code")), "on": bool(p.get("on")), "model": model_name(p.get("serial") or "")}
+                          "has_code": bool(p.get("code")), "on": bool(p.get("on")), "model": model_name(p.get("serial") or ""),
+                          "image": image_version(p["id"])}
                          for p in _read()]}
 
 

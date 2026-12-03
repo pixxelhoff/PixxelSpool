@@ -1525,7 +1525,7 @@ def climate(days: int = 7):
         out.append({"key": c["key"], "name": c["name"], "max_hum": cfg.get("max_hum", 50),
                     "ok_hum": cfg.get("ok_hum", cfg.get("max_hum", 50) - 10),
                     "now": now.get(c["key"]), "series": series.get(c["key"], []), "last": last.get(c["key"])})
-    return {"days": days, "cabinets": out}
+    return {"days": days, "cabinets": out, "room": (_ha.state.get("room") if _ha else None) or {}}
 
 
 @app.get("/api/ha/config")
@@ -1796,7 +1796,7 @@ def put_settings(payload: dict = Body(...)):
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
-    if _ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "ha_poll_seconds")):
+    if _ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "ha_poll_seconds")):
         _ha.reload()
     if _reader and any(cur.get(k) != old.get(k) for k in ("reader", "pn532_bus", "pn532_addr", "pn532_port")):
         _reader_state.update(status="starting", detail="Switching reader …")
@@ -1857,6 +1857,8 @@ def _backup_zip(ha: int) -> str:
             z.write(ha_file, "homeassistant.json")
         if ha and bambu.CONFIG.exists():
             z.write(bambu.CONFIG, "bambu.json")
+            for img in sorted(bambu.IMAGE_DIR.glob("*.img")) if bambu.IMAGE_DIR.exists() else []:   # #169: belong to the printers
+                z.write(img, f"printer-images/{img.name}")
         z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
                                                   "with_ha": bool(ha and ha_file.exists())}))
     os.unlink(tmpdb)
@@ -1889,6 +1891,10 @@ async def backup_restore(request: Request):
                         if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
                             raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
                         files[name] = z.read(name)
+                if "bambu.json" in files:      # #169: own printer pictures
+                    for name in z.namelist():
+                        if re.fullmatch(r"printer-images/[A-Za-z0-9_-]{1,40}\.img", name) and z.getinfo(name).file_size <= 512 * 1024:
+                            files[name] = z.read(name)
         except zipfile.BadZipFile:
             raise logic.InventoryError("The ZIP file is damaged")
     elif blob[:16] == b"SQLite format 3\x00":
@@ -1948,6 +1954,12 @@ def _restore(files: dict) -> dict:
             ha_file.write_bytes(files["homeassistant.json"]); ha_file.chmod(0o600)
         if "bambu.json" in files:
             bambu.CONFIG.write_bytes(files["bambu.json"]); bambu.CONFIG.chmod(0o600)
+            for old in bambu.IMAGE_DIR.glob("*.img") if bambu.IMAGE_DIR.exists() else []:
+                old.unlink(missing_ok=True)
+            for name, blob in files.items():
+                if name.startswith("printer-images/"):
+                    bambu.IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+                    (bambu.IMAGE_DIR / name.split("/", 1)[1]).write_bytes(blob)
             for t in _printers.values():
                 t.reload()
             _sync_printers()
@@ -1957,7 +1969,7 @@ def _restore(files: dict) -> dict:
     finally:
         os.unlink(tmp)
     broadcast({"type": "changed"})
-    return {"ok": True, "restored": sorted(files), "previous": pre.name}
+    return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name}
 
 
 @app.get("/api/setup")
@@ -2143,6 +2155,7 @@ def bambu_config_delete(printer: str = ""):
     """Remove a printer (default: the only one). Spools in its AMS are marked 'to be put back'."""
     pid = printer or next(iter(_printers), "")
     bambu.delete_printer(pid)
+    _pimg_path(pid).unlink(missing_ok=True)     # #169: a new printer may get the same id
     with db.session() as conn:
         conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 "
                      "WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,))
@@ -2224,8 +2237,55 @@ def printer_light(payload: dict = Body(...)):
     return {"ok": True, "light": "on" if payload.get("on") else "off"}
 
 
+# ------------------------------------------------------------ #169: own picture per printer
+# The browser scales the picture down to card size (about 160 px) before upload, so only small files arrive here.
+PIMG_DIR = bambu.IMAGE_DIR
+_PIMG_TYPES = {b"RIFF": "image/webp", b"\x89PNG": "image/png", b"\xff\xd8\xff": "image/jpeg"}
+
+
+def _pimg_path(pid: str) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", pid or ""):
+        raise logic.InventoryError("Unknown printer")
+    return PIMG_DIR / f"{pid}.img"
+
+
+@app.get("/api/printer/{pid}/image")
+def printer_image_get(pid: str):
+    p = _pimg_path(pid)
+    if not p.exists():
+        return JSONResponse({"detail": "No picture"}, status_code=404)
+    head = p.read_bytes()[:4]
+    kind = next((v for k, v in _PIMG_TYPES.items() if head.startswith(k)), "application/octet-stream")
+    return FileResponse(p, media_type=kind, headers={"Cache-Control": "private, max-age=31536000"})   # the URL carries ?v=<mtime>
+
+
+@app.put("/api/printer/{pid}/image")
+async def printer_image_put(pid: str, request: Request):
+    if pid not in {p["id"] for p in bambu.public_config()["printers"]}:
+        raise logic.InventoryError("Unknown printer")
+    blob = await request.body()
+    if not blob or not any(blob.startswith(k) for k in _PIMG_TYPES) or (blob.startswith(b"RIFF") and blob[8:12] != b"WEBP"):
+        raise logic.InventoryError("Please choose a picture (PNG, JPEG or WebP)")
+    if len(blob) > 512 * 1024:
+        raise logic.InventoryError("The picture is too large")
+    PIMG_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = _pimg_path(pid).with_suffix(".tmp")
+    tmp.write_bytes(blob)
+    os.replace(tmp, _pimg_path(pid))
+    broadcast({"type": "changed"})
+    return {"ok": True, "image": bambu.image_version(pid)}
+
+
+@app.delete("/api/printer/{pid}/image")
+def printer_image_delete(pid: str):
+    _pimg_path(pid).unlink(missing_ok=True)
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 def _printer_card(pid: str, t) -> dict:
-    head = {"id": pid, "printer_name": bambu.name_of(pid), "status": t.state.get("status", "off"), "detail": t.state.get("detail", "")}
+    head = {"id": pid, "printer_name": bambu.name_of(pid), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
+            "image": bambu.image_version(pid)}
     if t.state.get("status") != "connected":
         return {**head, "connected": False}
     snap = t.snapshot()

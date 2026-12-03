@@ -125,7 +125,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
     orders = {o.get("id"): o for o in st.get("orders") or [] if isinstance(o, dict)}
     parcels = {x.get("id"): x for x in st.get("parcels") or []}
     from .logic import line_info
-    uvp = {k: v.get("uvp") for k, v in (line_info().get("lines") or {}).items()}     # #172: shop list price for the volume discount
+    info = line_info().get("lines") or {}     # #172: shop list price (spool / refill) for the volume discount
     for e, g in zip(lst, got):
         p = conn.execute("SELECT p.*, l.name AS line, l.brand, l.shop_url FROM products p JOIN lines l ON l.id = p.line_id "
                          "WHERE p.id = ?", (e["id"],)).fetchone()
@@ -142,7 +142,8 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
                     # beta.15: colors Bambu Lab sells only one way are always bought that way
                     "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
                     "price": e.get("price"), "order": e.get("order") or "", "price_hint": brands.last_price(conn, e["id"]),
-                    "uvp": None if p["brand"] else uvp.get(p["line"]),
+                    "uvp": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp"),
+                    "uvp_refill": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp_refill"),
                     **({"order_date": o.get("date"), "order_total": o.get("total")} if o else {}),
                     **({"parcel": parcels[e["parcel"]]} if state == "ordered" and e.get("parcel") in parcels else {})})
     if len(keep) != len(lst):
@@ -594,4 +595,6 @@ def all_insights(conn: sqlite3.Connection) -> dict:
             "missing": []}
     # #63: loose refills in storage (each needs an empty spool), for the spool balance at the top of the list
     refills = conn.execute("SELECT COUNT(*) FROM spools WHERE is_refill = 1 AND status = 'stored'").fetchone()[0]
-    return {"shopping": {**shop, "noted": mine, "refills_stored": refills}, "drying": drying(conn, st), "usage": consumption(conn)}
+    from .logic import line_info
+    bulk_lines = sorted(k for k, v in (line_info().get("lines") or {}).items() if v.get("bulk"))   # lines with the shop's volume discount
+    return {"shopping": {**shop, "noted": mine, "refills_stored": refills, "bulk_lines": bulk_lines}, "drying": drying(conn, st), "usage": consumption(conn)}

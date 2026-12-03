@@ -188,6 +188,7 @@
       <h3>Printer</h3>
       <p class="sub nowiz">PixxelSpool connects to your printer locally on your home network and reads the AMS, remaining amounts and the print job – no cloud, no Bambu account. For now PixxelSpool only switches the printer light; more controls are planned.</p>
       <ul id="bbList" class="bblist"></ul>
+      <p class="sub nowiz">Tap the printer picture to use your own photo. It is scaled down to the size of the printer card.</p>
       <div id="bbForm" class="bbform" hidden>
         <b id="bbFormTitle"></b>
         <div class="optrow"><span>Name</span><input id="bbName" type="text" maxlength="40" placeholder="e.g. H2C workshop" autocomplete="off"></div>
@@ -272,6 +273,9 @@
       <h4>Storage sensors</h4>
       <p class="sub">Assign a temperature and a humidity sensor from Home Assistant to each storage unit. Above the limit, PixxelSpool warns you in the storage view.</p>
       <div id="climatecfg"></div>
+      <h4>Room air</h4>
+      <p class="sub">Optional: sensors for the room the printers stand in, such as CO₂ and fine dust. Above the limit, a hint under “Today” reminds you to air the room.</p>
+      <div id="roomcfg"></div>
       <div class="optrow"><span>Poll sensors every</span><span><input id="setPoll" type="number" min="10" max="600" inputmode="numeric"> seconds</span></div>
       <div class="actions nowiz"><button class="primary" id="saveHa">Save</button><button id="haSync">Sync now</button></div>
       </div>

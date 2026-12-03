@@ -626,7 +626,7 @@ function openLineInfo(name) {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg catsheet lineinfo" role="dialog" aria-modal="true" aria-label="${esc(name)}">
     <button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
-    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${i.uvp != null ? esc(L("RRP {0}", eur(i.uvp))) : esc(L("No RRP listed"))}</span></div></div>
+    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${i.uvp != null ? esc(i.uvp_refill != null ? L("RRP {0}, refill {1}", eur(i.uvp), eur(i.uvp_refill)) : L("RRP {0}", eur(i.uvp))) : esc(L("No RRP listed"))}</span></div></div>
     <ul class="linotes">${feat.map((t) => `<li>${esc(t)}</li>`).join("")}${notes.map(([t, w]) => `<li class="${w ? "warn" : "tech"}">${esc(t)}</li>`).join("")}</ul>
     ${nRef || nSp ? `<p class="sub">${nSp ? `${SPOOL_SVG.replace("<svg", '<svg class="soldicon spool"')} ${esc(Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool"))}` : ""}${nRef && nSp ? "<br>" : ""}${nRef ? `${NOSPOOL_SVG.replace("<svg", '<svg class="soldicon refill"')} ${esc(Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"))}` : ""}</p>` : ""}
     <p class="sub">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
@@ -1395,7 +1395,8 @@ const TODAY_HINTS = [["prints", "Prints today", true], ["used", "Filament used t
   ["gone", "Spools empty according to the AMS", true], ["returns", "Spools to put back", true], ["low", "Colors almost used up", true],
   ["dry", "Spools to dry", true], ["list", "Shopping list", true], ["orders", "Spools on the way", true], ["reader", "Reader battery low", true],
   ["running", "Print running", false], ["fit", "Filament does not suit the nozzle or the printer", false], ["hms", "Printer messages", false],
-  ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false]];
+  ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false],
+  ["air", "Room air: CO₂ or fine dust too high", true], ["room", "Room air: current values", false]];
 const todayOn = (id) => (SET().today || {})[id] ?? TODAY_HINTS.find((h) => h[0] === id)?.[2] ?? true;
 function drawTodayOpts() {
   const box = $("#todayopts"); if (!box) return;
@@ -1424,10 +1425,13 @@ function drawToday() {
   const msgs = on("hms") ? (printerData?.printers || []).reduce((n, p) => n + (p.messages?.length || 0), 0) : 0;
   const bulk = on("bulk") ? bulkHint((sh?.noted || []).filter((p) => p.state !== "ordered")).replace(/<[^>]+>/g, "") : "";
   const idle = on("idle") ? overview.idle_spools || 0 : 0;
+  const room = overview?.ha?.room || {}, rbad = roomBad(room);
   const chips = [
     on("prints") && pt && ["prints", "print", Lp(pt, "{0} print today", "{0} prints today")],
     on("used") && ut.grams > 0 && ["prints", "print", L("{0} used today", [gText(ut.grams), ut.cost != null ? money(ut.cost) : ""].filter(Boolean).join(SEP))],
     ...humid,
+    on("air") && rbad.length && ["room", "warn", esc(L("{0} – air the room", roomText(room, rbad)))],
+    on("room") && !(on("air") && rbad.length) && Object.keys(room).length > 2 && ["room", "air", esc(L("Room: {0}", roomText(room)))],
     ...jobs.map((j) => ["printer", "print", j.remaining_min != null ? L("Print running · {0} left", fmtMin(j.remaining_min)) : L("Print running")]),
     fit && ["printer", "warn", Lp(fit, "{0} spool does not suit the nozzle or the printer", "{0} spools do not suit the nozzle or the printer")],
     msgs && ["printer", "warn", Lp(msgs, "{0} printer message", "{0} printer messages")],
@@ -1456,6 +1460,7 @@ $("#today").addEventListener("click", (e) => {
     if (k === "ams") { amsOpen = true; drawAms(); $("#ams")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else { cabClosed.delete(k); drawStorage(); document.getElementById(`cab-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }
   if (go === "printer") showView("printerview");
+  if (go === "room") { climOpen = true; setPref("climOpen", "1"); loadClimate().then(() => $("#climate")?.scrollIntoView({ behavior: "smooth", block: "start" })); }
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = overview.slots.flatMap((sl) => sl.spools).filter(usedUp); if (sp.length === 1) api(`/api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
@@ -2643,8 +2648,10 @@ function foldHead(id, title, sum, open) {
   return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
 }
 // #172: Bambu Lab volume discount (Options › Shopping): steps from n spools, counted per line or over all lines
-const bulkCfg = () => ({ on: false, per: "line", tiers: [], skip: [], ...(SET().bulk || {}) });
-const bulkOn = (line, brand) => { const c = bulkCfg(); return c.on && !brand && !!line && !c.skip.includes(line); };
+const bulkCfg = () => ({ on: false, per: "line", tiers: [], skip: [], add: [], ...(SET().bulk || {}) });
+// lines with the shop's volume discount (as listed in the store), changed by hand with skip/add
+const bulkLine = (line, c = bulkCfg()) => (insights?.shopping?.bulk_lines || []).includes(line) ? !c.skip.includes(line) : (c.add || []).includes(line);
+const bulkOn = (line, brand) => { const c = bulkCfg(); return c.on && !brand && !!line && bulkLine(line, c); };
 const bulkKey = (line) => bulkCfg().per === "all" ? "*" : line;
 const bulkRate = (n) => bulkCfg().tiers.reduce((r, t) => n >= t.n ? t.pct : r, 0);
 const bulkNext = (n) => bulkCfg().tiers.find((t) => t.n > n) || null;
@@ -2657,13 +2664,15 @@ function drawBulk(draft) {
     <div class="optrow"><span>${L("Count the spools")}</span><select id="bulkPer"><option value="line" ${c.per !== "all" ? "selected" : ""}>${L("per line (e.g. PLA Basic)")}</option><option value="all" ${c.per === "all" ? "selected" : ""}>${L("over all lines together")}</option></select></div>
     <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", ",")}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
       <button class="small" id="bulkAdd">+ ${L("Step")}</button></div>
-    <details class="bulklines"><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => !c.skip.includes(l)).length, lines.length))}</span></summary>
-      <p class="sub">${L("Not every line is part of a sale. Untick the ones without discount.")}</p>
-      <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${c.skip.includes(l) ? "" : "checked"}> ${esc(l)}</label>`).join("")}</div></details>
+    <details class="bulklines"><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => bulkLine(l, c)).length, lines.length))}</span></summary>
+      <p class="sub">${L("Not every line is part of a sale. Ticked: the lines with volume discount in the Bambu Lab store.")}</p>
+      <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${bulkLine(l, c) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div></details>
     <div class="actions"><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button><span class="grow"></span><button class="primary" id="bulkSave">${L("Save")}</button></div>`;
   const read = () => ({ on: $("#bulkOn").checked, per: $("#bulkPer").value,
     tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || 0, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || 0 })),
-    skip: [...box.querySelectorAll("[data-bl]")].filter((x) => !x.checked).map((x) => x.dataset.bl) });
+    ...bulkPick() });
+  const bulkPick = () => { const std = insights?.shopping?.bulk_lines || [], bl = [...box.querySelectorAll("[data-bl]")];
+    return { skip: bl.filter((x) => !x.checked && std.includes(x.dataset.bl)).map((x) => x.dataset.bl), add: bl.filter((x) => x.checked && !std.includes(x.dataset.bl)).map((x) => x.dataset.bl) }; };
   $("#bulkAdd").onclick = () => { const d = read(); const last = d.tiers[d.tiers.length - 1]; d.tiers.push({ n: (last?.n || 0) + 2, pct: Math.min(99, (last?.pct || 0) + 5) }); drawBulk(d); };
   box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => { const d = read(); d.tiers.splice(+b.dataset.bdel, 1); drawBulk(d); }));
   $("#bulkReset").onclick = () => drawBulk({ ...read(), tiers: [{ n: 4, pct: 25 }, { n: 6, pct: 35 }, { n: 10, pct: 43 }, { n: 14, pct: 47 }] });
@@ -2691,7 +2700,7 @@ function orderDialog() {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg orderdlg" role="dialog" aria-modal="true"><h3>${L("Record an order")}</h3>
     <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
-    <ul class="shop orditems">${all.map((p) => `<li data-oi="${p.id}" data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-brand="${p.brand ? 1 : ""}">
+    <ul class="shop orditems">${all.map((p) => `<li data-oi="${p.id}" data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
       <label class="ordchk"><input type="checkbox" ${!inCart || p.state === "cart" ? "checked" : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}<span class="sub"> ${esc(p.bambu_no ?? "")}</span></span></label>
       <span class="ordf"><button class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button>
       <input class="oq" inputmode="numeric" value="${p.qty || 1}" aria-label="${esc(L("Number of spools"))}"><span class="sub">${esc(L("pcs."))}</span>
@@ -2718,9 +2727,10 @@ function orderDialog() {
       const tag = x.li.querySelector(".obulk"), on = x.on && bulkOn(x.li.dataset.line, x.li.dataset.brand);
       const pct = on ? bulkRate(cnt[bulkKey(x.li.dataset.line)] || 0) : 0;
       tag.hidden = !pct; tag.textContent = pct ? `−${String(pct).replace(".", ",")} %` : "";
-      const op = x.li.querySelector(".op"), uvp = parseFloat(x.li.dataset.uvp);
+      // refills have their own list price (3 € less at Bambu Lab)
+      const op = x.li.querySelector(".op"), uvp = parseFloat(x.refill ? x.li.dataset.uvpr : x.li.dataset.uvp);
       if (!op.dataset.auto) continue;
-      if (c.on && on && uvp > 0 && !x.refill) op.value = priceStr(uvp * x.qty * (1 - pct / 100));
+      if (c.on && on && uvp > 0) op.value = priceStr(uvp * x.qty * (1 - pct / 100));
       else if (op.dataset.unit !== "") op.value = priceStr(+op.dataset.unit * x.qty);
     }
   };
@@ -3914,7 +3924,7 @@ async function connectHa() {
 $("#saveHaCfg").onclick = () => connectHa();
 ["#haUrl", "#haToken"].forEach((id) => $(id).addEventListener("input", () => wizSync()));
 loadHaCfg();
-$("#saveHa").onclick = () => saveSettings({ ha_poll_seconds: $("#setPoll").value, climate: readClimateCfg() }).then(() => setTimeout(refresh, 1500));
+$("#saveHa").onclick = () => saveSettings({ ha_poll_seconds: $("#setPoll").value, climate: readClimateCfg(), room: readRoomCfg() }).then(() => setTimeout(refresh, 1500));
 $("#haSync").onclick = async () => {
   const b = $("#haSync"); b.disabled = true; b.textContent = L("Syncing …");
   try {
@@ -3951,6 +3961,7 @@ let haSensors = null, climData = null, climDays = +pref("climDays", "7"), climOp
 async function loadSensors() { try { haSensors = await api("/api/ha/sensors"); } catch (e) { haSensors = []; } drawClimateCfg(); }
 function drawClimateCfg() {
   const box = $("#climatecfg"); if (!box || !overview) return;
+  drawRoomCfg();
   const cfg = SET().climate || {}, list = haSensors || [];
   if (!list.length) { box.innerHTML = `<p class="sub">${L(SET().ha_on === false ? "Home Assistant is switched off." : "No sensors found. Is Home Assistant connected?")}</p>`; return; }
   const opts = (kind, cur) => `<option value="">${L("none")}</option>` + list.filter((x) => x.kind === kind).map((x) =>
@@ -3961,6 +3972,37 @@ function drawClimateCfg() {
       <label>${L("Humidity")}<select data-k="hum">${opts("humidity", v.hum)}</select></label>
       <label>${L("Green range up to")}<span class="inline"><input data-k="ok_hum" type="number" min="5" max="94" inputmode="numeric" value="${v.ok_hum ?? (v.max_hum ?? 50) - 10}"> %</span></label>
       <label>${L("Warn above")}<span class="inline"><input data-k="max_hum" type="number" min="10" max="95" inputmode="numeric" value="${v.max_hum ?? 50}"> %</span></label></div>`; }).join("");
+}
+// #175: room air (not tied to a storage unit)
+const ROOM_KINDS = [["temp", "Temperature", "temperature"], ["hum", "Humidity", "humidity"], ["co2", "CO₂", "co2"], ["pm25", "Fine dust (PM2.5)", "pm25"], ["air", "Air quality", "air"]];
+function drawRoomCfg() {
+  const box = $("#roomcfg"); if (!box) return;
+  const list = haSensors || [], v = SET().room || {};
+  box.previousElementSibling.hidden = box.previousElementSibling.previousElementSibling.hidden = box.hidden = !list.length;
+  if (!list.length) return;
+  const opts = (kind, cur) => `<option value="">${L("none")}</option>` + list.filter((x) => x.kind === kind).map((x) =>
+    `<option value="${esc(x.entity)}" ${x.entity === cur ? "selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`).join("");
+  box.innerHTML = `<div class="climrow roomrow">${ROOM_KINDS.map(([k, label, kind]) => `<label>${esc(L(label))}<select data-r="${k}">${opts(kind, v[k])}</select></label>`).join("")}
+    <label>${L("CO₂ warn above")}<span class="inline"><input data-r="co2_max" type="number" min="400" max="5000" step="50" inputmode="numeric" value="${v.co2_max ?? 1000}"> ppm</span></label>
+    <label>${L("Fine dust warn above")}<span class="inline"><input data-r="pm25_max" type="number" min="1" max="500" inputmode="numeric" value="${v.pm25_max ?? 25}"> µg/m³</span></label></div>`;
+}
+function readRoomCfg() {
+  const g = (k) => $(`#roomcfg [data-r="${k}"]`)?.value ?? "";
+  if (!$("#roomcfg [data-r]")) return SET().room || {};
+  return { ...Object.fromEntries(ROOM_KINDS.map(([k]) => [k, g(k)])), co2_max: +g("co2_max") || 1000, pm25_max: +g("pm25_max") || 25 };
+}
+// air quality as Home Assistant reports it (Matter sensors: good … extremely_poor); other texts stay as they are
+const AIR_TEXT = { excellent: () => L("excellent"), good: () => L("good"), fair: () => L("fair"), moderate: () => L("moderate"),
+  poor: () => L("poor"), very_poor: () => L("very poor"), extremely_poor: () => L("extremely poor"), unhealthy: () => L("unhealthy") };
+const airText = (s) => AIR_TEXT[String(s).toLowerCase()]?.() || s;
+// room values as short text; warn: only the values above their limit
+const roomBad = (r) => [r?.co2 != null && r.co2 > r.co2_max && "co2", r?.pm25 != null && r.pm25 > r.pm25_max && "pm25"].filter(Boolean);
+function roomText(r, only) {
+  const fmt0 = (v) => Number(v).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
+  return [!only && r.temp != null && fmt1(r.temp) + " °C", !only && r.hum != null && fmt1(r.hum) + " %",
+    r.co2 != null && (!only || only.includes("co2")) && L("CO₂ {0} ppm", fmt0(r.co2)),
+    r.pm25 != null && (!only || only.includes("pm25")) && L("PM2.5 {0} µg/m³", fmt1(r.pm25)),
+    !only && r.air && L("Air: {0}", airText(r.air))].filter(Boolean).join(SEP);
 }
 function readClimateCfg() {
   const out = {};
@@ -3989,7 +4031,7 @@ function drawClimWarn() {
 }
 async function loadClimate() {
   const el = $("#climate");
-  if (!overview?.ha?.climate || !Object.keys(SET().climate || {}).length) { el.hidden = true; return; }
+  if (!overview?.ha?.climate || (!Object.keys(SET().climate || {}).length && !Object.keys(overview?.ha?.room || {}).length)) { el.hidden = true; return; }
   try { climData = await api(`/api/climate?days=${climDays}`); } catch (e) { return; }
   drawClimate();
 }
@@ -4051,13 +4093,22 @@ function climSvg(c, W = 600) {
 }
 function drawClimate() {
   const el = $("#climate"), d = climData;
-  if (!d || !d.cabinets.length) { el.hidden = true; return; }
+  const room = d?.room || {}, hasRoom = Object.keys(room).length > 2;
+  if (!d || (!d.cabinets.length && !hasRoom)) { el.hidden = true; return; }
   el.hidden = false; el.classList.toggle("open", climOpen);
   const W = Math.max(240, Math.round((el.clientWidth || 640) - 34));   // drawn at its real width so labels keep their size
-  const sum = d.cabinets.map((c) => c.now ? `${esc(c.name)} ${c.now.hum != null ? fmt1(c.now.hum) + " %" : fmt1(c.now.temp) + " °C"}` : "").filter(Boolean).join(" · ");
+  const rb = roomBad(room);
+  const sum = [...d.cabinets.map((c) => c.now ? `${esc(c.name)} ${c.now.hum != null ? fmt1(c.now.hum) + " %" : fmt1(c.now.temp) + " °C"}` : ""),
+    hasRoom && rb.length ? esc(roomText(room, rb)) : ""].filter(Boolean).join(" · ");
+  // #175: the room: current values only (no chart)
+  const roomRow = hasRoom ? `<div class="climcab climroom"><div class="climhead"><span class="cname">${L("Room")}</span><span class="climnow">${[
+    room.co2 != null && `<b class="${room.co2 > room.co2_max ? "rbad" : "rok"}">${esc(roomText({ co2: room.co2 }, ["co2"]))}</b>`,
+    room.pm25 != null && `<b class="${room.pm25 > room.pm25_max ? "rbad" : "rok"}">${esc(roomText({ pm25: room.pm25 }, ["pm25"]))}</b>`,
+    room.hum != null && `<span>${fmt1(room.hum)} %</span>`, room.temp != null && `<span>${fmt1(room.temp)} °C</span>`,
+    room.air && `<span>${esc(L("Air: {0}", airText(room.air)))}</span>`].filter(Boolean).join("")}</span></div></div>` : "";
   el.innerHTML = foldHead("climfold", L("Climate"), sum) + `<div class="foldbody">
-    <div class="seg on-always climrange">${[[1, "24 h"], [7, L("7 days")], [30, L("30 days")]].map(([v, t]) => `<button data-cd="${v}" class="${v === climDays ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${d.cabinets.map((c) => { const h = c.now?.hum, cls = h == null ? "" : h > c.max_hum ? "rbad" : h > (c.ok_hum ?? c.max_hum - 10) ? "rwarn" : "rok";
+    <div class="seg on-always climrange" ${d.cabinets.length ? "" : "hidden"}>${[[1, "24 h"], [7, L("7 days")], [30, L("30 days")]].map(([v, t]) => `<button data-cd="${v}" class="${v === climDays ? "on" : ""}">${t}</button>`).join("")}</div>
+    ${roomRow}${d.cabinets.map((c) => { const h = c.now?.hum, cls = h == null ? "" : h > c.max_hum ? "rbad" : h > (c.ok_hum ?? c.max_hum - 10) ? "rwarn" : "rok";
       return `<div class="climcab"><div class="climhead" title="${esc(L("limit {0} %", c.max_hum))}"><span class="cname">${esc(c.name)}</span>` +
         `<span class="climnow">${h != null ? `<b class="${cls}">${fmt1(h)} %</b>` : ""}${c.now?.temp != null ? `<span>${fmt1(c.now.temp)} °C</span>` : ""}${c.now ? "" : "–"}</span></div>${climSvg(c, W)}</div>`; }).join("")}</div>`;
   $("#climfold").onclick = () => { climOpen = !climOpen; setPref("climOpen", climOpen ? "1" : "0"); el.classList.toggle("open", climOpen); };
@@ -4234,6 +4285,34 @@ function pmini(p) {
   return `<div class="pmini ${bad ? "warn" : ""}"><div class="bar"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></div>
     <span class="sub">${p.progress != null ? Math.round(p.progress) + " %" : ""}${p.remaining_min != null ? " · " + etaHtml(p.remaining_min) : ""}${bad ? " · ⚠︎ " + L("Filament running low") : ""}</span></div>`;
 }
+// #169: the printer's own picture (Options › Printer) or the drawn standard printer
+const printerPic = (p) => p?.image ? `<img class="printerpic own" src="/api/printer/${encodeURIComponent(p.id)}/image?v=${p.image}" alt="" aria-hidden="true">` : PRINTER_SVG;
+// scale a chosen picture down to card size in the browser: at most PIMG_MAX px on the long side, WebP where the browser can write it
+const PIMG_MAX = 160;
+async function shrinkPicture(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const f = Math.min(1, PIMG_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * f)); c.height = Math.max(1, Math.round(img.naturalHeight * f));
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.86));
+    return blob && blob.type === "image/webp" ? blob : await new Promise((ok) => c.toBlob(ok, "image/png"));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function pickPrinterPic(p) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files?.[0]; if (!f) return;
+    let blob;
+    try { blob = await shrinkPicture(f); } catch (e) { return toast(L("Please choose a picture (PNG, JPEG or WebP)")); }
+    const r = await fetch(`/api/printer/${encodeURIComponent(p.id)}/image`, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
+    if (!r.ok) { let m = ""; try { const d = await r.json(); m = d.error || d.detail; } catch (e) {} return toast(tr(m) || L("Could not save")); }
+    await loadBambuCfg(); loadPrinter(); toast(L("Picture saved"));
+  };
+  inp.click();
+}
 function drawPrinter() {
   const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1;
   el.hidden = !list.length;
@@ -4252,7 +4331,7 @@ function drawPrinter() {
     const light = p.connected && p.light && (isOpen || !multi) && !PACTIVE.includes(p.state) ?   // hidden while printing: no accidental switch-off mid-print
        `<button class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
-      <div class="phead ${p.connected ? "fold" : ""}">${PRINTER_SVG}<div class="grow"><b>${title}</b><div>${pill}</div></div>${light}${p.connected ? `<span class="chev">›</span>` : ""}</div>
+      <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b>${title}</b><div>${pill}</div></div>${light}${p.connected ? `<span class="chev">›</span>` : ""}</div>
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : pmini(p)}</div>`;
   }).join("");
   const slot = el.querySelector(".pcard.open .pcamslot");
@@ -5384,10 +5463,11 @@ function bbStatus(p) {
 function drawBambuCfg() {
   const ps = bbCfg.printers || [];
   if (!ps.length && !bbEdit) bbEdit = "new";
-  $("#bbList").innerHTML = ps.map((p) => `<li data-pid="${esc(p.id)}"><span class="grow"><b>${esc(p.name)}</b>${p.model && p.model !== p.name ? ` <span class="sub">${esc(p.model)}</span>` : ""}
+  $("#bbList").innerHTML = ps.map((p) => `<li data-pid="${esc(p.id)}"><button class="bbpic" data-bbpic title="${esc(L("Change picture"))}" aria-label="${esc(L("Change picture"))}">${printerPic(p)}</button><span class="grow"><b>${esc(p.name)}</b>${p.model && p.model !== p.name ? ` <span class="sub">${esc(p.model)}</span>` : ""}
       <div class="sub">${esc(p.ip)} · ${esc(bbStatus(p))}</div></span>
       <span class="seg on-always"><button data-bbon="1" class="${p.on ? "on" : ""}">${L("On")}</button><button data-bbon="0" class="${p.on ? "" : "on"}">${L("Off")}</button></span>
-      <button class="small" data-bbedit>${L("Edit")}</button><button class="small" data-bbdel>${L("Remove")}</button></li>`).join("");
+      <button class="small" data-bbedit>${L("Edit")}</button><button class="small" data-bbdel>${L("Remove")}</button>
+      ${p.image ? `<button class="small" data-bbstd>${L("Standard picture")}</button>` : ""}</li>`).join("");
   $("#bbList").hidden = !ps.length;
   $("#bbList").querySelectorAll("li").forEach((li) => {
     const p = ps.find((x) => x.id === li.dataset.pid);
@@ -5395,6 +5475,9 @@ function drawBambuCfg() {
       bbCfg = await api(`/api/bambu/printers/${encodeURIComponent(p.id)}/on`, { method: "POST", body: { on: b.dataset.bbon === "1" } });
       setTimeout(loadBambuCfg, 1500); drawBambuCfg(); setTimeout(refresh, 1500);
     }));
+    li.querySelector("[data-bbpic]").onclick = () => pickPrinterPic(p);
+    const std = li.querySelector("[data-bbstd]");
+    if (std) std.onclick = async () => { await api(`/api/printer/${encodeURIComponent(p.id)}/image`, { method: "DELETE" }); await loadBambuCfg(); loadPrinter(); };
     li.querySelector("[data-bbedit]").onclick = () => { bbEdit = p.id; $("#bbOut").innerHTML = ""; drawBambuCfg(); fillBbForm(p); };
     li.querySelector("[data-bbdel]").onclick = async () => {
       if (!await askConfirm(L("Remove printer “{0}”? Spools in its AMS are marked to be put back.", p.name), { ok: L("Remove"), danger: true })) return;

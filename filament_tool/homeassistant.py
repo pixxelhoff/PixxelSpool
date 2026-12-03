@@ -159,17 +159,50 @@ CLIMATE_EVERY = 600   # seconds between two stored climate readings
 CLIMATE_KEEP_DAYS = 180
 
 
+# #175: room air (CO₂, fine dust, air quality as number or as text such as "Schlecht")
+AIR_KINDS = {"carbon_dioxide": "co2", "pm25": "pm25", "aqi": "air"}
+_AIR_WORDS = ("air_quality", "luftqualitat", "luftqualität", "air quality", "calidad del aire")
+
+
+def _kind(st: dict) -> Optional[str]:
+    a = st.get("attributes") or {}
+    dc = a.get("device_class")
+    if dc in ("temperature", "humidity"):
+        return dc
+    if dc in AIR_KINDS:
+        return AIR_KINDS[dc]
+    text = (st["entity_id"] + " " + str(a.get("friendly_name") or "")).lower()
+    if dc in (None, "enum") and any(w in text for w in _AIR_WORDS):
+        return "air"
+    return None
+
+
 def sensors(states: list) -> list:
-    """All temperature and humidity sensors, for the picker in the options."""
+    """Temperature, humidity and room air sensors, for the pickers in the options."""
     out = []
     for st in states:
         a = st.get("attributes") or {}
-        kind = a.get("device_class")
-        if not st["entity_id"].startswith("sensor.") or kind not in ("temperature", "humidity"):
+        kind = _kind(st) if st["entity_id"].startswith("sensor.") else None
+        if not kind:
             continue
         out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "kind": kind,
                     "state": st.get("state"), "unit": a.get("unit_of_measurement") or ""})
     return sorted(out, key=lambda x: (x["kind"], x["name"].lower()))
+
+
+def room(states_by_id: dict, cfg: dict) -> dict:
+    """#175: current room air from the sensors picked in the options (numbers, the air quality also as text)."""
+    out = {}
+    for k in ("temp", "hum", "co2", "pm25"):
+        v = _num(states_by_id, cfg.get(k) or "")
+        if v is not None:
+            out[k] = v
+    s = states_by_id.get(cfg.get("air") or "")
+    if s and str(s.get("state")) not in ("unknown", "unavailable", ""):
+        out["air"] = str(s["state"])[:40]
+    if out:
+        out.update(co2_max=cfg.get("co2_max", 1000), pm25_max=cfg.get("pm25_max", 25))
+    return out
 
 
 def _num(states_by_id: dict, entity: str) -> Optional[float]:
@@ -185,7 +218,7 @@ class HAThread(threading.Thread):
     def __init__(self, on_change: Callable[[dict], None]):
         super().__init__(daemon=True, name="homeassistant")
         self.on_change = on_change
-        self.state = {"status": "off", "detail": "not set up (optional)", "climate": {}, "sensors": []}
+        self.state = {"status": "off", "detail": "not set up (optional)", "climate": {}, "sensors": [], "room": {}}
         self._wake = threading.Event()
         self._saved = 0.0
 
@@ -196,13 +229,13 @@ class HAThread(threading.Thread):
         from . import settings
         while True:
             self._wake.clear()
-            before = (self.state["status"], json.dumps(self.state.get("climate"), sort_keys=True))
+            before = (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room")], sort_keys=True))
             st = settings.load()
             cfg = load_config()
             if cfg is None:
-                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[])
+                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={})
             elif not st.get("ha_on", True):
-                self.state.update(status="off", detail="switched off", climate={}, sensors=[])
+                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={})
             else:
                 try:
                     states = fetch_states(cfg)
@@ -213,7 +246,8 @@ class HAThread(threading.Thread):
                         if t is not None or h is not None:
                             climate[key] = {"temp": t, "hum": h, "max_hum": c.get("max_hum", 50)}
                     sens = sensors(states)
-                    self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens)
+                    self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
+                                      room=room(by_id, st.get("room") or {}))
                     log.debug("Home Assistant: %d states, %d sensors, climate %s", len(states), len(sens), climate)
                     if climate and time.time() - self._saved >= CLIMATE_EVERY:
                         self._saved = time.time()
@@ -226,7 +260,7 @@ class HAThread(threading.Thread):
                     log.warning("Home Assistant: %s", e)
                     self.state.update(status="error", detail=str(e)[:200])
             self.state["polled"] = time.time()
-            if (self.state["status"], json.dumps(self.state.get("climate"), sort_keys=True)) != before:
+            if (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room")], sort_keys=True)) != before:
                 self.on_change({"changed": []})
             try:
                 wait = settings.load()["ha_poll_seconds"]

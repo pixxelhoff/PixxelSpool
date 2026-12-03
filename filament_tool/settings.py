@@ -38,13 +38,14 @@ DEFAULTS = {
     "printer_on": True,       # direct printer connection (LAN) on/off, credentials are kept
     "ha_on": True,            # Home Assistant on/off, credentials are kept
     "climate": {},            # per cabinet: {"temp": entity_id, "hum": entity_id, "max_hum": 50}
+    "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
     "fit_warn": True,
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
-    "bulk": {"on": False, "per": "line", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": []},
+    "bulk": {"on": False, "per": "line", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
     # #173: which hints the "Today" bar shows ({hint id: on/off}; missing = its default)
     "today": {},         # print start: warn when a filament does not suit the nozzle or the printer
     "job_done_h": 12,         # printer card: hide a finished/cancelled print after this many hours (0 = until the next print)
@@ -79,7 +80,7 @@ def load() -> dict:
     if "update_channel" not in data and data.get("update_pre"):
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "today") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "today", "room") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -262,7 +263,8 @@ def save(patch: dict) -> dict:
                     tiers.append({"n": n, "pct": round(pct, 1)})
             cur["bulk"] = {"on": bool(b.get("on")), "per": "all" if b.get("per") == "all" else "line",
                            "tiers": sorted(tiers, key=lambda x: x["n"])[:10],
-                           "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200]}
+                           "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200],
+                           "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
         if isinstance(patch.get("tips_seen"), list):
             cur["tips_seen"] = [str(x)[:30] for x in patch["tips_seen"] if isinstance(x, str)][:50]
         if isinstance(patch.get("today"), dict):
@@ -278,6 +280,11 @@ def save(patch: dict) -> dict:
                                 # green range in the chart: up to ok_hum, yellow from there up to the warning limit
                                 "ok_hum": _clamp(v.get("ok_hum"), 5, mx - 1, max(5, mx - 10))}
             cur["climate"] = clean
+        if isinstance(patch.get("room"), dict):
+            r = patch["room"]
+            ent = lambda x: x if isinstance(x, str) and re.fullmatch(r"sensor\.[\w.]+", x or "") else ""
+            cur["room"] = {**{k: ent(r.get(k)) for k in ("temp", "hum", "co2", "pm25", "air")},
+                           "co2_max": _clamp(r.get("co2_max"), 400, 5000, 1000), "pm25_max": _clamp(r.get("pm25_max"), 1, 500, 25)}
         if str(patch.get("job_done_h")) in ("0", "1", "3", "6", "12", "24"):
             cur["job_done_h"] = int(patch["job_done_h"])
         if patch.get("camera") in ("off", "eco", "smooth", "max"):
