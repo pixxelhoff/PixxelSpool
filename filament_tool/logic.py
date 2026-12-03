@@ -70,7 +70,7 @@ def cabinet_spool(conn: sqlite3.Connection, product_id: int) -> Optional[dict]:
 def free_cabinet_slots(conn: sqlite3.Connection) -> list:
     return [r["id"] for r in conn.execute(
         "SELECT id FROM slots WHERE kind = 'cabinet' AND id NOT IN "
-        "(SELECT slot_id FROM spools WHERE in_cabinet = 1) ORDER BY cabinet, row, pos")]
+        "(SELECT slot_id FROM spools WHERE in_cabinet = 1) ORDER BY " + db.SLOT_ORDER)]
 
 
 def _line_of(conn: sqlite3.Connection, product_id: int) -> str:
@@ -139,7 +139,7 @@ def ideal_layout(conn: sqlite3.Connection) -> dict:
 
 
 def free_slots_ordered(conn: sqlite3.Connection) -> list:
-    return [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY cabinet, row, pos")]
+    return [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY " + db.SLOT_ORDER)]
 
 
 def plan_moves(conn: sqlite3.Connection, target: dict) -> list:
@@ -149,7 +149,7 @@ def plan_moves(conn: sqlite3.Connection, target: dict) -> list:
     cur = {sid: s["slot_id"] for sid, s in spools.items()}
     occ = {slot: sid for sid, slot in cur.items()}
     all_slots = [r["id"] for r in conn.execute(
-        "SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY cabinet, row, pos")]
+        "SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY " + db.SLOT_ORDER)]
     pending = [sid for sid, t in sorted(target.items(), key=lambda x: all_slots.index(x[1]))
                if cur.get(sid) != t]
     steps = []

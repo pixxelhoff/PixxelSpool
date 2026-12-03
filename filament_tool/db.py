@@ -363,9 +363,17 @@ def _alpha(n: int) -> list:
     return out
 
 
+# #177: slots of the back row (storage with two rows per level) are stored with pos BACK + position
+BACK = 100
+# free slots in this order: the front rows of a storage first, its back rows only when the front is full
+SLOT_ORDER = "cabinet, pos > 100, row, pos"
+
+
 def slot_label(cab: dict, row: int, pos: int) -> str:
+    back = pos > BACK
+    pos = pos - BACK if back else pos
     p = f"{pos:02d}" if cab["per_row"] >= 10 else str(pos)
-    return f"{cab['code']}-{row_label(cab, row)}-{p}"
+    return f"{cab['code']}-{row_label(cab, row)}-{p}" + ("H" if back else "")
 
 
 def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
@@ -379,6 +387,8 @@ def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
         for r in range(1, c["rows"] + 1):
             for p in range(1, c["per_row"] + 1):
                 want[("cabinet", c["key"], r, p)] = slot_label(c, r, p)
+                if c.get("depth") == 2:
+                    want[("cabinet", c["key"], r, BACK + p)] = slot_label(c, r, BACK + p)
         for b in range(1, c["shelves"] + 1):
             want[("overflow", c["key"], b, 0)] = f"Ü-{c['code']}{b}"
     return want

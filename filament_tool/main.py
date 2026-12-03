@@ -597,6 +597,8 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
         if kind != "cabinet":
             return _t("Reserve")
         unit = _t("Rod") if c.get("unit") == "rod" else _t("Level")
+        if pos > db.BACK:      # #177: back row
+            return _t("{0} {1} · slot {2} · back").format(unit, db.row_label(c, row) if c else row, pos - db.BACK)
         return _t("{0} {1} · slot {2}").format(unit, db.row_label(c, row) if c else row, pos)
 
     items = []

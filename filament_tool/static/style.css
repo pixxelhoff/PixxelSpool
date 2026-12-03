@@ -98,6 +98,12 @@ label.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; fo
 .slot.unscanned::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
         border-radius: 50%; background: var(--quiet); opacity: .6; }
 .slot.hl { outline: 3px solid var(--accent); outline-offset: 1px; animation: pulse 1.2s ease-in-out 3; z-index: 1; }
+/* #177: back row of a level (drawn above the front row, a little lower and dimmer) */
+.slot.back { aspect-ratio: auto; min-height: 44px; opacity: .78; filter: saturate(.85); }
+.slot.back.hl, .slot.back:hover { opacity: 1; filter: none; }
+.slot.front, .rowlabel.frontlab { margin-bottom: 8px; }
+.rowlabel.backlab { font-size: 11px; opacity: .8; }
+.depthseg button { font-size: 12px; padding: 4px 9px; }
 .slot.target { border: 2px solid var(--good); }
 @keyframes pulse { 50% { outline-color: transparent; } }
 .shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
@@ -1370,7 +1376,7 @@ button.primary, a.btn.primary, .selbtn.on { border-color: transparent !important
 @media (max-width: 700px) {   /* phone: the view switch gets its own row under the cabinet title */
   .cabhead { flex-wrap: wrap; row-gap: 8px; }
   .cabhead h2 { flex: 1 1 100%; }
-  .cabtools { width: 100%; justify-content: space-between; }
+  .cabtools { width: 100%; justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
   .cabtools .seg { margin-top: 0; }
 }
 /* search: magnifier inside the field everywhere; on the desktop top bar it rests as a round magnifier button and

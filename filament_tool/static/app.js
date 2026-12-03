@@ -1597,6 +1597,17 @@ const foldBits = (key, n) => `<span class="foldn">${cabClosed.has(key) ? esc(Lp(
 const NARROW_STORAGE = matchMedia("(max-width: 700px)");
 const detailWide = () => /iPhone|iPod/.test(navigator.userAgent) || /Android.*Mobile/.test(navigator.userAgent);
 NARROW_STORAGE.addEventListener?.("change", () => overview && drawStorage());
+// #177: storage with a front and a back row per level: which rows the grid shows (remembered per storage and device)
+const SLOT_BACK = 100;
+const isBack = (slotId) => /\dH$/.test(slotId || "");
+const frontOf = (slotId) => isBack(slotId) ? slotId.slice(0, -1) : null;
+const depthView = (key) => pref("depth-" + key, "both");
+const depthSeg = (c) => c.depth === 2 ? `<span class="seg on-always depthseg" data-depth="${esc(c.key)}">${[["front", L("Front row")], ["back", L("Back row")], ["both", L("Both rows")]].map(([v, t]) =>
+  `<button data-dv="${v}" class="${depthView(c.key) === v ? "on" : ""}">${t}</button>`).join("")}</span>` : "";
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".depthseg [data-dv]"); if (!b) return;
+  e.stopPropagation(); setPref("depth-" + b.closest(".depthseg").dataset.depth, b.dataset.dv); drawStorage();
+}, true);
 function drawStorage() {
   document.body.classList.toggle("cabdetail", cabMode === "detail");
   // wide screens have no compact/detail difference: there the switch is just cabinet view / list
@@ -1622,6 +1633,8 @@ function drawStorage() {
   }
   const cabs = CABS();
   $("#cabtitle0").innerHTML = cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "";
+  $("#depth0")?.remove();
+  if (cabs[0] && !cabClosed.has(cabs[0].key) && cabs[0].depth === 2) $("#selmode").insertAdjacentHTML("beforebegin", depthSeg(cabs[0]).replace('class="seg', 'id="depth0" class="seg'));
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
   if (cabs[0]) $("#cabtitle0").dataset.fold = cabs[0].key;
   $("#cabs").innerHTML = cabs.map((c, ci) => {
@@ -1631,18 +1644,26 @@ function drawStorage() {
     // option "beside": upper and lower part side by side, each with a heading; fitCabs stacks them again when too narrow
     const beside = c.lower_beside && c.lower_from > 1 && c.lower_from <= c.rows;
     const zone = (a, b, cls = "") => `<div class="zonesep${cls}">${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, a)}${b > a ? "–" + rowLab(c, b) : ""}</div>`;
+    // #177: two rows per level: the back row above the front row (as seen from the front), or only one of them
+    const dv = c.depth === 2 ? depthView(c.key) : "front";
+    const line = (r, back, low) => {
+      const ss = slots.filter((s) => s.row === r && (s.pos > SLOT_BACK) === back);
+      const lab = rowLab(c, r) + (back ? "H" : c.depth === 2 && dv === "both" ? "V" : "");
+      const tip = `${L(c.unit === "level" ? "Level" : "Rod")} ${rowLab(c, r)}${c.depth === 2 ? " · " + L(back ? "back" : "front") : ""}`;
+      return `<div class="rowlabel${low ? " lower" : ""}${back ? " backlab" : c.depth === 2 && dv === "both" ? " frontlab" : ""}" title="${esc(tip)}">${lab}</div>` +
+        ss.map((s, i) => (wide && i === half ? `<div class="rowlabel split"></div>` : "") +
+          slotHtml(s).replace('class="', `class="${low ? "lower " : ""}${back ? "back " : c.depth === 2 && dv === "both" ? "front " : ""}`)).join("");
+    };
     const rowsHtml = (rs) => rs.map((r) => {
       const low = c.lower_from && r >= c.lower_from;
       return (!beside && c.lower_from && r === c.lower_from && r > 1 ? zone(r, c.rows) : "") +
-        `<div class="rowlabel${low ? " lower" : ""}" title="${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, r)}">${rowLab(c, r)}</div>` +
-        slots.filter((s) => s.row === r).map((s, i) => (wide && i === half ? `<div class="rowlabel split"></div>` : "") +
-          (low ? slotHtml(s).replace('class="', 'class="lower ') : slotHtml(s))).join("");
+        (dv !== "front" ? line(r, true, low) : "") + (dv !== "back" ? line(r, false, low) : "");
     }).join("");
     const gridCls = `grid ${wide ? "cabwide" : "cabnarrow"}`, gridSt = `style="--cols:${c.per_row};--half:${half}"`;
     const shut = cabClosed.has(c.key);
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
-    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : `<button class="small selbtn">${L("Select")}</button>` + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
+    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
       (beside
         ? `<div id="cab-${esc(c.key)}" ${shut ? "hidden" : ""} class="cabbeside" ${gridSt}>` +
           `<div class="${gridCls}" ${gridSt}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
@@ -1837,6 +1858,11 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#storage .sel
 function highlight(slotId, scroll = true, spoolId = null) {
   document.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl"));
   if (!slotId && spoolId == null) return;
+  // #177: the slot is in a row the grid does not show right now: show both rows
+  if (slotId && $("#spoollist").hidden && !document.querySelector(`[data-slot="${CSS.escape(slotId)}"]`)) {
+    const c = CABS().find((x) => x.depth === 2 && overview?.slots.some((s) => s.id === slotId && s.cabinet === x.key));
+    if (c && depthView(c.key) !== "both") { setPref("depth-" + c.key, "both"); drawStorage(); }
+  }
   const list = !$("#spoollist").hidden;   // list view: mark the spool's row instead of the slot in the grid
   const el = list ? (spoolId != null && $("#spoollist").querySelector(`[data-spool="${spoolId}"]`)) || (slotId && $("#spoollist").querySelector(`[data-lslot="${CSS.escape(slotId)}"]`))
     : slotId && document.querySelector(`[data-slot="${CSS.escape(slotId)}"]`);
@@ -2073,6 +2099,12 @@ function spoolFacts(s) {
     <dl class="facts">${s.brand ? `<dt>${L("Brand")}</dt><dd>${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}</dd>` : ""}
     ${s.dry_temp ? `<dt>${L("Drying")}</dt><dd>${s.dry_temp} °C${s.dry_hours ? ", " + s.dry_hours + " h" : ""}</dd>` : ""}</dl>`;
 }
+// #177: a spool in the back row with another spool in front of it
+function hiddenNote(s) {
+  if (s.status === "empty" || s.ams_slot || !isBack(s.slot_id)) return "";
+  const f = frontOf(s.slot_id), sp = overview?.slots.find((x) => x.id === f)?.spools[0];
+  return `<div class="msg backnote">${sp ? L("Back row, behind {0}: take {1} out first.", esc(`${sp.line} ${cname(sp)}`), esc(f)) : esc(L("Back row, the slot in front ({0}) is free.", f))}</div>`;
+}
 function renderSpool(el, p) {
   const s = p.spool;
   const where = s.status === "empty" ? T("empty") : s.slot_id ?? "–";
@@ -2116,6 +2148,7 @@ function renderSpool(el, p) {
     ${usedUp(s) ? `<div class="msg">${L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
       : s.status !== "empty" && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${T("lowRemain")}</div>` : ""}
     ${(insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days – drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
+    ${hiddenNote(s)}
     ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}
     ${ageBlock(s)}${spoolFacts(s)}
     <div class="spoolfoot"><div class="grow">${tagDetails(p.tag) || (s.tray_uid ? `<dl><dt>${T("weight")}</dt><dd>${s.weight_g || s.net_g ? (s.weight_g || s.net_g) + " g" : "–"}</dd></dl>${serialFold(s.tray_uid)}` : "")}</div>
@@ -3179,7 +3212,7 @@ function drawCabEditor() {
     const sample = `${c.code || "?"}-${rowLab(c, 1)}-${c.per_row >= 10 ? "01" : "1"}`;
     const occ = c.key ? occupiedIn(c.key) : 0;
     return `<div class="cabedit" data-i="${i}">
-      <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row) : ""}${cabFilled(c) && c.shelves ? " + " + Lp(c.shelves, "{0} reserve area", "{0} reserve areas") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
+      <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && c.shelves ? " + " + Lp(c.shelves, "{0} reserve area", "{0} reserve areas") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
         <button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
       <div class="cegrid">
         <label>${L("Name")}<input data-f="name" value="${esc(c.name)}" maxlength="24" placeholder="${L("e.g. Cabinet")}"></label>
@@ -3188,18 +3221,19 @@ function drawCabEditor() {
         <label>${L("Divided into")}<select data-f="unit">${[["rod", "Rod"], ["level", "Level"]].map(([u, name]) => `<option value="${u}" ${c.unit === u ? "selected" : ""}>${L(name)}</option>`).join("")}</select></label>
         <label>${L(c.unit === "level" ? "Number of levels" : "Number of rods")}<input data-f="rows" type="number" min="1" max="26" inputmode="numeric" value="${c.rows}" placeholder="${L("e.g. {0}", 3)}"></label>
         <label>${L(c.unit === "level" ? "Slots per level" : "Slots per rod")}<input data-f="per_row" type="number" min="1" max="40" inputmode="numeric" value="${c.per_row}" placeholder="${L("e.g. {0}", 6)}"></label>
+        <label>${L(c.unit === "level" ? "Rows per level" : "Rows per rod")}<select data-f="depth"><option value="1" ${c.depth !== 2 ? "selected" : ""}>${L("1 row")}</option><option value="2" ${c.depth === 2 ? "selected" : ""}>${L("2 rows (front and back)")}</option></select></label>
         <label>${L("Numbering")}<select data-f="numbering"><option value="num" ${c.numbering !== "alpha" ? "selected" : ""}>1, 2, 3 …</option><option value="alpha" ${c.numbering === "alpha" ? "selected" : ""}>A, B, C …</option></select></label>
         <label>${L("Reserve areas")}<input data-f="shelves" type="number" min="0" max="9" inputmode="numeric" value="${c.shelves}"></label>
         <label>${L(c.unit === "level" ? "Divider above level" : "Divider above rod")}<select data-f="lower_from"><option value="0">${L("no divider")}</option>${Array.from({ length: c.rows - 1 }, (_, k) => k + 2).map((r) => `<option value="${r}" ${c.lower_from === r ? "selected" : ""}>${rowLab(c, r)}</option>`).join("")}</select></label>
         <span class="chk"><label><input type="checkbox" data-f="dry" ${c.dry ? "checked" : ""}> ${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
         <span class="chk"><label${c.lower_from ? "" : ' class="off"'}><input type="checkbox" data-f="lower_beside" ${c.lower_beside ? "checked" : ""} ${c.lower_from ? "" : "disabled"}> ${L("Part below the divider beside it, when there is room")}</label></span>
       </div>
-      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}</div>
+      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}</div>
     </div>`;
   }).join("");
   $("#cabeditor").querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
     const d = cabEdits(), i = +el.closest(".cabedit").dataset.i, f = el.dataset.f;
-    d[i][f] = el.type === "checkbox" ? el.checked : el.type === "number" && el.value === "" ? "" : el.type === "number" || f === "lower_from" ? +el.value : f === "code" ? el.value.toUpperCase().trim() : el.value;
+    d[i][f] = el.type === "checkbox" ? el.checked : el.type === "number" && el.value === "" ? "" : el.type === "number" || f === "lower_from" || f === "depth" ? +el.value : f === "code" ? el.value.toUpperCase().trim() : el.value;
     cabDraft = d; drawCabEditor(); notApplied();
   }));
   $("#cabeditor").querySelectorAll("[data-dryhelp]").forEach((b) => (b.onclick = () => ask(`<p>${esc(L("Mark a storage as dry zone if it is kept especially dry, e.g. a closed box with desiccant."))}</p>
@@ -3260,7 +3294,7 @@ $("#resadd").onclick = () => {
 };
 $("#cabadd").onclick = () => {
   const d = cabEdits();   // a new storage starts empty, like the first one in the setup assistant
-  d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", shelves: 0, dry: false, lower_from: 0, lower_beside: false });
+  d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", shelves: 0, dry: false, lower_from: 0, lower_beside: false, depth: 1 });
   cabDraft = d; drawCabEditor(); notApplied();
 };
 $("#bkha").onchange = async () => {

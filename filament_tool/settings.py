@@ -139,6 +139,8 @@ def clean_cabinets(raw) -> list:
             "lower_from": _clamp(c.get("lower_from"), 0, 26, 0),
             # show the part below the divider to the right of the upper part when the screen is wide enough
             "lower_beside": bool(c.get("lower_beside")),
+            # #177: two rows per level (front and back), the back slots get an "H" (S-1-3H)
+            "depth": 2 if str(c.get("depth")) == "2" else 1,
         })
     codes = [c["code"] for c in out]
     if len(set(codes)) != len(codes):
