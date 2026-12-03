@@ -530,4 +530,13 @@ def sync_catalog(conn: sqlite3.Connection, path: Path) -> int:
                          (line_id, c["name_de"], c["bambu_no"], hex_color, *args, disc, sold))
     # lines left without any colour (all moved to a new line) are removed
     conn.execute("DELETE FROM lines WHERE brand IS NULL AND NOT EXISTS (SELECT 1 FROM products p WHERE p.line_id = lines.id)")
+    # lines Bambu Lab only sells as a 0.5 kg spool (supports, PVA): 500 g filament per spool instead of the usual
+    # 1 kg, unless a weight was set by hand. A spool with a chip reports its own weight anyway.
+    try:
+        with open(Path(__file__).resolve().parent / "bambu_linien.json", encoding="utf-8") as f:
+            half = [n for n, v in json.load(f).get("lines", {}).items() if v.get("weight") == "05"]
+    except (OSError, ValueError):
+        half = []
+    if half:
+        conn.execute(f"UPDATE lines SET net_g = 500 WHERE brand IS NULL AND net_g IS NULL AND name IN ({','.join('?' * len(half))})", half)
     return len(colors)
