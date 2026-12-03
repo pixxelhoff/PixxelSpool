@@ -1611,6 +1611,34 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest(".depthseg [data-dv]"); if (!b) return;
   e.stopPropagation(); setPref("depth-" + b.closest(".depthseg").dataset.depth, b.dataset.dv); drawStorage();
 }, true);
+// the slot grid of one storage (also used for the preview in "Set up storage"); dv: which rows of a two-row storage
+// #177: two rows per level: the back row above the front row (as seen from the front), or only one of them
+function cabGrid(c, slots, dv, attrs = "") {
+  const rows = [...new Set(slots.map((s) => s.row))];
+  const wide = c.per_row > 6, half = Math.ceil(c.per_row / 2);
+  // option "beside": upper and lower part side by side, each with a heading; fitCabs stacks them again when too narrow
+  const beside = c.lower_beside && c.lower_from > 1 && c.lower_from <= c.rows;
+  const zone = (a, b, cls = "") => `<div class="zonesep${cls}">${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, a)}${b > a ? "–" + rowLab(c, b) : ""}</div>`;
+  const line = (r, back, low) => {
+    const ss = slots.filter((s) => s.row === r && (s.pos > SLOT_BACK) === back);
+    const lab = rowLab(c, r) + (back ? "H" : c.depth === 2 && dv === "both" ? "V" : "");
+    const tip = `${L(c.unit === "level" ? "Level" : "Rod")} ${rowLab(c, r)}${c.depth === 2 ? " · " + L(back ? "back" : "front") : ""}`;
+    return `<div class="rowlabel${low ? " lower" : ""}${back ? " backlab" : c.depth === 2 && dv === "both" ? " frontlab" : ""}" title="${esc(tip)}">${lab}</div>` +
+      ss.map((s, i) => (wide && i === half ? `<div class="rowlabel split"></div>` : "") +
+        slotHtml(s).replace('class="', `class="${low ? "lower " : ""}${back ? "back " : c.depth === 2 && dv === "both" ? "front " : ""}`)).join("");
+  };
+  const rowsHtml = (rs) => rs.map((r) => {
+    const low = c.lower_from && r >= c.lower_from;
+    return (!beside && c.lower_from && r === c.lower_from && r > 1 ? zone(r, c.rows) : "") +
+      (dv !== "front" ? line(r, true, low) : "") + (dv !== "back" ? line(r, false, low) : "");
+  }).join("");
+  const gridCls = `grid ${wide ? "cabwide" : "cabnarrow"}`, gridSt = `style="--cols:${c.per_row};--half:${half}"`;
+  return beside
+    ? `<div ${attrs} class="cabbeside" ${gridSt}>` +
+      `<div class="${gridCls}" ${gridSt}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
+      `<div class="${gridCls}" ${gridSt}>${zone(c.lower_from, c.rows)}${rowsHtml(rows.filter((r) => r >= c.lower_from))}</div></div>`
+    : `<div ${attrs} class="${gridCls}" ${gridSt}>${rowsHtml(rows)}</div>`;
+}
 function drawStorage() {
   document.body.classList.toggle("cabdetail", cabMode === "detail");
   // wide screens have no compact/detail difference: there the switch is just cabinet view / list
@@ -1642,36 +1670,11 @@ function drawStorage() {
   if (cabs[0]) $("#cabtitle0").dataset.fold = cabs[0].key;
   $("#cabs").innerHTML = cabs.map((c, ci) => {
     const slots = overview.slots.filter((s) => s.kind === "cabinet" && s.cabinet === c.key);
-    const rows = [...new Set(slots.map((s) => s.row))];
-    const wide = c.per_row > 6, half = Math.ceil(c.per_row / 2);
-    // option "beside": upper and lower part side by side, each with a heading; fitCabs stacks them again when too narrow
-    const beside = c.lower_beside && c.lower_from > 1 && c.lower_from <= c.rows;
-    const zone = (a, b, cls = "") => `<div class="zonesep${cls}">${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, a)}${b > a ? "–" + rowLab(c, b) : ""}</div>`;
-    // #177: two rows per level: the back row above the front row (as seen from the front), or only one of them
-    const dv = c.depth === 2 ? depthView(c.key) : "front";
-    const line = (r, back, low) => {
-      const ss = slots.filter((s) => s.row === r && (s.pos > SLOT_BACK) === back);
-      const lab = rowLab(c, r) + (back ? "H" : c.depth === 2 && dv === "both" ? "V" : "");
-      const tip = `${L(c.unit === "level" ? "Level" : "Rod")} ${rowLab(c, r)}${c.depth === 2 ? " · " + L(back ? "back" : "front") : ""}`;
-      return `<div class="rowlabel${low ? " lower" : ""}${back ? " backlab" : c.depth === 2 && dv === "both" ? " frontlab" : ""}" title="${esc(tip)}">${lab}</div>` +
-        ss.map((s, i) => (wide && i === half ? `<div class="rowlabel split"></div>` : "") +
-          slotHtml(s).replace('class="', `class="${low ? "lower " : ""}${back ? "back " : c.depth === 2 && dv === "both" ? "front " : ""}`)).join("");
-    };
-    const rowsHtml = (rs) => rs.map((r) => {
-      const low = c.lower_from && r >= c.lower_from;
-      return (!beside && c.lower_from && r === c.lower_from && r > 1 ? zone(r, c.rows) : "") +
-        (dv !== "front" ? line(r, true, low) : "") + (dv !== "back" ? line(r, false, low) : "");
-    }).join("");
-    const gridCls = `grid ${wide ? "cabwide" : "cabnarrow"}`, gridSt = `style="--cols:${c.per_row};--half:${half}"`;
-    const shut = cabClosed.has(c.key);
+    const shut = cabClosed.has(c.key), wide = c.per_row > 6;
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
     return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
-      (beside
-        ? `<div id="cab-${esc(c.key)}" ${shut ? "hidden" : ""} class="cabbeside" ${gridSt}>` +
-          `<div class="${gridCls}" ${gridSt}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
-          `<div class="${gridCls}" ${gridSt}>${zone(c.lower_from, c.rows)}${rowsHtml(rows.filter((r) => r >= c.lower_from))}</div></div>`
-        : `<div id="cab-${esc(c.key)}" ${shut ? "hidden" : ""} class="${gridCls}" ${gridSt}>${rowsHtml(rows)}</div>`);
+      cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
   }).join("");
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
     `<div class="shelf" data-slot="${sl.id}"><b>${T("shelf", sl.cabinet, sl.row)} · ${T("spools", sl.spools.length)}</b>` +
@@ -1978,7 +1981,7 @@ function ask(text, o = {}) {
     const wrap = document.createElement("div"); wrap.className = "dlgwrap";
     const inp = o.input ? `<div class="dlgin"><input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17.5h.01"/></svg></span>` : "";
-    wrap.innerHTML = `<div class="dlg${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}
+    wrap.innerHTML = `<div class="dlg${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}
       <div class="actions">${(o.extra || []).map((x, i) => `<button data-dx="${i}">${esc(x.label)}</button>`).join("")}<span class="grow"></span>
       ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button></div></div>`;
     document.body.append(wrap);
@@ -3217,7 +3220,7 @@ function drawCabEditor() {
     const occ = c.key ? occupiedIn(c.key) : 0;
     return `<div class="cabedit" data-i="${i}">
       <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && c.shelves ? " + " + Lp(c.shelves, "{0} reserve area", "{0} reserve areas") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
-        <button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
+        <button class="small" data-ceshow="${i}" ${cabFilled(c) ? "" : "disabled"}>${L("Preview")}</button><button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
       <div class="cegrid">
         <label>${L("Name")}<input data-f="name" value="${esc(c.name)}" maxlength="24" placeholder="${L("e.g. Cabinet")}"></label>
         <label>${L("Code for slot codes")}<input data-f="code" value="${esc(c.code)}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. S")}"></label>
@@ -3243,11 +3246,28 @@ function drawCabEditor() {
   $("#cabeditor").querySelectorAll("[data-dryhelp]").forEach((b) => (b.onclick = () => ask(`<p>${esc(L("Mark a storage as dry zone if it is kept especially dry, e.g. a closed box with desiccant."))}</p>
     <p>${esc(L("PixxelSpool then suggests it for materials that absorb moisture quickly, such as PETG, TPU, ABS, ASA and PA. PLA goes to the other storages."))}</p>`,
     { block: true, noCancel: true, title: L("Dry zone"), ok: L("Got it") })));
+  $("#cabeditor").querySelectorAll("[data-ceshow]").forEach((b) => (b.onclick = () => cabPreview(cabEdits()[+b.dataset.ceshow])));
   $("#cabeditor").querySelectorAll("[data-cedel]").forEach((b) => (b.onclick = () => {
     const d = cabEdits(), c = d[+b.dataset.cedel];
     const n = c.key ? spoolsIn(c.key) : 0;
     if (n) { alert(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n)); return; }
     d.splice(+b.dataset.cedel, 1); cabDraft = d; drawCabEditor(); notApplied();
+  }));
+}
+// "Preview" in the storage editor: the grid as the storage overview will show it, with empty slots
+function cabPreview(c) {
+  const lab = (r, p) => `${c.code || "?"}-${rowLab(c, r)}-${c.per_row >= 10 ? String(p).padStart(2, "0") : p}`;
+  const slots = [];
+  for (let r = 1; r <= c.rows; r++) for (let p = 1; p <= c.per_row; p++) {
+    slots.push({ id: lab(r, p), kind: "cabinet", row: r, pos: p, spools: [] });
+    if (c.depth === 2) slots.push({ id: lab(r, p) + "H", kind: "cabinet", row: r, pos: SLOT_BACK + p, spools: [] });
+  }
+  const res = Array.from({ length: +c.shelves || 0 }, (_, k) => `<span class="chip">Ü-${esc(c.code || "?")}${k + 1}</span>`).join("");
+  ask(`<div class="cabprev">${cabGrid(c, slots, c.depth === 2 ? "both" : "front")}</div>${res ? `<p class="sub prevres">${L("Reserve")}: ${res}</p>` : ""}`,
+    { block: true, noCancel: true, cls: "prevdlg", title: L("Preview: {0}", c.name || c.code), ok: L("Close") });
+  requestAnimationFrame(() => document.querySelectorAll(".cabprev .cabbeside").forEach((b) => {
+    const cols = +getComputedStyle(b).getPropertyValue("--cols") || 1;
+    b.classList.toggle("stack", NARROW_STORAGE.matches || ((b.clientWidth - 28) / 2 - 28 - 5 * cols) / cols < 84);
   }));
 }
 // "?" next to the storage intro: what a storage is, with two drawn examples
@@ -5120,7 +5140,7 @@ async function otherOrderDialog() {
     <div class="ordgrid otherord">
       <label><span class="sub">${L("Credits used")}</span><input id="xoUsed" inputmode="numeric" value="0"></label>
       <label><span class="sub">${L("Credits earned")}</span><input id="xoEarn" inputmode="numeric" value="0"></label>
-      <label class="chk span2"><input type="checkbox" id="xoArr" checked> ${L("Already arrived (the credits earned come 14 days after that)")}</label>
+      <label class="chk span2"><input type="checkbox" id="xoArr" checked><span>${L("Already arrived")}<span class="sub">${L("The credits earned are added 14 days later.")}</span></span></label>
     </div>`;
   const vals = () => ({ credits_used: $("#xoUsed")?.value, credits_earned: $("#xoEarn")?.value, arrived: $("#xoArr")?.checked ? today : "" });
   let v = null;

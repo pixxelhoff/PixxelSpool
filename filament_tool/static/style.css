@@ -103,7 +103,6 @@ label.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; fo
 .slot.back.hl, .slot.back:hover { opacity: 1; filter: none; }
 .slot.front, .rowlabel.frontlab { margin-bottom: 8px; }
 .rowlabel.backlab { font-size: 11px; opacity: .8; }
-.depthseg button { font-size: 12px; padding: 4px 9px; }
 .slot.target { border: 2px solid var(--good); }
 @keyframes pulse { 50% { outline-color: transparent; } }
 .shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
@@ -1550,6 +1549,12 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .dlg { width: min(440px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px;
   padding: 18px 18px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(8px) scale(.98); transition: transform .2s cubic-bezier(.3,1.3,.5,1); }
 .dlgwrap.in .dlg { transform: none; }
+.dlg.prevdlg { width: fit-content; min-width: min(440px, 100%); max-width: min(1100px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.cabprev .grid { width: calc(28px + var(--cols) * 84px); max-width: 100%; }
+.cabprev { overflow-x: auto; margin: 8px 0 4px; }
+.cabprev .slot { cursor: default; }
+.prevres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.prevres .chip { padding: 4px 10px; }
 .dlg h3 { margin: 0 0 6px; font-size: 17px; }
 .dlg p { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
 .dlg .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
@@ -2160,6 +2165,14 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .orderdlg .ordsum b { text-align: right; }
 .orderdlg .ordsum .tot { font-weight: 700; font-size: 16px; border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; }
 .orderdlg .ordsum .span2 { grid-column: 1 / -1; margin-top: 4px; }
+/* #171: "Add credits": two fields side by side, the checkbox below */
+.otherord { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 4px; }
+.otherord label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.otherord input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px;
+  border: 1px solid var(--lg-edge); background: var(--lg-strong); color: var(--ink); }
+.otherord .chk { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 10px; }
+.otherord .chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+.otherord .chk .sub { display: block; font-size: 13px; }
 @media (max-width: 520px) { .orderdlg .ordgrid { grid-template-columns: 1fr 1fr; } .orderdlg .ordf { margin-left: 26px; } }
 #ordertool .credrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 6px; }
 #ordertool .credrow label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
