@@ -5,12 +5,16 @@ import copy
 import json
 import re
 import threading
+from typing import Optional
 
 from . import __version__, db
 
 PATH = db.DATA_DIR / "settings.json"
 DEFAULTS = {
     "cabinets": db.DEFAULT_CABINETS,
+    # #174: reserve areas that belong to no storage unit: [{"key", "code", "name", "areas", "dry"}]
+    "reserves": [],
+    "tips_seen": [],          # one-time notes already shown (on any device), e.g. "reserves"
     "low_remain_pct": 5,
     "tight_pct": 15,          # print check: "tight" when less than the need plus this many percent is left
     "ams_hum_max": 0,         # AMS humidity limit in % (0 = by the loaded material); above it a notice once a day
@@ -148,10 +152,45 @@ def clean_cabinets(raw) -> list:
     return out
 
 
-def store_cabinets(cabs: list) -> dict:
+def clean_reserves(raw, cabs: list) -> list:
+    """#174: validate the reserves without a storage unit. Their codes share the namespace of the storage codes
+    (slot codes Ü-<code><n>). Raises ValueError with a user-facing message."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > 12:
+        raise ValueError("At most 12 reserves")
+    out, keys = [], {c["key"] for c in cabs}
+    for c in raw:
+        if not isinstance(c, dict):
+            raise ValueError("Invalid storage data")
+        code = str(c.get("code") or "").strip().upper()
+        if not re.fullmatch(r"[A-ZÄÖ]{1,3}", code):
+            raise ValueError(f"Code “{code or '–'}”: please use 1–3 letters (e.g. L, R, KE)")
+        key = str(c.get("key") or "").strip()
+        if not re.fullmatch(r"U\d+", key) or key in keys:
+            key = "U" + str(max([int(k[1:]) for k in keys if re.fullmatch(r"U\d+", k)] + [0]) + 1)
+        keys.add(key)
+        out.append({"key": key, "code": code, "name": _clean_text(c.get("name"), code),
+                    "areas": _clamp(c.get("areas"), 1, 9, 1), "dry": bool(c.get("dry"))})
+    codes = [c["code"] for c in cabs] + [c["code"] for c in out]
+    if len(set(codes)) != len(codes):
+        raise ValueError("Each code may only be used once")
+    for a in codes:
+        for b in codes:
+            if a != b and b.startswith(a):
+                raise ValueError(f"Codes “{a}” and “{b}” are too similar (one starts like the other)")
+    names = [c["name"].lower() for c in cabs] + [c["name"].lower() for c in out]
+    if len(set(names)) != len(names):
+        raise ValueError("Every storage unit needs its own name")
+    return out
+
+
+def store_cabinets(cabs: list, reserves: Optional[list] = None) -> dict:
     with _lock:
         cur = load()
         cur["cabinets"] = cabs
+        if reserves is not None:
+            cur["reserves"] = reserves
         cur.pop("cab_names", None); cur.pop("cab_labels", None)
         PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
         return cur
@@ -224,6 +263,8 @@ def save(patch: dict) -> dict:
             cur["bulk"] = {"on": bool(b.get("on")), "per": "all" if b.get("per") == "all" else "line",
                            "tiers": sorted(tiers, key=lambda x: x["n"])[:10],
                            "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200]}
+        if isinstance(patch.get("tips_seen"), list):
+            cur["tips_seen"] = [str(x)[:30] for x in patch["tips_seen"] if isinstance(x, str)][:50]
         if isinstance(patch.get("today"), dict):
             cur["today"] = {str(k)[:20]: bool(v) for k, v in patch["today"].items() if re.fullmatch(r"[a-z]{2,20}", str(k))}
         if isinstance(patch.get("climate"), dict):

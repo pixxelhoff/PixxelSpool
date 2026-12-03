@@ -8,7 +8,7 @@ import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Optional
 
 from . import host
 
@@ -66,8 +66,14 @@ def cabinets() -> list:
     return settings.load()["cabinets"]
 
 
+def reserves() -> list:
+    """#174: reserves without a storage unit (their reserve areas are overflow slots with the reserve's key)."""
+    from . import settings
+    return settings.load().get("reserves") or []
+
+
 def cab_code(key: str) -> str:
-    return next((c["code"] for c in cabinets() if c["key"] == key), key)
+    return next((c["code"] for c in cabinets() + reserves() if c["key"] == key), key)
 
 
 def cab_prefix(key: str) -> str:
@@ -360,9 +366,13 @@ def slot_label(cab: dict, row: int, pos: int) -> str:
     return f"{cab['code']}-{row_label(cab, row)}-{p}"
 
 
-def desired_slots(cabs: list) -> dict:
-    """(kind, key, row, position) -> slot id according to the configuration."""
+def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
+    """(kind, key, row, position) -> slot id according to the configuration (res: reserves without a storage unit,
+    None = the saved ones)."""
     want = {}
+    for r in reserves() if res is None else res:
+        for b in range(1, r["areas"] + 1):
+            want[("overflow", r["key"], b, 0)] = f"Ü-{r['code']}{b}"
     for c in cabs:
         for r in range(1, c["rows"] + 1):
             for p in range(1, c["per_row"] + 1):
@@ -372,12 +382,12 @@ def desired_slots(cabs: list) -> dict:
     return want
 
 
-def apply_layout(conn: sqlite3.Connection, cabs: list) -> dict:
+def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = None) -> dict:
     """Adapt the slots to the configuration: rename, add, remove.
 
     Slots holding spools are never removed – in that case a list of errors is returned and nothing changes.
     """
-    want = desired_slots(cabs)
+    want = desired_slots(cabs, res)
     existing = [dict(r) for r in conn.execute("SELECT * FROM slots")]
     have = {(r["kind"], r["cabinet"], r["row"], r["pos"]): r["id"] for r in existing}
     gone = [sid for t, sid in have.items() if t not in want]

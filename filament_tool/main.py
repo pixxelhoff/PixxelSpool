@@ -2272,25 +2272,28 @@ def bambu_raw(printer: str = ""):
 
 @app.get("/api/layout")
 def layout_get():
-    return {"cabinets": settings.load()["cabinets"]}
+    st = settings.load()
+    return {"cabinets": st["cabinets"], "reserves": st.get("reserves") or []}
 
 
 @app.post("/api/layout")
 def layout_apply(payload: dict = Body(...)):
     try:
         cabs = settings.clean_cabinets(payload.get("cabinets"))
+        # #174: reserves without storage unit (left out = keep the saved ones)
+        resv = settings.clean_reserves(payload["reserves"] if "reserves" in payload else settings.load().get("reserves"), cabs)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     pre = db.backup("before-layout-change")
     with db.session() as conn:
-        res = db.apply_layout(conn, cabs)
+        res = db.apply_layout(conn, cabs, resv)
         if not res["ok"]:
             conn.rollback()
             pre.unlink(missing_ok=True)
             return res
-        settings.store_cabinets(cabs)
+        settings.store_cabinets(cabs, resv)
     broadcast({"type": "changed"})
-    return {**res, "backup": pre.name, "cabinets": cabs}
+    return {**res, "backup": pre.name, "cabinets": cabs, "reserves": resv}
 
 
 @app.get("/api/insights")

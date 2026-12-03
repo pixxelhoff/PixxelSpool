@@ -99,6 +99,11 @@ def reserve_slot(conn: sqlite3.Connection, home: str) -> str:
     want = db.overflow_id(home)
     if conn.execute("SELECT 1 FROM slots WHERE id = ?", (want,)).fetchone():
         return want
+    # #174: a reserve without storage unit, the one matching the dry zone first
+    dry = next((bool(c.get("dry")) for c in db.cabinets() if c["key"] == home), False)
+    for r in sorted(db.reserves(), key=lambda r: bool(r.get("dry")) != dry):
+        if conn.execute("SELECT 1 FROM slots WHERE id = ?", (db.overflow_id(r["key"]),)).fetchone():
+            return db.overflow_id(r["key"])
     r = conn.execute("SELECT id FROM slots WHERE kind = 'overflow' ORDER BY cabinet, row LIMIT 1").fetchone()
     if r:
         return r["id"]
@@ -168,7 +173,7 @@ def plan_moves(conn: sqlite3.Connection, target: dict) -> list:
             continue
         sid = pending[0]   # break up a circular swap
         spare = next((x for x in all_slots if x not in occ and x not in target.values()), None)
-        do(sid, spare or db.overflow_id(db.home_cabinet(spools[sid]['line'])), temp=True)
+        do(sid, spare or reserve_slot(conn, db.home_cabinet(spools[sid]['line'])), temp=True)
     now_free = set(free_cabinet_slots(conn))
     seen = set()
     for st in steps:   # doable now: target is free and it is this spool's first step
@@ -198,9 +203,14 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
                 target[s["id"]] = bs_free[0]
     steps = plan_moves(conn, {**{s["id"]: s["slot_id"] for s in spools if s["in_cabinet"]}, **target}) if target else []
     for s in spools:
-        want = db.overflow_prefix(db.home_cabinet(s['line']))
-        if not s["in_cabinet"] and not s.get("manual_place") and not s["slot_id"].startswith(want):
-            steps.append({"spool": s, "from": s["slot_id"], "to": want + "1", "temp": False, "ready": True})
+        if s["in_cabinet"] or s.get("manual_place"):
+            continue
+        try:   # #174: the reserve it belongs to may be one without storage unit
+            dest = reserve_slot(conn, db.home_cabinet(s['line']))
+        except InventoryError:
+            continue
+        if not s["slot_id"].startswith(re.sub(r"\d+$", "", dest)):
+            steps.append({"spool": s, "from": s["slot_id"], "to": dest, "temp": False, "ready": True})
     return steps
 
 

@@ -106,8 +106,10 @@ let insights = null, dryOpen = false, shopOpen = false, usageOpen = true, ordOpe
 const SET = () => overview?.settings || { cabinets: [], low_remain_pct: 5 };
 const CABS = () => SET().cabinets || [];
 const cabOf = (key) => CABS().find((c) => c.key === key);
-const cabName = (key) => cabOf(key)?.name ?? key;
-const cabTitle = (key) => { const c = cabOf(key); return c ? c.name + (c.label ? " · " + c.label : "") : key; };
+// #174: reserves without storage unit have names of their own too
+const resOf = (key) => (SET().reserves || []).find((r) => r.key === key);
+const cabName = (key) => cabOf(key)?.name ?? resOf(key)?.name ?? key;
+const cabTitle = (key) => { const c = cabOf(key); return c ? c.name + (c.label ? " · " + c.label : "") : resOf(key)?.name ?? key; };
 function rowLab(c, r) {
   if (c?.numbering !== "alpha") return String(r);
   let s = ""; for (let n = r; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s;
@@ -784,11 +786,22 @@ async function whatsNew() {
   const seen = pref("seenVersion", "");
   let r;
   try { r = await api(`/api/whatsnew?since=${encodeURIComponent(seen)}`); } catch (e) { return; }
-  if (seen === r.version) return;
+  if (seen === r.version) return tips(seen);
   setPref("seenVersion", r.version);
-  if (!seen || !r.notes) return;
-  ask(`<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>`,
+  if (!seen) return;
+  if (r.notes) await ask(`<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>`,
     { block: true, title: L("New in PixxelSpool {0}", r.version), ok: L("Got it"), noCancel: true });
+  tips(seen);
+}
+// one-time notes about a change for people who used PixxelSpool before (once overall, not per device); nothing is changed
+async function tips(seen) {
+  const done = SET().tips_seen || [];
+  if (!seen || done.includes("reserves") || (SET().reserves || []).length) return;
+  try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "reserves"] } }); } catch (e) { return; }
+  const go = await ask(`<p>${esc(L("Until now every reserve area belonged to a storage unit. Now you can also set up a reserve without storage, e.g. a box in the basement, and set the reserve areas of a storage to 0."))}</p>
+    <p class="sub">${esc(L("Nothing was changed: your reserves stay as they are."))}</p>`,
+    { block: true, title: L("New: reserves without storage"), ok: L("Show me"), cancel: L("Later") });
+  if (go) { openOpt("layouttool"); setTimeout(() => $("#resadd")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); }
 }
 // ------------------------------------------------------------ donations: one-time note after two hours of use, always in Options › About
 const DONATE = window.PS_DONATE || {};
@@ -3089,6 +3102,33 @@ async function saveSettings(patch) {
 }
 // ------------------------------------------------------------ cabinet layout editor
 let cabDraft = null;   // working copy while there are unapplied changes
+let resDraft = null;   // #174: the same for the reserves without storage unit
+function resEdits() { return resDraft || JSON.parse(JSON.stringify(SET().reserves || [])); }
+function drawResEditor() {
+  const box = $("#reseditor"); if (!box) return;
+  const list = resEdits();
+  const occ = (key) => (overview?.slots || []).filter((s) => s.kind === "overflow" && s.cabinet === key).reduce((n, s) => n + s.spools.length, 0);
+  box.innerHTML = list.length ? `<h4>${L("Reserves without storage")}</h4>
+    <p class="sub">${L("For spare spools somewhere else, e.g. a box in the basement. They belong to no storage unit; spare spools go to the reserve of their storage first, then to one of these (dry zone first for PETG, ABS and the like).")}</p>` +
+    list.map((r, i) => `<div class="cabedit resedit" data-ri="${i}">
+      <div class="cehead"><b>${esc(r.name || L("New reserve"))}</b><span class="sub">${esc(Lp(+r.areas || 1, "{0} reserve area", "{0} reserve areas"))}${occ(r.key) ? " · " + esc(Lp(occ(r.key), "{0} spool", "{0} spools")) : ""}</span>
+        <button class="small danger" data-rdel="${i}">${L("Delete")}</button></div>
+      <div class="cegrid">
+        <label>${L("Name")}<input data-rf="name" value="${esc(r.name || "")}" maxlength="24" placeholder="${L("e.g. Box in the basement")}"></label>
+        <label>${L("Code for slot codes")}<input data-rf="code" value="${esc(r.code || "")}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. K")}"></label>
+        <label>${L("Reserve areas")}<input data-rf="areas" type="number" min="1" max="9" inputmode="numeric" value="${r.areas || 1}"></label>
+        <span class="chk"><label><input type="checkbox" data-rf="dry" ${r.dry ? "checked" : ""}> ${L("Dry zone")}</label></span>
+      </div>
+      <div class="ceprev">${L("Slot codes:")} Ü-${esc(r.code || "?")}1${(+r.areas || 1) > 1 ? ` … Ü-${esc(r.code || "?")}${+r.areas}` : ""}</div></div>`).join("") : "";
+  box.querySelectorAll("[data-rf]").forEach((el) => (el.onchange = () => {
+    const d = resEdits(), i = +el.closest("[data-ri]").dataset.ri, f = el.dataset.rf;
+    d[i][f] = el.type === "checkbox" ? el.checked : f === "areas" ? +el.value || 1 : f === "code" ? el.value.toUpperCase().trim() : el.value;
+    resDraft = d; drawResEditor(); notApplied();
+  }));
+  box.querySelectorAll("[data-rdel]").forEach((b) => (b.onclick = () => {
+    const d = resEdits(); d.splice(+b.dataset.rdel, 1); resDraft = d; drawResEditor(); notApplied();
+  }));
+}
 function cabEdits() { return cabDraft || JSON.parse(JSON.stringify(CABS())); }
 function spoolsIn(key) { return (overview?.slots || []).filter((s) => s.cabinet === key).reduce((n, s) => n + s.spools.length, 0); }
 function occupiedIn(key) { return (overview?.slots || []).filter((s) => s.cabinet === key && s.spools.length).length; }
@@ -3123,6 +3163,7 @@ async function cabMissingAsk() {
   if (first) { first.scrollIntoView({ block: "center", behavior: "smooth" }); first.focus({ preventScroll: true }); }
 }
 function drawCabEditor() {
+  drawResEditor();
   const list = cabEdits();
   $("#cabeditor").innerHTML = list.map((c, i) => {
     const sample = `${c.code || "?"}-${rowLab(c, 1)}-${c.per_row >= 10 ? "01" : "1"}`;
@@ -3202,6 +3243,11 @@ $("#cabhelp").onclick = () => {
     <p class="sub">${L("Reserve areas hold spare spools of colors that already have a place in storage. They need no fixed slots or order and can be anywhere, e.g. a box in the basement. Enter 0 if you don't need one.")}</p>
   </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it") });
 };
+$("#resadd").onclick = () => {
+  const d = resEdits(); d.push({ key: "", code: "", name: "", areas: 1, dry: false });
+  resDraft = d; drawResEditor(); notApplied();
+  $("#reseditor .resedit:last-child input")?.focus();
+};
 $("#cabadd").onclick = () => {
   const d = cabEdits();   // a new storage starts empty, like the first one in the setup assistant
   d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", shelves: 0, dry: false, lower_from: 0, lower_beside: false });
@@ -3276,17 +3322,17 @@ $("#bkfile").onchange = async () => {
     await afterRestore();
   } catch (e) { toast(e.message); }
 };
-$("#cabreset").onclick = () => { cabDraft = null; drawCabEditor(); $("#cabmsg").innerHTML = ""; };
+$("#cabreset").onclick = () => { cabDraft = null; resDraft = null; drawCabEditor(); $("#cabmsg").innerHTML = ""; };
 async function applyCabs() {   // true when the layout was saved
   const b = $("#cabapply"); b.disabled = true; let ok = false;
   try {
-    const res = await api("/api/layout", { method: "POST", body: { cabinets: cabEdits() } });
+    const res = await api("/api/layout", { method: "POST", body: { cabinets: cabEdits(), reserves: resEdits() } });
     if (!res.ok) {
       $("#cabmsg").innerHTML = `<div class="msg">${L("<b>Not possible yet:</b> these slots still hold spools and would be removed. Please move or remove these spools first:")}
         <ul>${res.blockers.map((x) => `<li><b>${esc(tr(x.slot))}</b> · ${esc(x.what)}</li>`).join("")}</ul></div>`;
       beep(false);
     } else {
-      cabDraft = null; await refresh(); drawCabEditor();
+      cabDraft = null; resDraft = null; await refresh(); drawCabEditor();
       $("#cabmsg").innerHTML = `<p class="sub">${L("Applied: {0} slots renamed, {1} new, {2} removed. Backup: {3}", res.renamed, res.added, res.removed, esc(res.backup))}</p>`;
       toast(L("Storage updated")); ok = true;
     }
