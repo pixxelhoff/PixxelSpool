@@ -3148,6 +3148,7 @@ let cabDraft = null;   // working copy while there are unapplied changes
 let resDraft = null;   // #174: the same for the reserves without storage unit
 function resEdits() { return resDraft || JSON.parse(JSON.stringify(SET().reserves || [])); }
 function drawResEditor() {
+  $("#cabreset").hidden = !cabDraft && !resDraft;     // "Discard" only while there are changes
   const box = $("#reseditor"); if (!box) return;
   const list = resEdits();
   const occ = (key) => (overview?.slots || []).filter((s) => s.kind === "overflow" && s.cabinet === key).reduce((n, s) => n + s.spools.length, 0);
@@ -3226,7 +3227,7 @@ function drawCabEditor() {
         <label>${L("Reserve areas")}<input data-f="shelves" type="number" min="0" max="9" inputmode="numeric" value="${c.shelves}"></label>
         <label>${L(c.unit === "level" ? "Divider above level" : "Divider above rod")}<select data-f="lower_from"><option value="0">${L("no divider")}</option>${Array.from({ length: c.rows - 1 }, (_, k) => k + 2).map((r) => `<option value="${r}" ${c.lower_from === r ? "selected" : ""}>${rowLab(c, r)}</option>`).join("")}</select></label>
         <span class="chk"><label><input type="checkbox" data-f="dry" ${c.dry ? "checked" : ""}> ${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
-        <span class="chk"><label${c.lower_from ? "" : ' class="off"'}><input type="checkbox" data-f="lower_beside" ${c.lower_beside ? "checked" : ""} ${c.lower_from ? "" : "disabled"}> ${L("Part below the divider beside it, when there is room")}</label></span>
+        <span class="chk"><label${c.lower_from ? "" : ' class="off"'}><input type="checkbox" data-f="lower_beside" ${c.lower_beside ? "checked" : ""} ${c.lower_from ? "" : "disabled"}> ${L("Show the lower part on the right")}</label><span class="sub cebeside">${L("Only when the screen is wide enough.")}</span></span>
       </div>
       <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}</div>
     </div>`;
