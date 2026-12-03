@@ -4044,6 +4044,8 @@ function readRoomCfg() {
 const AIR_TEXT = { excellent: () => L("excellent"), good: () => L("good"), fair: () => L("fair"), moderate: () => L("moderate"),
   poor: () => L("poor"), very_poor: () => L("very poor"), extremely_poor: () => L("extremely poor"), unhealthy: () => L("unhealthy") };
 const airText = (s) => AIR_TEXT[String(s).toLowerCase()]?.() || s;
+// color of the air quality: good green, fair/moderate yellow, poor and worse red (other texts stay grey)
+const airCls = (s) => ({ excellent: "rok", good: "rok", fair: "rwarn", moderate: "rwarn", poor: "rbad", very_poor: "rbad", extremely_poor: "rbad", unhealthy: "rbad" })[String(s).toLowerCase()] || "";
 // room values as short text; warn: only the values above their limit
 const roomBad = (r) => [r?.co2 != null && r.co2 > r.co2_max && "co2", r?.pm25 != null && r.pm25 > r.pm25_max && "pm25"].filter(Boolean);
 function roomText(r, only) {
@@ -4154,7 +4156,7 @@ function drawClimate() {
     room.co2 != null && `<b class="${room.co2 > room.co2_max ? "rbad" : "rok"}">${esc(roomText({ co2: room.co2 }, ["co2"]))}</b>`,
     room.pm25 != null && `<b class="${room.pm25 > room.pm25_max ? "rbad" : "rok"}">${esc(roomText({ pm25: room.pm25 }, ["pm25"]))}</b>`,
     room.hum != null && `<span>${fmt1(room.hum)} %</span>`, room.temp != null && `<span>${fmt1(room.temp)} °C</span>`,
-    room.air && `<span>${esc(L("Air: {0}", airText(room.air)))}</span>`].filter(Boolean).join("")}</span></div></div>` : "";
+    room.air && `<b class="${airCls(room.air)}">${esc(L("Air: {0}", airText(room.air)))}</b>`].filter(Boolean).join("")}</span></div></div>` : "";
   el.innerHTML = foldHead("climfold", L("Climate"), sum) + `<div class="foldbody">
     <div class="seg on-always climrange" ${d.cabinets.length ? "" : "hidden"}>${[[1, "24 h"], [7, L("7 days")], [30, L("30 days")]].map(([v, t]) => `<button data-cd="${v}" class="${v === climDays ? "on" : ""}">${t}</button>`).join("")}</div>
     ${roomRow}${d.cabinets.map((c) => { const h = c.now?.hum, cls = h == null ? "" : h > c.max_hum ? "rbad" : h > (c.ok_hum ?? c.max_hum - 10) ? "rwarn" : "rok";
