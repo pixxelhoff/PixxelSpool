@@ -136,7 +136,7 @@ def js_keys() -> set:
     w = src.index("const WIZ = [")
     for sm in re.finditer(r'\b(?:title|next): ' + STR, src[w:src.index("\n];", w)]):
         keys.add(_unesc(sm.group(1)))
-    for name in ("TOUR", "LIST_SORTS", "LIST_FLAGS"):
+    for name in ("TOUR", "LIST_SORTS", "LIST_FLAGS", "TODAY_HINTS"):
         a = src.index("const %s = [" % name)
         blk = src[a:src.index("\n];" if name == "TOUR" else ";\n", a)]
         pat = r'\b(?:title|text): ' + STR if name == "TOUR" else r'\["\w+", ' + STR

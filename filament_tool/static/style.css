@@ -2375,3 +2375,11 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 .fithint { font-size: 12px; margin-top: 2px; }
 .fithint .fitno { color: var(--bad); font-weight: 600; }
 .fithint .fitrec { color: var(--warn); font-weight: 600; }
+/* #172: volume discount */
+.bulktiers { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 0; }
+.bulktiers input { width: 64px; }
+.bulkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; padding: 6px 0; }
+.obulk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--good); }
+.bulkhint { display: block; color: var(--good); }
+/* #173: humidity too high and other warnings in the "Today" bar: the same yellow as the note it replaces */
+.today .t-warn { border-color: color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 14%, var(--card)); color: var(--warn); font-weight: 600; }

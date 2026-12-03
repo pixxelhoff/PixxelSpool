@@ -133,6 +133,11 @@
       <p class="sub">Orders you recorded from the shopping list, with shipping and credits. Their price per spool is filled in when you scan the new spools.</p>
       <div id="orderbox"></div>
     </div>
+    <div class="tool" id="bulktool">
+      <h3>Volume discount</h3>
+      <p class="sub">Bambu Lab often gives a discount from 4 spools on during a sale. The steps change from sale to sale: switch it on while one runs and adjust the steps. Recording an order then suggests the discounted prices, and the shopping list shows how many spools are missing for the next step.</p>
+      <div id="bulkbox"></div>
+    </div>
     <div class="tool" id="mintool">
       <h3>Minimum stock</h3>
       <div class="optrow"><span>Minimum stock for all colors <span class="sub">If you have fewer spools of a color than this, it goes on the shopping list. Applies to every color you have or had. A minimum you set for a single color counts instead.</span></span><span><input id="setMinAll" type="number" min="0" max="9" inputmode="numeric"> spools</span></div>
@@ -281,6 +286,8 @@
       <div class="optrow"><span>Sound when scanning</span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
       <p class="sub" id="soundinfo"></p>
       <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric"></span></div>
+      <div class="optrow"><span>“Today” bar <span class="sub">Which hints it shows</span></span></div>
+      <div id="todayopts" class="bulkgrid"></div>
       <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
       <p class="sub">Color scheme, sound and storage view apply to this device only, everything else to all devices.</p>
     </div>

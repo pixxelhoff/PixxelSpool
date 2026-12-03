@@ -38,7 +38,11 @@ DEFAULTS = {
     "update_check": True,
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
-    "fit_warn": True,         # print start: warn when a filament does not suit the nozzle or the printer
+    "fit_warn": True,
+    # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
+    "bulk": {"on": False, "per": "line", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": []},
+    # #173: which hints the "Today" bar shows ({hint id: on/off}; missing = its default)
+    "today": {},         # print start: warn when a filament does not suit the nozzle or the printer
     "job_done_h": 12,         # printer card: hide a finished/cancelled print after this many hours (0 = until the next print)
     "update_channel": "off",  # "off" = stable only, "beta" = also beta and rc, "alpha" = also alpha
     "pre_auto": False,        # the channel was set once automatically because a pre-release is installed
@@ -71,7 +75,7 @@ def load() -> dict:
     if "update_channel" not in data and data.get("update_pre"):
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "today") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -207,6 +211,21 @@ def save(patch: dict) -> dict:
         for k in ("printer_on", "ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn"):
             if k in patch:
                 cur[k] = bool(patch[k])
+        if isinstance(patch.get("bulk"), dict):
+            b = patch["bulk"]
+            tiers = []
+            for t in b.get("tiers") or []:
+                try:
+                    n, pct = int(t.get("n")), float(str(t.get("pct")).replace(",", "."))
+                except (TypeError, ValueError, AttributeError):
+                    continue
+                if 1 <= n <= 999 and 0 < pct < 100 and n not in [x["n"] for x in tiers]:
+                    tiers.append({"n": n, "pct": round(pct, 1)})
+            cur["bulk"] = {"on": bool(b.get("on")), "per": "all" if b.get("per") == "all" else "line",
+                           "tiers": sorted(tiers, key=lambda x: x["n"])[:10],
+                           "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200]}
+        if isinstance(patch.get("today"), dict):
+            cur["today"] = {str(k)[:20]: bool(v) for k, v in patch["today"].items() if re.fullmatch(r"[a-z]{2,20}", str(k))}
         if isinstance(patch.get("climate"), dict):
             keys = {c["key"] for c in cur["cabinets"]}
             clean = {}

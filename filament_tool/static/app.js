@@ -457,7 +457,7 @@ function showView(v) {
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
   if (v === "reorg") drawReorg();
-  if (v === "tools") { resetOpts(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); loadOffsite(); loadPush(); loadBambuCfg(); }
+  if (v === "tools") { resetOpts(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); }
   if (v === "statsview") loadStatsView();
 }
 async function loadCatalog() { catalogData = await api("/api/catalog"); drawCatalog(); }
@@ -1205,6 +1205,13 @@ function amsItem(t) {
     ${!sp && t.tray_uuid ? `<i class="lbreak"></i><button class="primary small" data-adopt="${esc(t.entity)}" data-printer="${esc(t.printer || "")}">${L("Add to storage")}</button>` : ""}
     ${!sp && t.assignable ? `<i class="lbreak"></i><button class="small" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Experimental: tell PixxelSpool which of your spools this is"))}"><span class="beta">β</span>${L("Assign spool")}</button>` : ""}</li>`;
 }
+// humidity limit for an AMS by the loaded material: nylon/PC/TPU/PVA 20 %, PETG/ABS/ASA 30 %, PLA and others 40 %;
+// an own limit from the options wins
+function amsHumLimit(ams) {
+  const need = (t) => { const m = `${t.type || ""} ${t.spool?.line || ""}`.toUpperCase();
+    return /\b(PA|PAHT|PA6|PA12|PC|TPU|PVA|PPA)/.test(m) ? 20 : /\b(PETG|PET|ABS|ASA|HIPS)/.test(m) ? 30 : 40; };
+  return SET().ams_hum_max > 0 ? SET().ams_hum_max : Math.min(40, ...ams.filter((t) => !isEmptyTray(t)).map(need));
+}
 // "AMS 2 · Slot 1" -> "AMS 2": a thicker line where the next AMS starts
 const unitOf = (t) => String(t.name || "").split(" · ")[0];
 function drawAms() {
@@ -1223,9 +1230,7 @@ function drawAms() {
   el.classList.toggle("open", amsOpen || view === "printerview");
   const hu = ams.find((t) => t.humidity != null);
   // humidity colored by what the loaded material needs: nylon/PC/TPU/PVA 20 %, PETG/ABS/ASA 30 %, PLA and others 40 %
-  const need = (t) => { const m = `${t.type || ""} ${t.spool?.line || ""}`.toUpperCase();
-    return /\b(PA|PAHT|PA6|PA12|PC|TPU|PVA|PPA)/.test(m) ? 20 : /\b(PETG|PET|ABS|ASA|HIPS)/.test(m) ? 30 : 40; };
-  const limit = SET().ams_hum_max > 0 ? SET().ams_hum_max : Math.min(40, ...ams.filter((t) => !isEmpty(t)).map(need));   // own limit from the options wins
+  const limit = amsHumLimit(ams);
   const hcls = (h) => h <= limit ? "hum-ok" : h <= limit + 10 ? "hum-warn" : "hum-bad";
   const humid = hu ? ` · <span class="${hcls(hu.humidity)}" title="${esc(L("Target for the loaded material: at most {0} %", limit))}">${L("{0} % humidity", Math.round(hu.humidity))}</span>${hu.ams_temp != null ? `, ${Math.round(hu.ams_temp)} °C` : ""}` : "";
   // #112: Filament Track Switch: which slot sits in each of its two inputs and which nozzle it feeds
@@ -1371,22 +1376,57 @@ async function askRefillAms() {
   } catch (e) { toast(e.message); } finally { refillAsking = false; }
 }
 // beta.2: "Today" bar on top of the storage: what needs doing, each chip leads there
+// #173: hints of the "Today" bar, each can be switched off in Options › Appearance (the last ones are off by default)
+const SEP = " · ";
+const TODAY_HINTS = [["prints", "Prints today", true], ["used", "Filament used today", true], ["humid", "Humidity too high (storage, AMS)", true],
+  ["gone", "Spools empty according to the AMS", true], ["returns", "Spools to put back", true], ["low", "Colors almost used up", true],
+  ["dry", "Spools to dry", true], ["list", "Shopping list", true], ["orders", "Spools on the way", true], ["reader", "Reader battery low", true],
+  ["running", "Print running", false], ["fit", "Filament does not suit the nozzle or the printer", false], ["hms", "Printer messages", false],
+  ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false]];
+const todayOn = (id) => (SET().today || {})[id] ?? TODAY_HINTS.find((h) => h[0] === id)?.[2] ?? true;
+function drawTodayOpts() {
+  const box = $("#todayopts"); if (!box) return;
+  box.innerHTML = TODAY_HINTS.map(([id, label]) => `<label class="chk"><input type="checkbox" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}> ${esc(L(label))}</label>`).join("");
+  box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveSettings({ today: { ...(SET().today || {}), [c.dataset.tdy]: c.checked } }).then(() => { drawToday(); drawClimWarn(); })));
+}
 function drawToday() {
   const el = $("#today"); if (!el || !overview) return;
   const all = overview.slots.flatMap((sl) => sl.spools), ret = all.filter((sp) => sp.needs_return && !usedUp(sp)).length, gone = all.filter(usedUp).length;
   const ord = insights?.shopping ? (insights.shopping.noted || []).filter((p) => p.state === "ordered").reduce((n, p) => n + Math.max(0, p.qty || 0), 0) : 0;
   const sh = insights?.shopping, low = sh ? sh.low.length + (sh.below_min || []).length : 0;
   const list = sh ? (sh.noted || []).filter((p) => p.state !== "ordered").length + (sh.below_min || []).length : 0, dry = insights?.drying?.length || 0;
-  const pt = overview.prints_today || 0;
+  const pt = overview.prints_today || 0, ut = overview.used_today || {};
+  const on = todayOn;
+  // #173: humidity too high in a storage or an AMS (replaces the yellow note under the bar while this hint is on)
+  const cl = overview?.ha?.climate || {};
+  const humid = on("humid") ? [
+    ...CABS().filter((c) => cl[c.key]?.hum != null && cl[c.key].hum >= cl[c.key].max_hum)
+      .map((c) => [`humid:${c.key}`, "warn", L("{0}: {1} % humidity", cabTitle(c.key), fmt1(cl[c.key].hum))]),
+    ...[...new Set((overview.ams || []).filter((t) => !isExt(t) && t.humidity != null).map(unitOf))].map((u) => {
+      const ts = (overview.ams || []).filter((t) => !isExt(t) && unitOf(t) === u), h = ts.find((t) => t.humidity != null)?.humidity;
+      return h != null && h > amsHumLimit(ts) ? ["humid:ams", "warn", L("{0}: {1} % humidity", tr(u), Math.round(h))] : null;
+    })].filter(Boolean) : [];
+  const jobs = on("running") ? (overview.jobs || []).filter((j) => j.active) : [];
+  const fit = on("fit") ? (overview.ams || []).filter((t) => t.fit?.length && !isEmptyTray(t)).length : 0;
+  const msgs = on("hms") ? (printerData?.printers || []).reduce((n, p) => n + (p.messages?.length || 0), 0) : 0;
+  const bulk = on("bulk") ? bulkHint((sh?.noted || []).filter((p) => p.state !== "ordered")).replace(/<[^>]+>/g, "") : "";
+  const idle = on("idle") ? overview.idle_spools || 0 : 0;
   const chips = [
-    pt && ["prints", "print", Lp(pt, "{0} print today", "{0} prints today")],
-    gone && ["gone", "low", Lp(gone, "{0} spool is empty according to the AMS", "{0} spools are empty according to the AMS")],
-    ret && ["returns", "undo", Lp(ret, "{0} spool to put back", "{0} spools to put back")],
-    low && ["shop", "low", Lp(low, "{0} color almost used up", "{0} colors almost used up")],
-    dry && ["dry", "dry", Lp(dry, "{0} spool to dry", "{0} spools to dry")],
-    list && ["shop", "cart", Lp(list, "{0} item on the shopping list", "{0} items on the shopping list")],
-    ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
-    ...(overview.wreaders?.low || []).map((w) => ["wreader", "low", L("Reader battery low: {0} ({1} %)", w.name, w.battery)]),
+    on("prints") && pt && ["prints", "print", Lp(pt, "{0} print today", "{0} prints today")],
+    on("used") && ut.grams > 0 && ["prints", "print", L("{0} used today", [gText(ut.grams), ut.cost != null ? money(ut.cost) : ""].filter(Boolean).join(SEP))],
+    ...humid,
+    ...jobs.map((j) => ["printer", "print", j.remaining_min != null ? L("Print running · {0} left", fmtMin(j.remaining_min)) : L("Print running")]),
+    fit && ["printer", "warn", Lp(fit, "{0} spool does not suit the nozzle or the printer", "{0} spools do not suit the nozzle or the printer")],
+    msgs && ["printer", "warn", Lp(msgs, "{0} printer message", "{0} printer messages")],
+    on("gone") && gone && ["gone", "low", Lp(gone, "{0} spool is empty according to the AMS", "{0} spools are empty according to the AMS")],
+    on("returns") && ret && ["returns", "undo", Lp(ret, "{0} spool to put back", "{0} spools to put back")],
+    on("low") && low && ["shop", "low", Lp(low, "{0} color almost used up", "{0} colors almost used up")],
+    on("dry") && dry && ["dry", "dry", Lp(dry, "{0} spool to dry", "{0} spools to dry")],
+    on("list") && list && ["shop", "cart", Lp(list, "{0} item on the shopping list", "{0} items on the shopping list")],
+    bulk && ["shop", "cart", bulk],
+    on("orders") && ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
+    idle && ["idle", "low", Lp(idle, "{0} spool unused for half a year", "{0} spools unused for half a year")],
+    ...(on("reader") ? overview.wreaders?.low || [] : []).map((w) => ["wreader", "low", L("Reader battery low: {0} ({1} %)", w.name, w.battery)]),
   ].filter(Boolean);
   // #156: "Sort" sits at the end of this bar (before: next to the first storage only)
   const sb = $("#sortmode"); sb?.remove();
@@ -1399,6 +1439,11 @@ $("#today").addEventListener("click", (e) => {
   const go = b.dataset.today;
   if (go === "prints") { statTab = "prints"; setPref("statTab", statTab); showView("statsview"); applyStatTab(); window.scrollTo(0, 0); }
   if (go === "returns") $("#returns").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (go.startsWith("humid:")) { const k = go.slice(6);
+    if (k === "ams") { amsOpen = true; drawAms(); $("#ams")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else { cabClosed.delete(k); drawStorage(); document.getElementById(`cab-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }
+  if (go === "printer") showView("printerview");
+  if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = overview.slots.flatMap((sl) => sl.spools).filter(usedUp); if (sp.length === 1) api(`/api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
   if (go === "orders") { ordOpen = true; showView("catalog"); drawInsights(); setTimeout(() => $("#orders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
@@ -2584,6 +2629,45 @@ async function askMinStock(pid, name) {
 function foldHead(id, title, sum, open) {
   return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
 }
+// #172: Bambu Lab volume discount (Options › Shopping): steps from n spools, counted per line or over all lines
+const bulkCfg = () => ({ on: false, per: "line", tiers: [], skip: [], ...(SET().bulk || {}) });
+const bulkOn = (line, brand) => { const c = bulkCfg(); return c.on && !brand && !!line && !c.skip.includes(line); };
+const bulkKey = (line) => bulkCfg().per === "all" ? "*" : line;
+const bulkRate = (n) => bulkCfg().tiers.reduce((r, t) => n >= t.n ? t.pct : r, 0);
+const bulkNext = (n) => bulkCfg().tiers.find((t) => t.n > n) || null;
+const nIn = (i, n) => `<input data-bn="${i}" type="number" min="1" max="999" inputmode="numeric" value="${n}">`;
+function drawBulk(draft) {
+  const box = $("#bulkbox"); if (!box) return;
+  const c = draft || JSON.parse(JSON.stringify(bulkCfg()));
+  const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
+  box.innerHTML = `<div class="optrow"><label class="chk"><input type="checkbox" id="bulkOn" ${c.on ? "checked" : ""}> ${L("Volume discount is on (a sale is running)")}</label></div>
+    <div class="optrow"><span>${L("Count the spools")}</span><select id="bulkPer"><option value="line" ${c.per !== "all" ? "selected" : ""}>${L("per line (e.g. PLA Basic)")}</option><option value="all" ${c.per === "all" ? "selected" : ""}>${L("over all lines together")}</option></select></div>
+    <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", ",")}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
+      <button class="small" id="bulkAdd">+ ${L("Step")}</button></div>
+    <details class="bulklines"><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => !c.skip.includes(l)).length, lines.length))}</span></summary>
+      <p class="sub">${L("Not every line is part of a sale. Untick the ones without discount.")}</p>
+      <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${c.skip.includes(l) ? "" : "checked"}> ${esc(l)}</label>`).join("")}</div></details>
+    <div class="actions"><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button><span class="grow"></span><button class="primary" id="bulkSave">${L("Save")}</button></div>`;
+  const read = () => ({ on: $("#bulkOn").checked, per: $("#bulkPer").value,
+    tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || 0, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || 0 })),
+    skip: [...box.querySelectorAll("[data-bl]")].filter((x) => !x.checked).map((x) => x.dataset.bl) });
+  $("#bulkAdd").onclick = () => { const d = read(); const last = d.tiers[d.tiers.length - 1]; d.tiers.push({ n: (last?.n || 0) + 2, pct: Math.min(99, (last?.pct || 0) + 5) }); drawBulk(d); };
+  box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => { const d = read(); d.tiers.splice(+b.dataset.bdel, 1); drawBulk(d); }));
+  $("#bulkReset").onclick = () => drawBulk({ ...read(), tiers: [{ n: 4, pct: 25 }, { n: 6, pct: 35 }, { n: 10, pct: 43 }, { n: 14, pct: 47 }] });
+  $("#bulkSave").onclick = async () => { await saveSettings({ bulk: read() }); drawBulk(); drawInsights(); };
+}
+// shopping list: how many spools are missing for the next step (counts what is noted and not ordered yet)
+function bulkHint(list) {
+  if (!bulkCfg().on) return "";
+  const cnt = {};
+  for (const p of list) if (p.state !== "ordered" && p.state !== "soldout" && bulkOn(p.line, p.brand)) cnt[bulkKey(p.line)] = (cnt[bulkKey(p.line)] || 0) + (p.qty || 1);
+  const pctT = (x) => String(x).replace(".", ",");
+  const out = Object.entries(cnt).map(([k, n]) => ({ k, n, now: bulkRate(n), next: bulkNext(n) })).filter((x) => x.next || x.now)
+    .sort((a, b) => (a.next ? a.next.n - a.n : 99) - (b.next ? b.next.n - b.n : 99)).slice(0, 3)
+    .map((x) => { const who = x.k === "*" ? "" : x.k + ": ";
+      return esc(who + (x.next ? L("{0} more for {1} % off", x.next.n - x.n, pctT(x.next.pct)) + (x.now ? " " + L("(now {0} %)", pctT(x.now)) : "") : L("{0} % off", pctT(x.now)))); });
+  return out.length ? `<span class="sub bulkhint">${out.join(" · ")}</span>` : "";
+}
 // #64: record a shop order: which listed colors, how many, shop price per spool, shipping and Bambu Lab credits.
 // Shipping and credits are shared out by price; the result is filled in when the new spools are scanned.
 function orderDialog() {
@@ -2594,11 +2678,11 @@ function orderDialog() {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg orderdlg" role="dialog" aria-modal="true"><h3>${L("Record an order")}</h3>
     <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
-    <ul class="shop orditems">${all.map((p) => `<li data-oi="${p.id}">
+    <ul class="shop orditems">${all.map((p) => `<li data-oi="${p.id}" data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-brand="${p.brand ? 1 : ""}">
       <label class="ordchk"><input type="checkbox" ${!inCart || p.state === "cart" ? "checked" : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}<span class="sub"> ${esc(p.bambu_no ?? "")}</span></span></label>
       <span class="ordf"><button class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button>
       <input class="oq" inputmode="numeric" value="${p.qty || 1}" aria-label="${esc(L("Number of spools"))}"><span class="sub">${esc(L("pcs."))}</span>
-      <input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" value="${esc(p.price_hint != null ? priceStr(p.price_hint * (p.qty || 1)) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(SET().currency || "€")}</span></span>
+      <input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" value="${esc(p.price_hint != null ? priceStr(p.price_hint * (p.qty || 1)) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(SET().currency || "€")}</span><span class="obulk" hidden></span></span>
       <span class="ordgrip" title="${esc(L("Hold and drag to sort like your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
     <div class="ordgrid">
@@ -2613,12 +2697,27 @@ function orderDialog() {
   const rows = () => [...wrap.querySelectorAll("[data-oi]")].map((li) => ({ li, id: +li.dataset.oi, on: li.querySelector("input[type=checkbox]").checked,
     qty: Math.max(1, Math.min(99, parseInt(li.querySelector(".oq").value, 10) || 1)), total: li.querySelector(".op").value.trim(),
     refill: li.querySelector("[data-orf]").classList.contains("on") }));
+  // #172: volume discount: prices nobody typed are the list price minus the step reached (per line or over all lines)
+  const applyBulk = () => {
+    const c = bulkCfg(), rs = rows(), cnt = {};
+    for (const x of rs) if (x.on && bulkOn(x.li.dataset.line, x.li.dataset.brand)) cnt[bulkKey(x.li.dataset.line)] = (cnt[bulkKey(x.li.dataset.line)] || 0) + x.qty;
+    for (const x of rs) {
+      const tag = x.li.querySelector(".obulk"), on = x.on && bulkOn(x.li.dataset.line, x.li.dataset.brand);
+      const pct = on ? bulkRate(cnt[bulkKey(x.li.dataset.line)] || 0) : 0;
+      tag.hidden = !pct; tag.textContent = pct ? `−${String(pct).replace(".", ",")} %` : "";
+      const op = x.li.querySelector(".op"), uvp = parseFloat(x.li.dataset.uvp);
+      if (!op.dataset.auto) continue;
+      if (c.on && on && uvp > 0 && !x.refill) op.value = priceStr(uvp * x.qty * (1 - pct / 100));
+      else if (op.dataset.unit !== "") op.value = priceStr(+op.dataset.unit * x.qty);
+    }
+  };
   const sum = () => {
+    applyBulk();
     const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0), ship = num($("#oShip").value), used = parseInt($("#oUsed").value, 10) || 0;
     const earn = parseInt($("#oEarn").value, 10) || 0, cr = +SET().credits || 0, n = r.reduce((a, x) => a + x.qty, 0);
     $("#oSum").innerHTML = `<span>${L("Subtotal")}</span><b>${money(sub)}</b><span>${L("Shipping")}</span><b>${money(ship)}</b>
       <span>${L("Credits")}</span><b>−${money(used / 100)}</b><span class="tot">${L("Total")}</span><b class="tot">${money(Math.max(0, sub + ship - used / 100))}</b>
-      <span class="sub span2">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used + earn).toLocaleString(LOCALE))}</span>`;
+      <span class="sub span2">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used).toLocaleString(LOCALE))}${earn ? " · " + esc(L("+{0} 14 days after delivery", earn.toLocaleString(LOCALE))) : ""}</span>`;
     wrap.querySelector("[data-ook]").disabled = !r.length;
   };
   const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
@@ -2654,7 +2753,7 @@ function orderDialog() {
   wrap.onclick = async (e) => {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
-    if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); return; }
+    if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
     try {
@@ -2854,7 +2953,7 @@ function drawInsights() {
   setHtml(se, foldHead("shopfold", L("Shopping list"), onList ? Lp(spoolsOnList, "{0} spool", "{0} spools") : L("list is empty")) + `<div class="foldbody">` +
     balance +
     (open.some((p) => p.state !== "soldout") || below.length ? `<div class="ordbar">${open.some((p) => p.state !== "soldout") ? `<button class="small primary" data-order>${L("Record an order")}</button>` : ""}<button class="small" data-share>${L("Share list")}</button>
-      <span class="sub">${L("Bambu Lab credits: {0} ({1})", (+SET().credits || 0).toLocaleString(LOCALE), money((+SET().credits || 0) / 100))}</span></div>` : "") +
+      <span class="sub">${L("Bambu Lab credits: {0} ({1})", (+SET().credits || 0).toLocaleString(LOCALE), money((+SET().credits || 0) / 100))}${credPending() ? " · " + esc(L("+{0} pending", credPending().toLocaleString(LOCALE))) : ""}</span>${bulkHint(open)}</div>` : "") +
     (open.length ? `<h4>${L("Noted by you")}</h4><ul class="shop">${open.map((p) => chipP(p, "", true)).join("")}</ul>` : "") +
     (below.length ? `<h4>${L("Below your minimum stock")}</h4><ul class="shop">${below.map((p) => chipP(p, " · " + L("{0} of {1} in stock", p.have, p.want) + (p.noted ? " · " + L("{0} noted", p.noted) : "")).replace(/<\/li>$/,
       `<button class="small" data-need="${p.id}" data-n="${p.need}" title="${esc(L("Put {0} on the shopping list", p.need))}" aria-label="${esc(L("Put {0} on the shopping list", p.need))}">+${p.need}</button></li>`)).join("")}</ul>` : "") +
@@ -2960,6 +3059,7 @@ function fillSettings() {
   const st = SET(), set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
   if (!cabDraft && !$("#cabeditor").contains(document.activeElement)) drawCabEditor();
   document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("on", b.dataset.cam === (st.camera || "off")));
+  drawTodayOpts();
   $("#hmsquiet").checked = !!st.hms_quiet; set("#jobdoneh", String(st.job_done_h ?? 12)); $("#fitwarn").checked = st.fit_warn !== false;
   $("#datefmt").value = st.date_fmt || "auto";
   document.querySelectorAll("[data-tf]").forEach((b) => b.classList.toggle("on", b.dataset.tf === String(st.time_fmt || "auto")));
@@ -3835,7 +3935,7 @@ let lastClimWarn = "";
 function drawClimWarn() {
   const cl = overview?.ha?.climate || {}, el = $("#climwarn");
   const bad = CABS().filter((c) => cl[c.key]?.hum != null && cl[c.key].hum >= cl[c.key].max_hum);
-  el.hidden = !bad.length;
+  el.hidden = !bad.length || todayOn("humid");     // #173: with the hint in the "Today" bar the note below it is not needed
   el.innerHTML = bad.map((c) => L("{0}: {1} % humidity (limit {2} %) – check the desiccant.", esc(cabTitle(c.key)), fmt1(cl[c.key].hum), cl[c.key].max_hum)).join("<br>");
   const sig = bad.map((c) => c.key).join();
   if (sig && sig !== lastClimWarn) { beep("note"); toast(L("Humidity in storage too high")); }
@@ -4203,7 +4303,7 @@ const ICONS = {
 };
 const icon = (k) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.info}</svg>`;
 const TOOL_ICONS = {
-  manualtool: "plus", brandtool: "tag", pricetool: "cash", ordertool: "truck", mintool: "alert", batchtool: "scan", audittool: "check", spoolstool: "spool",
+  manualtool: "plus", brandtool: "tag", pricetool: "cash", ordertool: "truck", bulktool: "cash", mintool: "alert", batchtool: "scan", audittool: "check", spoolstool: "spool",
   bambutool: "printer", readertool: "nfc", hatool: "home", remotetool: "globe", pushtool: "bell",
   layouttool: "grid", warntool: "alert", viewtool: "contrast", langtool: "globe", helptool: "info",
   backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
@@ -4577,7 +4677,8 @@ async function loadSpending() {
     <div class="spendsum"><span><b>${money(m12)}</b><span class="sub">${esc(Lp(sp, "{0} spool", "{0} spools"))}</span></span>
       ${sp ? `<span><b>${money(m12 / sp)}</b><span class="sub">${L("per spool on average")}</span></span>` : ""}
       ${d.credits_used ? `<span><b>${money(d.credits_used / 100)}</b><span class="sub">${L("saved with credits")}</span></span>` : ""}
-      ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}</div>
+      ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}
+      ${d.other ? `<span><b>${money(d.other)}</b><span class="sub">${esc(Lp(d.other_n, "{0} order without filament", "{0} orders without filament"))}</span></span>` : ""}</div>
     ${d.lines.length ? `<h4>${L("Per line")}</h4><ul class="shop spendlines">${d.lines.map((l) => `<li><span class="grow">${esc(l.line)} <span class="sub">· ${esc(Lp(l.spools, "{0} spool", "{0} spools"))}${l.refills ? " · " + esc(L("{0} refills", l.refills)) : ""}</span></span><span class="sub">${esc(L("{0}/kg", money(l.per_kg)))}</span><b>${money(l.total)}</b></li>`).join("")}</ul>` : ""}
     <p class="sub">${L("From the price paid per spool (Options › Prices per delivery, or filled in from a recorded order).")}${d.unpriced ? " " + esc(Lp(d.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}${d.credits_earned ? " " + esc(L("Credits earned: {0}.", d.credits_earned.toLocaleString(LOCALE))) : ""}</p></div>`;
   $("#spendfold").onclick = () => { spendOpen = !spendOpen; setPref("spendFold", spendOpen ? "1" : "0"); el.classList.toggle("open", spendOpen); };
@@ -4838,6 +4939,29 @@ async function monthPrints(month) {
 // ------------------------------------------------------------ prices (Options › Manage stock)
 const delivEdit = {};   // unsaved delivery prices: "day|line_id" -> text
 const dkey = (r) => `${r.day}|${r.line_id}|${r.refill ? 1 : 0}`;
+async function otherOrderDialog() {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), cur = esc(SET().currency || "€");
+  const html = `<p class="sub">${esc(L("Something you bought at Bambu Lab without filament, e.g. nozzles or a build plate. It counts for your credits and the spending."))}</p>
+    <div class="ordgrid otherord">
+      <label class="span2"><span class="sub">${L("What")}</span><input id="xoName" maxlength="80" placeholder="${esc(L("e.g. 2 nozzles 0.4 mm"))}"></label>
+      <label><span class="sub">${L("Order date")}</span><input id="xoDate" type="date" value="${today}" max="${today}"></label>
+      <label><span class="sub">${L("Price")}</span><span class="inline"><input id="xoAmt" inputmode="decimal" data-money value="0,00"> ${cur}</span></label>
+      <label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="xoShip" inputmode="decimal" data-money value="0,00"> ${cur}</span></label>
+      <label><span class="sub">${L("Credits used")}</span><input id="xoUsed" inputmode="numeric" value="0"></label>
+      <label><span class="sub">${L("Credits earned")}</span><input id="xoEarn" inputmode="numeric" value="0"></label>
+      <label class="chk span2"><input type="checkbox" id="xoArr" checked> ${L("Already arrived (the credits earned come 14 days after that)")}</label>
+    </div>`;
+  const vals = () => ({ name: $("#xoName")?.value, date: $("#xoDate")?.value, amount: $("#xoAmt")?.value, shipping: $("#xoShip")?.value,
+    credits_used: $("#xoUsed")?.value, credits_earned: $("#xoEarn")?.value, arrived: $("#xoArr")?.checked ? $("#xoDate")?.value : "" });
+  let v = null;
+  const p = ask(html, { block: true, title: L("Add another order"), ok: L("Save order") });
+  requestAnimationFrame(() => { $("#xoName")?.focus(); document.querySelectorAll(".otherord input").forEach((i) => (i.oninput = () => (v = vals()))); v = vals(); });
+  if (!(await p) || !v) return;
+  try { await api("/api/orders/other", { method: "POST", body: v }); await refresh(); loadOrders(); toast(L("Order saved")); }
+  catch (e) { toast(tr(e.message)); }
+}
+// #170: credits earned with orders, not booked yet (Bambu Lab adds them 14 days after delivery)
+const credPending = () => (SET().orders || []).filter((o) => o.credits_booked === false).reduce((a, o) => a + (+o.credits_earned || 0), 0);
 // #64: orders and Bambu Lab credits (Options › Shopping and prices)
 async function loadOrders() {
   const box = $("#orderbox"); if (!box) return;
@@ -4845,14 +4969,29 @@ async function loadOrders() {
   const saved = d.orders.reduce((a, o) => a + (o.credits_used || 0), 0) / 100;
   box.innerHTML = `<div class="credrow"><label><span class="sub">${L("Your Bambu Lab credits")}</span><input id="credIn" inputmode="numeric" value="${d.credits}"></label>
       <span class="sub" id="credEur">= ${money(d.credits / 100)}</span><button class="small" id="credSave">${L("Save")}</button></div>
-    <p class="sub">${L("100 credits = 1 {0}. Orders you record subtract the credits used and add the credits earned.", SET().currency || "€")}${saved ? " " + L("Saved with credits so far: {0}.", money(saved)) : ""}</p>
-    ${d.orders.length ? `<ul class="shop orders">${d.orders.slice(0, 15).map((o) => `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${esc(Lp(o.items.reduce((a, i) => a + i.qty, 0), "{0} spool", "{0} spools"))}
+    <p class="sub">${L("100 credits = 1 {0}. Orders you record subtract the credits used; the credits earned are added 14 days after the order arrived, as at Bambu Lab.", SET().currency || "€")}${saved ? " " + L("Saved with credits so far: {0}.", money(saved)) : ""}</p>
+    ${(d.pending || []).length ? `<p class="sub credpend">${d.pending.map((x) => x.due ? esc(L("+{0} credits on {1}", x.credits.toLocaleString(LOCALE), dateShort(x.due))) : esc(L("+{0} credits 14 days after delivery", x.credits.toLocaleString(LOCALE)))).join(" · ")}</p>` : ""}
+    <div class="actions left"><button class="small" id="otherAdd">+ ${L("Add another order")}</button></div>
+    ${d.orders.length ? `<ul class="shop orders">${d.orders.slice(0, 15).map((o) => o.kind === "other" ? `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${esc(o.name)}
+      <span class="sub">${L("Order without filament")}</span></span>
+      <span class="ordtot"><b>${money(o.total)}</b><span class="sub">${o.shipping ? L("shipping {0}", money(o.shipping)) + " · " : ""}${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
+      ${o.credits_booked === false && !o.credits_due ? `<button class="small" data-oarr="${esc(o.id)}">${L("Arrived")}</button>` : ""}<button class="small danger" data-odel="${esc(o.id)}" aria-label="${esc(L("Delete"))}">×</button></span></li>`
+      : `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${esc(Lp(o.items.reduce((a, i) => a + i.qty, 0), "{0} spool", "{0} spools"))}
       <span class="sub">${esc(o.items.map((i) => `${i.qty}× ${i.name}${i.refill ? " (" + L("Refill") + ")" : ""}`).join(", "))}</span></span>
-      <span class="ordtot"><b>${money(o.total)}</b><span class="sub">${o.shipping ? L("shipping {0}", money(o.shipping)) + " · " : ""}${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") : ""}</span>
+      <span class="ordtot"><b>${money(o.total)}</b><span class="sub">${o.shipping ? L("shipping {0}", money(o.shipping)) + " · " : ""}${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
       <button class="small" data-again="${esc(o.id)}">${L("Order again")}</button></span></li>`).join("")}</ul>`
       : `<p class="sub">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}`;
   $("#credIn").oninput = () => { $("#credEur").textContent = "= " + money((parseInt($("#credIn").value, 10) || 0) / 100); };
   $("#credSave").onclick = async () => { await saveSettings({ credits: parseInt($("#credIn").value, 10) || 0 }); loadOrders(); drawInsights(); };
+  // #171: orders without filament (nozzles, plates …): for the credits balance and the spending
+  $("#otherAdd").onclick = () => otherOrderDialog();
+  box.querySelectorAll("[data-oarr]").forEach((b) => (b.onclick = async () => {
+    try { await api(`/api/orders/${encodeURIComponent(b.dataset.oarr)}/arrived`, { method: "POST", body: {} }); await refresh(); loadOrders(); } catch (e) { toast(tr(e.message)); }
+  }));
+  box.querySelectorAll("[data-odel]").forEach((b) => (b.onclick = async () => {
+    if (!(await ask(L("Delete this order? The credits balance goes back as before."), { ok: L("Delete"), danger: true }))) return;
+    try { await api(`/api/orders/${encodeURIComponent(b.dataset.odel)}`, { method: "DELETE" }); await refresh(); loadOrders(); } catch (e) { toast(tr(e.message)); }
+  }));
   // #78: an old order back on the shopping list
   box.querySelectorAll("[data-again]").forEach((b) => (b.onclick = async () => {
     try { const r = await api(`/api/orders/${encodeURIComponent(b.dataset.again)}/again`, { method: "POST", body: {} }); insights = r; drawInsights(); drawCatalog();
@@ -5181,6 +5320,8 @@ function drawOptSums() {
   optSum("#pushtool", !pushSt ? "" : pushSt.devices.length ? Lp(pushSt.devices.length, "{0} device", "{0} devices") : L("off"));
   if (priceRows) optSum("#pricetool", Lp(priceRows.length, "{0} line", "{0} lines"));
   optSum("#ordertool", L("{0} credits", (+st.credits || 0).toLocaleString(LOCALE)));
+  const bulkFrom = String(st.bulk?.tiers?.[0]?.pct ?? "–").replace(".", ",");
+  optSum("#bulktool", st.bulk?.on ? L("on · from {0} %", bulkFrom) : L("off"));
   if (delivRows) optSum("#delivtool", delivRows.length ? Lp(delivRows.length, "{0} delivery", "{0} deliveries") : "");
   optSum("#backuptool", !offData?.host || !offData.on ? "" : offData.last?.ok === false ? L("Network backup: {0}", L("Error")) : L("Network backup: {0}", (offData.type || "").toUpperCase()));
   optSum("#brandtool", brandData ? Lp(brandData.lines.length, "{0} line", "{0} lines") : "");

@@ -679,6 +679,12 @@ def overview():
     with db.session() as conn:
         data = logic.overview(conn)
         data["prints_today"] = conn.execute("SELECT COUNT(*) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()[0]
+        # #173: filament used today (finished prints) and spools in storage untouched for half a year, for the "Today" bar
+        g, c = conn.execute("SELECT SUM(grams), SUM(cost) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()
+        data["used_today"] = {"grams": round(g or 0, 1), "cost": round(c, 2) if c is not None else None}
+        data["idle_spools"] = conn.execute(
+            "SELECT COUNT(*) FROM spools s WHERE s.status = 'stored' AND COALESCE((SELECT MAX(u.ts) FROM usage u WHERE u.spool_id = s.id), "
+            "s.opened_at, s.created_at) < datetime('now', 'localtime', '-180 days')").fetchone()[0]
     data["reader"] = _reader_state
     data["wreaders"] = wireless_reader.summary()
     data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors",)}
@@ -2365,6 +2371,38 @@ def order_again(oid: str):
     return {**res, "added": n}
 
 
+@app.post("/api/orders/other")
+def order_other(payload: dict = Body(...)):
+    """#171: record an order without filament (for the credits and the spending)."""
+    try:
+        o = insights.record_other(payload.get("name"), str(payload.get("date") or ""), payload.get("amount"), payload.get("shipping"),
+                                  payload.get("credits_used"), payload.get("credits_earned"), str(payload.get("arrived") or ""))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return o
+
+
+@app.post("/api/orders/{oid}/arrived")
+def order_other_arrived(oid: str):
+    try:
+        insights.other_arrived(oid[:20])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
+@app.delete("/api/orders/{oid}")
+def order_other_delete(oid: str):
+    try:
+        insights.delete_other(oid[:20])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 @app.get("/api/spending")
 def spending_get(frm: str = Query("", alias="from"), to: str = ""):
     """#77: spending per month and line, credits saved (#86: in a time range)."""
@@ -2374,8 +2412,11 @@ def spending_get(frm: str = Query("", alias="from"), to: str = ""):
 
 @app.get("/api/orders")
 def orders_get():
+    if insights.book_credits():
+        broadcast({"type": "changed"})
     st = settings.load()
-    return {"orders": list(reversed(st.get("orders") or [])), "credits": st.get("credits") or 0}
+    return {"orders": list(reversed(st.get("orders") or [])), "credits": st.get("credits") or 0,
+            "pending": insights.pending_credits(st)}
 
 
 @app.post("/api/minstock")

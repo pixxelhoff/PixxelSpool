@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from typing import Optional
 
@@ -123,6 +124,8 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
     got = _got(conn, lst)
     orders = {o.get("id"): o for o in st.get("orders") or [] if isinstance(o, dict)}
     parcels = {x.get("id"): x for x in st.get("parcels") or []}
+    from .logic import line_info
+    uvp = {k: v.get("uvp") for k, v in (line_info().get("lines") or {}).items()}     # #172: shop list price for the volume discount
     for e, g in zip(lst, got):
         p = conn.execute("SELECT p.*, l.name AS line, l.brand, l.shop_url FROM products p JOIN lines l ON l.id = p.line_id "
                          "WHERE p.id = ?", (e["id"],)).fetchone()
@@ -139,6 +142,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
                     # beta.15: colors Bambu Lab sells only one way are always bought that way
                     "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
                     "price": e.get("price"), "order": e.get("order") or "", "price_hint": brands.last_price(conn, e["id"]),
+                    "uvp": None if p["brand"] else uvp.get(p["line"]),
                     **({"order_date": o.get("date"), "order_total": o.get("total")} if o else {}),
                     **({"parcel": parcels[e["parcel"]]} if state == "ordered" and e.get("parcel") in parcels else {})})
     if len(keep) != len(lst):
@@ -196,7 +200,7 @@ def _drop_from_order(st: dict, oid: str, product_id: int) -> Optional[dict]:
                      "total": round(sub + float(o.get("shipping") or 0) - int(o.get("credits_used") or 0) / CREDITS_PER_UNIT, 2)}
         return {"orders": orders}
     orders.pop(k)
-    credits = max(0, int(st.get("credits") or 0) + int(o.get("credits_used") or 0) - int(o.get("credits_earned") or 0))
+    credits = max(0, int(st.get("credits") or 0) + int(o.get("credits_used") or 0) - (int(o.get("credits_earned") or 0) if _booked(o) else 0))
     return {"orders": orders, "credits": credits}
 
 
@@ -230,6 +234,41 @@ def set_entry(product_id: int, state: Optional[str] = None, refill: Optional[boo
 
 
 CREDITS_PER_UNIT = 100      # Bambu Lab: 100 credits = 1 € (or 1 unit of the shop currency)
+CREDITS_DELAY_DAYS = 14     # #170: Bambu Lab books earned credits 14 days after the order arrived
+
+
+def _booked(o: dict) -> bool:
+    """Whether the credits earned with an order are in the balance already (orders from before #170: yes)."""
+    return o.get("credits_booked", True) is not False
+
+
+def pending_credits(st: dict) -> list:
+    """#170: credits earned but not booked yet: [{"order", "credits", "due"}] (due None while the order is on the way)."""
+    return [{"order": o.get("id"), "credits": int(o.get("credits_earned") or 0), "due": o.get("credits_due")}
+            for o in st.get("orders") or [] if isinstance(o, dict) and not _booked(o) and int(o.get("credits_earned") or 0) > 0]
+
+
+def book_credits(st: Optional[dict] = None) -> bool:
+    """#170: an order counts as arrived once none of its colors is on the shopping list as ordered any more; its
+    earned credits are added to the balance 14 days after that. Returns True when something changed."""
+    st = st or settings.load()
+    listed = {str(e.get("order") or "") for e in st.get("shop_list") or [] if not _open(e)}
+    today = datetime.now().date()
+    orders, credits, changed = list(st.get("orders") or []), int(st.get("credits") or 0), False
+    for k, o in enumerate(orders):
+        if not isinstance(o, dict) or _booked(o):
+            continue
+        o = dict(o)
+        if not o.get("credits_due") and o.get("kind") != "other" and o.get("id") not in listed:
+            o["credits_due"] = (today + timedelta(days=CREDITS_DELAY_DAYS)).isoformat()
+        if o.get("credits_due") and o["credits_due"] <= today.isoformat():
+            credits += int(o.get("credits_earned") or 0)
+            o["credits_booked"] = True
+        if o != orders[k]:
+            orders[k], changed = o, True
+    if changed:
+        settings.save({"orders": orders, "credits": max(0, credits)})
+    return changed
 
 
 def _num(v, lo: float, hi: float, what: str) -> float:
@@ -288,12 +327,59 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
         new.append(e)
     total = round(subtotal + ship - used / CREDITS_PER_UNIT, 2)
     order = {"id": oid, "date": datetime.now().strftime("%Y-%m-%d"), "shipping": round(ship, 2), "credits_used": used,
-             "credits_earned": earned, "subtotal": subtotal, "total": total,
+             "credits_earned": earned, "credits_booked": earned == 0, "subtotal": subtotal, "total": total,
              "items": [{"id": r["id"], "name": names[r["id"]], "qty": r["qty"], "total": r["total"],
                        "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]}
     settings.save({"shop_list": new, "orders": (st.get("orders") or []) + [order],
-                   "credits": max(0, int(st.get("credits") or 0) - used + earned)})
+                   "credits": max(0, int(st.get("credits") or 0) - used)})     # #170: earned ones come later
     return order
+
+
+def record_other(name: str, day: str = "", amount=0, shipping=0, credits_used=0, credits_earned=0, arrived: str = "") -> dict:
+    """#171: an order without filament (nozzles, plates, a printer …): for the credits balance and the spending.
+    arrived (YYYY-MM-DD, empty = still on the way) starts the 14 days until the earned credits are booked."""
+    name = " ".join(str(name or "").split())[:80]
+    if not name:
+        raise ValueError("Please enter what you ordered")
+    amt, ship = _num(amount, 0, 100000, "amount"), _num(shipping, 0, 1000, "shipping")
+    used, earned = int(_num(credits_used, 0, 10 ** 7, "credits")), int(_num(credits_earned, 0, 10 ** 7, "credits"))
+    valid = lambda d: bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d or "")))
+    day = day if valid(day) else datetime.now().strftime("%Y-%m-%d")
+    st = settings.load()
+    taken = {str(x.get("id")) for x in st.get("orders") or [] if isinstance(x, dict)}
+    oid, n = "x" + datetime.now().strftime("%Y%m%d%H%M%S"), 1
+    while oid in taken:                     # two in the same second
+        oid, n = "x" + datetime.now().strftime("%Y%m%d%H%M%S") + str(n), n + 1
+    o = {"id": oid, "kind": "other", "name": name, "date": day,
+         "shipping": round(ship, 2), "credits_used": used, "credits_earned": earned, "credits_booked": earned == 0,
+         "subtotal": round(amt, 2), "total": round(amt + ship - used / CREDITS_PER_UNIT, 2), "items": []}
+    if valid(arrived) and earned:
+        o["credits_due"] = (date.fromisoformat(arrived) + timedelta(days=CREDITS_DELAY_DAYS)).isoformat()
+    settings.save({"orders": (st.get("orders") or []) + [o], "credits": max(0, int(st.get("credits") or 0) - used)})
+    book_credits()
+    return o
+
+
+def other_arrived(oid: str) -> None:
+    """#171: an order without filament has arrived today: its earned credits come in 14 days."""
+    st = settings.load()
+    orders = list(st.get("orders") or [])
+    k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid and o.get("kind") == "other"), None)
+    if k is None:
+        raise ValueError("Order not found")
+    if not orders[k].get("credits_due"):
+        orders[k] = {**orders[k], "credits_due": (datetime.now().date() + timedelta(days=CREDITS_DELAY_DAYS)).isoformat()}
+        settings.save({"orders": orders})
+
+
+def delete_other(oid: str) -> None:
+    """#171: remove an order without filament again (credits balance back as before)."""
+    st = settings.load()
+    o = next((x for x in st.get("orders") or [] if isinstance(x, dict) and x.get("id") == oid and x.get("kind") == "other"), None)
+    if not o:
+        raise ValueError("Order not found")
+    credits = int(st.get("credits") or 0) + int(o.get("credits_used") or 0) - (int(o.get("credits_earned") or 0) if _booked(o) else 0)
+    settings.save({"orders": [x for x in st.get("orders") or [] if x is not o], "credits": max(0, credits)})
 
 
 def order_again(conn: sqlite3.Connection, oid: str) -> int:
@@ -334,7 +420,7 @@ def drop_cancelled_orders(conn: sqlite3.Connection) -> int:
             gone.append(o)
     if not gone:
         return 0
-    credits = int(st.get("credits") or 0) + sum(int(o.get("credits_used") or 0) - int(o.get("credits_earned") or 0) for o in gone)
+    credits = int(st.get("credits") or 0) + sum(int(o.get("credits_used") or 0) - (int(o.get("credits_earned") or 0) if _booked(o) else 0) for o in gone)
     settings.save({"orders": [o for o in st.get("orders") or [] if o not in gone], "credits": max(0, credits)})
     return len(gone)
 
@@ -366,11 +452,13 @@ def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
     unpriced = conn.execute("SELECT COUNT(*) FROM spools WHERE price IS NULL").fetchone()[0]
     drop_cancelled_orders(conn)
     orders = [o for o in settings.load().get("orders") or [] if lo <= str(o.get("date") or "") <= hi]
+    other = [o for o in orders if o.get("kind") == "other"]
     return {"months": list(reversed(months)), "lines": lines, "unpriced": unpriced,
             "total": round(sum(m["total"] or 0 for m in months), 2),
             "credits_used": sum(int(o.get("credits_used") or 0) for o in orders),
             "credits_earned": sum(int(o.get("credits_earned") or 0) for o in orders),
-            "shipping": round(sum(float(o.get("shipping") or 0) for o in orders), 2), "orders": len(orders)}
+            "shipping": round(sum(float(o.get("shipping") or 0) for o in orders), 2), "orders": len(orders),
+            "other": round(sum(float(o.get("subtotal") or 0) for o in other), 2), "other_n": len(other)}
 
 
 CARRIERS = ("dhl", "dpd", "ups", "gls", "hermes", "fedex", "post_at", "other")
@@ -485,6 +573,8 @@ def consumption(conn: sqlite3.Connection) -> dict:
 def all_insights(conn: sqlite3.Connection) -> dict:
     st = settings.load()
     shop, mine = shopping(conn, st), noted(conn, st)
+    if book_credits():                      # #170: after noted(): arrived orders have left the list by now
+        st = settings.load()
     # a color you put on the list yourself shows up there only, not a second time under low / used up / missing;
     # taken off the list again, it is back in its old place
     ids = {p["id"] for p in mine}
