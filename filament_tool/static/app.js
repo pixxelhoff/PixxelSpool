@@ -4723,8 +4723,7 @@ async function loadSpending() {
     <div class="spendsum"><span><b>${money(m12)}</b><span class="sub">${esc(Lp(sp, "{0} spool", "{0} spools"))}</span></span>
       ${sp ? `<span><b>${money(m12 / sp)}</b><span class="sub">${L("per spool on average")}</span></span>` : ""}
       ${d.credits_used ? `<span><b>${money(d.credits_used / 100)}</b><span class="sub">${L("saved with credits")}</span></span>` : ""}
-      ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}
-      ${d.other ? `<span><b>${money(d.other)}</b><span class="sub">${esc(Lp(d.other_n, "{0} order without filament", "{0} orders without filament"))}</span></span>` : ""}</div>
+      ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}</div>
     ${d.lines.length ? `<h4>${L("Per line")}</h4><ul class="shop spendlines">${d.lines.map((l) => `<li><span class="grow">${esc(l.line)} <span class="sub">· ${esc(Lp(l.spools, "{0} spool", "{0} spools"))}${l.refills ? " · " + esc(L("{0} refills", l.refills)) : ""}</span></span><span class="sub">${esc(L("{0}/kg", money(l.per_kg)))}</span><b>${money(l.total)}</b></li>`).join("")}</ul>` : ""}
     <p class="sub">${L("From the price paid per spool (Options › Prices per delivery, or filled in from a recorded order).")}${d.unpriced ? " " + esc(Lp(d.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}${d.credits_earned ? " " + esc(L("Credits earned: {0}.", d.credits_earned.toLocaleString(LOCALE))) : ""}</p></div>`;
   $("#spendfold").onclick = () => { spendOpen = !spendOpen; setPref("spendFold", spendOpen ? "1" : "0"); el.classList.toggle("open", spendOpen); };
@@ -4986,24 +4985,19 @@ async function monthPrints(month) {
 const delivEdit = {};   // unsaved delivery prices: "day|line_id" -> text
 const dkey = (r) => `${r.day}|${r.line_id}|${r.refill ? 1 : 0}`;
 async function otherOrderDialog() {
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), cur = esc(SET().currency || "€");
-  const html = `<p class="sub">${esc(L("Something you bought at Bambu Lab without filament, e.g. nozzles or a build plate. It counts for your credits and the spending."))}</p>
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const html = `<p class="sub">${esc(L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate."))}</p>
     <div class="ordgrid otherord">
-      <label class="span2"><span class="sub">${L("What")}</span><input id="xoName" maxlength="80" placeholder="${esc(L("e.g. 2 nozzles 0.4 mm"))}"></label>
-      <label><span class="sub">${L("Order date")}</span><input id="xoDate" type="date" value="${today}" max="${today}"></label>
-      <label><span class="sub">${L("Price")}</span><span class="inline"><input id="xoAmt" inputmode="decimal" data-money value="0,00"> ${cur}</span></label>
-      <label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="xoShip" inputmode="decimal" data-money value="0,00"> ${cur}</span></label>
       <label><span class="sub">${L("Credits used")}</span><input id="xoUsed" inputmode="numeric" value="0"></label>
       <label><span class="sub">${L("Credits earned")}</span><input id="xoEarn" inputmode="numeric" value="0"></label>
       <label class="chk span2"><input type="checkbox" id="xoArr" checked> ${L("Already arrived (the credits earned come 14 days after that)")}</label>
     </div>`;
-  const vals = () => ({ name: $("#xoName")?.value, date: $("#xoDate")?.value, amount: $("#xoAmt")?.value, shipping: $("#xoShip")?.value,
-    credits_used: $("#xoUsed")?.value, credits_earned: $("#xoEarn")?.value, arrived: $("#xoArr")?.checked ? $("#xoDate")?.value : "" });
+  const vals = () => ({ credits_used: $("#xoUsed")?.value, credits_earned: $("#xoEarn")?.value, arrived: $("#xoArr")?.checked ? today : "" });
   let v = null;
-  const p = ask(html, { block: true, title: L("Add another order"), ok: L("Save order") });
-  requestAnimationFrame(() => { $("#xoName")?.focus(); document.querySelectorAll(".otherord input").forEach((i) => (i.oninput = () => (v = vals()))); v = vals(); });
+  const p = ask(html, { block: true, title: L("Add credits"), ok: L("Save") });
+  requestAnimationFrame(() => { $("#xoEarn")?.select(); document.querySelectorAll(".otherord input").forEach((i) => (i.oninput = i.onchange = () => (v = vals()))); v = vals(); });
   if (!(await p) || !v) return;
-  try { await api("/api/orders/other", { method: "POST", body: v }); await refresh(); loadOrders(); toast(L("Order saved")); }
+  try { await api("/api/orders/other", { method: "POST", body: v }); await refresh(); loadOrders(); toast(L("Saved")); }
   catch (e) { toast(tr(e.message)); }
 }
 // #170: credits earned with orders, not booked yet (Bambu Lab adds them 14 days after delivery)
@@ -5017,10 +5011,9 @@ async function loadOrders() {
       <span class="sub" id="credEur">= ${money(d.credits / 100)}</span><button class="small" id="credSave">${L("Save")}</button></div>
     <p class="sub">${L("100 credits = 1 {0}. Orders you record subtract the credits used; the credits earned are added 14 days after the order arrived, as at Bambu Lab.", SET().currency || "€")}${saved ? " " + L("Saved with credits so far: {0}.", money(saved)) : ""}</p>
     ${(d.pending || []).length ? `<p class="sub credpend">${d.pending.map((x) => x.due ? esc(L("+{0} credits on {1}", x.credits.toLocaleString(LOCALE), dateShort(x.due))) : esc(L("+{0} credits 14 days after delivery", x.credits.toLocaleString(LOCALE)))).join(" · ")}</p>` : ""}
-    <div class="actions left"><button class="small" id="otherAdd">+ ${L("Add another order")}</button></div>
-    ${d.orders.length ? `<ul class="shop orders">${d.orders.slice(0, 15).map((o) => o.kind === "other" ? `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${esc(o.name)}
-      <span class="sub">${L("Order without filament")}</span></span>
-      <span class="ordtot"><b>${money(o.total)}</b><span class="sub">${o.shipping ? L("shipping {0}", money(o.shipping)) + " · " : ""}${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
+    <div class="actions left"><button class="small" id="otherAdd">+ ${L("Add credits")}</button></div>
+    ${d.orders.length ? `<ul class="shop orders">${d.orders.slice(0, 15).map((o) => o.kind === "other" ? `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${L("Credits added")}</span>
+      <span class="ordtot"><span class="sub">${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
       ${o.credits_booked === false && !o.credits_due ? `<button class="small" data-oarr="${esc(o.id)}">${L("Arrived")}</button>` : ""}<button class="small danger" data-odel="${esc(o.id)}" aria-label="${esc(L("Delete"))}">×</button></span></li>`
       : `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${esc(Lp(o.items.reduce((a, i) => a + i.qty, 0), "{0} spool", "{0} spools"))}
       <span class="sub">${esc(o.items.map((i) => `${i.qty}× ${i.name}${i.refill ? " (" + L("Refill") + ")" : ""}`).join(", "))}</span></span>

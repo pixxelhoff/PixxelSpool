@@ -336,13 +336,13 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
 
 
 def record_other(name: str, day: str = "", amount=0, shipping=0, credits_used=0, credits_earned=0, arrived: str = "") -> dict:
-    """#171: an order without filament (nozzles, plates, a printer …): for the credits balance and the spending.
+    """#171: credits of an order without filament (nozzles, plates …), added by hand (the form only asks for the credits).
     arrived (YYYY-MM-DD, empty = still on the way) starts the 14 days until the earned credits are booked."""
     name = " ".join(str(name or "").split())[:80]
-    if not name:
-        raise ValueError("Please enter what you ordered")
     amt, ship = _num(amount, 0, 100000, "amount"), _num(shipping, 0, 1000, "shipping")
     used, earned = int(_num(credits_used, 0, 10 ** 7, "credits")), int(_num(credits_earned, 0, 10 ** 7, "credits"))
+    if not used and not earned:
+        raise ValueError("Please enter the credits")
     valid = lambda d: bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d or "")))
     day = day if valid(day) else datetime.now().strftime("%Y-%m-%d")
     st = settings.load()
