@@ -2606,3 +2606,19 @@ aside#panel details.serial { margin: -4px 0 4px; }
 /* color/print card: a "…" in the head sits right next to the ×, on the same line */
 .dlg.detsheet .dhead > .moremenu { position: absolute; top: 12px; right: 54px; }
 .dlg.detsheet .dhead:has(> .moremenu) { margin-right: 100px; }
+/* beta.19: Colors view: shopping list and running orders as buttons at the top, their cards open in a window */
+#catalog > #shopping, #catalog > #orders { display: none !important; }
+.catbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.catbtns:empty { display: none; }
+button.catbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 10px 16px; border-radius: 16px; text-align: left; }
+button.catbtn .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--accent); }
+button.catbtn .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+button.catbtn b { font-size: 15px; }
+button.catbtn .sub { font-size: 13px; }
+button.catbtn .chev { color: var(--quiet); font-size: 20px; }
+.dlg.listdlg { width: min(640px, 100%); }
+.dlg.listdlg > .tool { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dlg.listdlg > .tool > h3.fold { pointer-events: none; margin: 2px 44px 10px 0; font-size: 18px; }
+.dlg.listdlg > .tool > h3.fold .chev { display: none; }
+.dlg.listdlg > .tool > h3.fold { flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }
+.dlg.listdlg > .tool > h3.fold .foldsum { white-space: normal; }

@@ -545,6 +545,7 @@ addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(s
 function showView(v) {
   if (v === "shop") v = "catalog";   // the shopping list lives in the catalog since 1.0.0-alpha.6
   view = v;
+  if (v !== "catalog") closeListDlg(true);
   document.body.dataset.view = v;
   document.querySelectorAll("button[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
   moveTabKnob(true); syncTabbar();
@@ -1617,9 +1618,9 @@ $("#today").addEventListener("click", (e) => {
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = overview.slots.flatMap((sl) => sl.spools).filter(usedUp); if (sp.length === 1) api(`/api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
-  if (go === "orders") { ordOpen = true; showView("catalog"); drawInsights(); setTimeout(() => $("#orders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
+  if (go === "orders") { showView("catalog"); drawInsights(); openListDlg("orders"); }
   if (go === "dry") { dryOpen = true; drawInsights(); $("#drynote").scrollIntoView({ behavior: "smooth", block: "center" }); }
-  if (go === "shop") { shopOpen = true; setPref("shopFold", "1"); showView("catalog"); drawInsights(); setTimeout(() => $("#shopping").scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
+  if (go === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
 });
 function drawReturns() {
   const list = overview.slots.flatMap((sl) => sl.spools).filter((sp) => sp.needs_return);
@@ -3325,6 +3326,45 @@ function shareList() {
   setTimeout(() => { ta.focus(); ta.select(); }, 50);
 }
 // #69: "Ordered, on the way": folded (count in the heading), grouped by order
+// beta.19: shopping list and running orders as two buttons at the top of the Colors view; each opens its card
+// in a window (a sheet from the bottom on phones) instead of a long fold on the page. The card itself is moved
+// into the window, so everything that redraws it (drawInsights) keeps working while it is open.
+let listDlg = null;
+function drawCatBtns(nList, hasList, ordered) {
+  const box = $("#catbtns"); if (!box) return;
+  const nOrd = ordered.reduce((a, p) => a + (p.qty || 1), 0);
+  const btn = (k, ico, t, sub) => `<button type="button" class="catbtn" data-listdlg="${k}">${ico}<span class="grow"><b>${esc(t)}</b><span class="sub">${esc(sub)}</span></span>${CHEV}</button>`;
+  setHtml(box, btn("shopping", icon("list"), L("Shopping list"), hasList ? Lp(nList, "{0} spool", "{0} spools") : L("list is empty"))
+    + (ordered.length ? btn("orders", icon("truck"), L("Running orders"), Lp(nOrd, "{0} spool on the way", "{0} spools on the way")) : ""));
+  box.querySelectorAll("[data-listdlg]").forEach((b) => (b.onclick = () => openListDlg(b.dataset.listdlg)));
+}
+function openListDlg(which) {
+  closeListDlg(true);
+  const el = $("#" + which); if (!el || el.hidden) return;
+  if (which === "shopping") shopOpen = true; else ordOpen = true;   // always open in the window (not remembered)
+  el.classList.add("open");
+  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
+  wrap.innerHTML = `<div class="dlg detsheet listdlg" role="dialog" aria-modal="true"><button class="sheetx" aria-label="${esc(L("Close"))}">×</button></div>`;
+  const ph = document.createComment(which); el.before(ph);
+  wrap.querySelector(".dlg").append(el);
+  wrap.querySelector(".dlg").setAttribute("aria-label", el.querySelector("h3.fold")?.firstChild?.textContent.trim() || "");
+  document.body.append(wrap);
+  listDlg = { which, el, ph, wrap, prev: document.activeElement };
+  wrap.onclick = (e) => {
+    if (e.target === wrap || e.target.closest(".sheetx")) return closeListDlg();
+    // steps that continue elsewhere: scanning a delivery, a slot in the storage
+    if (e.target.closest("[data-dscan], [data-arrgo]")) closeListDlg();
+  };
+  wrap.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeListDlg(); } };
+  requestAnimationFrame(() => wrap.classList.add("in"));
+  wrap.querySelector(".sheetx").focus();
+}
+function closeListDlg(now = false) {
+  const d = listDlg; if (!d) return; listDlg = null;
+  d.ph.replaceWith(d.el);   // the card goes back to its place (hidden on the page)
+  if (now) d.wrap.remove(); else { d.wrap.classList.remove("in"); setTimeout(() => d.wrap.remove(), 180); }
+  if (d.prev?.isConnected) d.prev.focus?.({ preventScroll: true });
+}
 function ordSection(ordered) {
   const n = ordered.reduce((a, p) => a + (p.qty || 1), 0), groups = [];
   for (const p of ordered) { const g = groups.find((x) => x.id === (p.order || "")); if (g) g.items.push(p); else groups.push({ id: p.order || "", items: [p] }); }
@@ -3413,6 +3453,8 @@ function drawInsights() {
   const oe = $("#orders");
   oe.hidden = !ordered.length; oe.classList.toggle("open", ordOpen);
   setHtml(oe, ordered.length ? ordSection(ordered) : "");
+  drawCatBtns(spoolsOnList, onList, ordered);
+  if (listDlg?.which === "orders" && oe.hidden) closeListDlg();   // the last order came in
   const both = (q) => [...se.querySelectorAll(q), ...oe.querySelectorAll(q)];
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
@@ -5336,7 +5378,7 @@ function drawStatsView() {
   if ($("#phline")) { $("#phline").onchange = () => { phSel = +$("#phline").value; drawPriceChart(); }; drawPriceChart(); }
   box.querySelectorAll("[data-goord]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.goord; if (!ordOpenIds.includes(id)) { ordOpenIds = [...ordOpenIds.filter((x) => x !== "!" + id), id]; setPref("ordOpenIds", JSON.stringify(ordOpenIds)); }
-    ordOpen = true; showView("catalog"); drawInsights(); setTimeout(() => $("#orders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
+    showView("catalog"); drawInsights(); openListDlg("orders");
   }));
   applyStatTab();
   drawInsights();      // the usage card leaves out its own month chart once prints are recorded
