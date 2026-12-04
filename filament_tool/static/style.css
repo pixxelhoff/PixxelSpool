@@ -755,7 +755,7 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 /* desktop: the search field is as wide as the category list below it */
 @media (min-width: 901px) { .opthead .optsearch { max-width: 210px; } }
 /* no divider between a sub-section's description and its first row */
-.optsub > p + div > .optrow:first-child, .optsub > h4 + p + .optrow, .optsub > p + div > :first-child > .optrow:first-child { border-top: 0; }
+.optsub > p + div > .optrow:first-child, .optsub > h4 + p + .optrow, .optsub > h4 + .optrow, .optsub > p + div > :first-child > .optrow:first-child { border-top: 0; }
 #tools .tool.optfold.open .oico { color: var(--accent); }
 #tools .tool.optfold > h3.fold:hover .otitle { color: var(--accent); }
 @media (max-width: 900px) {
@@ -2444,7 +2444,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 .tabbar { display: none; }
 @media (max-width: 700px) {
   body:not(.rail):not(.toptabs) .tabbar { display: flex; align-items: flex-end; gap: 8px; position: fixed; z-index: 25; pointer-events: none;
-    left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); }
+    left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); container-type: inline-size; }   /* cqw: the bar's width without a scrollbar */
   #tabbar .tabcap, #tabmore { pointer-events: auto; position: relative; isolation: isolate; height: 62px;
     background: var(--lg-fill); border: 1px solid var(--lg-edge);
     -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
@@ -2453,7 +2453,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
      from the screen, not from the capsule. 104px = margins 24 + "More" and gap 70 + padding 8 + border 2 */
   #tabbar .tabcap { flex: none; width: calc(100% - 70px); display: flex; align-items: stretch; padding: 4px; border-radius: 99px; overflow: hidden;
     transition: width .46s cubic-bezier(.3,1.15,.5,1); }
-  #tabbar .tabcap > button { flex: 0 0 calc((100vw - 104px) / var(--tabn, 4)); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  #tabbar .tabcap > button { flex: 0 0 calc((100vw - 104px) / var(--tabn, 4)); flex-basis: calc((100cqw - 80px) / var(--tabn, 4)); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     margin: 0; padding: 0 2px; border: 0; border-radius: 99px; background: none; box-shadow: none; position: relative; z-index: 1; overflow: hidden;
     color: var(--ink); font-size: 10.5px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
     transition: color .25s, opacity .22s .16s, transform .46s cubic-bezier(.3,1.15,.5,1); }   /* fade in once the active tab glided past */
@@ -2481,7 +2481,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
   body.navopen #tabbar .tabcap { opacity: .55; pointer-events: none; }
   /* shrunk while scrolling down: only the active tab, without its label */
   body.tabmin #tabbar .tabcap { width: 62px; }
-  body.tabmin #tabbar .tabcap > button:not(.on) { opacity: 0; pointer-events: none; transition: opacity .14s; }
+  body.tabmin #tabbar .tabcap > button:not(.on) { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .14s, visibility 0s linear .14s; }   /* hidden: no focus, not read out */
   body.tabmin #tabbar .tabcap > button.on { transform: translateX(var(--tabminx, 0px)); }   /* glides to the middle of the small capsule */
   body.tabmin #tabbar .tabcap > button span { opacity: 0; transition: opacity .12s; }
   body.tabmin #tabbar .tabcap > button .ico { transform: translateY(7px); }   /* the label is gone: icon in the middle */
@@ -2514,6 +2514,8 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 @keyframes navdimin { from { opacity: 0; } }
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) {
   body:not(.rail):not(.toptabs) header .tabs, #tabbar .tabcap, #tabbar .tabcap > button { transition: opacity .15s !important; }
+  #tabmore .ico, #tabbar .tabcap > button .ico { transition: opacity .15s !important; }
+  #tabmore .xmark, body.navopen #tabmore .dots, body.tabmin #tabbar .tabcap > button .ico { transform: none; }
 }
 @media (max-width: 700px) {
   body.delivwait.sheet aside#panel { display: none; }
@@ -2729,7 +2731,7 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
 /* the middle (magnified) and the rim ring (squeezed, strong colour split): they blend into each other */
 .lensbox > .lensin { -webkit-mask: radial-gradient(closest-side, #000 80%, transparent 93%); mask: radial-gradient(closest-side, #000 80%, transparent 93%); }
 .lensbox > .lensring { -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 93%); mask: radial-gradient(closest-side, transparent 80%, #000 93%); }
-.lensmove > .lenscopy { position: absolute !important; left: 0; top: 0; margin: 0 !important; border: 0 !important; max-width: none;
+.lensmove > .lenscopy { position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important; margin: 0 !important;   /* also against the rail's placement */ border: 0 !important; max-width: none;
   background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   transition: none !important; pointer-events: none; overflow: visible !important; visibility: visible !important; opacity: 1 !important;
   filter: var(--lens-r); mix-blend-mode: var(--lens-mix); }
@@ -2777,10 +2779,10 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 
 /* Options › App: settings that only apply to this device carry a small note under their name; the "Today" hints in groups */
 .devonly, .ohint { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); margin-top: 2px; }
-.optrow > span:first-child:has(.devonly, .ohint) { line-height: 1.3; flex: 1 1 240px; min-width: 0; }
+.optrow > span:first-child:has(.devonly, .ohint) { line-height: 1.3; flex: 1 1 160px; min-width: 0; }
 .optrow > .tgl { flex: none; }
 #viewtool .optrow .tgl { flex: none; }
-.tdygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px 32px; margin-top: 10px; }
+.tdygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 18px 32px; margin-top: 10px; }
 .tdygrp h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
 .tgl.tdyrow { display: flex; width: 100%; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.3; }
 .tdygrp h4 + .tdyrow { border-top: 0; }
@@ -2795,7 +2797,7 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .pjobnew .dtiles { margin-bottom: 10px; }
 .printer .ptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
 .printer .ptiles .dtile { padding: 8px 10px; border-radius: 12px; }
-.printer .ptiles .dtile > b { font-size: 16px; white-space: nowrap; }
+.printer .ptiles .dtile > b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* e.g. a long air mode */
 .printer .ptiles .dtile > b small { font-size: 12px; font-weight: 500; color: var(--quiet); }
 .printer .ptiles .dtile .dlab { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .ams.pext.pextnew { border-top: 0 !important; padding-top: 0 !important; margin-top: 0; }
@@ -2808,5 +2810,6 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .printer details.dfold > summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .printer details.dfold > ul { margin: 0; padding: 0 12px 4px; border-top: .5px solid var(--line); }
 .printer details.dfold > ul > li:first-child { border-top: 0; }
-.printer details.dfold.rack > ul > li { border-bottom: 0; border-top: .5px solid var(--line); }
+.printer details.dfold.rack > ul > li { border-bottom: 0; }
+.printer details.dfold.rack > ul > li + li { border-top: .5px solid var(--line); }
 @media (max-width: 380px) { .printer .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

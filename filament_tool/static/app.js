@@ -506,7 +506,7 @@ function lensFollow(knob, c) {
     mv.style.transform = `translate(${-x}px, ${-y}px)`;
     // rim: squeezed to about 0.8 of the real size (whatever the lens' scale), channels 7 % apart at full lift
     const base = ring ? 1 - lift * 0.9 / k : 1, d = lift * (ring ? 0.26 : 0.05);
-    mv.querySelectorAll(":scope > .lenscopy").forEach((l, i) => { l.style.transformOrigin = o; l.style.transform = `scale(${base * (1 + d * (i - 1))})`; });
+    mv.querySelectorAll(":scope > .lenscopy").forEach((l, i) => { l.style.transformOrigin = o; l.style.setProperty("transform", `scale(${base * (1 + d * (i - 1))})`, "important"); });   // (the rail pins its transform with !important)
   });
 }
 function lensRide(knob, host, anim) {
@@ -2603,6 +2603,12 @@ function placeMenu(m) {
   if (r.bottom > box.bottom - 4 && host.top - box.top > r.height + 10) m.classList.add("up");
 }
 // beta.19: the new detail view (one layout for spools, colors and prints) or the classic one, chosen per device
+// a row with a single switch: a tap on its text flips the switch too (the switch alone is a small target)
+document.addEventListener("click", (e) => {
+  const row = e.target.closest?.(".optrow"); if (!row || e.target.closest("button, a, input, select, textarea, label, summary")) return;
+  const ctl = row.querySelectorAll("button, a, input, select, textarea"), sw = row.querySelector(":scope > .tgl > input[type=checkbox]");
+  if (sw && ctl.length === 1 && !sw.disabled) sw.click();
+});
 function newDetail() { return pref("detailView", "new") !== "classic"; }
 function renderSpool(el, p) { return newDetail() ? renderSpoolNew(el, p) : renderSpoolClassic(el, p); }
 function renderSpoolNew(el, p) {
