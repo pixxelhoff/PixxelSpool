@@ -1,4 +1,4 @@
-// PixxelSpool design film: a short film (about 38 s) about the Liquid Glass design, offered once after the update
+// PixxelSpool design film: a short film (about 48 s) about the Liquid Glass design, offered once after the update
 // notes and any time from Options › App. No video file: the pictures are the app's own elements, animated with the
 // Web Animations API on one clock (so the film can pause and seek), and the sound is made live with Web Audio on
 // the audio clock (a pad, bass, a plucked arpeggio, soft drums and glass sounds). Sharp on every screen, in every
@@ -6,8 +6,12 @@
 const FILM_ID = "design1";
 // two scenes got one bar (2.4 s) longer each: the "More" menu and the shopping list. Times are written as in the first
 // cut of the film; ft() turns them into film time (everything after a cut moves back by its gap, pictures and sound alike)
-const CUTS = [[24.8, 2.4], [30.1, 2.4]];
-const ft = (t) => CUTS.reduce((x, [c, g]) => (t >= c ? x + g : x), t), FILM_LEN = 38.5 + CUTS.reduce((a, c) => a + c[1], 0);
+// 1.1: the "•••" menu stays open one bar longer (third cut), and the film opens with the loading screen (INTRO, one bar
+// before time 0: its pictures are written at negative times, everything else moves back by it, the beat included)
+const CUTS = [[24.8, 2.4], [30.1, 2.4], [31.3, 2.4]], INTRO = 2.4;
+const ft = (t) => CUTS.reduce((x, [c, g]) => (t >= c ? x + g : x), t + INTRO), FILM_LEN = INTRO + 38.5 + CUTS.reduce((a, c) => a + c[1], 0);
+// "1.1.0-beta.1" is shown as "1.1-beta.1"
+const filmVer = (v) => String(v).replace(/^(\d+\.\d+)\.0(?=-|$)/, "$1");
 const filmDue = () => pref("filmSeen", "") !== FILM_ID;
 
 // ---------------------------------------------------------------------------------------------------- sound
@@ -124,13 +128,14 @@ function filmSound() {
     ["D3", "A3", "C#4", "E4", "F#4"], ["B2", "F#3", "A3", "C#4", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "E3", "F#3", "B3", "D4"],
     ["D3", "A3", "C#4", "E4", "F#4"], ["F#2", "C#3", "E3", "A3", "C#4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "E3", "A3", "B3", "D4"],
     ["B2", "F#3", "A3", "C#4", "D4"], ["A2", "E3", "F#3", "B3", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["E2", "B2", "D3", "F#3", "G3"],
-    ["F#2", "C#3", "E3", "A3", "C#4"], ["A2", "G3", "B3", "D4", "F#4"],
+    ["F#2", "C#3", "E3", "A3", "C#4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "G3", "B3", "D4", "F#4"],
   ];
   const FINAL = ["D2", "A2", "F#3", "C#4", "E4", "A4"];
   const up = (n) => n.replace(/(-?\d)$/, (d) => +d + 1), down = (n) => n.replace(/(-?\d)$/, (d) => +d - 1);
   function score(T) {
-    const at = (s) => T + ft(s), grid = (s) => T + s;   // at: picture time, grid: the beat (not shifted)
-    shimmer(at(0), at(5.5));
+    const at = (s) => T + ft(s), grid = (s) => T + INTRO + s;   // at: picture time, grid: the beat (not shifted by the cuts)
+    // the opening: the loading screen with a soft glass shimmer, a chime as the bar is full, air as it lifts away
+    shimmer(at(-2.4), at(5.5)); tink(at(-2.0), 3136, 0.3); tink(at(-0.5), 4186, 0.2); whoosh(at(-0.4), 0.6, 0.35, 600, 2600);
     pad(at(0), 3.6, ["D2", "A2", "D3"], 0.7);
     drop(at(0.45)); tink(at(1.25), 3136, 0.5);
     whoosh(at(3.15), 0.8, 0.8, 300, 3200);
@@ -141,7 +146,7 @@ function filmSound() {
       if (t >= 8.6) { bass(grid(t), down(c[0]), 1.1); bass(grid(t + 1.2), down(c[0]), 1.1, 0.8); }
       if (t >= 13.4) [1, 3, 2, 4, 3, 2, 4, 3].forEach((k, j) => pluck(grid(t + j * 0.3), up(c[k]), j % 2 ? 0.7 : 1));
       if (t >= 20.6) for (let j = 0; j < 8; j++) hat(grid(t + 0.15 + j * 0.3), j % 2 ? 0.6 : 1);
-      if (t >= ft(25.4)) for (let j = 0; j < 4; j++) kick(grid(t + j * 0.6), j ? 0.7 : 1);
+      if (t + INTRO >= ft(25.4)) for (let j = 0; j < 4; j++) kick(grid(t + j * 0.6), j ? 0.7 : 1);
     });
     // movement sounds, in step with the pictures
     whoosh(at(7.75), 0.9, 0.6);
@@ -162,7 +167,7 @@ function filmSound() {
     pad(at(32.7), 5.8, FINAL, 1.2); boom(at(32.7)); bass(at(32.7), "D1", 4.5, 0.9);
     [2349, 2794, 3520].forEach((f, i) => tink(at(32.72 + i * 0.09), f, 0.7));
     tink(at(34.2), 4186, 0.25);
-    fade.gain.setValueAtTime(1, at(36.2)); fade.gain.linearRampToValueAtTime(0, grid(FILM_LEN + 1));
+    fade.gain.setValueAtTime(1, at(36.2)); fade.gain.linearRampToValueAtTime(0, T + FILM_LEN + 1);
   }
   let muted = false;
   return {
@@ -346,8 +351,24 @@ html:has(body.filmopen) { overflow: hidden; }
 @keyframes flspin { to { transform: rotate(360deg); } }
 @keyframes flbreath { 50% { transform: scale(1.05); } }
 @keyframes fldrift { to { transform: translate(var(--dx, 8vw), var(--dy, 6vh)) scale(1.12); } }
-.film.paused .fl-rim, .film.paused .fl-orb { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .film .fl-rim, .fl-orbw .fl-orb, .fl-poster .fl-drop { animation: none; } }
+.fl-boot { inset: 0; display: grid; place-items: center; z-index: 35; pointer-events: none; }
+.fl-borb { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; }
+.fl-borb.b1 { left: -28vmax; top: -30vmax; background: radial-gradient(closest-side, rgba(255,92,138,.45), transparent); }
+.fl-borb.b2 { right: -30vmax; top: -8vmax; background: radial-gradient(closest-side, rgba(76,141,255,.4), transparent); }
+.fl-borb.b3 { left: -6vmax; bottom: -40vmax; background: radial-gradient(closest-side, rgba(60,230,160,.32), transparent); }
+.fl-bbox { position: relative; display: grid; justify-items: center; gap: calc(var(--u) * 3.4); }
+.fl-bdrop { position: relative; width: calc(var(--u) * var(--bs, 20)); height: calc(var(--u) * var(--bs, 20)); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.55), rgba(255,255,255,.12) 40%, rgba(255,255,255,.03) 68%, rgba(255,255,255,.12));
+  box-shadow: inset 0 2px 2px rgba(255,255,255,.8), inset 0 -12px 24px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.3), 0 26px 60px rgba(0,0,0,.5); }
+.fl-brim { position: absolute; inset: -2px; border-radius: 50%; background: conic-gradient(from 0deg, #ff3c8c, #ffc928, #3ce6a0, #2896ff, #aa50ff, #ff3c8c);
+  -webkit-mask: radial-gradient(closest-side, transparent 82%, #000 92%, transparent 100%); mask: radial-gradient(closest-side, transparent 82%, #000 92%, transparent 100%);
+  animation: flspin 2.4s linear infinite; }
+.fl-bdrop img { width: 48%; height: 48%; filter: drop-shadow(0 10px 20px rgba(216,27,120,.45)); }
+.fl-word.fl-bname { position: static; font-size: calc(var(--u) * var(--bn, 4)); letter-spacing: -.02em; }
+.fl-bbar { position: relative; width: calc(var(--u) * var(--bb, 15)); height: max(4px, calc(var(--u) * .8)); border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.12); }
+.fl-bbar > i { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; background: linear-gradient(90deg, #ff3c8c, #ffc928, #3ce6a0, #2896ff); }
+.film.paused .fl-rim, .film.paused .fl-orb, .film.paused .fl-brim { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .film .fl-rim, .film .fl-brim, .fl-orbw .fl-orb, .fl-poster .fl-drop { animation: none; } }
 `;
 
 function openDesignFilm({ version = "", poster = true } = {}) {
@@ -360,7 +381,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const ov = document.createElement("div"); ov.className = "film";
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", L("The new design"));
     ov.style.setProperty("--u", U + "px");
-    if (tall) Object.entries({ "--hs": 7.6, "--ss": 3.9, "--ds": 26, "--ls": 22, "--ws": 10.5 }).forEach(([k, v]) => ov.style.setProperty(k, v));
+    if (tall) Object.entries({ "--hs": 7.6, "--ss": 3.9, "--ds": 26, "--ls": 22, "--ws": 10.5, "--bs": 30, "--bn": 6.2, "--bb": 24 }).forEach(([k, v]) => ov.style.setProperty(k, v));
     const stage = document.createElement("div"); stage.className = "fl-stage"; ov.append(stage);
     const mk = (cls, html = "", parent = stage, tag = "div") => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; parent.append(e); return e; };
     const prev = document.activeElement;
@@ -374,7 +395,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     // one element, one track: keyframes at film seconds [[t, {props}, easing of the step after it], ...]
     // raw: the times are already picture times (inside the stretched "More" scene)
     const track = (el, keys, raw = false) => {
-      if (!raw) keys = keys.map(([t, ...r]) => [ft(t), ...r]);
+      keys = keys.map(([t, ...r]) => [raw ? t + INTRO : ft(t), ...r]);
       for (let i = 1; i < keys.length; i++) if (keys[i][0] < keys[i - 1][0]) keys[i][0] = keys[i - 1][0];
       const t0 = keys[0][0], t1 = keys[keys.length - 1][0], span = Math.max(0.001, t1 - t0);
       const a = el.animate(keys.map(([t, p, e]) => ({ ...p, offset: (t - t0) / span, easing: EZ[e] || e || EZ.io })), { delay: t0 * 1000, duration: span * 1000, fill: "both" });
@@ -406,6 +427,22 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     }
     track(orbw, [[3.7, { opacity: 0 }, "soft"], [5.4, { opacity: 0.5 }, "lin"], [24.9, { opacity: 0.5 }, "soft"], [25.8, { opacity: 0.32 }, "lin"], [32.4, { opacity: 0.32 }, "soft"], [34, { opacity: 0.8 }]]);
     mk("fl-vig");
+
+    // ------------------------------------------------------------ 0  the loading screen (one bar before 0 s)
+    // as the app starts: a glass drop with a turning rim and the logo, the name, a bar that fills; then it lifts away
+    const boot = mk("fl-boot", `<i class="fl-borb b1"></i><i class="fl-borb b2"></i><i class="fl-borb b3"></i>
+      <div class="fl-bbox"><div class="fl-bdrop"><i class="fl-brim"></i><img src="/static/logo-round.svg" alt=""></div>
+      <div class="fl-word fl-bname" translate="no">Pi<span class="xx">xx</span>elSpool</div><i class="fl-bbar"><i></i></i></div>`);
+    track(boot, [[-2.4, { opacity: 1 }, "lin"], [-0.3, { opacity: 1 }, "soft"], [0.25, { opacity: 0 }]]);
+    const bbox = boot.querySelector(".fl-bbox");
+    track(bbox, [[-0.4, { transform: "translateY(0px) scale(1)", filter: "blur(0px)" }, "soft"], [0.2, { transform: `translateY(${u(-2)}) scale(1.08)`, filter: "blur(8px)" }]]);
+    track(boot.querySelector(".fl-bdrop"), [[-2.35, { opacity: 0, transform: "scale(.55)" }, "cubic-bezier(.3,1.35,.5,1)"], [-1.5, { opacity: 1, transform: "scale(1)" }, "soft"],
+      [-0.9, { opacity: 1, transform: "scale(1.04)" }, "soft"], [-0.3, { opacity: 1, transform: "scale(1)" }]]);
+    [".fl-bname", ".fl-bbar"].forEach((q, i) => track(boot.querySelector(q), [[-2.1 + i * 0.15, { opacity: 0, transform: `translateY(${u(2)})` }, "cubic-bezier(.2,.8,.3,1)"],
+      [-1.45 + i * 0.15, { opacity: 1, transform: "translateY(0px)" }]]));
+    track(boot.querySelector(".fl-bbar > i"), [[-1.8, { transform: "scaleX(0)" }, "cubic-bezier(.45,0,.3,1)"], [-0.5, { transform: "scaleX(1)" }]]);
+    [...boot.querySelectorAll(".fl-borb")].forEach((o, i) => track(o, [[-2.4, { opacity: 0, transform: "translate(0px,0px) scale(1)" }, "soft"],
+      [-1.4, { opacity: 0.55, transform: `translate(${u(i % 2 ? -3 : 3)},${u(2)}) scale(1.05)` }, "lin"], [0.2, { opacity: 0.55, transform: `translate(${u(i % 2 ? -6 : 6)},${u(4)}) scale(1.1)` }]]));
 
     // ------------------------------------------------------------ 1  the drop (0 – 4 s)
     const drop = mk("fl-drop"); mk("fl-rim", "", drop);
@@ -502,7 +539,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const kn = (t, x, op, e = "lin") => [t, { opacity: op, transform: `translateX(${X(x)})` }, e];
     track(knob, [kn(0, 0, 1), kn(15.0, 0, 1), kn(15.03, 0, 0), kn(15.48, 3, 0, "soft"), kn(15.64, 3, 1), kn(16.35, 3, 1), kn(16.38, 3, 0), kn(16.83, 1, 0, "soft"),
       kn(16.99, 1, 1), kn(17.55, 1, 1), kn(17.58, 1, 0), kn(19.5, 3, 0, "soft"), kn(19.68, 3, 1), kn(21.35, 3, 1, "soft"), kn(21.5, 3, 0), kn(23.45, 3, 0, "soft"), kn(23.7, 3, 1)]);
-    const activeAt = (t) => (t < 15.3 ? 0 : t < 16.7 ? 3 : t < 19.3 ? 1 : 3);
+    const activeAt = (t) => (t -= INTRO, t < 15.3 ? 0 : t < 16.7 ? 3 : t < 19.3 ? 1 : 3);
     const allTabs = [...ov.querySelectorAll(".fl-tab")]; let lastOn = -1;
     ups.push((t) => { const a = activeAt(t); if (a !== lastOn) { lastOn = a; allTabs.forEach((e) => e.classList.toggle("on", +e.dataset.i === a)); } });
     // 5  smaller while scrolling: only the active tab, then back
@@ -629,7 +666,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     track(logo2, [[32.75, { opacity: 0, transform: "translate(-50%,-50%) scale(.82)", filter: "blur(16px)" }, "out"], [33.55, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", filter: "blur(0px)" }]]);
     const end = mk("fl-end", `<div class="fl-word" style="position:static" translate="no">Pi<span class="xx">xx</span>elSpool</div>
       <div class="fl-s fl-shine" style="position:static;margin:0;width:auto;font-size:${u(tall ? 4.6 : 3.2)}">${esc(L("The new design."))}</div>
-      ${version ? `<div class="fl-ver">${esc(L("Version {0}", version))}</div>` : ""}
+      ${version ? `<div class="fl-ver">${esc(L("Version {0}", filmVer(version)))}</div>` : ""}
       <button type="button" class="fl-go">${esc(L("Let’s go"))}</button><button type="button" class="fl-again">${esc(L("Watch again"))}</button>`);
     end.style.top = `calc(40% + ${tall ? u(24) : u(17)})`;
     [...end.children].forEach((c, i) => reveal(c, 33.0 + i * 0.28, null, { y: 1.6 }));
@@ -713,7 +750,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     stage.style.visibility = "hidden";
     const pos = mk("fl-poster", `<div class="fl-drop"><i class="fl-rim"></i></div>
       <div class="fl-h">${esc(L("PixxelSpool has a new look."))}</div>
-      <div class="fl-s">${esc(L("A short film about the new design – about 40 seconds, with sound."))}</div>
+      <div class="fl-s">${esc(L("A short film about the new design – under a minute, with sound."))}</div>
       <div class="fl-pbtns"><button type="button" class="fl-go fl-play"><svg viewBox="0 0 24 24"><path d="M7 5.5v13L18.5 12z"/></svg>${esc(L("Watch the film"))}</button>
         <button type="button" class="fl-go fl-later">${esc(L("Later"))}</button></div>
       <p class="fl-pnote">${esc(L("You can watch it any time in Options › App."))}</p>`, ov);
