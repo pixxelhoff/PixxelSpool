@@ -259,6 +259,9 @@ header { padding-top: max(12px, env(safe-area-inset-top)); }
   .cabwide .slot .nm { -webkit-line-clamp: 1; }
 }
 @media (min-width: 701px) and (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } .side { position: static; max-height: none; overflow: visible; } }
+/* touch screens with two columns (Duo unfolded, iPad): no scrolling of its own, the left column moves with the page
+   and stops once its end is in view (--sidetop from app.js); under the header, not behind it */
+@media (pointer: coarse) and (min-width: 761px) { .side { max-height: none; overflow: visible; top: var(--sidetop, 76px); } }
 /* phone: language switch in the first row next to title and status */
 @media (max-width: 700px) {
   h1 { font-size: 16px; white-space: nowrap; }

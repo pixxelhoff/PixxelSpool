@@ -422,6 +422,17 @@ function moveTabKnob(animate = false) {
 // header height as a CSS variable (the selection bar sticks right under it; the header wraps on narrow screens)
 const headRO = window.ResizeObserver && new ResizeObserver(() => document.documentElement.style.setProperty("--headh", $("header").offsetHeight + "px"));
 headRO?.observe($("header"));
+// touch screens with two columns (Duo unfolded, iPad): the left column scrolls with the page instead of on its own;
+// once its end is in view it stays there (sticky with a negative top), a short column stays right under the header
+{ const touchCols = matchMedia("(pointer: coarse) and (min-width: 761px)");
+  const sideTop = () => {
+    const side = $(".side"); if (!side || !touchCols.matches) return;
+    const head = $("header").offsetHeight + 12;
+    document.documentElement.style.setProperty("--sidetop", Math.min(head, innerHeight - side.offsetHeight - 6) + "px");
+  };
+  const sideRO = window.ResizeObserver && new ResizeObserver(sideTop);
+  sideRO?.observe($(".side")); sideRO?.observe($("header"));
+  addEventListener("resize", sideTop); touchCols.addEventListener?.("change", sideTop); }
 let knobT; addEventListener("resize", () => { clearTimeout(knobT); knobT = setTimeout(() => moveTabKnob(false), 160); });
 // the tabs can change size without a window resize (labels shown or hidden in the rail, Safari toolbars): the
 // highlight then stayed at the old size and position
