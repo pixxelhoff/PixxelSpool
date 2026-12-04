@@ -553,6 +553,7 @@ $("#onlyowned").onchange = drawCatalog;
 $("#hmsquiet").onchange = async () => { await saveSettings({ hms_quiet: $("#hmsquiet").checked }); };
 $("#jobdoneh").onchange = async () => { await saveSettings({ job_done_h: +$("#jobdoneh").value }); };
 $("#fitwarn").onchange = async () => { await saveSettings({ fit_warn: $("#fitwarn").checked }); };
+$("#spacewarn").onchange = async () => { await saveSettings({ space_warn: $("#spacewarn").checked }); };
 $("#showdisc").onchange = async () => { await saveSettings({ show_discontinued: $("#showdisc").checked }); drawCatalog(); };
 // minimum stock in the catalog: own minimum of the color, else the default for every color you have (or had)
 const wantOf = (p) => minStock(p.id) || (p.ever ? +(SET().min_stock_all || 0) : 0);
@@ -596,7 +597,7 @@ async function catSheetAct(b) {
     }
     if (a === "add") await shop({ on: true, qty: Math.max(1, wantOf(p) - p.owned) });
     if (a === "refill") await shop({ refill: !nt?.refill });
-    if (a === "state") await shop({ state: b.value });
+    if (a === "state") { await shop({ state: b.value }); if (b.value === "ordered") spaceInfo(); }
     if (a === "q+" || a === "q-") { const q = (nt?.qty || 1) + (a === "q+" ? 1 : -1); await shop(q < 1 ? { on: false } : { on: true, qty: Math.min(99, q) }); }
   } catch (e) { toast(tr(e.message)); }
   drawCatSheet();
@@ -2023,10 +2024,32 @@ async function checkFit() {
   const rows = j.fit.map((f) => `<li><span class="sw" style="background:${esc(f.hex || "#ccc")}"></span><div><b>${esc([f.line, f.color].filter(Boolean).join(" "))}</b>
     <span class="sub">${esc(tr(f.slot))}</span><br>${f.issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div></li>`).join("");
   fitAsking = true;
-  const v = await ask(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
-    { title: L("Check the filament"), block: true, warn: true, noCancel: true, ok: L("OK"), extra: [{ label: L("Don't show again"), value: "never" }] });
+  const off = await noteOnce(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
+    { title: L("Check the filament"), warn: true });
   fitAsking = false;
-  if (v === "never") { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Printer.")); }
+  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Printer.")); }
+}
+// one-time notes: the text, "Don't show again" and OK, the same everywhere; resolves true when "Don't show again" was ticked
+async function noteOnce(html, { title, warn } = {}) {
+  const t = ask(`${html}<label class="chk noagain"><input type="checkbox"><span>${esc(L("Don't show again"))}</span></label>`,
+    { block: true, noCancel: true, title, warn, ok: L("OK") });
+  const box = [...document.querySelectorAll(".dlgwrap .noagain input")].pop();
+  await t;
+  return !!box?.checked;
+}
+// beta.18: after an order: is there a slot in the storage for every new color on the way? (more spools of a color
+// that already has a slot go to the reserve and need none)
+async function spaceInfo() {
+  const s = overview?.stats;
+  if (SET().space_warn === false || !s?.cabinet_slots) return;
+  const placed = new Set(overview.slots.flatMap((sl) => sl.spools).filter((sp) => sp.in_cabinet).map((sp) => sp.product_id));
+  const need = new Set((insights?.shopping?.noted || []).filter((p) => p.state === "ordered" && !placed.has(p.id)).map((p) => p.id)).size;
+  const free = Math.max(0, s.cabinet_slots - s.cabinet_used);
+  if (need <= free) return;
+  const off = await noteOnce(`<p>${esc(Lp(need, "{0} new color is on the way, it needs its own slot in the storage.", "{0} new colors are on the way, each needs its own slot in the storage."))}
+    ${esc(free ? Lp(free, "Only {0} slot is free.", "Only {0} slots are free.") : L("No slot is free."))}</p>
+    <p class="sub">${esc(L("Colors without a slot go to the reserve until you make room."))}</p>`, { title: L("Not enough room in the storage"), warn: true });
+  if (off) { await saveSettings({ space_warn: false }); toast(L("Switched off. You can switch it on again in Options › Shopping.")); }
 }
 
 function ask(text, o = {}) {
@@ -2913,7 +2936,7 @@ function orderDialog() {
     if (parseFloat($("#oUsed").value.replace(",", ".")) > 0) await creditsInfo();
     try {
       const res = await api("/api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() } });
-      insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total)));
+      insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { toast(tr(err.message)); }
   };
   sum();
@@ -2921,12 +2944,10 @@ function orderDialog() {
 // credits used in an order: once explain how they lower the price of each spool (until "don't show again")
 async function creditsInfo() {
   if (pref("creditsInfoOff", "") === "1") return;
-  const t = ask(`<p>${esc(L("Bambu Lab takes the credits off the total of the order. PixxelSpool shares this discount out over all spools by their price, so each spool gets the price you really paid."))}</p>
-    <p class="sub">${esc(L("Example: credits worth {0} on goods worth {1} make every spool 25 % cheaper. A refill for {2} then costs {3}.", money(30), money(120), money(9), money(6.75)))}</p>
-    <label class="chk crinfo"><input type="checkbox" id="crOff"><span>${esc(L("Don't show again"))}</span></label>`,
-    { block: true, noCancel: true, title: L("How credits are counted"), ok: L("Got it") });
-  const box = $("#crOff"); if (box) box.onchange = () => setPref("creditsInfoOff", box.checked ? "1" : "");
-  await t;
+  const off = await noteOnce(`<p>${esc(L("Bambu Lab takes the credits off the total of the order. PixxelSpool shares this discount out over all spools by their price, so each spool gets the price you really paid."))}</p>
+    <p class="sub">${esc(L("Example: credits worth {0} on goods worth {1} make every spool 25 % cheaper. A refill for {2} then costs {3}.", money(30), money(120), money(9), money(6.75)))}</p>`,
+    { title: L("How credits are counted") });
+  if (off) setPref("creditsInfoOff", "1");
 }
 // #71: parcels: carrier, tracking number (link to the carrier's tracking page) and which spools are in it
 const CARRIER_NAMES = { dhl: "DHL", dpd: "DPD", ups: "UPS", gls: "GLS", hermes: "Hermes", fedex: "FedEx", post_at: "Österreichische Post" };
@@ -3171,7 +3192,7 @@ function drawInsights() {
   };
   const ob = se.querySelector("[data-order]"); if (ob) ob.onclick = () => orderDialog();
   const sb = se.querySelector("[data-share]"); if (sb) sb.onclick = () => shareList();
-  both("[data-state]").forEach((sel) => (sel.onchange = () => entry(+sel.dataset.state, { state: sel.value }, sel)));
+  both("[data-state]").forEach((sel) => (sel.onchange = async () => { await entry(+sel.dataset.state, { state: sel.value }, sel); if (sel.value === "ordered") spaceInfo(); }));
   both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, { refill: !entryOf(+b.dataset.refill, b)?.refill }, b)));
   // #56: below the minimum: put the missing number on the list in one go (on top of what is already noted)
   se.querySelectorAll("[data-need]").forEach((b) => (b.onclick = async () => {
@@ -5278,6 +5299,7 @@ const credPending = () => (SET().orders || []).filter((o) => o.credits_booked ==
 // #64: orders and Bambu Lab credits (Options › Shopping and prices)
 async function loadOrders() {
   const box = $("#orderbox"); if (!box) return;
+  $("#spacewarn").checked = SET().space_warn !== false;
   let d; try { d = await api("/api/orders"); } catch (e) { return; }
   const saved = d.orders.reduce((a, o) => a + (o.credits_used || 0), 0) / 100;
   box.innerHTML = `<div class="credrow"><label><span class="sub">${L("Your Bambu Lab credits")}</span><input id="credIn" inputmode="numeric" value="${d.credits}"></label>

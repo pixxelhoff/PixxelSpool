@@ -2120,8 +2120,8 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .orderdlg .ordsum .tot { font-weight: 700; font-size: 16px; border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; }
 .orderdlg .ordsum .span2 { grid-column: 1 / -1; margin-top: 4px; }
 /* #171: "Add credits": two fields side by side, the checkbox below */
-.crinfo { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; cursor: pointer; }
-.crinfo input { width: 18px; height: 18px; margin: 0; }
+.noagain { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; cursor: pointer; }
+.noagain input { width: 18px; height: 18px; margin: 0; }
 .otherord { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 4px; }
 .otherord label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .otherord input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px;
