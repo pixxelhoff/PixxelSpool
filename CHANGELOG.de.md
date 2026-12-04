@@ -40,6 +40,7 @@ Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rol
 - Handy: Die Beschriftungen bei „Rolle manuell hinzufügen“ stehen wieder neben ihren Feldern; kein seitlicher Scrollbalken.
 - Optionen: Der erste Abschnitt springt beim Aufklappen nicht mehr nach unten.
 - Status: keine zusätzliche Zeile unter der Lager-Leiste.
+- Handy: In der Listen-Ansicht gibt es wieder „Ansicht“, um zurück zum Raster zu wechseln.
 
 ## [1.0.0-beta.18] – 2026-12-04
 

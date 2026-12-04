@@ -40,6 +40,7 @@ A new look: Liquid Glass all over the app, a new detail view for spools, colors 
 - Phones: "Add spool manually" labels sit next to their fields again; no side scrollbar.
 - Options: the first section no longer jumps down when it opens.
 - Status: no extra line below the storage bar.
+- Phones: the list view has "View" again, to switch back to the grid.
 
 ## [1.0.0-beta.18] – 2026-12-04
 

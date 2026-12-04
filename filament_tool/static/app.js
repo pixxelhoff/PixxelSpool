@@ -2002,14 +2002,7 @@ function drawStorage() {
   $("#today").hidden = !$("#today .tchip") && $("#sortmode").hidden;
   $("#cabs").hidden = asList;
   $("#ovhead").hidden = asList;
-  if (asList) {
-    $("#overflow").hidden = true;
-    drawSpoolList();
-    markPick(); markSel();
-    return;
-  }
   const cabs = CABS();
-  $("#cabtitle0").innerHTML = cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "";
   // phones: one "View" menu instead of the grid/list and front/back switches (they need a row of their own there)
   const viewMenu = (c) => `<span class="moremenu viewmenu"><button type="button" class="morebtn small" aria-haspopup="menu">${L("View")} ▾</button><div class="menu" role="menu" hidden>
     <div class="cabmode">${[["compact", narrow ? T("viewCompact") : L("Grid")], ...(c.per_row > 6 ? [["detail", T("viewDetail")]] : []), ["list", T("viewList")]].map(([m, t]) =>
@@ -2017,6 +2010,15 @@ function drawStorage() {
     ${c.depth === 2 && shown !== "list" ? `<div class="depthseg" data-depth="${esc(c.key)}">${[["front", L("Front row")], ["back", L("Back row")], ["both", L("Both rows")]].map(([v, t]) =>
       `<button data-dv="${v}" class="${depthView(c.key) === v ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}</div></span>`;
   $("#depth0")?.remove(); $("#view0")?.remove();
+  if (asList) {
+    $("#overflow").hidden = true;
+    // phones: "View" next to "Select" in the list too, else there is no way back to the grid there
+    if (cabs[0]) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
+    drawSpoolList();
+    markPick(); markSel();
+    return;
+  }
+  $("#cabtitle0").innerHTML = cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "";
   if (cabs[0] && !cabClosed.has(cabs[0].key) && cabs[0].depth === 2) $("#selmode").insertAdjacentHTML("beforebegin", depthSeg(cabs[0]).replace('class="seg', 'id="depth0" class="seg'));
   if (cabs[0] && !cabClosed.has(cabs[0].key)) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
