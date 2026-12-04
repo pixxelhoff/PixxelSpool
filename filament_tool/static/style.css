@@ -2753,11 +2753,13 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 }
 
 /* Options › App: settings that only apply to this device carry a small note under their name; the "Today" hints in groups */
-.devonly { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); margin-top: 2px; }
-.optrow > span:first-child:has(.devonly) { line-height: 1.3; }
+.devonly, .ohint { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); margin-top: 2px; }
+.optrow > span:first-child:has(.devonly, .ohint) { line-height: 1.3; flex: 1 1 240px; min-width: 0; }
+.optrow > .tgl { flex: none; }
 #viewtool .optrow .tgl { flex: none; }
 .tdygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px 32px; margin-top: 10px; }
 .tdygrp h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
 .tgl.tdyrow { display: flex; width: 100%; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.3; }
 .tdygrp h4 + .tdyrow { border-top: 0; }
 .tdyrow > span:first-child { flex: 1; min-width: 0; }
+.optrow > span:first-child:has(.ohint) ~ select { flex: none; width: auto; max-width: 50%; }

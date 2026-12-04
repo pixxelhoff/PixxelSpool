@@ -3736,18 +3736,18 @@ function fillSettings() {
   $("#hmsquiet").checked = !!st.hms_quiet; set("#jobdoneh", String(st.job_done_h ?? 12)); $("#fitwarn").checked = st.fit_warn !== false; $("#showreach").checked = st.show_reach !== false;
   $("#datefmt").value = st.date_fmt || "auto";
   document.querySelectorAll("[data-tf]").forEach((b) => b.classList.toggle("on", b.dataset.tf === String(st.time_fmt || "auto")));
-  document.querySelectorAll("[data-haon]").forEach((b) => b.classList.toggle("on", (b.dataset.haon === "1") === (st.ha_on !== false)));
+  $("#haon").checked = st.ha_on !== false;
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) { /* wizard not set up yet */ }
   $("#haFields").hidden = st.ha_on === false && !wizOpen;   // switched off: no input fields (the wizard has no switch)
-  document.querySelectorAll("[data-upc]").forEach((b) => b.classList.toggle("on", (b.dataset.upc === "1") === (st.update_check !== false)));
+  $("#upcheck").checked = st.update_check !== false;
   document.querySelectorAll("[data-upch]").forEach((b) => b.classList.toggle("on", b.dataset.upch === (st.update_channel || "off")));
-  document.querySelectorAll("[data-logdet]").forEach((b) => b.classList.toggle("on", (b.dataset.logdet === "1") === !!st.log_detail));
-  document.querySelectorAll("[data-upa]").forEach((b) => b.classList.toggle("on", (b.dataset.upa === "1") === (st.auto_security !== false)));
+  $("#logdet").checked = !!st.log_detail;
+  $("#upauto").checked = st.auto_security !== false;
   if (!$("#climatecfg").contains(document.activeElement)) drawClimateCfg();
   $("#spoolcount").textContent = st.empty_spools ?? 0; drawReaderTool(); drawBambuInfo(); drawOptSums(); drawHost();
   set("#setTight", st.tight_pct ?? 15); set("#setMinAll", st.min_stock_all ?? 0); set("#setAmsHum", st.ams_hum_max ?? 0); set("#setReturn", st.return_min ?? 0);
   set("#setDryDry", st.dry_weeks_dry); set("#setDryOther", st.dry_weeks_other);
-  document.querySelectorAll("[data-dryon]").forEach((b) => b.classList.toggle("on", (b.dataset.dryon === "1") === (st.dry_on !== false)));
+  $("#dryon").checked = st.dry_on !== false;
   $("#dryfields").hidden = st.dry_on === false;
   set("#setScanPause", (st.scan_pause_ms ?? 500) / 1000);
   set("#setLogRows", st.log_rows ?? 5);
@@ -4607,7 +4607,7 @@ $("#manAdd").onclick = async () => {
   } catch (e) { ask(e.message, { title: L("Spool not added"), noCancel: true, warn: true }); }
 };
 loadProducts().catch(() => {});
-document.querySelectorAll("[data-dryon]").forEach((b) => (b.onclick = () => saveSettings({ dry_on: b.dataset.dryon === "1" }).then(() => refresh())));
+$("#dryon").onchange = () => saveSettings({ dry_on: $("#dryon").checked }).then(() => refresh());
 $("#saveDry").onclick = () => saveSettings({ dry_weeks_dry: $("#setDryDry").value, dry_weeks_other: $("#setDryOther").value }).then(() => refresh());
 let haCfg = null;
 async function loadHaCfg() {
@@ -4638,12 +4638,12 @@ $("#haSync").onclick = async () => {
   } catch (e) { toast(e.message); }
   b.disabled = false; b.textContent = L("Sync now");
 };
-document.querySelectorAll("[data-haon]").forEach((b) => (b.onclick = async () => {
-  const on = b.dataset.haon === "1";
+$("#haon").onchange = async () => {
+  const on = $("#haon").checked;
   if (on === (SET().ha_on !== false)) return;
   if (!on && (haCfg?.url || haCfg?.has_token)) {
     const r = await askKeepData(L("Home Assistant"), L("Address, token and the sensor assignments of your storage units are still saved."));
-    if (r === null) return;
+    if (r === null) { $("#haon").checked = true; return; }
     if (r === "delete") {
       try { await api("/api/ha/config", { method: "DELETE" }); overview.settings = await api("/api/settings"); await loadHaCfg(); fillSettings(); toast(L("Data deleted")); }
       catch (e) { toast(tr(e.message)); }
@@ -4651,7 +4651,7 @@ document.querySelectorAll("[data-haon]").forEach((b) => (b.onclick = async () =>
     }
   }
   saveSettings({ ha_on: on }).then(() => setTimeout(refresh, 1500));
-}));
+};
 // a feature with saved data is switched off: keep the data (switch it on again later) or delete it.
 // Resolves "keep", "delete" or null (cancelled).
 async function askKeepData(name, what) {
@@ -5335,7 +5335,7 @@ async function loadLogs() {
 }
 document.querySelectorAll("#loglvl button").forEach((b) => (b.onclick = () => { logLvl = b.dataset.lvl; loadLogs(); }));
 $("#logreload").onclick = loadLogs;
-document.querySelectorAll("[data-logdet]").forEach((b) => (b.onclick = () => saveSettings({ log_detail: b.dataset.logdet === "1" }).then(loadLogs)));
+$("#logdet").onchange = () => saveSettings({ log_detail: $("#logdet").checked }).then(loadLogs);
 $("#logq").oninput = () => { clearTimeout(loadLogs.t); loadLogs.t = setTimeout(loadLogs, 250); };
 
 // ------------------------------------------------------------ remote access (Tailscale)
@@ -5353,7 +5353,7 @@ async function remoteAct(action, btn) {
 function drawRemote() {
   const box = $("#remotebox"), r = remoteSt; if (!box || !r) return;
   const btn = (a, t, cls = "") => `<button class="${cls}" data-ra="${a}">${L(t)}</button>`;
-  const sw = (on) => `<div class="optrow"><span>${L("Remote access")}</span><div class="seg on-always"><button data-ra="on" class="${on ? "on" : ""}">${L("On")}</button><button data-ra="off" class="${on ? "" : "on"}">${L("Off")}</button></div></div>`;
+  const sw = (on) => `<div class="optrow"><span>${L("Remote access")}</span><label class="tgl"><input type="checkbox" role="switch" data-rasw ${on ? "checked" : ""} aria-label="${esc(L("Remote access"))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   let h = "";
   if (!r.installed) {
     h = overview?.host?.kind === "windows"
@@ -5384,6 +5384,7 @@ function drawRemote() {
   }
   box.innerHTML = h;
   box.querySelector("[data-pwgo]")?.addEventListener("click", () => openOpt("authtool"));
+  box.querySelector("[data-rasw]")?.addEventListener("change", (e) => { e.target.disabled = true; remoteAct(e.target.checked ? "on" : "off"); });
   box.querySelectorAll("[data-ra]").forEach((b) => (b.onclick = () => {
     const a = b.dataset.ra;
     if (a === "reload") return loadRemote();
@@ -6084,7 +6085,7 @@ function drawOffsite() {
   const box = $("#offsitebox"), o = offData; if (!box || !o) return;
   const typ = o.type || "smb", last = o.last || {};
   const off = !!o.host && !o.on;   // switched off: only the switch is shown
-  box.innerHTML = `<div class="optrow"><span>${L("Every night")}</span><div class="seg on-always"><button data-ofon="1" class="${off ? "" : "on"}">${L("On")}</button><button data-ofon="0" class="${off ? "on" : ""}">${L("Off")}</button></div></div>
+  box.innerHTML = `<div class="optrow"><span>${L("Every night")}</span><label class="tgl"><input type="checkbox" role="switch" data-ofon ${off ? "" : "checked"} aria-label="${esc(L("Every night"))}"><span class="tglui" aria-hidden="true"></span></label></div>
     <div id="ofFields" ${off ? "hidden" : ""}><div class="optgrid">
       <span class="sub">${L("Type")}</span><select id="ofType"><option value="smb" ${typ === "smb" ? "selected" : ""}>${L("Network share (SMB)")}</option><option value="ftp" ${typ === "ftp" ? "selected" : ""}>FTP</option><option value="ftps" ${typ === "ftps" ? "selected" : ""}>FTPS</option></select>
       <span class="sub">${L("Server")}</span><input id="ofHost" value="${esc(o.host)}" placeholder="${esc(L("e.g. fritz.box or 192.168.1.10"))}">
@@ -6108,14 +6109,16 @@ function drawOffsite() {
     user: $("#ofUser").value, password: $("#ofPass").value, keep: $("#ofKeep").value, on,
     encrypt: $("#ofLock").checked, enc_password: $("#ofLockPw").value });
   const store = async (msg = L("Saved")) => { try { offData = await api("/api/offsite", { method: "PUT", body: body() }); drawOffsite(); drawOptSums(); toast(msg); } catch (e) { toast(tr(e.message)); } };
-  box.querySelectorAll("[data-ofon]").forEach((b) => (b.onclick = async () => {
-    const want = b.dataset.ofon === "1"; if (want === on) return;
-    if (!o.host) { on = want; $("#ofFields").hidden = !on; box.querySelectorAll("[data-ofon]").forEach((x) => x.classList.toggle("on", x === b)); return; }
+  const ofSw = box.querySelector("[data-ofon]");
+  ofSw.onchange = async () => {
+    const want = ofSw.checked; if (want === on) return;
+    if (!o.host) { on = want; $("#ofFields").hidden = !on; return; }
     if (want) { on = true; return store(); }     // a saved setup goes back on right away
     const r = await askKeepData(L("Network backup"), L("Server, user and password of the network backup are still saved."));
     if (r === "keep") { on = false; return store(); }
     if (r === "delete") { offData = await api("/api/offsite", { method: "DELETE" }); drawOffsite(); drawOptSums(); toast(L("Data deleted")); }
-  }));
+    else ofSw.checked = true;   // cancelled
+  };
   $("#ofSave").onclick = () => store();
   const run = $("#ofRun");
   if (run) run.onclick = async () => {
@@ -6129,8 +6132,8 @@ function drawOffsite() {
 
 // ------------------------------------------------------------ Updates (GitHub)
 let updSt = null;
-document.querySelectorAll("[data-upc]").forEach((b) => (b.onclick = () => saveSettings({ update_check: b.dataset.upc === "1" })));
-document.querySelectorAll("[data-upa]").forEach((b) => (b.onclick = () => saveSettings({ auto_security: b.dataset.upa === "1" })));
+$("#upcheck").onchange = () => saveSettings({ update_check: $("#upcheck").checked });
+$("#upauto").onchange = () => saveSettings({ auto_security: $("#upauto").checked });
 document.querySelectorAll("[data-upch]").forEach((b) => (b.onclick = async () => { await saveSettings({ update_channel: b.dataset.upch }); try { updSt = await api("/api/update", { method: "POST", body: { action: "check" } }); } catch (err) { /* shown by the next check */ } drawUpdate(); drawStats(); }));
 async function loadUpdate() { try { updSt = await api("/api/update"); } catch (e) { updSt = null; } drawUpdate(); drawOptSums(); if (overview) drawStats(); }
 async function updateAct(body, btn) {

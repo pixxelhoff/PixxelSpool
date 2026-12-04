@@ -133,7 +133,7 @@
       <h3>Orders and Bambu Lab credits</h3>
       <p class="sub">Orders you recorded from the shopping list, with shipping and credits. Their price per spool is filled in when you scan the new spools.</p>
       <div id="orderbox"></div>
-      <label class="check toggle"><input type="checkbox" id="spacewarn"> <span>After an order, say when the storage has too few free slots</span></label>
+      <div class="optrow"><span>After an order, say when the storage has too few free slots</span><label class="tgl"><input type="checkbox" role="switch" id="spacewarn" aria-label="After an order, say when the storage has too few free slots"><span class="tglui" aria-hidden="true"></span></label></div>
     </div>
     <div class="tool" id="bulktool">
       <h3>Volume discount</h3>
@@ -161,17 +161,16 @@
       <h3>Alerts</h3>
       <p class="sub">When PixxelSpool shows a notice in the bell (and as a push message, if switched on). 0 means off.</p>
       <div class="optrow"><span>“Almost empty” alert from</span><span><input id="setLow" type="number" min="0" max="50" inputmode="numeric"> %</span></div>
-      <div class="optrow"><span>Safety margin for prints <span class="sub">If a spool has less left than the print needs plus this margin, the print check warns with “tight”.</span></span><span><input id="setTight" type="number" min="0" max="100" inputmode="numeric"> %</span></div>
-      <div class="optrow"><span>AMS humidity limit <span class="sub">0 = automatic by the loaded material</span></span><span><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric"> %</span></div>
+      <div class="optrow"><span>Safety margin for prints<small class="ohint">If a spool has less left than the print needs plus this margin, the print check warns with “tight”.</small></span><span><input id="setTight" type="number" min="0" max="100" inputmode="numeric"> %</span></div>
+      <div class="optrow"><span>AMS humidity limit<small class="ohint">0 = automatic by the loaded material</small></span><span><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric"> %</span></div>
       <div class="optrow"><span>Spool from the AMS not put back after</span><span><input id="setReturn" type="number" min="0" max="1440" inputmode="numeric"> min</span></div>
       <div class="actions"><button class="primary" id="saveMisc">Save</button></div>
       <div class="optsub" id="drytool">
         <h4>Drying reminder</h4>
-        <p class="sub">Reminds you to dry spools that have been open for a long time.</p>
-        <div class="optrow"><span>Recommend drying</span><div class="seg on-always" id="dryonseg"><button data-dryon="1">On</button><button data-dryon="0">Off</button></div></div>
+        <div class="optrow"><span>Recommend drying<small class="ohint">Reminds you to dry spools that have been open for a long time.</small></span><label class="tgl"><input type="checkbox" role="switch" id="dryon" aria-label="Recommend drying"><span class="tglui" aria-hidden="true"></span></label></div>
         <div id="dryfields">
-        <div class="optrow"><span>Recommend drying (dry zone: PETG, TPU …) after</span><span><input id="setDryDry" type="number" min="1" max="104" inputmode="numeric"> weeks open</span></div>
-        <div class="optrow"><span>Recommend drying (PLA) after</span><span><input id="setDryOther" type="number" min="1" max="104" inputmode="numeric"> weeks open</span></div>
+        <div class="optrow"><span>Dry zone (PETG, TPU …)</span><span><input id="setDryDry" type="number" min="1" max="104" inputmode="numeric"> weeks open</span></div>
+        <div class="optrow"><span>PLA</span><span><input id="setDryOther" type="number" min="1" max="104" inputmode="numeric"> weeks open</span></div>
         <div class="actions"><button class="primary" id="saveDry">Save</button></div>
         </div>
       </div>
@@ -203,18 +202,15 @@
       <div id="bbOut"></div>
       <div class="optsub nowiz" id="hmsopt">
         <h4>Printer messages</h4>
-        <label class="check toggle"><input type="checkbox" id="hmsquiet"> <span>Also show notes without a description</span></label>
-        <p class="sub">Bambu Lab sends some codes without any text, mostly harmless notes about the network. The printer's display does not show them, so PixxelSpool hides them too. Switched on, they appear as a grey line in the printer card.</p>
+        <div class="optrow"><span>Also show notes without a description<small class="ohint">Bambu Lab sends some codes without any text, mostly harmless notes about the network. The printer's display does not show them, so PixxelSpool hides them too. Switched on, they appear as a grey line in the printer card.</small></span><label class="tgl"><input type="checkbox" role="switch" id="hmsquiet" aria-label="Also show notes without a description"><span class="tglui" aria-hidden="true"></span></label></div>
       </div>
       <div class="optsub nowiz" id="fitopt">
         <h4>Filament check at print start</h4>
-        <label class="check toggle"><input type="checkbox" id="fitwarn"> <span>Warn when a filament does not suit the nozzle or the printer</span></label>
-        <p class="sub">For Bambu Lab filament, PixxelSpool knows what each line needs: for example no 0.2 mm nozzle, a hardened steel nozzle, an enclosure or a spool holder instead of the AMS. When a print starts with such a filament, a note shows up once.</p>
+        <div class="optrow"><span>Warn when a filament does not suit the nozzle or the printer<small class="ohint">For Bambu Lab filament, PixxelSpool knows what each line needs: for example no 0.2 mm nozzle, a hardened steel nozzle, an enclosure or a spool holder instead of the AMS. When a print starts with such a filament, a note shows up once.</small></span><label class="tgl"><input type="checkbox" role="switch" id="fitwarn" aria-label="Warn when a filament does not suit the nozzle or the printer"><span class="tglui" aria-hidden="true"></span></label></div>
       </div>
       <div class="optsub nowiz" id="jobdoneopt">
         <h4>Finished prints</h4>
-        <div class="optrow"><span>Show in the printer card</span><select id="jobdoneh"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="0">until the next print</option></select></div>
-        <p class="sub">How long a finished or cancelled print stays in the printer card. The time starts when PixxelSpool sees the print as finished.</p>
+        <div class="optrow"><span>Show in the printer card<small class="ohint">How long a finished or cancelled print stays in the printer card. The time starts when PixxelSpool sees the print as finished.</small></span><select id="jobdoneh"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="0">until the next print</option></select></div>
       </div>
       <div class="optsub nowiz" id="camopt">
         <h4>Camera</h4>
@@ -262,8 +258,7 @@
     </div>
     <div class="tool" id="hatool">
       <h3>Home Assistant</h3>
-      <p class="sub nowiz">Optional: Home Assistant supplies temperature and humidity for your storage.</p>
-      <div class="optrow nowiz"><span>Home Assistant</span><div class="seg on-always"><button data-haon="1">On</button><button data-haon="0">Off</button></div></div>
+      <div class="optrow nowiz"><span>Home Assistant<small class="ohint">Optional: Home Assistant supplies temperature and humidity for your storage.</small></span><label class="tgl"><input type="checkbox" role="switch" id="haon" aria-label="Home Assistant"><span class="tglui" aria-hidden="true"></span></label></div>
       <p id="haInfo" class="sub"></p>
       <div id="haFields">
       <div class="optrow"><span>Address</span><input id="haUrl" type="url" placeholder="http://192.168.1.100:8123" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -287,11 +282,12 @@
       <h2 class="optgroup">App</h2>
     <div class="tool nofold" id="viewtool">
       <h3>Appearance</h3>
-      <div class="optrow"><span>Color scheme<small class="devonly">Only this device</small></span><div class="seg on-always" id="themeseg"><button data-theme-opt="system">System</button><button data-theme-opt="light">Light</button><button data-theme-opt="dark">Dark</button></div></div>
-      <div class="optrow"><span title="Automatic: on phones, iPhone Duo and tablets in landscape; on a PC the bar at the top"><span class="beta" title="Experimental">β</span>Side menu <span class="sub">Experimental</span><small class="devonly">Only this device</small></span><div class="seg on-always" id="railseg"><button data-rail-opt="auto">Automatic</button><button data-rail-opt="on">On</button><button data-rail-opt="off">Off</button></div></div>
-      <div class="optrow"><span title="How a spool, a color and a print look when you tap them">Detail view<small class="devonly">Only this device</small></span><div class="seg on-always" id="detseg"><button data-det-opt="new">New</button><button data-det-opt="classic">Classic</button></div></div>
-      <div class="optrow"><span>Storage view on iPhone<small class="devonly">Only this device</small></span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
+      <div class="optrow"><span>Color scheme</span><div class="seg on-always" id="themeseg"><button data-theme-opt="system">System</button><button data-theme-opt="light">Light</button><button data-theme-opt="dark">Dark</button></div></div>
+      <div class="optrow"><span title="Automatic: on phones, iPhone Duo and tablets in landscape; on a PC the bar at the top"><span class="beta" title="Experimental">β</span>Side menu <span class="sub">Experimental</span></span><div class="seg on-always" id="railseg"><button data-rail-opt="auto">Automatic</button><button data-rail-opt="on">On</button><button data-rail-opt="off">Off</button></div></div>
+      <div class="optrow"><span title="How a spool, a color and a print look when you tap them">Detail view</span><div class="seg on-always" id="detseg"><button data-det-opt="new">New</button><button data-det-opt="classic">Classic</button></div></div>
+      <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
       <div class="optrow"><span>Show how long a color lasts<small class="devonly">Estimated from your usage</small></span><label class="tgl"><input type="checkbox" role="switch" id="showreach" aria-label="Show how long a color lasts"><span class="tglui" aria-hidden="true"></span></label></div>
+      <p class="sub">Only for this device: color scheme, side menu, detail view and storage view.</p>
     </div>
     <div class="tool nofold" id="todaytool">
       <h3>“Today” bar</h3>
@@ -300,9 +296,10 @@
     </div>
     <div class="tool nofold" id="scantool">
       <h3>Scanning and history</h3>
-      <div class="optrow"><span>Sound when scanning<small class="devonly">Only this device</small></span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
+      <div class="optrow"><span>Sound when scanning</span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
       <p class="sub" id="soundinfo"></p>
       <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric" aria-label="Entries in history"></span></div>
+      <p class="sub">The sound only applies to this device.</p>
     </div>
     <div class="tool nofold" id="langtool">
       <h3>Language and format</h3>
@@ -315,8 +312,7 @@
       <h3>Help</h3>
       <div class="optrow"><span>Short introduction</span><button class="small" id="touropen">Show</button></div>
       <div class="optrow"><span>Setup assistant</span><button class="small" id="wizopen">Start</button></div>
-      <p class="sub">Goes through reader, storage, printer and Home Assistant step by step, like on the first start.</p>
-      <div class="optrow"><span>Design film <span class="sub">about 40 seconds, with sound</span></span><button class="small" id="filmbtn">Play</button></div>
+      <div class="optrow"><span>Design film</span><button class="small" id="filmbtn">Play</button></div>
     </div>
     </div>
     <div class="optcat" data-cat="system" data-ico="server">
@@ -325,13 +321,13 @@
       <h3>Backup</h3>
       <p class="sub">Downloads a ZIP file with the database (all spools, history, usage) and all settings including the storage layout. PixxelSpool also makes a backup automatically every night at 3:30.</p>
       <div class="optrow"><span title="Nightly backups and backups before actions (deleting, stock check …). The 10 newest backups before actions are always kept.">Keep backups</span><span><input id="setKeep" type="number" min="3" max="365" inputmode="numeric"> days</span></div>
-      <label class="check"><input type="checkbox" id="bkha"> Include credentials (Home Assistant token, printer access code)</label>
-      <label class="check"><input type="checkbox" id="bklock"> Protect the file with a password</label>
+      <div class="optrow"><span>Include credentials<small class="ohint">Home Assistant token, printer access code</small></span><label class="tgl"><input type="checkbox" role="switch" id="bkha" aria-label="Include credentials"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optrow"><span>Protect the file with a password</span><label class="tgl"><input type="checkbox" role="switch" id="bklock" aria-label="Protect the file with a password"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="authform" id="bkpwrow" hidden><input id="bkpw" type="password" autocomplete="new-password" placeholder="Password for this backup (at least 6 characters)"></div>
       <div class="actions"><a class="btn primary" id="bkdl" href="/api/backup/download" download>Download backup</a>
         <button id="bkrestore">Restore backup …</button><input type="file" id="bkfile" accept=".zip,.db,.pspbackup,application/zip" hidden></div>
       <p class="sub">Before restoring, PixxelSpool backs up the current state automatically.</p>
-      <div class="optrow"><span>Export as table <span class="sub">CSV for Excel, Numbers or LibreOffice</span></span><span class="inline"><a class="btn small" href="/api/export/spools.csv" download>Spools</a><a class="btn small" href="/api/export/prints.csv" download>Prints</a></span></div>
+      <div class="optrow"><span>Export as table<small class="ohint">CSV for Excel, Numbers or LibreOffice</small></span><span class="inline"><a class="btn small" href="/api/export/spools.csv" download>Spools</a><a class="btn small" href="/api/export/prints.csv" download>Prints</a></span></div>
       <div class="optsub" id="offsitetool">
         <h4>Network backup</h4>
         <p class="sub">Also stores the nightly backup on a network share. Credentials are only stored locally in PixxelSpool.</p>
@@ -352,14 +348,14 @@
       <h3>Updates</h3>
       <p class="sub" id="updintro">New versions come straight from GitHub; PixxelSpool only installs a download whose checksum matches. Before every update it backs up the database and the current version; your data stays unchanged.</p>
       <div id="updatebox"><p class="sub">…</p></div>
-      <div class="optrow"><span>Check for updates daily</span><div class="seg on-always"><button data-upc="1">On</button><button data-upc="0">Off</button></div></div>
-      <div class="optrow"><span>Offer pre-releases <span class="sub">Beta: tested, shortly before the final version. Alpha: also the newest test versions. Both may contain bugs.</span></span><div class="seg on-always"><button data-upch="off">Off</button><button data-upch="beta">Beta</button><button data-upch="alpha">Alpha</button></div></div>
-      <div class="optrow pi-only"><span>Install security updates automatically <span class="sub">Checked daily, only versions marked as security updates. The database is backed up first; if the new version does not start, PixxelSpool goes back to the old one by itself.</span></span><div class="seg on-always"><button data-upa="1">On</button><button data-upa="0">Off</button></div></div>
+      <div class="optrow"><span>Check for updates daily</span><label class="tgl"><input type="checkbox" role="switch" id="upcheck" aria-label="Check for updates daily"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optrow"><span>Offer pre-releases<small class="ohint">Beta: tested, shortly before the final version. Alpha: also the newest test versions. Both may contain bugs.</small></span><div class="seg on-always"><button data-upch="off">Off</button><button data-upch="beta">Beta</button><button data-upch="alpha">Alpha</button></div></div>
+      <div class="optrow pi-only"><span>Install security updates automatically<small class="ohint">Checked daily, only versions marked as security updates. The database is backed up first; if the new version does not start, PixxelSpool goes back to the old one by itself.</small></span><label class="tgl"><input type="checkbox" role="switch" id="upauto" aria-label="Install security updates automatically"><span class="tglui" aria-hidden="true"></span></label></div>
     </div>
     <div class="tool" id="logtool">
       <h3>Log</h3>
       <p class="sub">PixxelSpool messages for troubleshooting, newest first. Access codes, tokens and passwords are redacted, in the export too.</p>
-      <div class="optrow"><span>Detailed log <span class="sub">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</span></span><div class="seg on-always"><button data-logdet="1">On</button><button data-logdet="0">Off</button></div></div>
+      <div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="logbar"><div class="seg on-always" id="loglvl"><button data-lvl="">All</button><button data-lvl="WARNING">Warnings and up</button><button data-lvl="ERROR">Error</button></div>
         <input id="logq" type="search" placeholder="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="/api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a><a class="btn small bugmail" href="mailto:contact@pixxelhoff.com">Report by e-mail</a></div>
       <p class="sub">Report a bug: opens a form on GitHub with version, platform and printer already filled in. Without a GitHub account: report by e-mail, your mail program opens with a template. Attach the exported log if it helps.</p>
