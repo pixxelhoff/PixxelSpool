@@ -28,6 +28,7 @@ A new look: Liquid Glass all over the app, a new detail view for spools, colors 
 - Printer card: opened in the new design with the camera always shown, folded as tiles; temperatures two per row.
 - Storage: "Today" as glass chips with icons; larger heads for storage, reserve and history; reserve shelves and the history (per day) as grouped lists.
 - Questions as a glass alert.
+- The spool card glides in and out (on phones up from the bottom and back down).
 - Statistics: the time range as a segmented control in one row.
 - Options: switches instead of On/Off pairs, hints under the names; Options › App in three cards; a long label no longer pushes its value to the next line; "Add spool manually" in rows.
 - Color card: "+N to the shopping list" counts spools already ordered.
