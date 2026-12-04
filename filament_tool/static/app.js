@@ -5469,6 +5469,11 @@ function bindPrintRows(box, list) {
 // project and the filaments as a list (tap = that spool); rename and remove in the "…" menu
 const PRINTER_ICO = `<span class="dicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M7 8h10M9 8v4h6V8M7 17h10"/></svg></span>`;
 let printSheet = null;
+// the picture of the printer that printed it (as in the printer card); prints without a name belong to the first printer
+function printIcon(p) {
+  const ps = printerData?.printers || [], pr = ps.find((x) => x.printer_name === p.printer) || (!p.printer || ps.length === 1 ? ps[0] : null);
+  return pr ? `<span class="dicon dpic">${printerPic(pr)}</span>` : PRINTER_ICO;
+}
 function openPrintSheet(p, list, li) {
   closePrintSheet();
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
@@ -5498,7 +5503,7 @@ function drawPrintSheet() {
   const fil = rows.map((x) => detRow(`${x.line ? sw(x) : sw("transparent", "none")}<span>${x.line ? `${esc(x.line)} ${esc(cname(x))}` : esc(L("Unknown spool"))}${x.slot ? `<span class="sub">${esc(tr(x.slot))}</span>` : ""}</span>`,
     `${gkg(x.grams)}<span class="sub">${x.cost != null ? money(x.cost) : esc(L("no price"))}</span>`, x.spool_id && x.line ? { mark: "chev", attr: `data-ps="spool" data-id="${x.spool_id}" title="${esc(L("Show in storage"))}"` } : {}));
   ps.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-ps="close" aria-label="${esc(L("Close"))}">×</button>
-    ${detHead(PRINTER_ICO, esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · "))}
+    ${detHead(printIcon(p), esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · "))}
     ${detMain(main, more)}
     <div class="psedit"></div>
     ${detTiles(detTile(L("Usage"), p.grams ? gkg(p.grams) : "–"),
