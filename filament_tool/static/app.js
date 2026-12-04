@@ -2819,12 +2819,23 @@ function orderDialog() {
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
+    if (parseFloat($("#oUsed").value.replace(",", ".")) > 0) await creditsInfo();
     try {
       const res = await api("/api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() } });
       insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total)));
     } catch (err) { toast(tr(err.message)); }
   };
   sum();
+}
+// credits used in an order: once explain how they lower the price of each spool (until "don't show again")
+async function creditsInfo() {
+  if (pref("creditsInfoOff", "") === "1") return;
+  const t = ask(`<p>${esc(L("Bambu Lab takes the credits off the total of the order. PixxelSpool shares this discount out over all spools by their price, so each spool gets the price you really paid."))}</p>
+    <p class="sub">${esc(L("Example: credits worth {0} on goods worth {1} make every spool 25 % cheaper. A refill for {2} then costs {3}.", money(30), money(120), money(9), money(6.75)))}</p>
+    <label class="chk crinfo"><input type="checkbox" id="crOff"><span>${esc(L("Don't show again"))}</span></label>`,
+    { block: true, noCancel: true, title: L("How credits are counted"), ok: L("Got it") });
+  const box = $("#crOff"); if (box) box.onchange = () => setPref("creditsInfoOff", box.checked ? "1" : "");
+  await t;
 }
 // #71: parcels: carrier, tracking number (link to the carrier's tracking page) and which spools are in it
 const CARRIER_NAMES = { dhl: "DHL", dpd: "DPD", ups: "UPS", gls: "GLS", hermes: "Hermes", fedex: "FedEx", post_at: "Österreichische Post" };
