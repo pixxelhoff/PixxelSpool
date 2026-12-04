@@ -453,6 +453,7 @@ function syncTabbar() {
     const s = document.querySelector(`#nav [data-view="${b.dataset.view}"]`);
     if (s) { b.hidden = s.hidden; b.querySelector("span").textContent = s.querySelector("span").textContent; }
   }
+  $("#tabbar .tabcap")?.style.setProperty("--tabn", document.querySelectorAll("#tabbar .tabcap > button:not([hidden])").length || 1);
   const m = $("#tabmore"); if (m) { m.querySelector("span").textContent = L("More"); m.setAttribute("aria-label", L("More")); m.classList.toggle("on", !TABBAR.includes(view)); }
   if (!TABBAR.includes(view)) tabMin(false);
   requestAnimationFrame(() => moveBarKnob(true));
@@ -480,6 +481,9 @@ function tabMin(on) {
   const b = document.body.classList;
   if (on && (!TABBAR.includes(view) || b.contains("navopen"))) on = false;
   if (b.contains("tabmin") === on) return;
+  const cap = $("#tabbar .tabcap"), t = cap?.querySelector("button.on:not([hidden])");
+  // how far the active tab glides to sit in the middle of the small capsule (62px, 1px border)
+  if (on && t) cap.style.setProperty("--tabminx", -(t.offsetLeft + t.offsetWidth / 2 + 1 - 31) + "px");
   b.toggle("tabmin", on);
   setTimeout(() => moveBarKnob(false), 380);
 }

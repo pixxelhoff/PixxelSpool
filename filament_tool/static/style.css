@@ -2430,13 +2430,16 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
     background: var(--lg-fill); border: 1px solid var(--lg-edge);
     -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
     box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 -1px 0 color-mix(in srgb, var(--lg-hi) 40%, transparent), 0 10px 30px var(--lg-shade), 0 2px 8px rgba(0,0,0,.08); }
-  #tabbar .tabcap { flex: 1 1 auto; min-width: 0; display: flex; align-items: stretch; padding: 4px; border-radius: 99px; overflow: hidden;
-    transition: flex-basis .42s cubic-bezier(.3,1.2,.5,1), max-width .42s cubic-bezier(.3,1.2,.5,1); max-width: 100%; }
-  #tabbar .tabcap > button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  /* the tabs keep their width while the capsule shrinks (they were squeezed together before): their width comes
+     from the screen, not from the capsule. 104px = margins 24 + "More" and gap 70 + padding 8 + border 2 */
+  #tabbar .tabcap { flex: none; width: calc(100% - 70px); display: flex; align-items: stretch; padding: 4px; border-radius: 99px; overflow: hidden;
+    transition: width .46s cubic-bezier(.3,1.15,.5,1); }
+  #tabbar .tabcap > button { flex: 0 0 calc((100vw - 104px) / var(--tabn, 4)); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     margin: 0; padding: 0 2px; border: 0; border-radius: 99px; background: none; box-shadow: none; position: relative; z-index: 1; overflow: hidden;
     color: var(--ink); font-size: 10.5px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
-    transition: color .25s, opacity .25s, flex-grow .42s cubic-bezier(.3,1.2,.5,1), padding .3s; }
-  #tabbar .tabcap > button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .2s, max-height .3s; max-height: 14px; }
+    transition: color .25s, opacity .22s .16s, transform .46s cubic-bezier(.3,1.15,.5,1); }   /* fade in once the active tab glided past */
+  #tabbar .tabcap > button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .18s .12s; }
+  #tabbar .tabcap > button .ico { transition: transform .46s cubic-bezier(.3,1.15,.5,1); }
   #tabbar .tabcap > button.on { color: var(--accent); }
   #tabbar .tabcap > button:active { transform: scale(.94); }
   #tabbar .ico { width: 24px; height: 24px; }
@@ -2458,9 +2461,11 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
   body.navopen .tabbar { z-index: 31; }
   body.navopen #tabbar .tabcap { opacity: .55; pointer-events: none; }
   /* shrunk while scrolling down: only the active tab, without its label */
-  body.tabmin #tabbar .tabcap { flex: 0 0 62px; max-width: 62px; padding: 4px; }
-  body.tabmin #tabbar .tabcap > button:not(.on) { flex-grow: 0; padding: 0; opacity: 0; pointer-events: none; }
-  body.tabmin #tabbar .tabcap > button span { opacity: 0; max-height: 0; }
+  body.tabmin #tabbar .tabcap { width: 62px; }
+  body.tabmin #tabbar .tabcap > button:not(.on) { opacity: 0; pointer-events: none; transition: opacity .14s; }
+  body.tabmin #tabbar .tabcap > button.on { transform: translateX(var(--tabminx, 0px)); }   /* glides to the middle of the small capsule */
+  body.tabmin #tabbar .tabcap > button span { opacity: 0; transition: opacity .12s; }
+  body.tabmin #tabbar .tabcap > button .ico { transform: translateY(7px); }   /* the label is gone: icon in the middle */
   body.tabmin #tabbar .tabknob2 { opacity: 0; }
   body:not(.rail):not(.toptabs) .burger { display: none; }
   body:not(.rail):not(.toptabs) main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
