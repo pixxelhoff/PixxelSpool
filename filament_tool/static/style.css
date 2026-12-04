@@ -2517,6 +2517,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 #tools .optcat > .tool.optfold:last-child, #tools .optcat > .tool.optfold:has(+ .tool.optfold.open) {
   border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
 #tools .optcat > .tool.optfold.open { margin: 10px 0; border-radius: 18px; border-bottom-width: 1px; }
+#tools .optcat > h2 + .tool.optfold.open, #tools .optcat > .tool.optfold.open:first-of-type { margin-top: 0; }   /* the first one: no jump down when it opens */
 #tools .optcat > .tool.optfold:last-child { margin-bottom: 10px; }
 #tools .optcat > .tool.optfold:not(.open) > h3.fold .otitle { font-weight: 500; }   /* list rows read like iOS Settings */
 @media (max-width: 700px) {   /* "More" lists only what the tab bar does not show */
