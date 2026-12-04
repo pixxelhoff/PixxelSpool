@@ -17,7 +17,8 @@ function filmSound() {
   const out = ctx.createDynamicsCompressor();
   Object.assign(out, {}); out.threshold.value = -16; out.knee.value = 12; out.ratio.value = 3; out.attack.value = 0.01; out.release.value = 0.25;
   out.connect(ctx.destination);
-  const master = ctx.createGain(); master.gain.value = 0; master.connect(out);
+  const fade = ctx.createGain(); fade.connect(out);   // the closing fade, apart from the sound on/off of master
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(fade);
   const impulse = (sec, decay) => {
     const len = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
@@ -153,7 +154,7 @@ function filmSound() {
     pop(at(23.95), 0.9); tink(at(24.5), 3520, 0.25); tink(grid(25.32), 4186, 0.12); tink(grid(26.12), 4186, 0.12); pop(at(24.95), 0.5);
     whoosh(at(24.95), 0.7, 0.5);
     pop(at(25.55)); pop(at(25.75), 0.85); pop(at(25.95), 0.7);
-    tink(at(29.02), 3136, 0.35); tink(at(30.92), 3136, 0.3);
+    tink(at(29.02), 3136, 0.35); pop(at(30.5), 0.5); tink(at(30.9), 3520, 0.14);
     pop(at(29.95), 0.55); whoosh(grid(32.38), 0.45, 0.35, 400, 2400); pop(grid(32.5), 0.8);   // the shopping list opens
     [32.85, 33.0, 33.15].forEach((t) => tink(grid(t), 3520, 0.12)); pop(at(30.15), 0.45);
     whoosh(at(32.0), 0.75, 0.6, 250, 2200);
@@ -161,14 +162,14 @@ function filmSound() {
     pad(at(32.7), 5.8, FINAL, 1.2); boom(at(32.7)); bass(at(32.7), "D1", 4.5, 0.9);
     [2349, 2794, 3520].forEach((f, i) => tink(at(32.72 + i * 0.09), f, 0.7));
     tink(at(34.2), 4186, 0.25);
-    master.gain.setValueAtTime(0.9, at(36.2)); master.gain.linearRampToValueAtTime(0, grid(FILM_LEN + 1));
+    fade.gain.setValueAtTime(1, at(36.2)); fade.gain.linearRampToValueAtTime(0, grid(FILM_LEN + 1));
   }
   let muted = false;
   return {
     ctx,
     start(offset = 0) {
       const T = ctx.currentTime + 0.04 - offset;
-      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.cancelScheduledValues(ctx.currentTime); fade.gain.cancelScheduledValues(0); fade.gain.setValueAtTime(1, ctx.currentTime);
       master.gain.setValueAtTime(0, ctx.currentTime); master.gain.linearRampToValueAtTime(muted ? 0 : 0.9, ctx.currentTime + 0.6);
       score(T);
     },
@@ -181,6 +182,7 @@ function filmSound() {
 // ---------------------------------------------------------------------------------------------------- pictures
 const FILM_CSS = `
 html:has(body.filmopen) { overflow: hidden; }
+.film:focus { outline: none; }
 .film { position: fixed; inset: 0; z-index: 400; background: #000; color: #f5f5f7; overflow: hidden; opacity: 0; transition: opacity .45s ease;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
   touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -306,11 +308,17 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-srow .fl-sw { width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 .fl-srow b { font-size: calc(var(--u) * 2.4); }
 .fl-qty { font-weight: 600; font-size: calc(var(--u) * 2.2); color: #a1a1a6; font-variant-numeric: tabular-nums; }
+.fl-pop { z-index: 16; border-radius: calc(var(--u) * 2.8); padding: calc(var(--u) * .6) 0; background: rgba(48,48,52,.7); font-size: calc(var(--u) * 2.1); }
+.fl-pop > div { padding: calc(var(--u) * 1.3) calc(var(--u) * 2.2); }
+.fl-pop > div + div { border-top: 1px solid rgba(255,255,255,.08); }
+.fl-pop > .bad { color: #ff6961; }
+.fl-dots { display: inline-block; }
 .fl-flash { position: absolute; inset: 0; background: rgba(255,255,255,.1); opacity: 0; }
 .fl-end { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.6); z-index: 35; }
 .fl-go { pointer-events: auto; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: calc(var(--u) * 2.6); color: #fff; padding: calc(var(--u) * 1.6) calc(var(--u) * 5);
   border-radius: 99px; background: rgba(255,255,255,.14); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(0,0,0,.28); }
+.fl-end.wait button { pointer-events: none; }
 .fl-go:hover { background: rgba(255,255,255,.2); }
 .fl-again { pointer-events: auto; border: 0; background: none; color: #a1a1a6; font: inherit; font-size: calc(var(--u) * 2); cursor: pointer; padding: calc(var(--u) * 1); }
 .fl-again:hover { color: #f5f5f7; }
@@ -572,15 +580,14 @@ function openDesignFilm({ version = "", poster = true } = {}) {
       restB.textContent = gkg(g); restP.textContent = Math.round(g / 10);
       prog.textContent = Math.round(32 * span(t, ft(26.7), ft(28.2)));
     });
-    // one tap on the date switches between "12 days ago" and the date, a second one back
+    // one tap on the date switches from "12 days ago" to the date
     const a1 = cA.querySelector(".a1"), a2 = cA.querySelector(".a2");
-    const sw = (t0, t1, k0, k1) => [[t0, k0, "soft"], [t1, k1, "lin"]];
     const up0 = { opacity: 1, transform: "translateY(0px)" }, upOut = { opacity: 0, transform: `translateY(${u(-1.4)})` }, upIn = { opacity: 0, transform: `translateY(${u(1.4)})` };
-    track(a1, [...sw(29.05, 29.32, up0, upOut), ...sw(30.95, 31.22, upIn, up0)]);
-    track(a2, [...sw(29.05, 29.32, upIn, up0), ...sw(30.95, 31.22, up0, upOut)]);
+    track(a1, [[29.05, up0, "soft"], [29.32, upOut]]);
+    track(a2, [[29.05, upIn, "soft"], [29.32, up0]]);
     // the tapped row lights up briefly (no finger circle)
     const lit = { backgroundColor: "rgba(255,255,255,.1)" }, dark = { backgroundColor: "rgba(255,255,255,0)" };
-    track(cA.querySelector(".fl-r"), [[28.95, dark, "out"], [29.05, lit, "soft"], [29.6, dark, "lin"], [30.85, dark, "out"], [30.95, lit, "soft"], [31.5, dark]]);
+    track(cA.querySelector(".fl-r"), [[28.95, dark, "out"], [29.05, lit, "soft"], [29.6, dark]]);
     // a tap on "Shopping list": the row lights up and the list springs out of the card as a glass sheet, then closes
     track(cC.querySelector(".fl-flash"), [[29.9, { opacity: 0 }, "out"], [30.0, { opacity: 1 }, "soft"], [30.5, { opacity: 0 }]]);
     const LIST = [["#1fa9d6", "PLA Basic", "Cyan", 2], ["#d81b78", "PLA Matte", "Magenta", 1], ["#7fd8b8", "PETG HF", "Mint", 1]];
@@ -598,6 +605,22 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     [...sheet.children].forEach((c, i) => track(c, [[32.55 + i * 0.1, { opacity: 0, transform: `translateY(${u(1.4)})`, filter: "blur(4px)" }, "out"],
       [32.95 + i * 0.1, { opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }]], true));
 
+    // after the list: a tap on the spool's "•••", its menu springs out of the button and shrinks back into it
+    const dots = cA.querySelector(".fl-dots");
+    track(dots, [[30.42, { color: "#a1a1a6", transform: "scale(1)" }, "soft"], [30.5, { color: "#ffffff", transform: "scale(.86)" }, "spring"],
+      [30.8, { color: "#ffffff", transform: "scale(1)" }, "soft"], [31.7, { color: "#a1a1a6", transform: "scale(1)" }]]);
+    const pop = mk("fl-pop fl-glass", [L("Move to reserve"), L("Weigh"), L("Share profile card")].map((x) => `<div>${esc(x)}</div>`).join("")
+      + `<div class="bad">${esc(L("Delete spool"))}</div>`);
+    const pW = 30 * U; pop.style.width = pW + "px";
+    const off = (e) => { let x = 0, y = 0; for (; e && e !== stage; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };   // without the cards' animated transforms
+    const [dx0, dy0] = off(dots), [cx0] = off(cA);
+    const dX = dx0 + dots.offsetWidth / 2, dY = dy0 + dots.offsetHeight;
+    const pL = Math.min(dX + U * 2, cx0 + cA.offsetWidth - U) - pW, pT = dY + U;
+    Object.assign(pop.style, { left: pL + "px", top: pT + "px", transformOrigin: `${dX - pL}px 0px` });
+    track(pop, [[30.5, { opacity: 0, transform: "translateY(-6px) scale(.4)" }, "cubic-bezier(.3,1.25,.5,1)"], [30.95, { opacity: 1, transform: "none" }, "lin"],
+      [31.6, { opacity: 1, transform: "none" }, "cubic-bezier(.4,0,.9,.6)"], [31.82, { opacity: 0, transform: "translateY(-6px) scale(.45)" }]]);
+    [...pop.children].forEach((c, i) => track(c, [[30.6 + i * 0.05, { opacity: 0, transform: `translateY(${u(-0.8)})` }, "out"], [30.95 + i * 0.05, { opacity: 1, transform: "translateY(0px)" }]]));
+
     // ------------------------------------------------------------ 7  finale (32.6 s –)
     const drop2 = mk("fl-drop"); mk("fl-rim", "", drop2); drop2.style.top = "40%";
     drop2.style.setProperty("--ds", tall ? 40 : 30);
@@ -610,6 +633,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
       <button type="button" class="fl-go">${esc(L("Let’s go"))}</button><button type="button" class="fl-again">${esc(L("Watch again"))}</button>`);
     end.style.top = `calc(40% + ${tall ? u(24) : u(17)})`;
     [...end.children].forEach((c, i) => reveal(c, 33.0 + i * 0.28, null, { y: 1.6 }));
+    ups.push((t) => { const off = t < ft(33.6); if (end.inert !== off) { end.inert = off; end.classList.toggle("wait", off); } });   // invisible buttons take no taps
     track(end.querySelector(".fl-shine"), [[33.3, { backgroundPosition: "110% 0" }, "soft"], [35.2, { backgroundPosition: "-30% 0" }]]);
 
     // ------------------------------------------------------------ the clock, controls, poster
@@ -623,7 +647,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     let snd = null, playing = false, paused = false, closed = false, raf = 0, muted = pref("filmMute", "0") === "1";
     const tNow = () => (clock.currentTime || 0) / 1000;
     const runUps = () => { const t = tNow(); ups.forEach((f) => f(t)); };
-    const loop = () => { if (closed) return; runUps(); raf = requestAnimationFrame(loop); };
+    const loop = () => { if (closed) return; runUps(); if (clock.playState !== "finished") raf = requestAnimationFrame(loop); };
     const seek = (t) => { anims.forEach((a) => (a.currentTime = t * 1000)); runUps(); };
     const setMute = (on) => {
       muted = on; setPref("filmMute", on ? "1" : "0"); snd?.mute(on);
@@ -637,31 +661,44 @@ function openDesignFilm({ version = "", poster = true } = {}) {
       if (on) anims.forEach((a) => a.pause());
       else { const t = clock.currentTime || 0; anims.forEach((a) => { a.currentTime = t; if (t < a.effect.getComputedTiming().endTime) a.play(); }); }
       on ? snd?.pause() : snd?.resume();
+      paintPause(on);
+    };
+    const paintPause = (on) => {
       const b = ctl.querySelector('[data-f="pause"]'); b.querySelector(".p-on").classList.toggle("off", on); b.querySelector(".p-off").classList.toggle("off", !on);
       b.setAttribute("aria-label", L(on ? "Play" : "Pause")); b.title = L(on ? "Play" : "Pause");
     };
     const play = () => {
       if (CALM) { seek(ft(30.6)); end.querySelectorAll("button").forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.style.opacity = 1; });
-        end.style.top = "auto"; end.style.bottom = "8vh"; ctl.querySelector('[data-f="pause"]').hidden = true; return; }
+        end.style.top = "auto"; end.style.bottom = "8vh"; ctl.querySelector('[data-f="pause"]').hidden = true; end.inert = false; end.classList.remove("wait"); return; }
       seek(0); snd?.close(); snd = filmSound(); if (snd) { snd.ctx.resume?.(); setMute(muted); snd.start(); }
-      playing = true; paused = false; ov.classList.remove("paused");
+      playing = true; paused = false; ov.classList.remove("paused"); paintPause(false);
       anims.forEach((a) => a.play()); cancelAnimationFrame(raf); loop();
       ctl.querySelector('[data-f="pause"]').hidden = false;
       clock.finished.then(() => { if (!closed) ctl.querySelector('[data-f="pause"]').hidden = true; }).catch(() => {});
     };
     const close = () => {
       if (closed) return; closed = true; cancelAnimationFrame(raf); snd?.close();
-      ov.classList.remove("in"); setTimeout(() => { anims.forEach((a) => a.cancel()); ov.remove(); document.body.classList.remove("filmopen"); }, 460);
-      document.removeEventListener("keydown", key, true);
+      ov.classList.remove("in"); setTimeout(() => { anims.forEach((a) => a.cancel()); ov.remove(); if (!document.querySelector(".film")) document.body.classList.remove("filmopen"); }, 460);
+      document.removeEventListener("keydown", key, true); document.removeEventListener("visibilitychange", away);
+      behind.forEach((x) => (x.inert = false));
       if (prev?.isConnected) prev.focus?.({ preventScroll: true });
       done();
     };
+    // keys belong to the film while it is open (the app's shortcuts behind it wait); Space pauses unless a button has focus
     const key = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+      e.stopPropagation();
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") { e.preventDefault(); close(); }
       else if ((e.key === " " || e.key === "k") && !e.target.closest?.("button")) { e.preventDefault(); setPause(!paused); }
       else if (e.key === "m") setMute(!muted);
     };
     document.addEventListener("keydown", key, true);
+    // 4 the page goes to the background (another app, another tab): the film waits, a tap goes on (and is the gesture iOS wants for the sound)
+    const away = () => { if (document.hidden && playing && !paused) setPause(true); };
+    document.addEventListener("visibilitychange", away);
+    // the app behind takes no focus (Tab stays in the film)
+    const behind = [...document.body.children].filter((x) => x !== ov && !x.inert);
+    behind.forEach((x) => (x.inert = true));
     ctl.querySelector('[data-f="mute"]').onclick = () => setMute(!muted);
     ctl.querySelector('[data-f="pause"]').onclick = () => setPause(!paused);
     ctl.querySelector('[data-f="skip"]').onclick = close;
@@ -670,7 +707,8 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     ctl.querySelector('[data-f="pause"]').hidden = true;
     setMute(muted); seek(0);
     window.__film = { seek, anims, close, tNow };   // for testing
-    if (!poster) { play(); ov.querySelector('[data-f="skip"]').focus({ preventScroll: true }); return; }
+    ov.tabIndex = -1;
+    if (!poster) { play(); ov.focus({ preventScroll: true }); return; }
     // the poster: the drop breathing, a title and "Watch" (the sound may only start after a tap)
     stage.style.visibility = "hidden";
     const pos = mk("fl-poster", `<div class="fl-drop"><i class="fl-rim"></i></div>
@@ -684,7 +722,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     pos.querySelector(".fl-play").onclick = () => {
       pos.classList.add("gone"); setTimeout(() => pos.remove(), 650);
       stage.style.visibility = ""; ctl.querySelector('[data-f="skip"]').hidden = false; ctl.querySelector('[data-f="mute"]').hidden = false;
-      play(); ctl.querySelector('[data-f="skip"]').focus({ preventScroll: true });
+      play(); ov.focus({ preventScroll: true });
     };
     pos.querySelector(".fl-play").focus({ preventScroll: true });
   });
