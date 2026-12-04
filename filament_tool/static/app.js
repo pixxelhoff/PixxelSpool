@@ -2916,8 +2916,10 @@ function drawDelivery() {
   const ring = `<svg class="dbring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" stroke-dasharray="${(97.4 * got / Math.max(1, all)).toFixed(1)} 97.4"/></svg>`;
   setHtml(bar, `<div class="dbhead" data-dbmin role="button" tabindex="0" aria-expanded="${!deliv.min}">
       <span class="dbcount">${ring}<b>${got}</b><span>/${all}</span></span>
-      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized: {0} – now store it", nameOf(wait))) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
+      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized – store it, then scan the next one")) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
       <span class="chev">›</span></div>
+    ${wait ? `<div class="dbstore"><span class="dbsw">${sw(wait)}</span><span class="grow"><b>${esc(nameOf(wait))}</b> → <b class="dbslot">${esc(panel.slot_id || "–")}</b></span>
+      <button class="small" data-dbother>${T("otherSlot")}</button><button class="small primary" data-dbstore>${T("storeHere")}</button></div>` : ""}
     <div class="dbbody">
       ${lines.length === 1 ? `<p class="sub dbline">${esc(lines[0])}${done ? "" : " · " + esc(L("price and refill come from the order"))}</p>` : ""}
       <div class="dbgrid">${rows.sort((a, b) => (a.got >= a.want) - (b.got >= b.want)).map((r) => `<div class="dbt${r.got >= r.want ? " ok" : ""}${r === wait ? " wait" : r.id === deliv.last ? " last" : ""}" title="${esc(r.name)}">
@@ -2925,6 +2927,10 @@ function drawDelivery() {
       <div class="actions"><span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
     </div>`);
   bar.querySelector("[data-dbx]").onclick = () => { deliv = null; setPref("deliv", "null"); drawDelivery(); };
+  // store right from the bar: the same as the buttons of the new spool on the left (price and refill from there)
+  const st = bar.querySelector("[data-dbstore]"), ot = bar.querySelector("[data-dbother]");
+  if (st) st.onclick = () => $("#store")?.click();
+  if (ot) ot.onclick = () => $("#other")?.click();
   const h = bar.querySelector("[data-dbmin]");
   h.onclick = () => { deliv.min = !deliv.min; setPref("deliv", JSON.stringify(deliv)); drawDelivery(); };
   h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); h.onclick(); } };
