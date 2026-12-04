@@ -1475,21 +1475,23 @@ function drawJob() {
   if (!jobs.length && !hasPrinter()) {      // no printer set up: the filament check has nothing to show
     jp.hidden = el.hidden = true; jp.innerHTML = ""; lastJobAlert = ""; return;
   }
-  jp.hidden = false;
+  jp.hidden = false; jp.classList.remove("idle");
+  // nothing to check: a small status tile instead of a card
+  const idle = (t, sub) => { jp.classList.add("idle"); jp.innerHTML = `${icon("printer")}<span class="grow"><b>${t}</b><span class="sub">${sub}</span></span>`; };
   const running = !jobs.length && (overview?.printers || []).find((p) => PACTIVE.includes(p.state));
   if (running) {     // a print runs, but the amounts from its print file are missing (file not readable on the printer)
     jp.innerHTML = `<h3>${esc(L("Print running: {0}", running.name || L("Print job")))}</h3><p class="sub">${L("PixxelSpool could not read the filament amounts of this print from the printer, so it can't check whether the filament in the AMS is enough.")}</p>`;
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
   }
   if (!jobs.length) {
-    jp.innerHTML = `<h3>${L("No print job")}</h3><p class="sub">${L("As soon as a print is running, you'll see here whether the filament in the AMS is enough.")}</p>`;
+    idle(L("No print job"), L("As soon as a print is running, you'll see here whether the filament in the AMS is enough."));
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
   }
   const ST = enoughMarks();
   const isBad = (r) => r.state === "tight" || r.state === "short";
   // only show while printing, or afterwards if something was short
   const shown = jobs.filter((j) => j.active || j.rows.some(isBad));
-  if (!shown.length) { el.hidden = true; jp.classList.remove("warn"); jp.innerHTML = `<h3>${L("No print right now")}</h3><p class="sub">${L("There was enough filament for the last print.")}</p>`; lastJobAlert = ""; return; }
+  if (!shown.length) { el.hidden = true; jp.classList.remove("warn"); idle(L("No print right now"), L("There was enough filament for the last print.")); lastJobAlert = ""; return; }
   const block = (j) => {
     const rest = j.remaining_min != null && j.active ? " · " + L("{0} left", fmtMin(j.remaining_min)) : "";
     const layer = j.active && j.layers ? " · " + L("Layer {0}/{1}", Math.round(j.layer || 0), Math.round(j.layers)) : "";
@@ -1743,6 +1745,7 @@ function drawTodayOpts() {
     `<label class="tgl tdyrow"><span>${esc(unprefix(L(lab[id]), L(g)))}</span><input type="checkbox" role="switch" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("")}</div>`).join("");
   box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveSettings({ today: { ...(SET().today || {}), [c.dataset.tdy]: c.checked } }).then(() => { drawToday(); drawClimWarn(); })));
 }
+const TODAY_ICO = { print: "printer", warn: "alert", air: "drop", low: "spool", undo: "refresh", dry: "heat", cart: "list", truck: "truck", upd: "download" };
 function drawToday() {
   const el = $("#today"); if (!el || !overview) return;
   const all = overview.slots.flatMap((sl) => sl.spools), ret = all.filter((sp) => sp.needs_return && !usedUp(sp)).length, gone = all.filter(usedUp).length;
@@ -1793,7 +1796,7 @@ function drawToday() {
   ].filter(Boolean);
   // #156: "Sort" sits at the end of this bar (before: next to the first storage only)
   const sb = $("#sortmode"); sb?.remove();
-  el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map(([go, ic, t]) => `<button class="tchip t-${ic}" data-today="${go}">${t}</button>`).join("") : "";
+  el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map(([go, ic, t]) => `<button class="tchip t-${ic}" data-today="${go}">${icon(TODAY_ICO[ic])}<span>${t}</span></button>`).join("") : "";
   if (sb) { el.insertAdjacentHTML("beforeend", '<span class="grow"></span>'); el.append(sb); }
   el.hidden = !chips.length && (!sb || sb.hidden);
 }
@@ -2027,7 +2030,7 @@ function drawStorage() {
       cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
   }).join("");
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
-    `<div class="shelf" data-slot="${sl.id}"><b>${T("shelf", sl.cabinet, sl.row)} · ${T("spools", sl.spools.length)}</b>` +
+    `<div class="shelf" data-slot="${sl.id}"><b><span>${T("shelf", sl.cabinet, sl.row)}</span><span class="sub">${T("spools", sl.spools.length)}</span></b>` +
     sl.spools.map((sp) => `<div class="chip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
       <span class="sub">${esc(sp.bambu_no ?? "")}${sp.is_refill ? " · " + T("refill") : ""}</span></div>`).join("") +
     `</div>`).join("");
@@ -2360,7 +2363,7 @@ function ask(text, o = {}) {
     const wrap = document.createElement("div"); wrap.className = "dlgwrap";
     const inp = o.input ? `<div class="dlgin"><input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17.5h.01"/></svg></span>` : "";
-    wrap.innerHTML = `<div class="dlg${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}
+    wrap.innerHTML = `<div class="dlg askdlg${o.block ? "" : " simple"}${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}
       <div class="actions">${(o.extra || []).map((x, i) => `<button data-dx="${i}">${esc(x.label)}</button>`).join("")}<span class="grow"></span>
       ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button></div></div>`;
     document.body.append(wrap);
@@ -3607,13 +3610,14 @@ function drawCatBtns(nList, hasList, ordered) {
 function openListDlg(which) {
   closeListDlg(true);
   const el = $("#" + which); if (!el || el.hidden) return;
-  if (which === "shopping") shopOpen = true; else ordOpen = true;   // always open in the window (not remembered)
+  if (which === "shopping") shopOpen = true; else if (which === "orders") ordOpen = true;   // always open in the window (not remembered)
+  else if (which === "imgpick") { imgOpen = true; drawImgPick(); }
   el.classList.add("open");
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg detsheet listdlg" role="dialog" aria-modal="true"><button class="sheetx" aria-label="${esc(L("Close"))}">×</button></div>`;
   const ph = document.createComment(which); el.before(ph);
   wrap.querySelector(".dlg").append(el);
-  wrap.querySelector(".dlg").setAttribute("aria-label", el.querySelector("h3.fold")?.firstChild?.textContent.trim() || "");
+  wrap.querySelector(".dlg").setAttribute("aria-label", el.querySelector("h3")?.firstChild?.textContent.trim() || "");
   document.body.append(wrap);
   listDlg = { which, el, ph, wrap, prev: document.activeElement };
   wrap.onclick = (e) => {
@@ -4216,6 +4220,16 @@ function fitFor(key, body, redraw) {
   return {};
 }
 const fitHint = (issues) => issues?.length ? `<div class="fithint">⚠︎ ${issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div>` : "";
+// 1.1: the print page shows "Plan a project", "Check 3MF" and "Color from picture" as buttons; each card opens in a window
+function drawPrintBtns() {
+  const box = $("#printbtns"); if (!box) return;
+  const n = project.length, pts = imgPts.length, f = $("#tmfname")?.textContent.trim();
+  const pbtn = (k, ico, t, sub) => `<button type="button" class="catbtn" data-listdlg="${k}">${icon(ico)}<span class="grow"><b>${esc(t)}</b><span class="sub">${esc(sub)}</span></span>${CHEV}</button>`;
+  setHtml(box, pbtn("project", "layers", L("Plan a project"), n && $("#projsum").textContent || L("Put together the colors for a print"))
+    + pbtn("tmf", "file", L("Check 3MF"), tmf && f ? f : L("File from Bambu Studio"))
+    + pbtn("imgpick", "drop", L("Color from picture"), pts ? Lp(pts, "{0} point", "{0} points") : L("Find a color in a photo")));
+  box.querySelectorAll("[data-listdlg]").forEach((b) => (b.onclick = () => openListDlg(b.dataset.listdlg)));
+}
 function drawProject() {
   $("#projclear").closest(".actions").hidden = !project.length;   // nothing to clear
   if (!products) return;
@@ -4224,6 +4238,7 @@ function drawProject() {
   const pFit = pLines.length ? fitFor(`proj|${(printerData?.printers || []).map((p) => p.id).join()}|${pLines.join("|")}`, { lines: pLines }, drawProject) : {};
   const have = items.filter((p) => spoolsOf(p.id).length).length;
   $("#projsum").textContent = items.length ? L("{0}/{1} available", have, items.length) : "";
+  drawPrintBtns();
   $("#projlist").innerHTML = items.map((p) => {
     const sps = spoolsOf(p.id), main = sps.find((s) => s.ams_slot) || sps.find((s) => s.in_cabinet) || sps[0];
     const where = !main ? `<span class="bad">${L("missing")}</span>` :
@@ -4436,6 +4451,7 @@ function drawImgPick() {
   $("#imgpick").classList.toggle("open", imgOpen);
   $("#imgmat").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.mat === imgMat));
   $("#imgsum").textContent = imgPts.length ? Lp(imgPts.length, "{0} point", "{0} points") : "";
+  drawPrintBtns();
   $("#imgclear").hidden = !imgPts.length;
   $("#imgremove").hidden = !imgEl;
   const cv = $("#imgcv");
@@ -4543,7 +4559,7 @@ const gText = (g) => (g > 0 && g < 1 ? L("under 1 g") : `${Math.round(g)} g`);  
 // only the single best replacement is shown, further ones fold out.
 function drawTmf() {
   const out = $("#tmfout");
-  $("#tmfremove").hidden = !tmf;
+  $("#tmfremove").hidden = !tmf; drawPrintBtns();
   if (!tmf) { out.innerHTML = out._tmfHtml = ""; return; }
   const used = tmf.filaments.filter((f) => f.used);
   let total = 0, totalG = 0, costKnown = true, inStock = 0;
@@ -5248,6 +5264,7 @@ const ICONS = {
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
   layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M12 9v12"/>',
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
@@ -5733,13 +5750,28 @@ function rangeQuery() {
   const to = r.p === "custom" ? r.to || "" : "";
   return from || to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : "";
 }
+// the thumb under the chosen range: at "from" ([left, width]) without a glide, else at the chosen button
+function rangeThumb(from, glide = false) {
+  const th = $("#statrange .segthumb"), on = $("#statrange .rangeseg button.on"); if (!th) return;
+  const [x, w] = from || (on ? [on.offsetLeft, on.offsetWidth] : [0, 0]);
+  th.style.transition = glide && !CALM.matches ? "" : "none";
+  th.style.transform = `translateX(${x}px)`; th.style.width = `${w}px`; th.style.opacity = w ? "" : "0";
+}
+// the bar was hidden (overview tab) or changed its width: put the thumb back without a glide
+let rangeW = -1;   // only a change of width (not the date row appearing) moves the thumb
+if (window.ResizeObserver && $("#statrange")) new ResizeObserver(() => { const w = $("#statrange").offsetWidth; if (w !== rangeW) { rangeW = w; rangeThumb(); } }).observe($("#statrange"));
 function drawRange() {
   const el = $("#statrange"); if (!el) return;
-  const opts = [["month", L("This month")], ["3m", L("3 months")], ["12m", L("12 months")], ["year", L("This year")], ["all", L("All")], ["custom", L("Period…")]];
+  // 1.1: a glass segmented control with short labels (the long one as tooltip), the thumb glides to the chosen range
+  const opts = [["month", L("Month"), L("This month")], ["3m", L("3 mo."), L("3 months")], ["12m", L("12 mo."), L("12 months")], ["year", L("Year"), L("This year")], ["all", L("All"), L("All")], ["custom", icon("calendar"), L("Period…")]];
   const r = statRange, today = isoDay(new Date());
-  setHtml(el, `<div class="seg-chips rangechips">${opts.map(([k, t]) => `<button class="${r.p === k ? "on" : ""}" data-rg="${k}">${esc(t)}</button>`).join("")}</div>
+  const was = el.querySelector(".rangeseg button.on");
+  const from = was ? [was.offsetLeft, was.offsetWidth] : null;
+  setHtml(el, `<div class="rangeseg" role="radiogroup" aria-label="${esc(L("Period"))}"><i class="segthumb"></i>${opts.map(([k, t, full]) => `<button role="radio" aria-checked="${r.p === k}" class="${r.p === k ? "on" : ""}" data-rg="${k}" title="${esc(full)}"${k === "custom" ? ` aria-label="${esc(full)}"` : ""}>${k === "custom" ? t : esc(t)}</button>`).join("")}</div>
     ${r.p === "custom" ? `<div class="rangecustom"><label>${L("from")} <input type="date" id="rgfrom" value="${esc(r.from || "")}" max="${today}"></label>
       <label>${L("to")} <input type="date" id="rgto" value="${esc(r.to || today)}" max="${today}"></label><button class="small primary" id="rgok">${L("Apply")}</button></div>` : ""}`);
+  if (from && !CALM.matches) { rangeThumb(from); el.querySelector(".segthumb").offsetWidth; }
+  rangeThumb(null, !!from);
   el.querySelectorAll("[data-rg]").forEach((b) => (b.onclick = () => {
     statRange = { ...statRange, p: b.dataset.rg };
     if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(); d.setMonth(d.getMonth() - 1); statRange.from = isoDay(d); statRange.to = today; }
@@ -5798,7 +5830,7 @@ function drawPriceChart() {
 }
 // one recorded print; a click opens the filaments it used with grams and cost (detail rows from stats.py)
 const printLi = (p, withPrinter) => `<li data-print="${p.id}" class="prow" tabindex="0" aria-expanded="false"><span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${withPrinter && p.printer ? " · " + esc(p.printer) : ""}${p.state === "failed" ? " · " + L("cancelled") : ""}${p.project ? ` · <span class="pprojtag">${esc(p.project)}</span>` : ""}</span></span>`
-  + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${prenBtn()}${pdelBtn()}</li>`;
+  + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${newDetail() ? CHEV : prenBtn() + pdelBtn()}</li>`;   // 1.1: the card has rename and remove
 function printDetail(p) {
   const rows = (p.detail || []).filter((x) => x.grams > 0);
   const names = [...new Set((statsData?.projects || []).map((x) => x.name))];

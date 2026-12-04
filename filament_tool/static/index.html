@@ -86,12 +86,12 @@
     <div class="tool" id="manualtool">
       <h3>Add spool manually</h3>
       <p class="sub">For spools without a tag, e.g. from other brands, and for spools you can't scan right now, e.g. still packed or the reader doesn't recognize the tag. If you scan the spool later, PixxelSpool knows it's this one and doesn't add it twice.</p>
-      <div class="optgrid manual">
-        <span class="sub" id="manBrandRow" hidden>Brand</span><select id="manBrand" hidden></select>
-        <span class="sub">Line</span><select id="manLine"></select>
-        <span class="sub">Color</span><select id="manColor"></select>
-        <span class="sub">Where</span><select id="manWhere"><option value="auto">Automatic (rod, if the color isn't hanging yet)</option><option value="reserve">Reserve (shelf)</option></select>
-        <span class="sub">Price (optional)</span><span class="inline"><input id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99" style="width:110px"> €</span>
+      <div class="manrows">
+        <label class="optrow" id="manBrandRow" hidden><span>Brand</span><select id="manBrand" hidden></select></label>
+        <label class="optrow"><span>Line</span><select id="manLine"></select></label>
+        <label class="optrow"><span>Color</span><select id="manColor"></select></label>
+        <label class="optrow"><span>Where</span><select id="manWhere"><option value="auto">Automatic (rod, if the color isn't hanging yet)</option><option value="reserve">Reserve (shelf)</option></select></label>
+        <label class="optrow"><span>Price (optional)</span><span class="inline"><input id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99"> €</span></label>
       </div>
       <div class="actions"><button class="primary" id="manAdd">Add</button></div>
     </div>
@@ -406,6 +406,7 @@
   <section id="printerview" hidden></section>
   <section id="print" hidden>
     <div id="jobprint" class="tool jobnote"></div>
+    <div id="printbtns" class="catbtns"></div>
     <div id="project" class="tool insight foldbox open">
       <h3 class="fold nofold" id="projfold">Plan a project <span class="sub foldsum" id="projsum"></span></h3>
       <div class="foldbody">

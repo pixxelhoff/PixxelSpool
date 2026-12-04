@@ -1573,6 +1573,24 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .dlg [data-dok]:disabled { opacity: .5; cursor: not-allowed; }
 .dlg button.warnbtn { background: var(--warn) !important; color: #fff !important; border-color: var(--warn) !important; }
 .dlg .dlgnote { display: block; margin-top: 8px; font-size: 13px; color: var(--quiet); }
+/* 1.1: questions (ask) as a glass alert: springs in, short ones centred like on iOS with buttons of equal width */
+.dlg.askdlg { background: var(--lg-strong); border: 1px solid var(--lg-edge); border-radius: 26px; padding: 22px 20px 16px;
+  -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 24px 60px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.1);
+  transform: scale(.88); transition: transform .42s cubic-bezier(.3,1.3,.5,1); }
+.dlgwrap.in .dlg.askdlg { transform: none; }
+.dlg.askdlg.simple { width: min(350px, 100%); text-align: center; }
+.dlg.askdlg.simple .dlgwarn { margin: 0 auto 12px; }
+.dlg.askdlg.simple h3 { font-size: 18px; margin-bottom: 8px; }
+.dlg.askdlg.simple > p { margin-bottom: 18px; }
+.dlg.askdlg.simple .dlgin { text-align: left; }
+.dlg.askdlg.simple .actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
+.dlg.askdlg.simple .actions > .grow { display: none; }
+.dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) { grid-auto-flow: row; }   /* three or more answers: one under the other */
+.dlg.askdlg.simple .actions > button { min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; justify-content: center; }
+.dlg.askdlg.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--lg-edge)); }
+.dlg.askdlg.warn.red { border-color: color-mix(in srgb, var(--bad) 45%, var(--lg-edge)); }
+@media (prefers-reduced-motion: reduce) { .dlg.askdlg { transform: none; transition: none; } }
 .dlgin { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .dlgin input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 /* moving a spool: occupied rod slots can be picked to swap */
@@ -2813,3 +2831,71 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .printer details.dfold.rack > ul > li { border-bottom: 0; }
 .printer details.dfold.rack > ul > li + li { border-top: .5px solid var(--line); }
 @media (max-width: 380px) { .printer .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 1.1: storage home in the new look. "Today" as glass chips with an icon, section heads as large fold heads,
+   reserve shelves and the history as grouped lists with hairlines */
+.today { gap: 8px; }
+.today .tchip { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 13px 6px 10px; border-radius: 99px;
+  border: 1px solid var(--lg-edge); background: var(--lg-fill); color: var(--ink); font-size: 13px; font-weight: 500; --tc: var(--accent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.06); transition: transform .2s cubic-bezier(.3,1.3,.5,1), background .15s; }
+.today .tchip .icon { width: 17px; height: 17px; color: var(--tc); stroke-width: 2; }
+.today .tchip:hover { border-color: var(--lg-edge); background: var(--lg-strong); }
+.today .tchip:active { transform: scale(.96); }
+.today .t-warn, .today .t-undo, .today .t-dry { --tc: var(--warn); }
+.today .t-low { --tc: var(--bad); }
+.today .t-air { --tc: #0ea5e9; }
+.today .t-print, .today .t-cart, .today .t-truck, .today .t-upd { --tc: var(--accent); }
+.today .t-warn, .today .t-undo, .today .t-low { border-color: color-mix(in srgb, var(--tc) 40%, var(--lg-edge)); background: color-mix(in srgb, var(--tc) 10%, var(--lg-fill)); color: var(--ink); font-weight: 500; }
+.today .t-truck, .today .t-upd { border-color: var(--lg-edge); }
+#storage .cabhead h2, #logfold { font-size: 20px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--ink); }
+#storage .cabfold .chev, #logfold .chev { font-size: 20px; margin-left: 2px; }
+#logwrap.open #logfold .chev { transform: rotate(90deg); }
+#overflow .shelf { padding: 0; overflow: hidden; border-radius: 16px; }
+#overflow .shelf > b { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 12px 14px; font-size: 15px; font-weight: 600; }
+#overflow .shelf > b .sub { margin-left: auto; font-weight: 400; font-size: 14px; }
+#overflow .shelf .chip { margin: 0; padding: 10px 14px; border-radius: 0; border-top: .5px solid var(--line); font-size: 14px; }
+#overflow .shelf .chip .swatch { width: 22px; height: 22px; }
+#overflow .shelf .chip .sub { margin-left: auto; }
+#log.log { gap: 0; }
+#log .logday { margin: 18px 4px 6px; }
+#log .logday:first-child { margin-top: 4px; }
+#log .logrow { border-radius: 0; border-width: 0 1px; padding: 10px 14px; border-color: var(--lg-edge);
+  background: color-mix(in srgb, var(--card) 82%, transparent); }   /* no blur per row: the history can be long */
+#log .logrow + .logrow { box-shadow: inset 0 .5px 0 var(--line); }
+#log .logday + .logrow, #log .logrow:first-child { border-top-width: 1px; border-radius: 16px 16px 0 0; }
+#log .logrow:has(+ .logday), #log .logrow:last-child { border-bottom-width: 1px; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+#log .logrow[data-logspool]:hover { background: var(--lg-strong); }
+/* 1.1: print page. Project, 3MF and picture open as windows from buttons; no job = a small status tile */
+#print > #project, #print > #tmf, #print > #imgpick { display: none !important; }
+#print #printbtns { margin-top: 0; }
+#jobprint.idle { display: flex; align-items: center; gap: 12px; padding: 10px 16px; text-align: left; border-radius: 16px; margin-bottom: 10px; }
+#jobprint.idle > .icon { width: 24px; height: 24px; color: var(--quiet); stroke-width: 1.7; }
+#jobprint.idle .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#jobprint.idle b { font-size: 15px; }
+#jobprint.idle .sub { font-size: 13px; line-height: 1.35; }
+.dlg.listdlg > .tool > h3:not(.fold) { margin: 2px 44px 10px 0; font-size: 18px; }
+.dlg.listdlg > #project .projsearch { margin-top: 4px; }
+.dlg.listdlg .projsearch .sico { top: 19px; }   /* the hits sit under the field: centre on the field, not on the whole box */
+.dlg.listdlg .projsearch #projres { position: static; margin-top: 8px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--card) 70%, transparent); }   /* in the window the hits push the list down instead of hanging out of it */
+/* 1.1: the statistics range as a glass segmented control; the thumb glides under the chosen range */
+.rangeseg { position: relative; display: flex; padding: 3px; border-radius: 99px; background: var(--lg-track, color-mix(in srgb, var(--ink) 8%, transparent));
+  border: 1px solid var(--lg-edge); align-self: flex-start; max-width: 100%; }
+.rangeseg .segthumb { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 99px; background: var(--lg-strong); border: .5px solid var(--lg-edge);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); transition: transform .38s cubic-bezier(.3,1.25,.5,1), width .38s cubic-bezier(.3,1.25,.5,1); pointer-events: none; }
+.rangeseg button { position: relative; flex: 1 1 auto; min-height: 32px; margin: 0; padding: 0 13px; border: 0; border-radius: 99px; background: none; box-shadow: none;
+  font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; justify-content: center; }
+.rangeseg button:hover { background: none; color: var(--ink); }
+.rangeseg button.on { color: var(--ink); font-weight: 600; }
+.rangeseg button .icon { width: 17px; height: 17px; }
+@media (max-width: 600px) { .rangeseg { align-self: stretch; } .rangeseg button { padding: 0 6px; } }
+/* 1.1: option forms as rows, label on the left, value on the right; a long label wraps itself, not the value under it */
+.optrow:has(> span:last-child > input[type=number]) { flex-wrap: nowrap; }
+.optrow:has(> span:last-child > input[type=number]) > span:first-child { flex: 1 1 0; min-width: 0; }
+.optrow > span:last-child:has(> input[type=number]) { flex: none; white-space: nowrap; }
+.manrows { margin-top: 6px; }
+.manrows > .optrow { flex-wrap: nowrap; min-height: 52px; padding: 6px 0; font-size: 15px; cursor: default; }
+.manrows > .optrow:first-child, .manrows > .optrow[hidden] + .optrow { border-top: 0; }
+.manrows > .optrow > span:first-child { flex: none; max-width: 42%; color: var(--ink); }
+.manrows > .optrow > select { flex: 0 1 62%; width: 62%; min-width: 0; margin-left: auto; text-overflow: ellipsis; }
+.manrows > .optrow > .inline { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); }
+.manrows #manPrice { width: 110px; font: inherit; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--lg-edge); background: var(--lg-strong); color: var(--ink); text-align: right; }
