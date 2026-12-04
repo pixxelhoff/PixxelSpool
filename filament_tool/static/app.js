@@ -804,7 +804,7 @@ function drawCatSheetNew() {
   const c = catSheet; if (!c || c.info) return;
   const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || c.p; c.p = p;
   const sps = spoolsOf(p.id), want = wantOf(p), own = minStock(p.id), below = isBelow(p);
-  const nt = openOf(p.id), need = Math.max(1, want - p.owned), ordN = orderedOf(p.id), li = lineOf(p)?.info;
+  const nt = openOf(p.id), need = needOf(p), ordN = orderedOf(p.id), li = lineOf(p)?.info;
   const where = (s) => s.ams_slot ? amsWhere(s) : s.slot_id ?? "–";
   const more = [li ? `<button data-cs="lineinfo">${esc(L("About {0}", p.line))}</button>` : ""];
   const main = nt || p.discontinued ? [] : [`<button class="primary" data-cs="add">${esc(L("+{0} to the shopping list", need))}</button>`];
@@ -828,7 +828,7 @@ function drawCatSheetClassic() {
   const c = catSheet; if (!c || c.info) return;
   const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || c.p; c.p = p;
   const sps = spoolsOf(p.id), want = wantOf(p), own = minStock(p.id), below = isBelow(p);
-  const nt = openOf(p.id), need = Math.max(1, want - p.owned), ordN = orderedOf(p.id);
+  const nt = openOf(p.id), need = needOf(p), ordN = orderedOf(p.id);
   const where = (s) => s.ams_slot ? esc(amsWhere(s)) : `${esc(s.slot_id ?? "–")}${s.in_cabinet ? "" : " · " + L("reserve")}`;
   c.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
     <div class="cshead">${sw(p, "big")}<div><b>${esc(cname(p))}</b><span class="sub">${esc(p.line)} · ${esc(p.bambu_no ?? "")}</span></div></div>
@@ -859,7 +859,7 @@ async function catSheetAct(b) {
       const n = Math.max(0, Math.min(99, wantOf(p) + (a === "min+" ? 1 : -1)));
       insights = await api("/api/minstock", { method: "POST", body: { product_id: p.id, n } }); await refresh();
     }
-    if (a === "add") await shop({ on: true, qty: Math.max(1, wantOf(p) - p.owned) });
+    if (a === "add") await shop({ on: true, qty: needOf(p) });
     if (a === "refill") await shop({ refill: !nt?.refill });
     if (a === "state") { await shop({ state: b.value }); if (b.value === "ordered") spaceInfo(); }
     if (a === "q+" || a === "q-") { const q = (nt?.qty || 1) + (a === "q+" ? 1 : -1); await shop(q < 1 ? { on: false } : { on: true, qty: Math.min(99, q) }); }
@@ -3232,6 +3232,8 @@ const refillBtn = (p, attr) => p.sold_as === "spool" ? "" : p.sold_as === "refil
 // #69: a color can be on the list once not ordered yet and once per order; openOf is the one not ordered yet
 const openOf = (pid) => insights?.shopping?.noted?.find((x) => x.id === pid && x.state !== "ordered");
 const orderedOf = (pid) => (insights?.shopping?.noted || []).filter((x) => x.id === pid && x.state === "ordered").reduce((a, x) => a + (x.qty || 1), 0);
+// "+N to the shopping list": what is still missing to the minimum, spools already ordered count as there (as for "below minimum"); at least one
+const needOf = (p) => Math.max(1, wantOf(p) - p.owned - orderedOf(p.id));
 // #70: one status per color for the catalog: shipped > ordered > in cart > on the list > out of stock
 function catState(pid) {
   const es = (insights?.shopping?.noted || []).filter((x) => x.id === pid);
