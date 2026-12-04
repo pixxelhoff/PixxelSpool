@@ -189,7 +189,10 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
                 continue
             p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
             if p:
-                out.append({**dict(p), "qty": n, "order": o["id"], "refill": bool(it.get("refill")), "price": it.get("paid"),
+                # where they went: the first spools of that color added since the order day
+                slots = [r[0] for r in conn.execute("SELECT slot_id FROM spools WHERE product_id = ? AND created_at >= ? ORDER BY created_at LIMIT ?",
+                                                    (pid, str(o.get("date") or ""), n))]
+                out.append({**dict(p), "qty": n, "order": o["id"], "refill": bool(it.get("refill")), "price": it.get("paid"), "slots": slots,
                             "arrived": True, **({"parcel": parcels[it.get("parcel") or guess]} if (it.get("parcel") or guess) in parcels else {})})
     return out
 
