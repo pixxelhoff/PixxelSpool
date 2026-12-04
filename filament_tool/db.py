@@ -87,10 +87,6 @@ def overflow_id(key: str, n: int = 1) -> str:
     return f"Ü-{cab_code(key)}{n}"
 
 
-def overflow_prefix(key: str) -> str:
-    return f"Ü-{cab_code(key)}"
-
-
 def sort_key(line: str, bambu_no) -> tuple:
     """Sort key: line by LINE_ORDER (unknown lines alphabetically after), then Bambu number = color group."""
     rank = LINE_ORDER.index(line) if line in LINE_ORDER else len(LINE_ORDER)

@@ -35,7 +35,6 @@ DEFAULTS = {
     "pn532_port": "",         # serial port of a USB PN532 ("" = find it), e.g. COM3 or /dev/ttyUSB0
     "setup_done": False,      # setup wizard finished
     "lang": "",               # UI language: de | en | es ("" = not chosen yet: follow the browser, fall back to English)
-    "printer_on": True,       # direct printer connection (LAN) on/off, credentials are kept
     "ha_on": True,            # Home Assistant on/off, credentials are kept
     "climate": {},            # per cabinet: {"temp": entity_id, "hum": entity_id, "max_hum": 50}
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
@@ -47,7 +46,7 @@ DEFAULTS = {
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
     "bulk": {"on": False, "per": "all", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
     # #173: which hints the "Today" bar shows ({hint id: on/off}; missing = its default)
-    "today": {},         # print start: warn when a filament does not suit the nozzle or the printer
+    "today": {},         # which hints the "Today" box shows (hint id -> on/off)
     "job_done_h": 12,         # printer card: hide a finished/cancelled print after this many hours (0 = until the next print)
     "update_channel": "off",  # "off" = stable only, "beta" = also beta and rc, "alpha" = also alpha
     "pre_auto": False,        # the channel was set once automatically because a pre-release is installed
@@ -56,7 +55,6 @@ DEFAULTS = {
     "currency": "€",
     "date_fmt": "auto",       # auto (by language) | dmy. | dmy/ | mdy/ | ymd-
     "time_fmt": "auto",       # auto (by language) | 24 | 12
-    "collect_lines": [],      # lines to collect completely: their missing colors go on the shopping list
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
@@ -252,7 +250,7 @@ def save(patch: dict) -> dict:
             cur["time_fmt"] = str(patch["time_fmt"])
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("printer_on", "ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn"):
+        for k in ("ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
@@ -297,8 +295,6 @@ def save(patch: dict) -> dict:
             cur["lang"] = patch["lang"]
         if "setup_done" in patch:
             cur["setup_done"] = bool(patch["setup_done"])
-        if isinstance(patch.get("collect_lines"), list):
-            cur["collect_lines"] = [str(x)[:60] for x in patch["collect_lines"]][:100]
         if isinstance(patch.get("shop_prices"), str):
             cur["shop_prices"] = patch["shop_prices"][:10]
         if isinstance(patch.get("shop_list"), list):

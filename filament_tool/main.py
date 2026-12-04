@@ -1346,12 +1346,6 @@ def catalog():
         return logic.catalog(conn)
 
 
-@app.get("/api/lines")
-def lines():
-    with db.session() as conn:
-        return logic.lines_summary(conn)
-
-
 @app.get("/api/events/recent")
 def recent():
     with db.session() as conn:
@@ -2510,13 +2504,6 @@ def dried(spool_id: int):
         sp = logic.get_spool(conn, spool_id)
     broadcast({"type": "changed"})
     return sp
-
-
-@app.get("/api/lines/all")
-def all_lines():
-    with db.session() as conn:
-        return [r["name"] for r in conn.execute(
-            "SELECT DISTINCT l.name FROM lines l JOIN products p ON p.line_id = l.id WHERE p.in_catalog = 1 ORDER BY l.name")]
 
 
 @app.post("/api/ams/adopt")

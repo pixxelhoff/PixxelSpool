@@ -54,7 +54,6 @@ def shopping(conn: sqlite3.Connection, st: dict) -> dict:
         "JOIN lines l ON l.id = p.line_id WHERE s.status = 'empty' "
         "AND NOT EXISTS (SELECT 1 FROM spools x WHERE x.product_id = p.id AND x.status != 'empty') "
         "GROUP BY p.id ORDER BY emptied DESC")]
-    missing = []    # #57: "collection lines" removed, the minimum stock covers it
     # minimum stock per color: fewer spools (not empty) than wanted -> on the list, also before the last one is used up
     below = []
     for pid, want in (st.get("min_stock") or {}).items():
@@ -76,7 +75,7 @@ def shopping(conn: sqlite3.Connection, st: dict) -> dict:
     ids = {p["id"] for p in below}
     low = [s for s in low if s["product_id"] not in ids]
     used_up = [p for p in used_up if p["id"] not in ids]
-    return {"low": low, "used_up": used_up, "missing": missing, "below_min": below}
+    return {"low": low, "used_up": used_up, "below_min": below}
 
 
 def _open(e: dict) -> bool:
@@ -639,8 +638,7 @@ def all_insights(conn: sqlite3.Connection) -> dict:
             below.append({**p, "noted": qty.get(p["id"], 0), "need": need})
     shop = {"below_min": below,
             "low": [s for s in shop["low"] if s["product_id"] not in ids],
-            "used_up": [p for p in shop["used_up"] if p["id"] not in ids],
-            "missing": []}
+            "used_up": [p for p in shop["used_up"] if p["id"] not in ids]}
     # #63: loose refills in storage (each needs an empty spool), for the spool balance at the top of the list
     refills = conn.execute("SELECT COUNT(*) FROM spools WHERE is_refill = 1 AND status = 'stored'").fetchone()[0]
     from .logic import line_info

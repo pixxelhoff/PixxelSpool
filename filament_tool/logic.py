@@ -504,14 +504,6 @@ def line_info() -> dict:
     return _LINE_INFO
 
 
-def lines_summary(conn: sqlite3.Connection) -> list:
-    return [dict(r) for r in conn.execute(
-        "SELECT l.*, COUNT(DISTINCT p.id) AS products, "
-        "  SUM(CASE WHEN s.status != 'empty' THEN 1 ELSE 0 END) AS spools "
-        "FROM lines l LEFT JOIN products p ON p.line_id = l.id "
-        "LEFT JOIN spools s ON s.product_id = p.id GROUP BY l.id ORDER BY l.name")]
-
-
 def recent_events(conn: sqlite3.Connection, limit: int = 30) -> list:
     return [dict(r) for r in conn.execute(
         "SELECT e.*, p.color_name, p.name_en, p.name_de, p.hex, p.colors, s.is_refill, l.name AS line FROM events e "
