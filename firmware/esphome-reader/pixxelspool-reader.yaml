@@ -16,7 +16,7 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.2-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.3-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_ON   # "Battery fitted" on the reader's page (off: a XIAO on a cable)
@@ -50,6 +50,8 @@ esphome:
             lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
           then:
             - rtttl.play: "click:d=32,o=7,b=200:c"
+          else:
+            - rtttl.play: "on:d=16,o=5,b=160:c,e,g"   # switched on (or restarted after an update)
 
 esp32:
   board: seeed_xiao_esp32c3
@@ -72,6 +74,8 @@ wifi:
     ssid: "PixxelSpool-Reader"
   on_connect:
     - script.execute: say_hello
+  on_disconnect:
+    - lambda: id(hello_ok) = false;   # the next answer from PixxelSpool plays "connected" again
 
 captive_portal:
 
@@ -123,6 +127,9 @@ globals:
     type: bool
     initial_value: "false"
   - id: ui_ready         # set at the end of booting: the select's start value is no change by a person
+    type: bool
+    initial_value: "false"
+  - id: hello_ok         # PixxelSpool answered since start or since Wi-Fi came back: "connected" sound played
     type: bool
     initial_value: "false"
   - id: going_to_sleep   # #127: the next hello says goodbye ("sleeping": true)
@@ -451,6 +458,10 @@ script:
                           return true;
                         });
                         id(sleep_local) = false;          // PixxelSpool has it now
+                        if (!id(hello_ok) && !id(going_to_sleep)) {   // connected to PixxelSpool: ready to scan
+                          id(hello_ok) = true;
+                          id(buzzer).play("conn:d=16,o=6,b=200:e,g");
+                        }
                       }
   - id: fw_update        # #129: fetch the new firmware over Wi-Fi (from the installer page), then restart
     mode: single
@@ -490,6 +501,7 @@ script:
                 id(pair_code).make_call().set_value("").perform();
                 if (tok.empty()) { id(buzzer).play("err:d=8,o=4,b=160:c,p,c"); return; }
                 id(token).make_call().set_value(tok).perform();
+                id(hello_ok) = true;                       // the "paired" melody says it all
                 id(buzzer).play("paired:d=16,o=6,b=200:c,e,g,c7");
             - script.execute: say_hello
           on_error:

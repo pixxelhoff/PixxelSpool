@@ -65,7 +65,9 @@ keeps it. Hold the button for 10 s to forget the pairing.
 ## Sounds
 
 click = button / woken up · high beep = spool booked · two high beeps = look at PixxelSpool (new or unknown spool) ·
-two low beeps = error or not paired · rising melody = paired · two falling notes = going to sleep.
+two low beeps = error or not paired · rising melody = paired · two falling notes = going to sleep ·
+three low rising notes = switched on · two rising notes = connected to PixxelSpool (after start, waking up or
+Wi-Fi coming back; firmware 0.5.3).
 
 ## How it works
 
@@ -91,7 +93,7 @@ two low beeps = error or not paired · rising melody = paired · two falling not
   with `"update": "<base URL>"`; the reader fetches `<base>/<name>.ota.bin` (checked with `<name>.ota.bin.md5`) from the
   installer page and restarts. `web/build.sh` puts these files next to the installer. A failed update plays the error
   sound and keeps the old firmware. Readers before 0.5.1 must be installed once more over the USB cable.
-- **NFC module check** (0.5.2): a PN532 that is not found at start (or stops answering, e.g. a loose contact) is
+- **NFC module check** (0.5.3): a PN532 that is not found at start (or stops answering, e.g. a loose contact) is
   looked for again every 3 seconds, no restart needed. Each hello sends `"nfc": true/false`; PixxelSpool then shows
   "NFC module not found" instead of "ready". The reader's page has the same as **NFC module** (connected or not).
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.
