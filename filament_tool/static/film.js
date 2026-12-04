@@ -4,8 +4,10 @@
 // the audio clock (a pad, bass, a plucked arpeggio, soft drums and glass sounds). Sharp on every screen, in every
 // language, and small. Texts go through L() like the rest of the app.
 const FILM_ID = "design1";
-// the "More" scene got one bar (2.4 s) longer: everything after CUT moves back by GAP, pictures and sound alike
-const CUT = 24.8, GAP = 2.4, ft = (t) => (t >= CUT ? t + GAP : t), FILM_LEN = 38.5 + GAP;
+// two scenes got one bar (2.4 s) longer each: the "More" menu and the shopping list. Times are written as in the first
+// cut of the film; ft() turns them into film time (everything after a cut moves back by its gap, pictures and sound alike)
+const CUTS = [[24.8, 2.4], [30.1, 2.4]];
+const ft = (t) => CUTS.reduce((x, [c, g]) => (t >= c ? x + g : x), t), FILM_LEN = 38.5 + CUTS.reduce((a, c) => a + c[1], 0);
 const filmDue = () => pref("filmSeen", "") !== FILM_ID;
 
 // ---------------------------------------------------------------------------------------------------- sound
@@ -121,7 +123,7 @@ function filmSound() {
     ["D3", "A3", "C#4", "E4", "F#4"], ["B2", "F#3", "A3", "C#4", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "E3", "F#3", "B3", "D4"],
     ["D3", "A3", "C#4", "E4", "F#4"], ["F#2", "C#3", "E3", "A3", "C#4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "E3", "A3", "B3", "D4"],
     ["B2", "F#3", "A3", "C#4", "D4"], ["A2", "E3", "F#3", "B3", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["E2", "B2", "D3", "F#3", "G3"],
-    ["A2", "G3", "B3", "D4", "F#4"],
+    ["F#2", "C#3", "E3", "A3", "C#4"], ["A2", "G3", "B3", "D4", "F#4"],
   ];
   const FINAL = ["D2", "A2", "F#3", "C#4", "E4", "A4"];
   const up = (n) => n.replace(/(-?\d)$/, (d) => +d + 1), down = (n) => n.replace(/(-?\d)$/, (d) => +d - 1);
@@ -151,7 +153,9 @@ function filmSound() {
     pop(at(23.95), 0.9); tink(at(24.5), 3520, 0.25); tink(grid(25.32), 4186, 0.12); tink(grid(26.12), 4186, 0.12); pop(at(24.95), 0.5);
     whoosh(at(24.95), 0.7, 0.5);
     pop(at(25.55)); pop(at(25.75), 0.85); pop(at(25.95), 0.7);
-    tink(at(29.02), 3136, 0.35); tink(at(30.92), 3136, 0.3); pop(at(30.2), 0.5);
+    tink(at(29.02), 3136, 0.35); tink(at(30.92), 3136, 0.3);
+    pop(at(29.95), 0.55); whoosh(grid(32.38), 0.45, 0.35, 400, 2400); pop(grid(32.5), 0.8);   // the shopping list opens
+    [32.85, 33.0, 33.15].forEach((t) => tink(grid(t), 3520, 0.12)); pop(at(30.15), 0.45);
     whoosh(at(32.0), 0.75, 0.6, 250, 2200);
     // the finale: a wide chord, a deep boom and a glass chime
     pad(at(32.7), 5.8, FINAL, 1.2); boom(at(32.7)); bass(at(32.7), "D1", 4.5, 0.9);
@@ -292,6 +296,16 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-li b { font-size: calc(var(--u) * 2.3); }
 .fl-li em { font-style: normal; color: #a1a1a6; font-size: calc(var(--u) * 1.8); }
 .fl-li .chev { color: #6e6e73; font-size: calc(var(--u) * 3); }
+.fl-sheet { z-index: 16; border-radius: calc(var(--u) * 4.5); padding: calc(var(--u) * 2.6); display: flex; flex-direction: column; gap: calc(var(--u) * .4); background: rgba(48,48,52,.62); }
+.fl-shead { display: flex; align-items: center; gap: calc(var(--u) * 1.8); padding-bottom: calc(var(--u) * 1.4); }
+.fl-shead .icon { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); fill: none; stroke: #4c8dff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.fl-shead > div, .fl-srow > div { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * .3); min-width: 0; }
+.fl-shead b { font-size: calc(var(--u) * 3.1); letter-spacing: -.02em; }
+.fl-shead em { font-style: normal; color: #a1a1a6; font-size: calc(var(--u) * 1.9); }
+.fl-srow { display: flex; align-items: center; gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.3) 0; border-top: 1px solid rgba(255,255,255,.08); }
+.fl-srow .fl-sw { width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
+.fl-srow b { font-size: calc(var(--u) * 2.4); }
+.fl-qty { font-weight: 600; font-size: calc(var(--u) * 2.2); color: #a1a1a6; font-variant-numeric: tabular-nums; }
 .fl-flash { position: absolute; inset: 0; background: rgba(255,255,255,.1); opacity: 0; }
 .fl-end { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.6); z-index: 35; }
 .fl-go { pointer-events: auto; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: calc(var(--u) * 2.6); color: #fff; padding: calc(var(--u) * 1.6) calc(var(--u) * 5);
@@ -542,7 +556,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
       <div class="fl-tiles"><div class="fl-tile2"><span>${esc(L("Progress"))}</span><b><span class="fl-prog">0</span> %</b><i class="fl-meter acc"><i></i></i></div>
         <div class="fl-tile2"><span>${esc(L("Ends"))}</span><b>${esc(fmtTime(ends))}</b><em>${esc(L("{0} left", fmtMin(72)))}</em></div></div>`, bento);
     const cC = mk("fl-card fl-glass", `<div class="fl-rows">
-      <div class="fl-li">${icon("list")}<div><b>${esc(L("Shopping list"))}</b><em>${esc(Lp(3, "{0} spool", "{0} spools"))}</em></div>${CHEV}<i class="fl-flash"></i></div>
+      <div class="fl-li">${icon("list")}<div><b>${esc(L("Shopping list"))}</b><em>${esc(Lp(4, "{0} spool", "{0} spools"))}</em></div>${CHEV}<i class="fl-flash"></i></div>
       <div class="fl-li">${icon("truck")}<div><b>${esc(L("Running orders"))}</b><em>${esc(Lp(2, "{0} spool on the way", "{0} spools on the way"))}</em></div>${CHEV}</div></div>`, bento);
     cC.style.padding = "0"; cC.querySelector(".fl-rows").style.background = "transparent";
     [cA, cB, cC].forEach((c, i) => track(c, [[25.55 + i * 0.2, { opacity: 0, transform: `translateY(${u(6)}) scale(.94)`, filter: "blur(12px)" }, "cubic-bezier(.22,1.2,.36,1)"],
@@ -567,7 +581,22 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     // the tapped row lights up briefly (no finger circle)
     const lit = { backgroundColor: "rgba(255,255,255,.1)" }, dark = { backgroundColor: "rgba(255,255,255,0)" };
     track(cA.querySelector(".fl-r"), [[28.95, dark, "out"], [29.05, lit, "soft"], [29.6, dark, "lin"], [30.85, dark, "out"], [30.95, lit, "soft"], [31.5, dark]]);
-    track(cC.querySelector(".fl-flash"), [[30.15, { opacity: 0 }, "out"], [30.25, { opacity: 1 }, "soft"], [30.75, { opacity: 0 }]]);
+    // a tap on "Shopping list": the row lights up and the list springs out of the card as a glass sheet, then closes
+    track(cC.querySelector(".fl-flash"), [[29.9, { opacity: 0 }, "out"], [30.0, { opacity: 1 }, "soft"], [30.5, { opacity: 0 }]]);
+    const LIST = [["#1fa9d6", "PLA Basic", "Cyan", 2], ["#d81b78", "PLA Matte", "Magenta", 1], ["#7fd8b8", "PETG HF", "Mint", 1]];
+    const sheet = mk("fl-sheet fl-glass", `<div class="fl-shead">${icon("list")}<div><b>${esc(L("Shopping list"))}</b><em>${esc(Lp(4, "{0} spool", "{0} spools"))}</em></div></div>
+      ${LIST.map(([c, line, name, n]) => `<div class="fl-srow"><i class="fl-sw" style="background:${c}"></i><div><span class="fl-k">${line}</span><b>${name}</b></div><span class="fl-qty">${n} ×</span></div>`).join("")}`);
+    const sdim = mk("fl-mdim"); sdim.style.zIndex = 12;
+    const sW = (tall ? 86 : 62) * U; sheet.style.width = sW + "px";
+    const bL = bento.offsetLeft, bT = bento.offsetTop, sH = sheet.offsetHeight;
+    const sL = bL + (bento.offsetWidth - sW) / 2, sT = bT + Math.max(0, (bento.offsetHeight - sH) / 2);
+    Object.assign(sheet.style, { left: sL + "px", top: sT + "px",
+      transformOrigin: `${bL + cC.offsetLeft + cC.offsetWidth / 2 - sL}px ${bT + cC.offsetTop + cC.offsetHeight * 0.25 - sT}px` });
+    track(sdim, [[32.4, hidden, "soft"], [32.75, { opacity: 1 }, "lin"], [34.85, { opacity: 1 }, "soft"], [35.2, hidden]], true);
+    track(sheet, [[32.4, { opacity: 0, transform: "scale(.25)" }, "cubic-bezier(.24,1.22,.42,1)"], [32.95, { opacity: 1, transform: "scale(1)" }, "lin"],
+      [34.85, { opacity: 1, transform: "scale(1)" }, "cubic-bezier(.5,0,.9,.5)"], [35.15, { opacity: 0, transform: "scale(.3)" }]], true);
+    [...sheet.children].forEach((c, i) => track(c, [[32.55 + i * 0.1, { opacity: 0, transform: `translateY(${u(1.4)})`, filter: "blur(4px)" }, "out"],
+      [32.95 + i * 0.1, { opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }]], true));
 
     // ------------------------------------------------------------ 7  finale (32.6 s –)
     const drop2 = mk("fl-drop"); mk("fl-rim", "", drop2); drop2.style.top = "40%";
