@@ -56,7 +56,7 @@ translateStatic(document.body);
 const I18N = {
   en: { title: "PixxelSpool", tabStorage: "Storage", tabCatalog: "Colors", viewCompact: "Compact", viewDetail: "Detail", viewList: "List", amsSummary: (n) => L("{0} used", n), extTitle: (n) => L("External spools ({0})", n),
     overflowTitle: "Reserve", history: "History", search: "Search", searchLong: "Color, number, line, slot …",
-    onlyMissing: "missing colors only", onlyOwnedLines: "only lines I own",
+    onlyMissing: "missing colors only", onlyOwnedLines: "Only lines I own",
     stats: (s) => L("Slots {0}/{1} used · {2} in reserve · {3} in use · {4} not scanned yet", s.cabinet_used, s.cabinet_slots, s.overflow, s.in_use, s.unscanned),
     stored: "in storage", in_use: "in use", empty: "empty", cabinet: "Fixed slot", overflow: "Reserve", refill: "Refill",
     unscanned: "not scanned yet", known: "known spool", linkedNote: "newly linked", slot: "Storage slot",
@@ -365,11 +365,30 @@ ordOpen = pref("ordFold", "0") === "1";     // #69/#73: "Running orders" too, an
 try { ordOpenIds = JSON.parse(pref("ordOpenIds", "[]")) || []; } catch { ordOpenIds = []; }
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let amsOpen = pref("amsOpen", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
-document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
+// phones: an iOS-style tab bar with the main views at the bottom; the others are under "More" (the menu)
+const TABBAR = ["storage", "printerview", "print", "catalog"];
+(() => {
+  const bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar";
+  for (const v of TABBAR) {
+    const src = document.querySelector(`#nav [data-view="${v}"]`); if (!src) continue;
+    const b = src.cloneNode(true); b.classList.remove("phoneonly"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); bar.append(b);
+  }
+  bar.insertAdjacentHTML("beforeend", `<button id="tabmore" type="button"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span>More</span></button>`);
+  document.body.append(bar);
+})();
+function syncTabbar() {
+  for (const b of document.querySelectorAll("#tabbar [data-view]")) {
+    const s = document.querySelector(`#nav [data-view="${b.dataset.view}"]`);
+    if (s) { b.hidden = s.hidden; b.querySelector("span").textContent = s.querySelector("span").textContent; }
+  }
+  const m = $("#tabmore"); if (m) { m.querySelector("span").textContent = L("More"); m.classList.toggle("on", !TABBAR.includes(view)); }
+}
+document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
 function openNav() { document.body.classList.add("navopen"); $("#navdim").hidden = false; }
 function closeNav() { document.body.classList.remove("navopen"); $("#navdim").hidden = true; }
 $("#burger").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
 $("#navdim").onclick = closeNav;
+$("#tabmore").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
 // sliding glass knob behind the active tab (top bar, tab row and rail; the drawer menu keeps its plain highlight)
 const tabKnob = Object.assign(document.createElement("span"), { className: "tabknob", ariaHidden: "true" });
 $("#nav").prepend(tabKnob);
@@ -452,8 +471,8 @@ function showView(v) {
   if (v === "shop") v = "catalog";   // the shopping list lives in the catalog since 1.0.0-alpha.6
   view = v;
   document.body.dataset.view = v;
-  document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
-  moveTabKnob(true);
+  document.querySelectorAll("button[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  moveTabKnob(true); syncTabbar();
   for (const id of ["storage", "printerview", "print", "catalog", "statsview", "reorg", "tools"]) $("#" + id).hidden = v !== id;
   placePrinter();
   closeNav(); window.scrollTo(0, 0);
@@ -1137,6 +1156,9 @@ function setHa(h) {
   if (overview) drawStats();
 }
 let lastJobAlert = "";
+// remaining filament vs. what a print needs: icon + word
+const enoughMarks = () => ({ ok: ["✓", L("enough")], tight: ["⚠︎", L("tight")], short: ["✕", L("not enough")], unknown: ["?", L("remaining unknown")] });
+
 // Filament check per printer job. In the storage view it is only shown when no printer card shows it
 // (the card has a compact version); the print view always shows it.
 function drawJob() {
@@ -1154,7 +1176,7 @@ function drawJob() {
     jp.innerHTML = `<h3>${L("No print job")}</h3><p class="sub">${L("As soon as a print is running, you'll see here whether the filament in the AMS is enough.")}</p>`;
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
   }
-  const ST = { ok: ["✓", L("enough")], tight: ["⚠︎", L("tight")], short: ["✕", L("not enough")], unknown: ["?", L("remaining unknown")] };
+  const ST = enoughMarks();
   const isBad = (r) => r.state === "tight" || r.state === "short";
   // only show while printing, or afterwards if something was short
   const shown = jobs.filter((j) => j.active || j.rows.some(isBad));
@@ -1664,8 +1686,15 @@ function drawStorage() {
   }
   const cabs = CABS();
   $("#cabtitle0").innerHTML = cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "";
-  $("#depth0")?.remove();
+  // phones: one "View" menu instead of the grid/list and front/back switches (they need a row of their own there)
+  const viewMenu = (c) => `<span class="moremenu viewmenu"><button type="button" class="morebtn small" aria-haspopup="menu">${L("View")} ▾</button><div class="menu" role="menu" hidden>
+    <div class="cabmode">${[["compact", narrow ? T("viewCompact") : L("Grid")], ...(c.per_row > 6 ? [["detail", T("viewDetail")]] : []), ["list", T("viewList")]].map(([m, t]) =>
+      `<button data-mode="${m}" class="${shown === m ? "on" : ""}">${esc(t)}</button>`).join("")}</div>
+    ${c.depth === 2 && shown !== "list" ? `<div class="depthseg" data-depth="${esc(c.key)}">${[["front", L("Front row")], ["back", L("Back row")], ["both", L("Both rows")]].map(([v, t]) =>
+      `<button data-dv="${v}" class="${depthView(c.key) === v ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}</div></span>`;
+  $("#depth0")?.remove(); $("#view0")?.remove();
   if (cabs[0] && !cabClosed.has(cabs[0].key) && cabs[0].depth === 2) $("#selmode").insertAdjacentHTML("beforebegin", depthSeg(cabs[0]).replace('class="seg', 'id="depth0" class="seg'));
+  if (cabs[0] && !cabClosed.has(cabs[0].key)) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
   if (cabs[0]) $("#cabtitle0").dataset.fold = cabs[0].key;
   $("#cabs").innerHTML = cabs.map((c, ci) => {
@@ -1673,7 +1702,7 @@ function drawStorage() {
     const shut = cabClosed.has(c.key), wide = c.per_row > 6;
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
-    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
+    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
       cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
   }).join("");
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
@@ -2112,6 +2141,13 @@ function hiddenNote(s) {
   const f = frontOf(s.slot_id), sp = overview?.slots.find((x) => x.id === f)?.spools[0];
   return `<div class="msg backnote">${sp ? L("Back row, behind {0}: take {1} out first.", esc(`${sp.line} ${cname(sp)}`), esc(f)) : esc(L("Back row, the slot in front ({0}) is free.", f))}</div>`;
 }
+// "…" menus: open on their button, close on a tap outside or on one of their entries
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".morebtn");
+  document.querySelectorAll(".moremenu > .menu:not([hidden])").forEach((m) => { if (m.parentElement !== b?.parentElement) m.hidden = true; });
+  if (b) { const m = b.nextElementSibling; m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); }
+  else if (e.target.closest(".moremenu > .menu > *")) e.target.closest(".menu").hidden = true;
+});
 function renderSpool(el, p) {
   const s = p.spool;
   const where = s.status === "empty" ? T("empty") : s.slot_id ?? "–";
@@ -2131,16 +2167,18 @@ function renderSpool(el, p) {
   else if (s.status === "in_use") acts.push(`<button class="primary" data-act="return">${T("ret")}</button>`);
   if (s.status === "empty") acts.push(`<button class="primary" data-act="return">${T("restore")}</button>`);
   acts.push(`<button data-act="move">${T("move")}</button>`);
-  acts.push(`<button data-act="card">${L("Share profile card")}</button>`);
-  if (s.status !== "empty") acts.push(`<a class="btn" href="/labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
+  // less frequent steps go into a "…" menu (as in iOS), the main steps stay buttons
+  const more = [];
+  more.push(`<button data-act="card">${L("Share profile card")}</button>`);
+  if (s.status !== "empty") more.push(`<a class="btn" href="/labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
   const sib = !s.in_cabinet && s.status !== "empty" && overview?.slots.flatMap((x) => x.spools)
     .find((o) => o.product_id === s.product_id && o.in_cabinet && o.id !== s.id);
-  if (s.status !== "empty" && s.in_cabinet) acts.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
+  if (s.status !== "empty" && s.in_cabinet) more.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
   if (s.status !== "empty" && !s.in_cabinet && s.slot_id) acts.push(`<button data-act="live" title="${sib ? L("Swaps with the spool on {0}", esc(sib.slot_id)) : L("Gets a free fixed slot")}">${L("To live stock")}${sib ? `<small>${L("swap with {0}", esc(sib.slot_id))}</small>` : ""}</button>`);
   // a refill that was never opened and is not in the AMS cannot be used up
   if (s.status !== "empty" && !usedUp(s) && !(s.is_refill && !s.ams_slot && !s.opened_at)) acts.push(`<button class="danger" data-act="empty">${T("markEmpty")}</button>`);
-  if (s.status !== "empty" && !s.is_refill) acts.push(`<button data-act="weigh" title="${L("Weigh the spool to find out what's left")}">${L("Weigh")}</button>`);
-  if (!s.tray_uid && s.status !== "empty") acts.push(`<button data-act="linktag" title="${L("Stick an NFC sticker on the spool and link it here")}">${L("Add tag")}</button>`);
+  if (s.status !== "empty" && !s.is_refill) more.push(`<button data-act="weigh" title="${L("Weigh the spool to find out what's left")}">${L("Weigh")}</button>`);
+  if (!s.tray_uid && s.status !== "empty") more.push(`<button data-act="linktag" title="${L("Stick an NFC sticker on the spool and link it here")}">${L("Add tag")}</button>`);
   // quiet extras in one row with the refill switch
   const links = [];
   if (s.ams_bound && s.ams_slot) links.push(`<button class="linkbtn" data-act="unassign" title="${esc(L("Assigned to the wrong AMS slot? This undoes it."))}">${L("Undo AMS assignment")}</button>`);
@@ -2150,7 +2188,7 @@ function renderSpool(el, p) {
   el.innerHTML = `<div class="head"><button class="swbtn" data-swzoom aria-label="${esc(L("Show colour large"))}">${sw(s, "lg")}</button><div><h3>${title(s)}</h3>
     <div class="sub">${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}</div></div></div>
     <div class="where" title="${esc(T("slot"))}">${esc(where)}</div>${badges}
-    <div class="actions">${acts.join("")}</div>
+    <div class="actions">${acts.join("")}${more.length ? `<span class="moremenu"><button type="button" class="morebtn" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>${more.join("")}</div></span>` : ""}</div>
     <div class="spoolopts">${s.opened_at && !s.is_refill ? "" : refillSwitch(s.is_refill)}${links.join("")}</div>
     ${usedUp(s) ? `<div class="msg">${L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
       : s.status !== "empty" && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${T("lowRemain")}</div>` : ""}
@@ -2654,7 +2692,6 @@ const stateSel = (p, attr) => `<select class="stsel st-${p.state || "open"}" ${a
 const refillBtn = (p, attr) => p.sold_as === "spool" ? "" : p.sold_as === "refill" ? `<button class="small rfl on" disabled aria-pressed="true" title="${esc(L("Bambu Lab sells this color only as a refill."))}">✓ ${L("Refill")}</button>` : `<button class="small rfl${p.refill ? " on" : ""}" ${attr} aria-pressed="${p.refill ? "true" : "false"}" title="${esc(L("Buy as refill (no spool)"))}">${p.refill ? "✓ " : ""}${L("Refill")}</button>`;
 // #69: a color can be on the list once not ordered yet and once per order; openOf is the one not ordered yet
 const openOf = (pid) => insights?.shopping?.noted?.find((x) => x.id === pid && x.state !== "ordered");
-const notedOf = (pid) => openOf(pid) || insights?.shopping?.noted?.find((x) => x.id === pid);
 const orderedOf = (pid) => (insights?.shopping?.noted || []).filter((x) => x.id === pid && x.state === "ordered").reduce((a, x) => a + (x.qty || 1), 0);
 // #70: one status per color for the catalog: shipped > ordered > in cart > on the list > out of stock
 function catState(pid) {
@@ -2899,7 +2936,7 @@ function startDelivery(order, parcel, pname) {
 }
 function drawDelivery() {
   let bar = $("#delivbar");
-  if (!deliv) { if (bar) bar.remove(); document.body.classList.remove("hasdeliv"); return; }
+  if (!deliv) { if (bar) bar.remove(); document.body.classList.remove("hasdeliv", "delivwait"); return; }
   if (!bar) { bar = document.createElement("div"); bar.id = "delivbar"; bar.className = "delivbar"; document.body.append(bar); }
   document.body.classList.add("hasdeliv");
   const left = (it) => (insights?.shopping?.noted || []).filter((x) => x.id === it.id && x.state === "ordered" && (x.order || "") === deliv.order).reduce((a, x) => a + (x.qty || 1), 0);
@@ -2915,6 +2952,7 @@ function drawDelivery() {
   const last = rows.find((r) => r.id === deliv.last);
   // a spool of this delivery that was just scanned but not stored yet: marked, counted once it is stored
   const wait = panel?.kind === "new" ? rows.find((r) => r.id === panel.product?.id && r.got < r.want) : null;
+  document.body.classList.toggle("delivwait", !!wait);     // phones: the bar has the store buttons, the sheet stays hidden
   bar.classList.toggle("min", !!deliv.min); bar.classList.toggle("done", done);
   const ring = `<svg class="dbring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" stroke-dasharray="${(97.4 * got / Math.max(1, all)).toFixed(1)} 97.4"/></svg>`;
   setHtml(bar, `<div class="dbhead" data-dbmin role="button" tabindex="0" aria-expanded="${!deliv.min}">
@@ -3024,7 +3062,7 @@ function drawInsights() {
     `<div class="foldbody">` + dry.map((sp) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)} · ${L("open for {0} days", sp.open_days)}</span>`).join("") + `</div>`);
   $("#dryfold").onclick = () => { dryOpen = !dryOpen; dn.classList.toggle("open", dryOpen); };
   // shopping list (colors view)
-  const sh = insights.shopping, noted = sh.noted || [], below = sh.below_min || [], n = noted.length + below.length + sh.low.length + sh.used_up.length + sh.missing.length, se = $("#shopping");
+  const sh = insights.shopping, noted = sh.noted || [], below = sh.below_min || [], n = noted.length + below.length + sh.low.length + sh.used_up.length, se = $("#shopping");
   const onList = noted.filter((p) => p.state !== "ordered").length + below.length;   // #73: orders have a card of their own
   // #66: the heading counts spools, not entries: noted ones (not "out of stock") plus what is missing below the minimum
   const spoolsOnList = noted.filter((p) => p.state !== "soldout" && p.state !== "ordered").reduce((a, p) => a + (p.qty || 1), 0) + below.reduce((a, p) => a + (p.need || 0), 0);
@@ -3517,6 +3555,7 @@ function fitFor(key, body, redraw) {
 }
 const fitHint = (issues) => issues?.length ? `<div class="fithint">⚠︎ ${issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div>` : "";
 function drawProject() {
+  $("#projclear").closest(".actions").hidden = !project.length;   // nothing to clear
   if (!products) return;
   const items = project.map((id) => products.find((p) => p.id === id)).filter(Boolean);
   const pLines = [...new Set(items.filter((p) => !p.brand).map((p) => p.line))];
@@ -4237,7 +4276,7 @@ const backupNames = (r, short) => (r.backup || []).map((x) => esc(short ? x.repl
 function pcheck(pid) {
   const j = (overview?.jobs || []).find((x) => x.printer === pid);
   if (!j || !j.rows?.length || !j.active) return "";
-  const ST = { ok: ["✓", L("enough")], tight: ["⚠︎", L("tight")], short: ["✕", L("not enough")], unknown: ["?", L("remaining unknown")] };
+  const ST = enoughMarks();
   return `<ul class="pcheck">${j.rows.map((r) => {
     const sp = r.spool, bad = r.state === "tight" || r.state === "short";
     const spare = bad ? (r.spare ? ` · ${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>` : sp ? " · " + L("no spare spool") : "") : "";
@@ -4418,7 +4457,7 @@ async function pickPrinterPic(p) {
 function drawPrinter() {
   const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1;
   el.hidden = !list.length;
-  const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) nb.hidden = el.hidden;
+  const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) { nb.hidden = el.hidden; syncTabbar(); }
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
   const tg = $("#pcamtoggle") || camToggle(), big = cam.big && $("#camdlg");
   const box = big ? document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog keeps the real one
