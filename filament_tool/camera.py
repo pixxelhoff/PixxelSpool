@@ -106,7 +106,7 @@ class Camera:
             else:
                 vs.thread_type = "AUTO"
             enc, enc_hd, gap, last, last_hd = None, None, {"eco": 0, "smooth": 0.2}.get(mode, 0), 0.0, 0.0
-            fails = 0   # JPEG encoding errors in a row
+            fails = fails_hd = 0   # JPEG encoding errors in a row (preview and full size count apart)
             for fr in ct.decode(vs):
                 if time.time() - self._seen > IDLE or self.get_mode() != mode or self.get_cfg() != cfg:
                     return
@@ -117,10 +117,10 @@ class Camera:
                         enc_hd = _Jpeg(fr.width // 2 * 2, fr.height // 2 * 2, 3)
                     try:
                         hd = enc_hd.encode(fr)
-                        fails = 0
+                        fails_hd = 0
                     except Exception as e:   # a hiccup of the encoder: a fresh one for the next frame, the connection stays
-                        enc_hd, fails = None, fails + 1
-                        if fails > 10:
+                        enc_hd, fails_hd = None, fails_hd + 1
+                        if fails_hd > 10:
                             raise
                         log.debug("Camera: JPEG (full size) failed: %s", e)
                         continue
