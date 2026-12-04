@@ -2104,7 +2104,7 @@ function ask(text, o = {}) {
 const askConfirm = (text, o) => ask(text, o);
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),
-// everything else does nothing. The page above a spool sheet still scrolls.
+// everything else does nothing. The page above a spool sheet still scrolls. The same goes for the open menu (☰ / More).
 {
   let x0 = 0, y0 = 0;
   const canScroll = (n, stop) => {
@@ -2116,7 +2116,8 @@ const askConfirm = (text, o) => ask(text, o);
   document.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (e.touches.length > 1) return;
-    const t = e.target, box = t.closest?.(".dlgwrap") || (document.body.classList.contains("sheet") && t.closest?.("aside#panel"));
+    const t = e.target, b = document.body.classList;
+    const box = t.closest?.(".dlgwrap") || (b.contains("sheet") && t.closest?.("aside#panel")) || (b.contains("navopen") && t.closest?.("#nav, #navdim"));
     if (!box || getComputedStyle(box).position !== "fixed") return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (Math.abs(dy) <= Math.abs(dx)) return;   // sideways: rows of chips and the like scroll as before
@@ -5804,16 +5805,16 @@ async function drawWreaders() {
   $("#wrWiring").href = d.installer + "#wiring";
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : ""}` : r.no_battery ? L("offline") : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : ""}` : r.asleep ? L("asleep") : L("offline")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
         : r.update_phase ? `<span class="sub wrfw">${esc(L("The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
         : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
         : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L("The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
-        : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", d.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || r.no_battery ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
+        : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", d.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
         : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
       <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label></div>
       <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}${r.online || r.no_battery ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}
+        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}
         <button type="button" role="menuitem" data-wrren>${L("Rename")}</button><button type="button" role="menuitem" class="danger" data-wrdel>${L("Remove")}</button></div></span></li>`).join("")}</ul>` : "";
   // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
   const listChanged = $("#wrList").dataset.h !== listHtml;

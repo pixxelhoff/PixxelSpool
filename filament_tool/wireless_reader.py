@@ -386,6 +386,9 @@ def listing() -> dict:
                     "battery": bat, "battery_old": bat is not None and not (on and st.get("battery") is not None),
                     "charging": bool(st.get("charging")) and on and not _no_battery(r),
                     "rssi": st.get("rssi"), "sleep_min": sleep_minutes(r), "no_battery": _no_battery(r),
+                    # gone quiet: asleep if it is set to sleep (also a reader on a power supply with a wake button),
+                    # else really offline (unplugged, battery empty)
+                    "asleep": not on and sleep_minutes(r) > 0,
                     "ip": r.get("ip", ""), "fw_update": fw_outdated(fw), "fw_ota": ota_capable(fw),
                     "updating": st.get("ota_until", 0) > time.time(), "nfc_missing": on and st.get("nfc") is False,
                     # "waiting" until the reader picked the order up, then "installing" (since ota_sent)
@@ -406,9 +409,9 @@ def summary() -> dict:
     # last known battery, also of sleeping readers: a reader that went to sleep almost empty should still warn
     low = [{"id": r["id"], "name": r["name"], "battery": r["battery"]} for r in rs
            if r["battery"] is not None and r["battery"] <= LOW_BATTERY and not r["charging"]]
-    # #126: offline readers with a battery are asleep, without one they are really gone (unplugged)
-    return {"paired": len(rs), "online": len(on), "asleep": sum(1 for r in rs if not r["online"] and not r["no_battery"]),
-            "offline": sum(1 for r in rs if not r["online"] and r["no_battery"]),
+    # #126: offline readers that are set to sleep are asleep, the others are really gone (unplugged)
+    return {"paired": len(rs), "online": len(on), "asleep": sum(1 for r in rs if r["asleep"]),
+            "offline": sum(1 for r in rs if not r["online"] and not r["asleep"]),
             "battery": min(bats) if bats else min(old) if old else None,
             "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low,
             "nfc_missing": [r["name"] for r in on if r["nfc_missing"]],

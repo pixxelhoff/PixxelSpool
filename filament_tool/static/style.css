@@ -456,7 +456,7 @@ header img.logo { margin-right: -10px; }
   header .tabs { position: fixed; top: 0; right: 0; bottom: 0; width: min(78vw, 290px); z-index: 30; order: 0;
     flex-direction: column; gap: 2px; padding: calc(env(safe-area-inset-top) + 64px) 12px 20px; overflow-y: auto;
     background: var(--card); border-left: 1px solid var(--line); box-shadow: -12px 0 30px rgba(0,0,0,.2);
-    transform: translateX(105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+    transform: translateX(105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; overscroll-behavior: contain; }
   body.navopen header .tabs { transform: none; visibility: visible; transition: transform .22s ease; }
   header .tabs button { flex: none; justify-content: flex-start; gap: 12px; border: 0 !important; border-radius: 10px !important;
     margin: 0 !important; padding: 12px; font-size: 16px; background: transparent; color: var(--ink); min-height: 48px; }
