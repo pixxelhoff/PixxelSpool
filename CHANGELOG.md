@@ -8,6 +8,41 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.16] – 2026-12-04
+
+Fifteenth bundled release: two rows per storage level, reserves without a storage, volume discount, room air, a phone layout in iOS style and wireless reader firmware 0.5.3.
+
+### Added
+- **Front and back row per level** (#177): set "Rows per level" to 2 in the storage editor. Back slots get an H (e.g. S-1-3H). New spools go to the front first, to the back only when the front is full. Above the storage you switch between Front, Back and Both. The spool card says which spool stands in front, and back slots get their own labels.
+- **Reserves without a storage:** Options › Set up storage › "+ Reserve without storage", e.g. a box in the basement, with its own code and dry zone. Spare spools go to the reserve of their storage first, then to one of these. A storage can now have no reserve at all.
+- **Volume discount:** Options › Shopping › Volume discount, with your own steps. All discounted spools count together, lines may be mixed; the lines with volume discount in the Bambu Lab store are ticked. The order dialog suggests the discounted prices, the shopping list shows how many spools are missing for the next step.
+- **Refill RRP:** every line has the RRP with spool and the refill RRP (Bambu Lab store, 12/2026); the line info shows both.
+- **Orders without filament** (nozzles, build plates …) in Options › Shopping, for the credits balance and the spending.
+- **Filament check at print start:** a note shows up once when a Bambu filament does not suit the nozzle (0.2 mm, hardened steel), the enclosure or the AMS (AMS, AMS HT, AMS lite). AMS slots show a warning sign, and the 3MF check and the projects check the lines against the printer too. Can be switched off in Options › Printer.
+- **Room air** (#175): CO₂, fine dust, air quality, temperature and humidity of the printer room from Home Assistant, not tied to a storage. Above the limit, a hint under "Today" says to air the room. Air quality in green, yellow or red.
+- **Own printer picture** (#169): tap the printer picture in Options › Printer to use your own photo.
+- **Today bar:** filament used and prints made today, humidity too high, and more hints (volume discount, unused spools, room air …). Each one can be switched on or off in Options › App.
+- Storage: on wide screens the part below the divider can stand beside the upper part (per storage).
+- Set up storage: a preview button shows the grid as the overview will show it.
+- Wireless reader (firmware 0.5.3): a sound when it is switched on and one when it is connected to PixxelSpool and ready to scan (also after waking up or when the Wi-Fi comes back).
+
+### Changed
+- **Phone layout in iOS style:** a tab bar at the bottom (Storage, Printer, Print, Colors, More) instead of the menu button; the status under "More" is always open. Front/Back/Both and Grid/List in one "View" menu, catalog filters as switches, options as one grouped list with one search field, the spool card with its main actions and a ••• menu.
+- **Scan delivery:** a scanned spool of the parcel is marked at once. The bar shows its color and the proposed slot with "Store here" and "Other slot". Each tile shows where the spool went (› L-2-01); a tap shows the slot in the storage.
+- Running orders keep the arrived spools, ticked and with their slot, until the whole order is in.
+- Earned Bambu Lab credits are added 14 days after the order arrived (pending until then), as Bambu Lab does it. When an order uses credits, a note explains once how they lower the price of each spool.
+- German texts: the same terms everywhere and about 70 long hints shortened.
+- Bambu lines only sold as 0.5 kg spools start with 500 g.
+
+### Fixed
+- **Wireless reader firmware 0.5.3:** after a loose contact at the NFC module (PN532) the reader stayed silent but still showed "ready". It now finds the module again without a restart, and PixxelSpool shows "NFC module not found" while it is missing. Update in Options › NFC reader › "Update over Wi-Fi".
+- iPhone: tapping a field or turning the phone no longer leaves the page zoomed in, so the tab bar and the header stay in place. For this, pinch zoom is off on the iPhone.
+- Phone: nothing makes the page wider than the screen any more; dialogs taller than the screen (e.g. editing a parcel) scroll; a swipe on a spool card or a dialog no longer moves the page behind it.
+- Touch screens with two columns (iPhone Duo unfolded, iPad): the left column (printer, AMS, climate) no longer scrolls on its own; it moves with the page and stops once its end is in view, and its top no longer hides behind the header.
+
+### Removed
+- The unused endpoints `/api/lines` and `/api/lines/all`.
+
 ## [1.0.0-beta.15] – 2026-12-03
 
 Fourteenth bundled release: the color catalog now matches the current Bambu Lab store, plus fixes.

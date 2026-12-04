@@ -8,6 +8,41 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.16] – 2026-12-04
+
+Fünfzehnte Sammelversion: zwei Reihen pro Lager-Ebene, Reserven ohne Lager, Mengenrabatt, Raumluft, ein Handy-Layout im iOS-Stil und Funkleser-Firmware 0.5.3.
+
+### Neu
+- **Vordere und hintere Reihe pro Ebene** (#177): im Lager-Editor „Reihen pro Ebene“ auf 2 stellen. Hintere Plätze bekommen ein H (z. B. S-1-3H). Neue Rollen kommen erst nach vorne, nach hinten erst, wenn vorne voll ist. Über dem Lager schaltest du zwischen Vorne, Hinten und Beide um. Die Rollenkarte sagt, welche Rolle davor steht, und hintere Plätze bekommen eigene Etiketten.
+- **Reserven ohne Lager:** Optionen › Lager einrichten › „+ Reserve ohne Lager“, z. B. eine Kiste im Keller, mit eigenem Code und Trockenzone. Ersatzrollen kommen zuerst in die Reserve ihres Lagers, dann in eine davon. Ein Lager kann jetzt auch ganz ohne Reserve sein.
+- **Mengenrabatt:** Optionen › Einkauf › Mengenrabatt, mit eigenen Stufen. Alle rabattierten Rollen zählen zusammen, Linien dürfen gemischt sein; die Linien mit Mengenrabatt im Bambu-Lab-Shop sind angehakt. Der Bestell-Dialog schlägt die rabattierten Preise vor, die Einkaufsliste zeigt, wie viele Rollen bis zur nächsten Stufe fehlen.
+- **Refill-UVP:** Jede Linie hat die UVP mit Spule und die Refill-UVP (Bambu-Lab-Shop, 12.2026); die Linien-Info zeigt beide.
+- **Bestellungen ohne Filament** (Düsen, Druckplatten …) unter Optionen › Einkauf, für das Credit-Guthaben und die Ausgaben.
+- **Filament-Prüfung beim Druckstart:** Einmal kommt ein Hinweis, wenn ein Bambu-Filament nicht zur Düse (0,2 mm, gehärteter Stahl), zum Gehäuse oder zum AMS (AMS, AMS HT, AMS lite) passt. AMS-Plätze zeigen ein Warnzeichen, und die 3MF-Prüfung und die Projekte prüfen die Linien auch gegen den Drucker. Abschaltbar unter Optionen › Drucker.
+- **Raumluft** (#175): CO₂, Feinstaub, Luftqualität, Temperatur und Luftfeuchte im Druckerraum aus Home Assistant, unabhängig vom Lager. Über dem Grenzwert erinnert ein Hinweis unter „Heute“ ans Lüften. Luftqualität in Grün, Gelb oder Rot.
+- **Eigenes Druckerbild** (#169): unter Optionen › Drucker auf das Druckerbild tippen und ein eigenes Foto verwenden.
+- **Heute-Leiste:** heute verbrauchtes Filament und heutige Drucke, zu hohe Luftfeuchte und weitere Hinweise (Mengenrabatt, ungenutzte Rollen, Raumluft …). Jeder lässt sich unter Optionen › App ein- oder ausschalten.
+- Lager: Auf breiten Bildschirmen kann der Teil unter der Trennlinie rechts neben dem oberen Teil stehen (je Lager).
+- Lager einrichten: Ein Vorschau-Knopf zeigt das Raster so, wie es die Übersicht zeigt.
+- Funkleser (Firmware 0.5.3): ein Ton beim Einschalten und einer, sobald er mit PixxelSpool verbunden und bereit zum Scannen ist (auch nach dem Aufwachen oder wenn das WLAN wieder da ist).
+
+### Geändert
+- **Handy-Layout im iOS-Stil:** eine Tab-Leiste unten (Lager, Drucker, Drucken, Farben, Mehr) statt des Menü-Knopfs; der Status unter „Mehr“ ist immer offen. Vorne/Hinten/Beide und Raster/Liste in einem Menü „Ansicht“, Katalog-Filter als Schalter, Optionen als eine gruppierte Liste mit nur einem Suchfeld, die Rollenkarte mit Hauptaktionen und einem •••-Menü.
+- **Lieferung scannen:** Eine gescannte Rolle aus dem Paket wird sofort markiert. Die Leiste zeigt ihre Farbe und den vorgeschlagenen Platz mit „Hier einlagern“ und „Anderen Platz“. Jede Kachel zeigt, wohin die Rolle kam (› L-2-01); ein Tipp zeigt den Platz im Lager.
+- Laufende Bestellungen behalten angekommene Rollen abgehakt und mit ihrem Platz, bis die ganze Bestellung da ist.
+- Verdiente Bambu-Lab-Credits werden 14 Tage nach Ankunft der Bestellung gutgeschrieben (bis dahin ausstehend), wie bei Bambu Lab. Werden bei einer Bestellung Credits eingesetzt, erklärt ein Hinweis einmal, wie sie den Preis jeder Rolle senken.
+- Deutsche Texte: überall die gleichen Begriffe, rund 70 lange Hinweise gekürzt.
+- Bambu-Linien, die es nur als 0,5-kg-Rolle gibt, starten mit 500 g.
+
+### Behoben
+- **Funkleser-Firmware 0.5.3:** Nach einem Wackelkontakt am NFC-Baustein (PN532) blieb der Leser stumm, zeigte aber weiter „bereit“. Jetzt findet er den Baustein ohne Neustart wieder, und PixxelSpool zeigt „NFC-Baustein nicht gefunden“, solange er fehlt. Update unter Optionen › NFC-Leser › „Über WLAN aktualisieren“.
+- iPhone: Nach dem Tippen in ein Feld oder dem Drehen bleibt die Seite nicht mehr vergrößert, Tab-Leiste und Kopfzeile bleiben an ihrem Platz. Dafür ist das Zoomen mit zwei Fingern auf dem iPhone aus.
+- Handy: Nichts macht die Seite mehr breiter als den Bildschirm; Fenster, die höher als der Bildschirm sind (z. B. Paket bearbeiten), lassen sich scrollen; Wischen auf einer Rollenkarte oder in einem Fenster bewegt nicht mehr die Seite dahinter.
+- Touch-Bildschirme mit zwei Spalten (iPhone Duo aufgeklappt, iPad): Die linke Spalte (Drucker, AMS, Klima) scrollt nicht mehr extra, sondern mit der Seite und bleibt stehen, sobald ihr Ende sichtbar ist; ihr oberer Teil verschwindet nicht mehr hinter der Kopfzeile.
+
+### Entfernt
+- Die ungenutzten Schnittstellen `/api/lines` und `/api/lines/all`.
+
 ## [1.0.0-beta.15] – 2026-12-03
 
 Vierzehnte Sammelversion: Der Farben-Katalog entspricht jetzt dem aktuellen Bambu-Lab-Shop, dazu Fehlerbehebungen.
