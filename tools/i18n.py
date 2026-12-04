@@ -5,7 +5,7 @@
     python3 tools/i18n.py --keys     # print all source texts
 
 Source texts come from
-  - static/app.js, static/intro.js and static/film.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS and btn("…", "…")
+  - static/app.js, static/intro.js and static/film.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
   - static/index.html: static text and placeholder/title/aria-label
   - Python code: error and status messages (f-strings become {0}, {1} …)
   - EXTRA below: texts that only occur as data (history, printer state …)
@@ -143,6 +143,9 @@ def js_keys() -> set:
         pat = r'\b(?:title|text): ' + STR if name == "TOUR" else r'\["\w+", ' + STR
         for sm in re.finditer(pat, blk):
             keys.add(_unesc(sm.group(1)))
+    a = src.index("const TODAY_GROUPS = [")   # group names of the "Today" hints in Options
+    for sm in re.finditer(r'\[' + STR + r', \[', src[a:src.index(";\n", a)]):
+        keys.add(_unesc(sm.group(1)))
     for sm in re.finditer(r'\bbtn\("\w+", ' + STR, src):
         keys.add(_unesc(sm.group(1)))
     a = src.index("const I18N = {")

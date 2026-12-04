@@ -287,18 +287,22 @@
       <h2 class="optgroup">App</h2>
     <div class="tool nofold" id="viewtool">
       <h3>Appearance</h3>
-      <div class="optrow"><span>Color scheme</span><div class="seg on-always" id="themeseg"><button data-theme-opt="system">System</button><button data-theme-opt="light">Light</button><button data-theme-opt="dark">Dark</button></div></div>
-      <div class="optrow"><span title="Automatic: on phones, iPhone Duo and tablets in landscape; on a PC the bar at the top"><span class="beta" title="Experimental">β</span>Side menu <span class="sub">Experimental</span></span><div class="seg on-always" id="railseg"><button data-rail-opt="auto">Automatic</button><button data-rail-opt="on">On</button><button data-rail-opt="off">Off</button></div></div>
-      <div class="optrow"><span title="How a spool, a color and a print look when you tap them">Detail view</span><div class="seg on-always" id="detseg"><button data-det-opt="new">New</button><button data-det-opt="classic">Classic</button></div></div>
-      <div class="optrow"><span>Design film</span><button type="button" class="small" id="filmbtn">Play</button></div>
-      <label class="check toggle"><input type="checkbox" id="showreach"> <span>Show how long a color lasts (from your usage)</span></label>
-      <div class="optrow"><span>Sound when scanning</span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
+      <div class="optrow"><span>Color scheme<small class="devonly">Only this device</small></span><div class="seg on-always" id="themeseg"><button data-theme-opt="system">System</button><button data-theme-opt="light">Light</button><button data-theme-opt="dark">Dark</button></div></div>
+      <div class="optrow"><span title="Automatic: on phones, iPhone Duo and tablets in landscape; on a PC the bar at the top"><span class="beta" title="Experimental">β</span>Side menu <span class="sub">Experimental</span><small class="devonly">Only this device</small></span><div class="seg on-always" id="railseg"><button data-rail-opt="auto">Automatic</button><button data-rail-opt="on">On</button><button data-rail-opt="off">Off</button></div></div>
+      <div class="optrow"><span title="How a spool, a color and a print look when you tap them">Detail view<small class="devonly">Only this device</small></span><div class="seg on-always" id="detseg"><button data-det-opt="new">New</button><button data-det-opt="classic">Classic</button></div></div>
+      <div class="optrow"><span>Storage view on iPhone<small class="devonly">Only this device</small></span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
+      <div class="optrow"><span>Show how long a color lasts<small class="devonly">Estimated from your usage</small></span><label class="tgl"><input type="checkbox" role="switch" id="showreach" aria-label="Show how long a color lasts"><span class="tglui" aria-hidden="true"></span></label></div>
+    </div>
+    <div class="tool nofold" id="todaytool">
+      <h3>“Today” bar</h3>
+      <p class="sub">Which hints the bar above the storage shows.</p>
+      <div id="todayopts" class="tdygrid"></div>
+    </div>
+    <div class="tool nofold" id="scantool">
+      <h3>Scanning and history</h3>
+      <div class="optrow"><span>Sound when scanning<small class="devonly">Only this device</small></span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
       <p class="sub" id="soundinfo"></p>
-      <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric"></span></div>
-      <div class="optrow"><span>“Today” bar <span class="sub">Which hints it shows</span></span></div>
-      <div id="todayopts" class="bulkgrid"></div>
-      <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
-      <p class="sub">Color scheme, sound and storage view apply to this device only, everything else to all devices.</p>
+      <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric" aria-label="Entries in history"></span></div>
     </div>
     <div class="tool nofold" id="langtool">
       <h3>Language and format</h3>
@@ -312,6 +316,7 @@
       <div class="optrow"><span>Short introduction</span><button class="small" id="touropen">Show</button></div>
       <div class="optrow"><span>Setup assistant</span><button class="small" id="wizopen">Start</button></div>
       <p class="sub">Goes through reader, storage, printer and Home Assistant step by step, like on the first start.</p>
+      <div class="optrow"><span>Design film <span class="sub">about 40 seconds, with sound</span></span><button class="small" id="filmbtn">Play</button></div>
     </div>
     </div>
     <div class="optcat" data-cat="system" data-ico="server">

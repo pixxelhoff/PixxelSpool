@@ -1711,9 +1711,17 @@ const TODAY_HINTS = [["prints", "Prints today", true], ["used", "Filament used t
   ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false],
   ["air", "Room air: CO₂ or fine dust too high", true], ["room", "Room air: current values", false]];
 const todayOn = (id) => (SET().today || {})[id] ?? TODAY_HINTS.find((h) => h[0] === id)?.[2] ?? true;
+// in Options the hints are grouped by what they are about, each with a switch
+const TODAY_GROUPS = [["Prints and printers", ["prints", "used", "running", "hms", "fit"]], ["Storage", ["humid", "gone", "returns", "dry", "idle"]],
+  ["Shopping", ["low", "list", "orders", "bulk"]], ["Reader", ["reader", "rupdate"]], ["Room air", ["air", "room"]]];
+const unprefix = (t, g) => (t.startsWith(g + ": ") ? t.slice(g.length + 2).replace(/^./, (c) => c.toUpperCase()) : t);   // "Room air: …" under "Room air"
 function drawTodayOpts() {
   const box = $("#todayopts"); if (!box) return;
-  box.innerHTML = TODAY_HINTS.map(([id, label]) => `<label class="chk"><input type="checkbox" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}> ${esc(L(label))}</label>`).join("");
+  const lab = Object.fromEntries(TODAY_HINTS.map(([id, label]) => [id, label]));
+  const left = TODAY_HINTS.map((h) => h[0]).filter((id) => !TODAY_GROUPS.some((g) => g[1].includes(id)));   // a new hint without a group
+  const groups = left.length ? [...TODAY_GROUPS, ["More", left]] : TODAY_GROUPS;
+  box.innerHTML = groups.map(([g, ids]) => `<div class="tdygrp"><h4>${esc(L(g))}</h4>${ids.map((id) =>
+    `<label class="tgl tdyrow"><span>${esc(unprefix(L(lab[id]), L(g)))}</span><input type="checkbox" role="switch" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("")}</div>`).join("");
   box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveSettings({ today: { ...(SET().today || {}), [c.dataset.tdy]: c.checked } }).then(() => { drawToday(); drawClimWarn(); })));
 }
 function drawToday() {
@@ -5146,7 +5154,7 @@ const icon = (k) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${
 const TOOL_ICONS = {
   manualtool: "plus", brandtool: "tag", pricetool: "cash", ordertool: "truck", bulktool: "cash", mintool: "alert", batchtool: "scan", audittool: "check", spoolstool: "spool",
   bambutool: "printer", readertool: "nfc", hatool: "home", remotetool: "globe", pushtool: "bell",
-  layouttool: "grid", warntool: "alert", viewtool: "contrast", langtool: "globe", helptool: "info",
+  layouttool: "grid", warntool: "alert", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
   backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
   abouttool: "info", legaltool: "scale", usedtool: "trash",
 };
