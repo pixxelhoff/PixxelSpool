@@ -2421,26 +2421,31 @@ const askConfirm = (text, o) => ask(text, o);
     e.preventDefault();
   }, { passive: false });
 }
-// 1.1: the spool card comes and goes with a movement. Phones: the sheet glides up from the bottom and back down.
-// Wider screens: the panel grows to the card and its parts fade in; on close they fade out and it shrinks back.
-// Redraws of an open card (refresh, edits) stay still.
+// 1.1: the spool card comes and goes with a movement. Phones: the sheet glides up from the bottom and back down
+// (a gap keeps the place of the small panel, so the page does not jump). Wider screens: the panel takes its new size
+// at once and only its content fades (animating the height made every glass card below re-blur each frame and stutter
+// in WebKit). Redraws of an open card (refresh, edits) stay still.
 function render() {
   const el = $("#panel");
   if (el._leave) { if (!panel) return; el._leave(); }   // a card is leaving: let it, unless a new one opens
   const had = !!el._card, calm = CALM.matches || !el.getClientRects().length;
   if (had && !panel && !calm) return leaveCard(el);
-  const h0 = el.getBoundingClientRect().height;
+  const r0 = el.getBoundingClientRect(), cs0 = getComputedStyle(el), inFlow = cs0.position !== "fixed";
   paint(); el._card = !!panel;
-  if (!had && panel && !calm) enterCard(el, h0);
+  if (!had && panel && inFlow && sheetMode(el)) holdPlace(el, r0.height, cs0);
+  if (!had && panel && !calm) enterCard(el);
 }
 const sheetMode = (el) => getComputedStyle(el).position === "fixed";
-function enterCard(el, h0) {
-  if (sheetMode(el)) {
-    el.animate([{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(.32,.72,0,1)" });
-    return;
-  }
-  slideHeight(el, h0, el.getBoundingClientRect().height);
-  fadeInParts([...el.children].filter((x) => !x.matches(".sheetclose")));
+// the small panel became the sheet: an empty block of its size stays where it was (removed when the sheet closes)
+function holdPlace(el, h, cs) {
+  const gap = document.createElement("div"); gap.className = "panelgap"; gap.setAttribute("aria-hidden", "true");
+  Object.assign(gap.style, { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom });
+  el.after(gap);
+}
+function enterCard(el) {
+  if (sheetMode(el)) { el.animate([{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(.32,.72,0,1)" }); return; }
+  const parts = [...el.children].filter((x) => !x.matches(".sheetclose"));
+  parts.forEach((x) => x.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" }));
 }
 function leaveCard(el) {
   el._card = false; el.style.pointerEvents = "none";
@@ -2450,20 +2455,20 @@ function leaveCard(el) {
     if (!live) return; live = false; el._leave = null;
     anims.forEach((a) => a.cancel()); el.style.pointerEvents = "";
     if (now) return;                                   // a new card takes over (render goes on)
-    const h0 = el.getBoundingClientRect().height;
     paint();
-    if (!sheet) { slideHeight(el, h0, el.getBoundingClientRect().height); fadeInParts([...el.children]); }
+    if (!sheet) [...el.children].forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }));
   };
   el._leave = () => done(true);
   if (sheet) anims.push(el.animate([{ transform: "none" }, { transform: "translateY(105%)" }], { duration: 280, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
-  else [...el.children].forEach((x) => anims.push(x.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 150, easing: "ease-in", fill: "forwards" })));
+  else [...el.children].forEach((x) => anims.push(x.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 120, easing: "ease-in", fill: "forwards" })));
   const end = () => done(false);
   anims[0] ? (anims[0].onfinish = end) : end();
-  setTimeout(end, 500);   // never stay half gone (throttled tabs fire onfinish late)
+  setTimeout(end, 450);   // never stay half gone (a hidden tab fires onfinish late)
 }
 function paint() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
+  if (!p) document.querySelectorAll(".panelgap").forEach((g) => g.remove());
   if (deliv) drawDelivery();      // a scanned spool of the delivery shows up there before it is stored
   if (!p) {
     el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${T("idleTitle")}</h3></div>`;
