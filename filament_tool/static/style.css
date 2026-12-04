@@ -468,6 +468,8 @@ header img.logo { margin-right: -10px; }
   .navstatus details[open] summary b::after { transform: rotate(90deg); }
   .navstatus ul { list-style: none; margin: 4px 0 0; padding: 0 12px; }
   .navstatus li { padding: 3px 0; }
+  .navstatus .navhead { padding: 6px 0 2px; }
+  .navstatus .navhead b { color: var(--ink); font-size: 14px; }
   .navdim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.3); }
   body.navopen .burger { position: relative; z-index: 31; }
 }
@@ -2180,6 +2182,8 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .ordrows li.arrived > :not(.arrat):not(.arrok) { opacity: .6; }
 .ordrows li.arrived .arrat { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ordrows li.arrived .arrok { flex: none; color: var(--good); font-weight: 600; font-size: 13px; }
+.ordrows li.arrived .arrat .arrok { font-size: inherit; font-weight: 700; }
+.ordrows li.arrived .arrat { white-space: nowrap; }
 .parcel.came { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
 .ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }

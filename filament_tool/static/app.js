@@ -5,6 +5,13 @@
 // User-facing texts are written in English and translated via L()/T()/tr() with the dictionaries in
 // filament_tool/locales/*.json; run tools/i18n.py after adding or changing texts.
 "use strict";
+// iOS zooms in when a field with small text is tapped, and keeps an old zoom when the screen changes size
+// (folding, rotating). Fixed bars (tab bar, sheets, header) then drift while scrolling. maximum-scale=1 stops that
+// automatic zoom; iOS still lets the user zoom with two fingers. Only on iOS: elsewhere it would block zooming.
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp && !/maximum-scale/.test(vp.content)) vp.content += ", maximum-scale=1";
+}
 const $ = (s) => document.querySelector(s);
 // escape text for use inside HTML
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -892,7 +899,6 @@ async function openSlotHash() {
   else { highlight(id); toast(L("Slot {0} is free", id)); }
 }
 window.addEventListener("hashchange", openSlotHash);
-let navInfoOpen = false;
 // remaining filament: red at or below the "low" threshold from the options, amber up to twice that, else green
 const remainCls = (p) => { const low = +(SET().low_remain_pct ?? 5) || 5; return p <= low ? "rbad" : p <= Math.max(20, low * 2) ? "rwarn" : "rok"; };
 // "not set up" = nothing configured yet (switched off on purpose still counts as set up): show no status for it
@@ -938,9 +944,8 @@ function drawStats() {
   st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : warn ? "warn" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
     <div class="statsbody">${body}</div>`;
   st.querySelector(".statsfold").onclick = (e) => { e.stopPropagation(); $("#bell").classList.remove("open"); st.classList.toggle("open"); fitPop(st.querySelector(".statsbody")); };   // one menu at a time
-  // burger menu: status at the top, collapsible (closed after every load)
-  $("#navstatus").innerHTML = `<details ${navInfoOpen ? "open" : ""}><summary><b>${L("Status")}</b></summary>${body}</details>`;
-  $("#navstatus details").ontoggle = (e) => (navInfoOpen = e.target.open);   // starts closed after every load
+  // "More" menu: status at the top, always open (the main views moved to the tab bar, so there is room)
+  $("#navstatus").innerHTML = `<div class="navhead"><b>${L("Status")}</b></div>${body}`;
 }
 // status menu: running version, result of the last update check and a round arrow to check now
 const RELOAD_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
@@ -3021,7 +3026,7 @@ function ordSection(ordered) {
     return `<div class="ordgrp"><b>${esc(t)}</b><span class="sub"> · ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}</span>
       <span class="grow"></span>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>`; };
   // #115: slim rows (count, color, price); shop, refill, status and quantity only after "Edit"
-  const arrRow = (p) => `<li class="arrived">${sw(p)}<b class="oqty">${p.qty || 1}×</b><span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${p.refill ? " · " + L("Refill") : ""}${p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""}</span></span>${(p.slots || []).filter(Boolean).length ? `<button class="small arrat" data-arrgo="${esc(p.slots.filter(Boolean)[0])}">→ ${p.slots.filter(Boolean).map(esc).join(", ")}</button>` : ""}<span class="arrok">✓ ${L("Arrived")}</span></li>`;
+  const arrRow = (p) => `<li class="arrived">${sw(p)}<b class="oqty">${p.qty || 1}×</b><span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${p.refill ? " · " + L("Refill") : ""}${p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""}</span></span>${(p.slots || []).filter(Boolean).length ? `<button class="small arrat" data-arrgo="${esc(p.slots.filter(Boolean)[0])}" title="${esc(L("Arrived"))}"><span class="arrok">✓</span> ${p.slots.filter(Boolean).map(esc).join(", ")}</button>` : `<span class="arrok">✓ ${L("Arrived")}</span>`}</li>`;
   const items = (list) => `<ul class="shop ordrows">${open(list).map((p) => chipP(p, (p.refill ? " · " + L("Refill") : "") + (p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""), true)
     .replace(/<span class="grow">/, `<b class="oqty">${p.qty || 1}×</b><span class="grow">`)).join("")}${list.filter((x) => x.arrived).map(arrRow).join("")}</ul>`;
   // #71: an order can come in several parcels: each with carrier and tracking number, then what is not shipped yet
