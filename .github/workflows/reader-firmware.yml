@@ -39,7 +39,7 @@ jobs:
           mkdir -p site/reader
           cp -r firmware/esphome-reader/web/out/. site/reader/
           printf '<!doctype html><meta http-equiv="refresh" content="0; url=https://github.com/%s">\n' "$GITHUB_REPOSITORY" > site/index.html
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -51,4 +51,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
