@@ -10,12 +10,12 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [1.1.0-beta.1] – 2026-12-04
 
-Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rollen, Farben und Drucke und ein kurzer Film dazu.
+Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rollen, Farben und Drucke.
 
 ### Neu
-- Neues Design in Liquid Glass: Karten, Menüs und Fenster aus Glas, auf dem Handy eine Tab-Leiste aus Glas, die beim Scrollen kleiner wird, und eine Linse, die zwischen den Tabs gleitet (auch beim Ziehen über die Leiste).
+- Neues Design in Liquid Glass: Karten, Menüs und Fenster aus Glas, auf dem Handy eine Tab-Leiste aus Glas, die beim Scrollen kleiner wird.
 - Neue Detailansicht für Rollen, Farben und Drucke: oben das Wichtigste, Kacheln für Bestand, Rest, Verbrauch und Kosten, der Rest als Liste. Die klassische Ansicht gibt es weiter unter Optionen › App › Detailansicht.
-- Rollen-Karte: Tippen auf ein Datum wechselt alle Daten zwischen Datum und „vor … Tagen“; die Seriennummer als aufklappbare Zeile; „Leer“ neben dem Hauptknopf.
+- Rollen-Karte: Tippen auf ein Datum wechselt alle Daten zwischen Datum und „vor … Tagen“.
 - Druck-Karte: das Bild des Druckers oben; Mengen, Projekt, Umbenennen und Entfernen an einer Stelle. „Letzte Drucke“ in der Statistik öffnet sie.
 - Farben: Einkaufsliste und laufende Bestellungen als zwei Knöpfe, jeder öffnet ein Fenster.
 - Drucken: „Projekt planen“, „3MF prüfen“ und „Farbe aus Bild“ als Knöpfe, jeder öffnet ein Fenster; ohne Druckauftrag eine kleine Status-Kachel.
@@ -24,8 +24,8 @@ Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rol
 - Optionen › App: „Anzeigen, wie lange eine Farbe reicht“ lässt sich abschalten.
 
 ### Geändert
-- Aufklappen und Zuklappen ist weich: der Inhalt blendet ein und aus (kein Stocken in Safari oder der Mac-App); die •••-Menüs sowie Status- und Glocken-Menü springen aus ihrem Knopf.
-- Drucker-Karte: aufgeklappt im neuen Design mit immer sichtbarer Kamera, zugeklappt als Kacheln; Temperaturen zwei pro Zeile.
+- Aufklappen und Zuklappen ist weich: der Inhalt blendet ein und aus; die •••-Menüs sowie Status- und Glocken-Menü springen aus ihrem Knopf.
+- Drucker-Karte: aufgeklappt im neuen Design mit immer sichtbarer Kamera, zugeklappt als Kacheln.
 - Lager: „Heute“ als Glas-Chips mit Icons (auf dem Handy als eine Liste); größere Überschriften für Lager, Reserve und Verlauf; Reserve-Regale und Verlauf (pro Tag) als gruppierte Listen.
 - Fragen als Glas-Dialog.
 - Die Rollen-Karte gleitet herein und wieder hinaus (auf dem Handy von unten hoch und wieder runter).

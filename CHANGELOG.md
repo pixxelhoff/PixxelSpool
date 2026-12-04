@@ -10,12 +10,12 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [1.1.0-beta.1] – 2026-12-04
 
-A new look: Liquid Glass all over the app, a new detail view for spools, colors and prints, and a short film about it.
+A new look: Liquid Glass all over the app, a new detail view for spools, colors and prints.
 
 ### Added
-- New design in Liquid Glass: cards, menus and windows of glass, a glass tab bar on phones that gets smaller while you scroll, and a lens that glides between the tabs (also when you drag along the bar).
+- New design in Liquid Glass: cards, menus and windows of glass, a glass tab bar on phones that gets smaller while you scroll.
 - New detail view for spools, colors and prints: a head with the most important facts, tiles for stock, remaining filament, usage and cost, and the rest as a list. The classic view stays available in Options › App › Detail view.
-- Spool card: tap a date to switch all dates between the date and "… days ago"; the serial number as a fold-out row; "Empty" next to the main button.
+- Spool card: tap a date to switch all dates between the date and "… days ago".
 - Print card: the printer's picture in the head; amounts, project, rename and remove in one place. Recent prints in the statistics open it.
 - Colors view: shopping list and running orders as two buttons, each opens a window.
 - Print page: Plan a project, Check 3MF and Color from picture as buttons, each opens a window; without a print job a small status tile.
@@ -24,8 +24,8 @@ A new look: Liquid Glass all over the app, a new detail view for spools, colors 
 - Options › App: "Show how long a color lasts" can be turned off.
 
 ### Changed
-- Folds open and close smoothly: the content fades in and out (no stutter in Safari or the Mac app); the ••• menus and the status and bell menus spring out of their button.
-- Printer card: opened in the new design with the camera always shown, folded as tiles; temperatures two per row.
+- Folds open and close smoothly: the content fades in and out; the ••• menus and the status and bell menus spring out of their button.
+- Printer card: opened in the new design with the camera always shown, folded as tiles.
 - Storage: "Today" as glass chips with icons (on phones one list); larger heads for storage, reserve and history; reserve shelves and the history (per day) as grouped lists.
 - Questions as a glass alert.
 - The spool card glides in and out (on phones up from the bottom and back down).
