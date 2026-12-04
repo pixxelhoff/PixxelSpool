@@ -3230,15 +3230,16 @@ function toneWav(notes, { len, gain = 0.9, echo = 0.12, echoGain = 0.22 }) {
   return URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
 }
 const BELL = [[1, 1], [2, 0.18], [3.01, 0.06]];   // bright, glassy
+const MARIMBA = [[1, 1], [3.93, 0.22], [9.9, 0.04]];   // warm, wooden
 const SOUND = {
   // read ok: two quick rising notes, D6 – A6, like a modern "done"
   ok: () => toneWav([{ f: 1175, t: 0, d: 0.22, decay: 16, parts: BELL, glide: 0.02 }, { f: 1760, t: 0.07, d: 0.45, decay: 9, parts: BELL, glide: 0.02 }], { len: 0.62 }),
   // error: two short, round falling notes, no buzz
   err: () => toneWav([{ f: 466, t: 0, d: 0.16, decay: 14, parts: [[1, 1], [2, 0.35], [3, 0.12]], drive: 0.8 },
     { f: 349, t: 0.13, d: 0.32, decay: 10, parts: [[1, 1], [2, 0.35], [3, 0.12]], drive: 0.8 }], { len: 0.55, gain: 0.85, echoGain: 0 }),
-  // notification: one soft glassy ping with an echo
-  note: () => toneWav([{ f: 1568, t: 0, d: 0.7, decay: 6.5, parts: [[1, 1], [2.76, 0.12], [5.4, 0.04]], glide: 0.01 },
-    { f: 2349, t: 0.05, d: 0.5, decay: 9, amp: 0.35, parts: [[1, 1]] }], { len: 0.9, gain: 0.7, echo: 0.16, echoGain: 0.3 }),
+  // notification: a warm wooden double knock on one note (A5), lower and rounder than "ok", neither rising nor falling
+  note: () => toneWav([{ f: 880, t: 0, d: 0.4, decay: 11, parts: MARIMBA }, { f: 880, t: 0.17, d: 0.5, decay: 9, amp: 0.8, parts: MARIMBA }],
+    { len: 0.85, gain: 0.8, echo: 0.21, echoGain: 0.18 }),
 };
 const sounds = { ok: new Audio(SOUND.ok()), err: new Audio(SOUND.err()), note: new Audio(SOUND.note()) };
 Object.values(sounds).forEach((a) => { a.preload = "auto"; a.setAttribute("playsinline", ""); });
