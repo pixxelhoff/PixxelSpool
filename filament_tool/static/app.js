@@ -429,27 +429,74 @@ ordOpen = pref("ordFold", "0") === "1";     // #69/#73: "Running orders" too, an
 try { ordOpenIds = JSON.parse(pref("ordOpenIds", "[]")) || []; } catch { ordOpenIds = []; }
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let amsOpen = pref("amsOpen", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
-// phones: an iOS-style tab bar with the main views at the bottom; the others are under "More" (the menu)
+// phones: an iOS-style tab bar with the main views at the bottom; the others are under "More" (the menu).
+// Liquid Glass as in iOS 26: a floating glass capsule with a sliding lens behind the active tab and "More" as
+// its own round glass button; scrolling down shrinks the capsule to the active tab, scrolling up brings it back
 const TABBAR = ["storage", "printerview", "print", "catalog"];
 (() => {
   const bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar";
+  const cap = document.createElement("div"); cap.className = "tabcap";
+  cap.innerHTML = '<span class="tabknob2" aria-hidden="true"></span>';
   for (const v of TABBAR) {
     const src = document.querySelector(`#nav [data-view="${v}"]`); if (!src) continue;
-    const b = src.cloneNode(true); b.classList.remove("phoneonly"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); bar.append(b);
+    const b = src.cloneNode(true); b.classList.remove("phoneonly"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); cap.append(b);
   }
-  bar.insertAdjacentHTML("beforeend", `<button id="tabmore" type="button"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span>More</span></button>`);
+  bar.append(cap);
+  bar.insertAdjacentHTML("beforeend", `<button id="tabmore" type="button" aria-expanded="false"><svg class="ico dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><svg class="ico xmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span>More</span></button>`);
+  // the shrunk capsule: a tap only brings it back (no view change)
+  cap.addEventListener("click", (e) => { if (document.body.classList.contains("tabmin")) { e.stopPropagation(); e.preventDefault(); tabMin(false); } }, true);
   document.body.append(bar);
 })();
+const tabbarOn = () => matchMedia("(max-width: 700px)").matches && !document.body.classList.contains("rail") && !document.body.classList.contains("toptabs");
 function syncTabbar() {
   for (const b of document.querySelectorAll("#tabbar [data-view]")) {
     const s = document.querySelector(`#nav [data-view="${b.dataset.view}"]`);
     if (s) { b.hidden = s.hidden; b.querySelector("span").textContent = s.querySelector("span").textContent; }
   }
-  const m = $("#tabmore"); if (m) { m.querySelector("span").textContent = L("More"); m.classList.toggle("on", !TABBAR.includes(view)); }
+  const m = $("#tabmore"); if (m) { m.querySelector("span").textContent = L("More"); m.setAttribute("aria-label", L("More")); m.classList.toggle("on", !TABBAR.includes(view)); }
+  if (!TABBAR.includes(view)) tabMin(false);
+  requestAnimationFrame(() => moveBarKnob(true));
+}
+// the lens behind the active tab of the capsule: slides over like a drop of water
+let barKnobAt = null;
+function moveBarKnob(animate = false) {
+  const cap = $("#tabbar .tabcap"), k = cap?.querySelector(".tabknob2"), b = cap?.querySelector("button.on:not([hidden])");
+  if (!k) return;
+  k.classList.toggle("none", !b);
+  if (!b) { barKnobAt = null; return; }
+  if (!b.offsetWidth) return;   // the bar is not shown (wide screen)
+  const to = { left: b.offsetLeft, width: b.offsetWidth };
+  if (animate && barKnobAt && (barKnobAt.left !== to.left || barKnobAt.width !== to.width) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const from = barKnobAt, l = Math.min(from.left, to.left), w = Math.max(from.left + from.width, to.left + to.width) - l;
+    k.animate([{ left: from.left + "px", width: from.width + "px", transform: "scale(1)" },
+      { left: l + "px", width: w + "px", transform: "scale(1.06, .9)", offset: 0.45 },
+      { left: to.left + "px", width: to.width + "px", transform: "scale(1)" }], { duration: 520, easing: "cubic-bezier(.3,1.3,.5,1)" });
+  }
+  Object.assign(k.style, { left: to.left + "px", width: to.width + "px" });
+  barKnobAt = to;
+}
+// scrolling down shrinks the bar, scrolling up (or reaching the top) brings it back
+function tabMin(on) {
+  const b = document.body.classList;
+  if (on && (!TABBAR.includes(view) || b.contains("navopen"))) on = false;
+  if (b.contains("tabmin") === on) return;
+  b.toggle("tabmin", on);
+  setTimeout(() => moveBarKnob(false), 380);
+}
+{ let lastY = scrollY, acc = 0;
+  addEventListener("scroll", () => {
+    const y = scrollY, d = y - lastY; lastY = y;
+    if (!tabbarOn()) return;
+    if (y < 60) { acc = 0; return tabMin(false); }
+    acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;   // a little way in one direction, not every twitch
+    if (acc > 24) tabMin(true); else if (acc < -24) tabMin(false);
+  }, { passive: true });
+  addEventListener("resize", () => moveBarKnob(false));
+  if (window.ResizeObserver) new ResizeObserver(() => moveBarKnob(false)).observe($("#tabbar .tabcap"));
 }
 document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
-function openNav() { document.body.classList.add("navopen"); $("#navdim").hidden = false; }
-function closeNav() { document.body.classList.remove("navopen"); $("#navdim").hidden = true; }
+function openNav() { tabMin(false); document.body.classList.add("navopen"); $("#navdim").hidden = false; $("#tabmore")?.setAttribute("aria-expanded", "true"); }
+function closeNav() { document.body.classList.remove("navopen"); $("#navdim").hidden = true; $("#tabmore")?.setAttribute("aria-expanded", "false"); }
 $("#burger").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
 $("#navdim").onclick = closeNav;
 $("#tabmore").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
@@ -1110,7 +1157,7 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest("#stats")) $("#stats").classList.remove("open");
   if (!e.target.closest("#bell")) $("#bell").classList.remove("open");
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#stats").classList.remove("open"); $("#bell").classList.remove("open"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#stats").classList.remove("open"); $("#bell").classList.remove("open"); if (document.body.classList.contains("navopen")) { closeNav(); $("#tabmore")?.focus(); } } });
 
 // ------------------------------------------------------------ notifications (bell)
 const bell = { unread: 0, last: null, items: [] };
@@ -2037,6 +2084,7 @@ function highlight(slotId, scroll = true, spoolId = null) {
 function markPick() {
   document.querySelectorAll(".target, .swaptarget").forEach((e) => e.classList.remove("target", "swaptarget"));   // #136: the orange swap marks too
   $("#pickhint").hidden = !pick;
+  document.body.classList.toggle("picking", !!pick);   // phones: the spool card steps aside so the slots can be tapped
   if (cabMode === "list" && $("#spoollist").hidden === !pick) return drawStorage();   // grid while picking a slot, list again after
   if (!pick) return;
   $("#pickhint").innerHTML = `<span>${esc(pick.label)}</span><button id="pickcancel">${T("cancel")}</button>`;
@@ -2206,6 +2254,7 @@ const askConfirm = (text, o) => ask(text, o);
   document.addEventListener("touchmove", (e) => {
     if (e.touches.length > 1) return;
     const t = e.target, b = document.body.classList;
+    if (t.closest?.("#tabbar")) return e.preventDefault();   // a swipe on the tab bar scrolled the page behind it
     const box = t.closest?.(".dlgwrap, .swzoom, #wizard") || (b.contains("sheet") && t.closest?.("aside#panel")) || (b.contains("navopen") && t.closest?.("#nav, #navdim"));
     if (!box || getComputedStyle(box).position !== "fixed") return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
@@ -4813,6 +4862,21 @@ function pmini(p) {
   if (!PACTIVE.includes(p.state)) return "";
   const j = (overview?.jobs || []).find((x) => x.printer === p.id && x.active);
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
+  if (newDetail()) {
+    // the new design: progress and finishing time as two tiles, as in the spool card
+    const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
+    let end = "–", foot = "";
+    if (m != null) {
+      const d = new Date(Date.now() + m * 60000), tom = new Date(); tom.setDate(tom.getDate() + 1);
+      end = fmtTime(d);
+      const day = d.toDateString() === new Date().toDateString() ? "" : d.toDateString() === tom.toDateString() ? L("tomorrow") : fmtDay(d);
+      foot = [day, L("{0} left", fmtMin(m))].filter(Boolean).map(esc).join(" · ");
+    }
+    return `<div class="pmini pminitiles">${detTiles(
+      detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
+      detTile(L("Ends"), end, { foot }))}
+      ${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
+  }
   return `<div class="pmini ${bad ? "warn" : ""}"><div class="bar"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></div>
     <span class="sub">${p.progress != null ? Math.round(p.progress) + " %" : ""}${p.remaining_min != null ? " · " + etaHtml(p.remaining_min) : ""}${bad ? " · ⚠︎ " + L("Filament running low") : ""}</span></div>`;
 }
@@ -4874,6 +4938,8 @@ function drawPrinter() {
     else { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
     drawPrinter();
   }));
+  // the tiles of a folded card open it, like its head
+  el.querySelectorAll(".pminitiles").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
   el.querySelectorAll("[data-light]").forEach((lb) => (lb.onclick = async (e) => {
     e.stopPropagation();
     const p = list.find((x) => x.id === lb.dataset.light), on = p.light !== "on"; lb.disabled = true;
