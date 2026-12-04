@@ -402,7 +402,7 @@ button.linkbtn { background: none; border: 0; padding: 6px 2px; min-height: 0; c
 
 .optgrid.manual { grid-template-columns: auto 1fr; }
 .optgrid.manual select { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-@media (max-width: 700px) { .optgrid.manual > span.sub { display: block !important; grid-column: auto !important; margin: 0 !important; } }
+@media (max-width: 700px) { .optgrid.manual > span.sub:not([hidden]) { display: block !important; grid-column: auto !important; margin: 0 !important; } }
 
 .bignum { font-size: 20px; min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
 
