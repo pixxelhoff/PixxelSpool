@@ -2065,23 +2065,44 @@ body.sorting .slot.sorted { outline: 2px solid var(--accent); outline-offset: 2p
 .ueditor .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ueditor .row .grow { flex: 1; }
 
-/* #24 loading screen: a spool winding up in Bambu colours, fades into the app once the first data arrived */
-#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg, #fff);
-  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }
+/* #24 loading screen, in the glass look: a drop of glass with a turning rim of filament colours and the logo,
+   soft coloured light behind it, a small capsule that runs; it lifts and blurs away into the app once the first data arrived */
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden; background: var(--bg, #fff);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
 body.booting > #boot { opacity: 1; visibility: visible; transition: none; }
-#boot .bootbox { display: grid; justify-items: center; gap: 18px; }
-#boot .bootspool { width: 132px; height: 132px; overflow: visible; }
-#boot .flange { fill: none; stroke: color-mix(in srgb, var(--quiet) 35%, transparent); stroke-width: 3; }
-#boot .ring { fill: none; stroke: var(--c); stroke-width: 4.6; opacity: 0; animation: bootwind 2.6s ease-out infinite; animation-delay: var(--d); }
-#boot .hub { animation: bootspin 1.6s linear infinite; }
-#boot .hub circle { fill: var(--bg, #fff); }
-#boot .thread { fill: none; stroke: #d81b78; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 6 5; animation: bootthread .6s linear infinite; }
-#boot .bootname { font-weight: 700; font-size: 22px; letter-spacing: .2px; color: var(--ink); }
+#boot .bootorb { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: .5; animation: bootdrift 9s ease-in-out infinite alternate; }
+#boot .o1 { left: -28vmax; top: -30vmax; background: radial-gradient(closest-side, rgba(255,92,138,.45), transparent); }
+#boot .o2 { right: -30vmax; top: -8vmax; background: radial-gradient(closest-side, rgba(76,141,255,.4), transparent); animation-duration: 11s; animation-direction: alternate-reverse; }
+#boot .o3 { left: -6vmax; bottom: -40vmax; background: radial-gradient(closest-side, rgba(60,230,160,.32), transparent); animation-duration: 13s; }
+#boot .bootbox { position: relative; display: grid; justify-items: center; gap: 22px;
+  transition: transform .45s cubic-bezier(.4,0,.2,1), filter .45s ease; }
+body:not(.booting) > #boot .bootbox { transform: translateY(-10px) scale(1.08); filter: blur(8px); }
+#boot .bootdrop { position: relative; width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.8), rgba(255,255,255,.22) 40%, rgba(255,255,255,.06) 68%, rgba(255,255,255,.22));
+  box-shadow: inset 0 2px 2px rgba(255,255,255,.9), inset 0 -12px 24px var(--lg-shade, rgba(0,0,0,.12)), inset 0 0 0 1px rgba(255,255,255,.4), 0 26px 60px rgba(0,0,0,.18);
+  animation: bootin .9s cubic-bezier(.3,1.35,.5,1) both, bootbreath 2.8s ease-in-out .9s infinite; }
+#boot .bootrim { position: absolute; inset: -2px; border-radius: 50%;
+  background: conic-gradient(from 0deg, #ff3c8c, #ffc928, #3ce6a0, #2896ff, #aa50ff, #ff3c8c);
+  -webkit-mask: radial-gradient(closest-side, transparent 82%, #000 92%, transparent 100%); mask: radial-gradient(closest-side, transparent 82%, #000 92%, transparent 100%);
+  animation: bootspin 2.4s linear infinite; }
+#boot .bootdrop img { width: 58px; height: 58px; filter: drop-shadow(0 10px 20px rgba(216,27,120,.35)); }
+#boot .bootname { font-weight: 800; font-size: 24px; letter-spacing: -.02em; color: var(--ink); animation: bootrise .7s cubic-bezier(.2,.8,.3,1) .25s both; }
 #boot .bootname .xx { color: #d81b78; background: linear-gradient(135deg, #ff5c7a, #d81b78); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-@keyframes bootwind { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+#boot .bootbar { position: relative; width: 92px; height: 5px; border-radius: 99px; overflow: hidden; background: var(--lg-track, rgba(0,0,0,.08));
+  animation: bootrise .7s cubic-bezier(.2,.8,.3,1) .4s both; }
+#boot .bootbar > i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit;
+  background: linear-gradient(90deg, #ff3c8c, #ffc928, #3ce6a0, #2896ff); animation: bootrun 1.3s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes bootin { from { opacity: 0; transform: scale(.55); } }
+@keyframes bootbreath { 50% { transform: scale(1.04); } }
 @keyframes bootspin { to { transform: rotate(360deg); } }
-@keyframes bootthread { to { stroke-dashoffset: -11; } }
-@media (prefers-reduced-motion: reduce) { #boot .ring { animation: none; opacity: 1; } #boot .hub, #boot .thread { animation: none; } }
+@keyframes bootrise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes bootrun { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes bootdrift { to { transform: translate(6vmax, 5vmax) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  #boot .bootorb, #boot .bootdrop, #boot .bootrim, #boot .bootname, #boot .bootbar { animation: none; }
+  #boot .bootbar > i { animation: none; width: 100%; opacity: .6; }
+  body:not(.booting) > #boot .bootbox { transform: none; filter: none; }
+}
 /* F11: number of spools per item on the shopping list */
 ul.shop .qty { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 ul.shop .qty b { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }

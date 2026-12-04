@@ -1089,7 +1089,7 @@ async function whatsNew() {
   try { r = await api(`/api/whatsnew?since=${encodeURIComponent(seen)}`); } catch (e) { return; }
   if (seen === r.version) return tips(seen);
   setPref("seenVersion", r.version);
-  if (!seen) return;
+  if (!seen) { if (typeof FILM_ID === "string") setPref("filmSeen", FILM_ID); return; }   // new here: knows only this design, no film about it
   if (r.notes) await ask(`<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>`,
     { block: true, title: L("New in PixxelSpool {0}", r.version), ok: L("Got it"), noCancel: true });
   // once: the short film about the new design (a poster first, the film only on "Watch")
@@ -1587,7 +1587,7 @@ function drawAms() {
       i && unitOf(a[i - 1]) !== unitOf(t) ? item(t).replace('<li class="', '<li class="newunit ') : item(t)).join("")) +
     (ext.length ? `<li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li>` : "") +
     `</ul>`;
-  $("#amsfold").onclick = () => { amsOpen = !amsOpen; setPref("amsOpen", amsOpen ? "1" : "0"); el.classList.toggle("open", amsOpen); };
+  $("#amsfold").onclick = () => { amsOpen = !amsOpen; setPref("amsOpen", amsOpen ? "1" : "0"); foldTo(el, amsOpen); };
 }
 // buttons in AMS rows, also inside the printer card (capture: before the row's own click opens the spool)
 document.addEventListener("click", async (e) => {
@@ -2561,10 +2561,27 @@ function hiddenNote(s) {
 // "…" menus: open on their button, close on a tap outside or on one of their entries
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".morebtn");
-  document.querySelectorAll(".moremenu > .menu:not([hidden])").forEach((m) => { if (m.parentElement !== b?.parentElement) m.hidden = true; });
-  if (b) { const m = b.nextElementSibling; m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); if (!m.hidden) placeMenu(m); }
-  else if (e.target.closest(".moremenu > .menu > *")) e.target.closest(".menu").hidden = true;
+  document.querySelectorAll(".moremenu > .menu[data-on]").forEach((m) => { if (m.parentElement !== b?.parentElement) menuShow(m, false); });
+  if (b) menuShow(b.nextElementSibling, !b.nextElementSibling.dataset.on);
+  else if (e.target.closest(".moremenu > .menu > *")) menuShow(e.target.closest(".menu"), false);
 });
+// the menu springs out of its button and shrinks back into it (like the bell and the tab bar's More);
+// the origin stays inside the menu, Safari draws glass that grows from outside its box in the wrong place
+function menuShow(m, on) {
+  const b = m.previousElementSibling;
+  m._anim?.cancel(); m._anim = null;
+  b?.setAttribute("aria-expanded", on);
+  if (on) { m.dataset.on = "1"; m.hidden = false; placeMenu(m); } else delete m.dataset.on;
+  if (m.hidden || !m.isConnected || REDUCED_MOTION.matches) { m.hidden = !on; return; }
+  const r = m.getBoundingClientRect(), hb = b.getBoundingClientRect();
+  m.style.transformOrigin = `${Math.max(0, Math.min(r.width, hb.left + hb.width / 2 - r.left))}px ${m.classList.contains("up") ? r.height : 0}px`;
+  const shut = { opacity: 0, transform: "translateY(" + (m.classList.contains("up") ? 6 : -6) + "px) scale(.45)" }, open = { opacity: 1, transform: "none" };
+  if (on) m._anim = m.animate([shut, open], { duration: 420, easing: "cubic-bezier(.3,1.25,.5,1)" });
+  else {
+    const a = m._anim = m.animate([open, shut], { duration: 160, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
+    a.onfinish = () => { if (m._anim !== a) return; m.hidden = true; a.cancel(); m._anim = null; };
+  }
+}
 // a menu opens below its button, flush right. Where its card or the window cuts it off (e.g. a "…" button near the
 // left edge of the spool card in the side column, which scrolls and clips), it moves sideways until it fits,
 // and opens above the button if there is no room below
@@ -3118,7 +3135,7 @@ function connectLive() {
   es.onerror = () => setReader({ status: "disconnected", detail: T("offline") });
 }
 
-$("#logfold").onclick = () => { logOpen = !logOpen; setPref("logOpen", logOpen ? "1" : "0"); $("#logwrap").classList.toggle("open", logOpen); };
+$("#logfold").onclick = () => { logOpen = !logOpen; setPref("logOpen", logOpen ? "1" : "0"); foldTo($("#logwrap"), logOpen); };
 $("#logwrap").classList.toggle("open", logOpen);
 document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode [data-mode], #viewtool [data-mode]"); if (b) {
   // "Grid" next to a small cabinet keeps the compact/detail choice of the wide cabinets
@@ -3234,6 +3251,51 @@ async function askMinStock(pid, name) {
   try { insights = await api("/api/minstock", { method: "POST", body: { product_id: pid, n } }); await refresh(); toast(L("Saved")); return true; }
   catch (e) { toast(e.message); return false; }
 }
+// folds glide open and shut instead of jumping: the box's height follows, the new content fades in.
+// While it shrinks the content stays; a fold tapped again mid-way first jumps to the end of the last glide.
+function slideHeight(el, h0, h1, done) {
+  el._foldEnd?.();
+  if (Math.abs(h1 - h0) < 2 || CALM.matches || !el.isConnected) { done?.(); return; }
+  const grow = h1 > h0;
+  el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
+  const a = el.animate([{ height: h0 + "px" }, { height: h1 + "px" }],
+    { duration: grow ? 360 : 240, easing: grow ? "cubic-bezier(.22,.9,.3,1)" : "cubic-bezier(.4,0,.6,1)" });
+  const end = () => { if (el._foldEnd !== end) return; el._foldEnd = null; a.cancel(); el.style.overflow = el.style.boxSizing = ""; done?.(); };
+  el._foldEnd = end; a.onfinish = end;
+}
+function fadeInParts(parts) {
+  if (CALM.matches) return;
+  parts.forEach((x, i) => x?.animate?.([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
+    { duration: 300, delay: 40 + i * 30, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
+}
+// a box that shows its body with a class (AMS, climate, shopping list, options …)
+function foldTo(box, open, cls = "open") {
+  if (!box) return;
+  box._foldEnd?.();
+  if (box.classList.contains(cls) === open) return;
+  if (CALM.matches || !box.getClientRects().length) { box.classList.toggle(cls, open); return; }
+  const h0 = box.getBoundingClientRect().height;
+  box.classList.toggle(cls, open);
+  const h1 = box.getBoundingClientRect().height;
+  if (!open) box.classList.add(cls);
+  slideHeight(box, h0, h1, () => { if (!open) box.classList.remove(cls); });
+  if (open) fadeInParts([...box.querySelectorAll(":scope > .foldbody, :scope > ul, :scope > #log")]);
+}
+// <details> the same way (hotend rack, external spools, serial number, help texts …)
+document.addEventListener("click", (e) => {
+  const sm = e.target.closest("summary"), d = sm?.parentElement;
+  if (!d || d.tagName !== "DETAILS" || d.querySelector(":scope > summary") !== sm || CALM.matches) return;
+  const ctl = e.target.closest("a, button, input, select, label");
+  if (ctl && sm.contains(ctl)) return;
+  e.preventDefault();
+  d._foldEnd?.();
+  const h0 = d.getBoundingClientRect().height, open = !d.open;
+  d.open = open;
+  const h1 = d.getBoundingClientRect().height;
+  if (!open) d.open = true;
+  slideHeight(d, h0, h1, () => { if (!open) d.open = false; });
+  if (open) fadeInParts([...d.children].filter((x) => x !== sm));
+});
 function foldHead(id, title, sum, open) {
   return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
 }
@@ -3608,7 +3670,7 @@ function drawInsights() {
   dn.classList.toggle("open", dryOpen);
   setHtml(dn, foldHead("dryfold", L("Drying recommended"), T("spools", dry.length)) +
     `<div class="foldbody">` + dry.map((sp) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)} · ${L("open for {0} days", sp.open_days)}</span>`).join("") + `</div>`);
-  $("#dryfold").onclick = () => { dryOpen = !dryOpen; dn.classList.toggle("open", dryOpen); };
+  $("#dryfold").onclick = () => { dryOpen = !dryOpen; foldTo(dn, dryOpen); };
   // shopping list (colors view)
   const sh = insights.shopping, noted = sh.noted || [], below = sh.below_min || [], n = noted.length + below.length + sh.low.length + sh.used_up.length, se = $("#shopping");
   const onList = noted.filter((p) => p.state !== "ordered").length + below.length;   // #73: orders have a card of their own
@@ -3639,7 +3701,7 @@ function drawInsights() {
 
     (sh.used_up.length ? `<h4>${L("Used up")}</h4><ul class="shop">${sh.used_up.map((p) => chipP(p)).join("")}</ul>` : "") +
     (n ? "" : `<p class="sub">${L("The list is empty. Tap a color in the catalog to add it.")}</p>`) + `</div>`);
-  $("#shopfold").onclick = () => { shopOpen = !shopOpen; setPref("shopFold", shopOpen ? "1" : "0"); se.classList.toggle("open", shopOpen); };
+  $("#shopfold").onclick = () => { shopOpen = !shopOpen; setPref("shopFold", shopOpen ? "1" : "0"); foldTo(se, shopOpen); };
   // #73: running orders (card below the shopping list)
   const oe = $("#orders");
   oe.hidden = !ordered.length; oe.classList.toggle("open", ordOpen);
@@ -3651,7 +3713,7 @@ function drawInsights() {
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
   oe.querySelectorAll("[data-arrgo]").forEach((b) => (b.onclick = () => { showView("storage"); highlight(b.dataset.arrgo); }));
   drawDelivery();
-  const of = $("#ordfold"); if (of) of.onclick = () => { ordOpen = !ordOpen; setPref("ordFold", ordOpen ? "1" : "0"); oe.classList.toggle("open", ordOpen); };
+  const of = $("#ordfold"); if (of) of.onclick = () => { ordOpen = !ordOpen; setPref("ordFold", ordOpen ? "1" : "0"); foldTo(oe, ordOpen); };
   oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => { const id = b.dataset.oedit; ordEdit.has(id) ? ordEdit.delete(id) : ordEdit.add(id); oe._html = ""; drawInsights(); }));
   oe.querySelectorAll("[data-ogt]").forEach((h) => (h.onclick = () => {
     const id = h.dataset.ogt, on = !h.parentElement.classList.contains("open");
@@ -3691,7 +3753,7 @@ function drawInsights() {
       <h4>${L("Most used (30 days)")}</h4><ul class="shop">${u.top30.map((p) => `<li>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}</span><b>${gkg(p.grams)}</b></li>`).join("") || `<li class="sub">–</li>`}</ul>
       <p class="sub">${L("Calculated from the AMS percentages since {0}.", esc(parseDay(u.since) ? fmtDay(parseDay(u.since)) : u.since.slice(0, 10)))}</p>`
       : `<p class="sub">${L("Recorded from the AMS percentages from now on.")}</p>`) + `</div>`);
-  $("#usagefold").onclick = () => { usageOpen = !usageOpen; ue.classList.toggle("open", usageOpen); };
+  $("#usagefold").onclick = () => { usageOpen = !usageOpen; foldTo(ue, usageOpen); };
 }
 
 // ------------------------------------------------------------ options
@@ -4834,7 +4896,7 @@ function drawClimate() {
     ${roomRow}${d.cabinets.map((c) => { const h = c.now?.hum, cls = h == null ? "" : h > c.max_hum ? "rbad" : h > (c.ok_hum ?? c.max_hum - 10) ? "rwarn" : "rok";
       return `<div class="climcab"><div class="climhead" title="${esc(L("limit {0} %", c.max_hum))}"><span class="cname">${esc(c.name)}</span>` +
         `<span class="climnow">${h != null ? `<b class="${cls}">${fmt1(h)} %</b>` : ""}${c.now?.temp != null ? `<span>${fmt1(c.now.temp)} °C</span>` : ""}${c.now ? "" : "–"}</span></div>${climSvg(c, W)}</div>`; }).join("")}</div>`;
-  $("#climfold").onclick = () => { climOpen = !climOpen; setPref("climOpen", climOpen ? "1" : "0"); el.classList.toggle("open", climOpen); };
+  $("#climfold").onclick = () => { climOpen = !climOpen; setPref("climOpen", climOpen ? "1" : "0"); foldTo(el, climOpen); };
   el.querySelectorAll("[data-cd]").forEach((b) => (b.onclick = () => { climDays = +b.dataset.cd; setPref("climDays", String(climDays)); loadClimate(); }));
 }
 setInterval(() => { if (!document.hidden && view === "storage") loadClimate(); }, 600000);
@@ -4882,12 +4944,12 @@ document.addEventListener("click", (e) => {
 }, true);
 function fmtMin(m) { return m == null ? "" : m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; }
 // camera image: its own element so the 10-second redraw does not interrupt the stream
-const cam = { want: false, t: null, since: 0, open: false, pid: "", big: false, box: null };   // always collapsed when the page loads
+const cam = { want: false, t: null, since: 0, open: true, pid: "", big: false, box: null };   // shown whenever the printer card is unfolded; folding the card brings it back
 function syncCam() {
   const box = $("#pcam"); if (!box) return;
   const img = box.querySelector("img");
   const p = shownPrinter();
-  const avail = (SET().camera || "off") !== "off" && !!p?.connected && !$("#printer").hidden;
+  const avail = (SET().camera || "off") !== "off" && !!p?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view
   const want = avail && cam.open && !document.hidden;
   const tg = $("#pcamtoggle");
   if (tg) { tg.hidden = !avail; tg.classList.toggle("open", cam.open); }
@@ -4910,7 +4972,19 @@ function camHd() {
 function camToggle() {
   const b = document.createElement("button"); b.id = "pcamtoggle"; b.className = "pcamtoggle fold"; b.hidden = true;
   b.innerHTML = `<span class="camlab"><svg class="camico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="12" height="8.5" rx="1.8"/><path d="m14.5 5.5 6-2.5v7.5l-6-2.5"/><path d="M8.5 11v3.5"/><path d="M8.5 14.5 4.5 21.5"/><path d="m8.5 14.5 4 7"/></svg>${L("Camera")}</span> <span class="chev">›</span>`;
-  b.onclick = () => { cam.open = !cam.open; syncCam(); };
+  b.onclick = () => {
+    const slot = b.closest(".pcamslot"), box = $("#pcam");
+    slot?._foldEnd?.();   // a glide still running ends first (a tap while it shrinks opens it again)
+    if (!slot || !box || box.parentElement !== slot) { cam.open = !cam.open; return syncCam(); }
+    const h0 = slot.getBoundingClientRect().height;
+    if (cam.open && !box.hidden) {   // shrinks with the picture still in it, then the stream stops
+      box.hidden = true; const h1 = slot.getBoundingClientRect().height; box.hidden = false;
+      b.classList.remove("open");
+      return slideHeight(slot, h0, h1, () => { cam.open = false; syncCam(); });
+    }
+    cam.open = true; syncCam();
+    slideHeight(slot, h0, slot.getBoundingClientRect().height); fadeInParts([box]);
+  };
   return b;
 }
 function camBox() {
@@ -5086,10 +5160,18 @@ function drawPrinter() {
   if (!big) { if (slot) slot.append(tg, box); else el.append(tg, box); } else if (slot) slot.append(tg); else el.append(tg);
   el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
     if (e.target.closest("[data-light]")) return;
-    const id = h.parentElement.dataset.pid;
+    const id = h.parentElement.dataset.pid, opening = !h.parentElement.classList.contains("open");
     if (multi) { pOpen = pOpen === id ? "" : id; setPref("pOpen", pOpen); }
     else { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
+    if (opening) cam.open = true;   // an unfolded card always shows the camera
+    // the cards glide to their new height, the unfolded one fades its content in
+    const before = new Map([...el.querySelectorAll(".pcard")].map((c) => [c.dataset.pid, c.getBoundingClientRect().height]));
     drawPrinter();
+    el.querySelectorAll(".pcard").forEach((c) => {
+      const h0 = before.get(c.dataset.pid); if (h0 == null) return;
+      slideHeight(c, h0, c.getBoundingClientRect().height);
+      if (opening && c.dataset.pid === id) fadeInParts([...c.querySelectorAll(":scope > .pcamslot, :scope > .pinfo")]);
+    });
   }));
   // the tiles of a folded card open it, like its head
   el.querySelectorAll(".pminitiles").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
@@ -5113,7 +5195,7 @@ function placePrinter() {
   const el = $("#printer"), ams = $("#ams"), page = $("#printerview");
   if (view === "printerview") {
     if (el.parentElement !== page) { page.append(el, ams); cam.open = true; }
-  } else if (el.parentElement === page) { $("#panel").after(el, ams); cam.open = false; }
+  } else if (el.parentElement === page) $("#panel").after(el, ams);   // the camera stops by itself while its card is out of sight
   if (printerData) drawPrinter();
   if (overview) drawAms();
 }
@@ -5209,9 +5291,10 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
   h.insertAdjacentHTML("beforeend", `<span class="sub foldsum"></span><span class="chev">›</span>`);
   // keep data-t on the title so translation still applies
   if (h.dataset.t) { title.dataset.t = h.dataset.t; delete h.dataset.t; }
-  h.onclick = () => { tool.classList.toggle("open"); if (tool.id === "logtool" && tool.classList.contains("open")) loadLogs();
-    if (tool.id === "usedtool" && tool.classList.contains("open")) loadUsedUp();
-    if (tool.id === "systool" && tool.classList.contains("open")) loadSystem(); };
+  h.onclick = () => { const on = !tool.classList.contains("open"); foldTo(tool, on);
+    if (on && tool.id === "logtool") loadLogs();
+    if (on && tool.id === "usedtool") loadUsedUp();
+    if (on && tool.id === "systool") loadSystem(); };
 });
 let optCat = "stock";
 function drawOptNav() {
@@ -5556,7 +5639,7 @@ async function loadSpending() {
       ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}</div>
     ${d.lines.length ? `<h4>${L("Per line")}</h4><ul class="shop spendlines">${d.lines.map((l) => `<li><span class="grow">${esc(l.line)} <span class="sub">· ${esc(Lp(l.spools, "{0} spool", "{0} spools"))}${l.refills ? " · " + esc(L("{0} refills", l.refills)) : ""}</span></span><span class="sub">${esc(L("{0}/kg", money(l.per_kg)))}</span><b>${money(l.total)}</b></li>`).join("")}</ul>` : ""}
     <p class="sub">${L("From the price paid per spool (Options › Prices per delivery, or filled in from a recorded order).")}${d.unpriced ? " " + esc(Lp(d.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}${d.credits_earned ? " " + esc(L("Credits earned: {0}.", d.credits_earned.toLocaleString(LOCALE))) : ""}</p></div>`;
-  $("#spendfold").onclick = () => { spendOpen = !spendOpen; setPref("spendFold", spendOpen ? "1" : "0"); el.classList.toggle("open", spendOpen); };
+  $("#spendfold").onclick = () => { spendOpen = !spendOpen; setPref("spendFold", spendOpen ? "1" : "0"); foldTo(el, spendOpen); };
 }
 function bars(rows, key, fmtv, pick = false) {
   const max = Math.max(1, ...rows.map((m) => m[key] || 0));
