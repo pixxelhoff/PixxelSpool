@@ -8,6 +8,17 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.17] – 2026-12-04
+
+Small update for the wireless reader page.
+
+### Changed
+- Options › NFC reader: "Open reader page", "Rename" and "Remove" are in a ••• menu per reader; the sleep field is only as wide as its text.
+- "Update over Wi-Fi" shows what is happening: ordered, installing (with its start time), then "Firmware updated to v…" or "The update did not arrive" with a "Try again" button.
+
+### Fixed
+- "Update over Wi-Fi" right after a new version: the new reader firmware is published a few minutes later, and a reader ordered before that only installed its old firmware again. PixxelSpool now waits until the new firmware is published and says so.
+
 ## [1.0.0-beta.16] – 2026-12-04
 
 Fifteenth bundled release: two rows per storage level, reserves without a storage, volume discount, room air, a phone layout in iOS style and wireless reader firmware 0.5.3.

@@ -8,6 +8,17 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.17] – 2026-12-04
+
+Kleines Update für die Funkleser-Seite.
+
+### Geändert
+- Optionen › NFC-Leser: „Leser-Seite öffnen“, „Umbenennen“ und „Entfernen“ stehen in einem •••-Menü je Leser; das Schlafen-Feld ist nur so breit wie sein Text.
+- „Über WLAN aktualisieren“ zeigt, was passiert: bestellt, wird installiert (mit Startzeit), danach „Firmware auf v… aktualisiert“ oder „Das Update ist nicht angekommen“ mit einem Knopf „Noch mal versuchen“.
+
+### Behoben
+- „Über WLAN aktualisieren“ direkt nach einer neuen Version: Die neue Leser-Firmware wird erst ein paar Minuten später veröffentlicht, und ein Leser, der vorher bestellt wurde, hat nur seine alte Firmware noch einmal installiert. PixxelSpool wartet jetzt, bis die neue Firmware veröffentlicht ist, und sagt das auch.
+
 ## [1.0.0-beta.16] – 2026-12-04
 
 Fünfzehnte Sammelversion: zwei Reihen pro Lager-Ebene, Reserven ohne Lager, Mengenrabatt, Raumluft, ein Handy-Layout im iOS-Stil und Funkleser-Firmware 0.5.3.
