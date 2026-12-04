@@ -2409,11 +2409,12 @@ function renderSpoolNew(el, p) {
   // a refill that was never opened and is not in the AMS cannot be used up
   const canEmpty = !empty && !used && !(s.is_refill && !s.ams_slot && !s.opened_at);
   const markEmpty = canEmpty ? `<button class="danger" data-act="empty">${L("Mark as empty")}</button>` : "";
+  const markEmptyShort = canEmpty ? `<button class="danger" data-act="empty" title="${esc(L("Mark as empty"))}">${T("markEmpty")}</button>` : "";   // next to the main button: just "Empty"
   const move = `<button data-act="move">${T("move")}</button>`;
   const main = [], more = [];
   // #85: the AMS says it is empty -> checking it out is the main step, putting it back stays possible
   if (used) { main.push(`<button class="primary danger" data-act="empty">${L("Empty – remove")}</button>`, `<button data-act="return">${T("ret")}</button>`); more.push(move); }
-  else if (s.status === "in_use") { main.push(`<button class="primary" data-act="return">${T("ret")}</button>`, markEmpty); more.push(move, live); }
+  else if (s.status === "in_use") { main.push(`<button class="primary" data-act="return">${T("ret")}</button>`, markEmptyShort); more.push(move, live); }
   else if (empty) main.push(`<button class="primary" data-act="return">${T("restore")}</button>`);
   else { main.push(move.replace("<button", '<button class="primary"'), live); more.push(markEmpty); }
   if (!empty && s.in_cabinet) more.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
