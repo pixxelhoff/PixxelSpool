@@ -8,7 +8,7 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.1.0-beta.1] – 2026-12-04
+## [1.1.0-beta.1] – 2026-12-05
 
 Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rollen, Farben und Drucke.
 
