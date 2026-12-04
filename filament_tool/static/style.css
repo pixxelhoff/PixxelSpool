@@ -1175,6 +1175,10 @@ body.toptabs header > #reader { display: none; } body.toptabs header #stats { or
 /* the page is never wider than the screen: on iOS anything sticking out widens the page, it zooms out and the
    fixed bars (tab bar, sheets, header) drift while scrolling */
 html, body { overflow-x: clip; }
+/* a popup over the page (dialog, colour zoom, setup wizard, phone menu): the page behind it stays where it is;
+   the gutter keeps the layout from jumping where the scrollbar takes room (Windows) */
+html:has(.dlgwrap), html:has(.swzoom), html:has(body.wizopen), html:has(body.navopen) { overflow: hidden; scrollbar-gutter: stable; }
+.dlgwrap *, .swzoom *, #wizard * { overscroll-behavior: contain; }
 /* toptabs: status and bell share the logo row instead of wrapping onto rows of their own */
 body.toptabs header #stats { flex: 0 1 auto; min-width: 0; font-size: 13px; }
 body.toptabs header .bell { margin-left: 6px !important; }

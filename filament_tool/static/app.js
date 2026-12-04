@@ -2116,16 +2116,16 @@ const askConfirm = (text, o) => ask(text, o);
   document.addEventListener("touchmove", (e) => {
     if (e.touches.length > 1) return;
     const t = e.target, b = document.body.classList;
-    const box = t.closest?.(".dlgwrap") || (b.contains("sheet") && t.closest?.("aside#panel")) || (b.contains("navopen") && t.closest?.("#nav, #navdim"));
+    const box = t.closest?.(".dlgwrap, .swzoom, #wizard") || (b.contains("sheet") && t.closest?.("aside#panel")) || (b.contains("navopen") && t.closest?.("#nav, #navdim"));
     if (!box || getComputedStyle(box).position !== "fixed") return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (Math.abs(dy) <= Math.abs(dx)) return;   // sideways: rows of chips and the like scroll as before
     if (!canScroll(t, box.parentElement)) e.preventDefault();
   }, { passive: false });
-  // mouse wheel / trackpad in a dialog: a box that can still scroll that way scrolls, the page behind never does
+  // mouse wheel / trackpad in a dialog (also the colour zoom and the setup wizard): a box that can still scroll that way scrolls, the page behind never does
   // (it took over once the box reached its end, e.g. at the end of the changelog)
   document.addEventListener("wheel", (e) => {
-    const box = e.target.closest?.(".dlgwrap");
+    const box = e.target.closest?.(".dlgwrap, .swzoom, #wizard");
     if (!box || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
     for (let n = e.target; n && n !== box.parentElement; n = n.parentElement) {
       if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)
