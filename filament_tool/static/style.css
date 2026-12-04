@@ -453,8 +453,8 @@ header img.logo { margin-right: -10px; }
   header .tabs { position: fixed; top: 0; right: 0; bottom: 0; width: min(78vw, 290px); z-index: 30; order: 0;
     flex-direction: column; gap: 2px; padding: calc(env(safe-area-inset-top) + 64px) 12px 20px; overflow-y: auto;
     background: var(--card); border-left: 1px solid var(--line); box-shadow: -12px 0 30px rgba(0,0,0,.2);
-    transform: translateX(105%); transition: transform .22s ease; }
-  body.navopen header .tabs { transform: none; }
+    transform: translateX(105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+  body.navopen header .tabs { transform: none; visibility: visible; transition: transform .22s ease; }
   header .tabs button { flex: none; justify-content: flex-start; gap: 12px; border: 0 !important; border-radius: 10px !important;
     margin: 0 !important; padding: 12px; font-size: 16px; background: transparent; color: var(--ink); min-height: 48px; }
   header .tabs button.on { background: var(--line); color: var(--ink); font-weight: 600; }
@@ -1106,6 +1106,7 @@ header { padding-left: max(20px, env(safe-area-inset-left)); }
 /* side rail at every width (phones in landscape, the outer display of iPhone Duo): the drawer and the burger
    step aside, the capsule floats at the trailing edge next to the system's own side controls */
 body.rail .burger, body.rail .navdim, body.rail header .tabs .navstatus { display: none !important; }
+body.rail header .tabs, body.toptabs header .tabs { visibility: visible; }   /* the closed phone menu is hidden, the rail and the tab row are not */
 body.rail { --rail: 78px; --rail-gap: max(10px, env(safe-area-inset-right)); }
 body.rail header .tabs { position: fixed; top: 50%; bottom: auto; left: auto; right: var(--rail-gap); z-index: 7; width: var(--rail);
   transform: translateY(-50%) !important; transition: none; margin: 0; order: 0; display: flex; flex-direction: column; justify-content: center;
@@ -1159,7 +1160,9 @@ body.toptabs header .tabs button .ico { width: 20px; height: 20px; }
 body.toptabs header .tabs button[data-view="tools"] { margin-top: 0 !important; border-top: 0 !important; }
 body.toptabs header .tabs { min-width: 0; max-width: 100%; } body.toptabs header .tabs button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
 body.toptabs header > #reader { display: none; } body.toptabs header #stats { order: 2; margin-left: auto; } body.toptabs .bell { order: 3 !important; margin-left: 0 !important; }
-html:has(body.toptabs), body.toptabs { overflow-x: clip; }
+/* the page is never wider than the screen: on iOS anything sticking out widens the page, it zooms out and the
+   fixed bars (tab bar, sheets, header) drift while scrolling */
+html, body { overflow-x: clip; }
 /* toptabs: status and bell share the logo row instead of wrapping onto rows of their own */
 body.toptabs header #stats { flex: 0 1 auto; min-width: 0; font-size: 13px; }
 body.toptabs header .bell { margin-left: 6px !important; }
@@ -2184,6 +2187,12 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .ordrows li.arrived .arrok { flex: none; color: var(--good); font-weight: 600; font-size: 13px; }
 .ordrows li.arrived .arrat .arrok { font-size: inherit; font-weight: 700; }
 .ordrows li.arrived .arrat { white-space: nowrap; }
+.ordrows li.arrived .grow { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 360px) {   /* very narrow screens: the slot button moves below the name */
+  .ordbox:not(.edit) .ordrows li.arrived { flex-wrap: wrap; }
+  .ordrows li.arrived .grow { min-width: 9em; }
+  .ordrows li.arrived .arrat { margin-left: auto; }
+}
 .parcel.came { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
 .ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }
