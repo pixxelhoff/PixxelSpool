@@ -106,6 +106,7 @@ class Camera:
             else:
                 vs.thread_type = "AUTO"
             enc, enc_hd, gap, last, last_hd = None, None, {"eco": 0, "smooth": 0.2}.get(mode, 0), 0.0, 0.0
+            fails = 0   # JPEG encoding errors in a row
             for fr in ct.decode(vs):
                 if time.time() - self._seen > IDLE or self.get_mode() != mode or self.get_cfg() != cfg:
                     return
@@ -113,9 +114,16 @@ class Camera:
                 if mode != "max" and now - self._seen_hd < HD_IDLE and now - last_hd >= gap:
                     last_hd = now
                     if enc_hd is None or (enc_hd.width, enc_hd.height) != (fr.width // 2 * 2, fr.height // 2 * 2):
-                        enc_hd = _jpeg(fr.width // 2 * 2, fr.height // 2 * 2, 3)
-                    hd = b"".join(bytes(p) for p in enc_hd.encode(
-                        fr.reformat(width=enc_hd.width, height=enc_hd.height, format="yuvj420p")))
+                        enc_hd = _Jpeg(fr.width // 2 * 2, fr.height // 2 * 2, 3)
+                    try:
+                        hd = enc_hd.encode(fr)
+                        fails = 0
+                    except Exception as e:   # a hiccup of the encoder: a fresh one for the next frame, the connection stays
+                        enc_hd, fails = None, fails + 1
+                        if fails > 10:
+                            raise
+                        log.debug("Camera: JPEG (full size) failed: %s", e)
+                        continue
                     with self._new:
                         self.frame_hd, self.seq_hd = hd, self.seq_hd + 1
                         self._new.notify_all()
@@ -129,8 +137,16 @@ class Camera:
                 else:
                     w, h, q = WIDTH, int(fr.height * WIDTH / fr.width) // 2 * 2, None
                 if enc is None or (enc.width, enc.height) != (w, h):
-                    enc = _jpeg(w, h, q)
-                jpg = b"".join(bytes(p) for p in enc.encode(fr.reformat(width=w, height=h, format="yuvj420p")))
+                    enc = _Jpeg(w, h, q)
+                try:
+                    jpg = enc.encode(fr)
+                    fails = 0
+                except Exception as e:
+                    enc, fails = None, fails + 1
+                    if fails > 10:
+                        raise
+                    log.debug("Camera: JPEG failed: %s", e)
+                    continue
                 with self._new:
                     self.frame, self.seq = jpg, self.seq + 1
                     self._new.notify_all()
@@ -140,12 +156,25 @@ class Camera:
             ct.close()
 
 
-def _jpeg(width: int, height: int, quality: Optional[int] = None):
-    """MJPEG encoder with a fixed quantizer (2 = best, 31 = worst). The "qscale" option is ignored by the
-    encoder, so the quality is pinned with qmin/qmax. None keeps FFmpeg's default (small preview)."""
-    enc = av.CodecContext.create("mjpeg", "w")
-    enc.width, enc.height, enc.pix_fmt = width, height, "yuvj420p"
-    enc.time_base = Fraction(1, 30)
-    if quality:
-        enc.qmin = enc.qmax = quality
-    return enc
+class _Jpeg:
+    """MJPEG encoder for single pictures with a fixed quantizer (2 = best, 31 = worst). The "qscale" option is
+    ignored by the encoder, so the quality is pinned with qmin/qmax. None keeps FFmpeg's default (small preview).
+
+    The encoder wants rising timestamps, but the printer's camera stamps its frames unevenly: rescaled to the
+    encoder's 1/30 s, two frames now and then got the same value and the encoder refused the second one
+    ("avcodec_send_frame() returned 22", the picture stood still for seconds). Every JPEG stands on its own,
+    so the encoder gets its own running count instead."""
+
+    def __init__(self, width: int, height: int, quality: Optional[int] = None):
+        self.width, self.height, self.count = width, height, 0
+        self.ctx = av.CodecContext.create("mjpeg", "w")
+        self.ctx.width, self.ctx.height, self.ctx.pix_fmt = width, height, "yuvj420p"
+        self.ctx.time_base = Fraction(1, 30)
+        if quality:
+            self.ctx.qmin = self.ctx.qmax = quality
+
+    def encode(self, fr) -> bytes:
+        f = fr.reformat(width=self.width, height=self.height, format="yuvj420p")
+        self.count += 1
+        f.pts, f.time_base = self.count, self.ctx.time_base
+        return b"".join(bytes(p) for p in self.ctx.encode(f))
