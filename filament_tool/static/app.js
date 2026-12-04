@@ -960,15 +960,17 @@ function drawStats() {
   // occupancy bar: green up to 70 %, amber up to 90 %, red above
   const pct = s.cabinet_slots ? Math.round(100 * s.cabinet_used / s.cabinet_slots) : 0;
   const lvl = pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
-  const capBar = (cls = "") => `<span class="capbar ${lvl} ${cls}" title="${esc(L("{0} of {1} slots in use", s.cabinet_used, s.cabinet_slots))}"><i style="width:${Math.min(100, pct)}%"></i></span>`;
+  const ord = orderedNeed(), ordPct = s.cabinet_slots ? Math.min(100 - Math.min(100, pct), 100 * ord / s.cabinet_slots) : 0;    // hatched: ordered colors that will need a slot
+  const capBar = (cls = "") => `<span class="capbar ${lvl} ${cls}" title="${esc(L("{0} of {1} slots in use", s.cabinet_used, s.cabinet_slots) + (ord ? " · " + Lp(ord, "{0} ordered color still needs a slot", "{0} ordered colors still need a slot") : ""))}"><i style="width:${Math.min(100, pct)}%"></i>${ordPct > 0 ? `<i class="ord" style="width:${ordPct.toFixed(1)}%"></i>` : ""}</span>`;
   const conn = (label, el, text) => { const c = (el.className || "").replace("pill", "").trim();
     return `<li class="conn"><i class="dot ${c}"></i><span class="grow">${esc(label)}</span><span class="sub" title="${esc(el.title || "")}">${esc(text ?? el.textContent.replace(/^HA\s*/, ""))}</span></li>`; };
   const onOff = (el) => L(el.className === "ok" ? "connected" : el.className === "bad" ? "Error" : "off");
   const nums = [[s.spools, L("Spools")], [s.overflow, L("reserve")], [s.in_ams || 0, L("in the AMS")], [SET().empty_spools ?? 0, L("empty spools")]];
   const body = `<div class="capsec"><div class="caprow"><b>${L("Storage")}</b><span class="sub">${L("{0} of {1} slots", s.cabinet_used, s.cabinet_slots)} · <b class="cap-${lvl}">${pct} %</b></span></div>${capBar("big")}
+      ${ord ? `<p class="sub capord"><i class="capbar ${lvl}"><i class="ord"></i></i>${esc(Lp(ord, "{0} ordered color still needs a slot", "{0} ordered colors still need a slot"))}</p>` : ""}
       <div class="capnums">${nums.map(([n, t]) => `<span><b>${n}</b><span class="sub">${esc(t)}</span></span>`).join("")}</div>
       ${s.unscanned ? `<p class="sub"><a href="#" class="statlink" data-unscanned>${esc(Lp(s.unscanned, "{0} spool not scanned yet", "{0} spools not scanned yet"))} ›</a></p>` : ""}</div>
-    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("NFC reader"), wired) : ""}${wrl ? conn(L("Wireless reader"), wrl) : ""}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
+    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("NFC reader"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
   const wasOpen = st.classList.contains("open");
   st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : warn ? "warn" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
     <div class="statsbody">${body}</div>`;
@@ -2051,11 +2053,17 @@ async function noteOnce(html, { title, warn } = {}) {
 }
 // beta.18: after an order: is there a slot in the storage for every new color on the way? (more spools of a color
 // that already has a slot go to the reserve and need none)
+// ordered colors that have no spool in a storage slot yet: each will need a slot of its own
+function orderedNeed() {
+  if (!overview?.slots) return 0;
+  const placed = new Set(overview.slots.flatMap((sl) => sl.spools).filter((sp) => sp.in_cabinet).map((sp) => sp.product_id));
+  return new Set((insights?.shopping?.noted || []).filter((p) => p.state === "ordered" && !placed.has(p.id)).map((p) => p.id)).size;
+}
+
 async function spaceInfo() {
   const s = overview?.stats;
   if (SET().space_warn === false || !s?.cabinet_slots) return;
-  const placed = new Set(overview.slots.flatMap((sl) => sl.spools).filter((sp) => sp.in_cabinet).map((sp) => sp.product_id));
-  const need = new Set((insights?.shopping?.noted || []).filter((p) => p.state === "ordered" && !placed.has(p.id)).map((p) => p.id)).size;
+  const need = orderedNeed();
   const free = Math.max(0, s.cabinet_slots - s.cabinet_used);
   if (need <= free) return;
   const off = await noteOnce(`<p>${esc(Lp(need, "{0} new color is on the way, it needs its own slot in the storage.", "{0} new colors are on the way, each needs its own slot in the storage."))}
@@ -3138,7 +3146,7 @@ function ordSection(ordered) {
 function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
 function drawInsights() {
   if (!insights) return;
-  drawToday();
+  drawToday(); if (overview) drawStats();
   // drying (storage view)
   const dry = insights.drying, dn = $("#drynote");
   dn.hidden = !dry.length;
