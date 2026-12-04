@@ -177,7 +177,8 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .returns .chip { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 0 0; cursor: pointer; }
 
-.ams { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+/* the AMS card; a storage slot whose spool is in the AMS has the class "ams" too and must not get these */
+.ams:not(.slot) { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
 .ams h3 { margin: 0 0 8px; font-size: 15px; }
 .ams ul { list-style: none; margin: 0; padding: 0; }
 .ams li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
@@ -972,7 +973,7 @@ body { background: radial-gradient(900px 700px at -5% -10%, var(--lg-wash1), tra
        background-attachment: fixed; }
 
 /* surfaces */
-aside, .tool, .ams, .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit,
+aside, .tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit,
 #results, .statsbody, .bellbody, .projsearch #projres {
   background: var(--lg-fill); border: 1px solid var(--lg-edge); border-radius: 22px;
   -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
