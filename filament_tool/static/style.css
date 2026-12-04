@@ -99,8 +99,9 @@ label.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; fo
         border-radius: 50%; background: var(--quiet); opacity: .6; }
 .slot.hl { outline: 3px solid var(--accent); outline-offset: 1px; animation: pulse 1.2s ease-in-out 3; z-index: 1; }
 /* #177: back row of a level (drawn above the front row, a little lower and dimmer) */
-.slot.back { aspect-ratio: auto; min-height: 44px; opacity: .78; filter: saturate(.85); }
+.slot.back { opacity: .78; filter: saturate(.85); }
 .slot.back.hl, .slot.back:hover { opacity: 1; filter: none; }
+.depthseg button { font-size: 12px; padding: 4px 9px; }
 .slot.front, .rowlabel.frontlab { margin-bottom: 8px; }
 .rowlabel.backlab { font-size: 11px; opacity: .8; }
 .slot.target { border: 2px solid var(--good); }
@@ -533,7 +534,9 @@ label.btn.primary { background: var(--accent); color: #fff; border-color: var(--
 .cegrid .chk:has(.cebeside) { flex-direction: column; align-items: flex-start; gap: 2px; }
 .cegrid .cebeside { font-size: 12px; margin-left: 26px; }
 .cegrid .chk .helpq { margin-left: 0; font-style: italic; font-family: Georgia, serif; font-weight: 700; }
-.ceprev { margin-top: 6px; font-size: 12px; color: var(--quiet); }
+.ceprev { margin-top: 6px; font-size: 12px; color: var(--quiet); display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+.ceprev[hidden] { display: none; }
+.ceprev [data-ceshow] { margin-left: auto; }
 #cabmsg .msg ul { margin: 6px 0 0; padding-left: 18px; }
 
 /* NFC reader */

@@ -3220,7 +3220,7 @@ function drawCabEditor() {
     const occ = c.key ? occupiedIn(c.key) : 0;
     return `<div class="cabedit" data-i="${i}">
       <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && c.shelves ? " + " + Lp(c.shelves, "{0} reserve area", "{0} reserve areas") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
-        <button class="small" data-ceshow="${i}" ${cabFilled(c) ? "" : "disabled"}>${L("Preview")}</button><button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
+        <button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
       <div class="cegrid">
         <label>${L("Name")}<input data-f="name" value="${esc(c.name)}" maxlength="24" placeholder="${L("e.g. Cabinet")}"></label>
         <label>${L("Code for slot codes")}<input data-f="code" value="${esc(c.code)}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. S")}"></label>
@@ -3235,7 +3235,7 @@ function drawCabEditor() {
         <span class="chk"><label><input type="checkbox" data-f="dry" ${c.dry ? "checked" : ""}> ${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
         <span class="chk"><label${c.lower_from ? "" : ' class="off"'}><input type="checkbox" data-f="lower_beside" ${c.lower_beside ? "checked" : ""} ${c.lower_from ? "" : "disabled"}> ${L("Show the lower part on the right")}</label><span class="sub cebeside">${L("Only when the screen is wide enough.")}</span></span>
       </div>
-      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}</div>
+      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}<button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
     </div>`;
   }).join("");
   $("#cabeditor").querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
