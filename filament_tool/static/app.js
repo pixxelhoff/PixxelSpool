@@ -937,7 +937,10 @@ function drawStats() {
   const wrl = !wr.paired ? null : wmiss.length ? { className: "bad", textContent: L("NFC module not found") + wbat, title: wmiss.join(", ") + " · " + L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") }
     : wr.online ? { className: "ok", textContent: L("ready") + wbat }
     : wr.asleep ? { className: "warn", textContent: L("asleep") + wbat } : { className: "bad", textContent: L("offline") };
-  const lines = [showWired ? wired : null, wrl, pr.className && hasPrinter() ? pr : null].filter(Boolean);
+  // the dot counts the readers together: one ready reader is enough (green), an asleep one is orange, red only when none works
+  const rank = { ok: 2, warn: 1 }, readers = [showWired ? wired : null, wrl].filter(Boolean);
+  const bestReader = readers.reduce((a, b) => (!a || (rank[b.className] || 0) > (rank[a.className] || 0) ? b : a), null);
+  const lines = [bestReader, pr.className && hasPrinter() ? pr : null].filter(Boolean);
   const bad = lines.some((x) => x.className === "bad") || ha.classList.contains("bad");
   const ok = !bad && lines.every((x) => x.className === "ok");
   const warn = !bad && !ok && lines.some((x) => x.className === "warn");
