@@ -571,7 +571,14 @@ function tabMin(on) {
   b.toggle("tabmin", on);
   setTimeout(() => moveBarKnob(false), 380);
 }
-{ let lastY = scrollY, acc = 0;
+{ let lastY = scrollY, acc = 0, fingerY = null, fingerDir = 0;
+  // on a phone the page only moves up "by itself" when it springs back at its end or Safari's toolbar comes and goes;
+  // the bar comes back only when the finger itself pulled the page down (the momentum after it counts too)
+  addEventListener("touchstart", (e) => { fingerY = e.touches[0]?.clientY ?? null; fingerDir = 0; }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    const y = e.touches[0]?.clientY; if (y == null || fingerY == null) return;
+    if (Math.abs(y - fingerY) > 6) { fingerDir = y < fingerY ? 1 : -1; fingerY = y; }   // 1: finger pushes up = scrolling down
+  }, { passive: true });
   addEventListener("scroll", () => {
     // iPhone: at the end of the page it overshoots and springs back (and the toolbar changes the height); that
     // spring is no scrolling up, so only the clamped position counts and the last bit at the bottom is ignored
@@ -579,6 +586,7 @@ function tabMin(on) {
     const y = Math.min(Math.max(scrollY, 0), max), d = y - lastY; lastY = y;
     if (!tabbarOn()) return;
     if (y > 60 && y >= max - 80 && d < 0) return;
+    if (d < 0 && fingerDir > 0) return;   // moving up although the finger pushed down: a spring back, not a scroll
     if (y < 60) { acc = 0; return tabMin(false); }
     acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;   // a little way in one direction, not every twitch
     if (acc > 24) tabMin(true); else if (acc < -24) tabMin(false);
@@ -1309,6 +1317,7 @@ async function loadBell(toastNew = false) {
 const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 // slide a notification out to the side, then close the gap it leaves
 function noteOut(li, delay = 0, dir = 1) {
+  $("#bell .bellbody")._html = "";   // the list changes by hand: the next draw must not be skipped
   if (CALM.matches || !li.animate) { li.remove(); return Promise.resolve(); }
   const h = li.offsetHeight, x = `${dir * 110}%`;
   li.style.pointerEvents = "none";
@@ -1328,12 +1337,15 @@ async function delNote(li, dir = 1) {
 }
 function drawBell() {
   const body = $("#bell .bellbody");
-  body.innerHTML = `<div class="bellhead"><b>${L("Notifications")}</b>${bell.items.length ? `<span class="sub bellcount">${bell.items.length}</span><button class="small" id="bellclear">${L("Clear all")}</button>` : ""}</div>` +
+  const html = `<div class="bellhead"><b>${L("Notifications")}</b>${bell.items.length ? `<span class="sub bellcount">${bell.items.length}</span><button class="small" id="bellclear">${L("Clear all")}</button>` : ""}</div>` +
     (bell.items.length ? `<ul>${bell.items.map((n, i) => `<li class="${n.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${esc(n.level)}" data-link="${esc(n.link)}" data-nid="${n.id}" style="--i:${Math.min(i, 8)}">
       <i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${esc(ntext(n))}<span class="sub">${ago(n.ts)}</span></span>
       <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join("")}</ul>`
       : `<div class="bellempty"><span class="bellok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${L("All caught up")}</b>
          <p class="sub">${L("No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.")}</p></div>`);
+  // unchanged (the usual case right after opening): keep it, so the menu's opening animation is not cut by a redraw
+  if (body._html === html) return;
+  body._html = html; body.innerHTML = html;
   const c = $("#bellclear");
   if (c) c.onclick = async (e) => {
     e.stopPropagation(); c.disabled = true;

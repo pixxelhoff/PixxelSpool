@@ -1750,8 +1750,6 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
   background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 
 /* 1.0.0-alpha.12: notification center */
-.bell.open .bellbody { animation: bellin .22s cubic-bezier(.2,.8,.2,1); transform-origin: top right; }
-@keyframes bellin { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
 .bellbody { padding: 10px; overflow-x: hidden; }
 .bellhead { padding: 4px 6px 10px; border-bottom: 0; }
 .bellhead b { font-size: 16px; }
@@ -2478,8 +2476,9 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
     border: 1px solid var(--lg-edge); border-radius: 28px; background: var(--lg-strong);
     -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
     box-shadow: inset 0 1px 0 var(--lg-hi), 0 24px 60px rgba(0,0,0,.28), 0 4px 14px rgba(0,0,0,.1);
-    transform-origin: calc(100% - 31px) calc(100% + 41px); transform: scale(.2); opacity: 0; visibility: hidden;
-    transition: transform .2s ease-in, opacity .18s ease-in, visibility 0s linear .2s; }
+    transform-origin: calc(100% - 31px) 100%; transform: translateY(24px) scale(.3); opacity: 0; visibility: hidden;
+    transition: transform .2s ease-in, opacity .14s ease-out, visibility 0s linear .2s; }
+  /* the origin stays inside the panel: Safari on the iPhone drew the glass shrinking in the middle of the screen when it lay outside */
   body:not(.rail):not(.toptabs).navopen header .tabs { transform: none; opacity: 1; visibility: visible;
     transition: transform .45s cubic-bezier(.3,1.25,.5,1), opacity .2s ease-out; }
   /* the views that are in the bar already are left out of the menu */
@@ -2737,18 +2736,20 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
 
 /* Status and notification menus: they spring out of their button like a drop of glass (and shrink back into it)
    instead of just appearing; the content follows a moment later, from slightly blurred to sharp */
-.statsbody, .bellbody { display: block; visibility: hidden; opacity: 0; transform: translateY(-12px) scale(.4); transform-origin: calc(100% - 40px) -12px;
-  transition: transform .22s cubic-bezier(.4,0,.9,.6), opacity .18s ease-in .04s, visibility 0s linear .22s; }
-body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transform-origin: 56px -14px; }   /* the top bar: under the Status button */
+.statsbody, .bellbody { display: block; visibility: hidden; opacity: 0; transform: translateY(-12px) scale(.4); transform-origin: calc(100% - 40px) 0;
+  transition: transform .22s cubic-bezier(.4,0,.9,.6), opacity .14s ease-out, visibility 0s linear .22s; }   /* origin inside the box (Safari) */
+body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transform-origin: 56px 0; }   /* the top bar: under the Status button */
 .stats.open .statsbody, .bell.open .bellbody { visibility: visible; opacity: 1; transform: none;
   transition: transform .55s cubic-bezier(.22,1.28,.4,1), opacity .16s ease-out, visibility 0s; }
-.statsbody > *, .bellbody > * { opacity: 0; transform: translateY(-6px) scale(.98); filter: blur(5px); transition: opacity .12s, transform .12s, filter .12s; }
-.stats.open .statsbody > *, .bell.open .bellbody > * { opacity: 1; transform: none; filter: none;
-  transition: opacity .34s ease-out .07s, transform .5s cubic-bezier(.2,1,.3,1) .07s, filter .34s ease-out .07s; }
+.statsbody > *, .bellbody > * { opacity: 0; transform: translateY(-6px) scale(.98); transition: opacity .12s, transform .12s; }
+.stats.open .statsbody > *, .bell.open .bellbody > * { opacity: 1; transform: none;
+  transition: opacity .34s ease-out .07s, transform .5s cubic-bezier(.2,1,.3,1) .07s; }   /* no blur here: Safari flickers with blur inside glass */
 .stats.open .statsbody > :nth-child(2), .bell.open .bellbody > :nth-child(2) { transition-delay: .11s; }
 .stats.open .statsbody > :nth-child(3), .bell.open .bellbody > :nth-child(3) { transition-delay: .15s; }
 .stats.open .statsbody > :nth-child(4), .bell.open .bellbody > :nth-child(4) { transition-delay: .19s; }
 .stats.open .statsbody > :nth-child(n+5), .bell.open .bellbody > :nth-child(n+5) { transition-delay: .23s; }
+/* the notification list keeps its own stagger, without the menu's content fade on top */
+.bellbody > ul { transform: none !important; opacity: 1 !important; }
 @media (prefers-reduced-motion: reduce) {
   .statsbody, .bellbody, .statsbody > *, .bellbody > * { transform: none !important; filter: none !important; transition-property: opacity, visibility !important; }
 }
