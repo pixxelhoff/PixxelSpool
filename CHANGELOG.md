@@ -8,6 +8,27 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.0.0-beta.18] – 2026-12-04
+
+Reserves as entries of their own, a room note when ordering and a calmer status.
+
+### Added
+- Reserves are entries of their own: a reserve belongs to a storage (e.g. an extra compartment in the cabinet) or has its own place (e.g. a box in the basement). On update, the reserve areas of a storage become reserves of their own; slot codes and spools stay, a backup is made first. A one-time dialog asks where each reserve belongs.
+- Ordering: when the free slots in the storage are not enough for the new colors, a note says so. Turn it off with "Don't show again" or in Options › Shopping.
+- Status: ordered colors that still need a slot show hatched in the storage bar.
+- Today: pending firmware updates of wireless readers.
+
+### Changed
+- Options › Set up storage: the storage card is laid out anew (a "Structure" section, switches for dry zone and "Show the lower part on the right"), and each reserve has a card of its own.
+- Status dot: one ready reader is enough for green; a reader in standby turns it amber instead of red.
+- AMS: a thick line below the Track Switch, as between AMS units.
+- One-time notes all have the same "Don't show again" checkbox.
+- Wording made consistent (German): USB reader and NFC wireless reader, the states "ready", "standby" and "disconnected", "slot", "Bambu tag", "notifications", "delete" only for good.
+
+### Fixed
+- Phones: a swipe in the open menu moved the page behind it.
+- A wireless reader without a battery but with a sleep time (e.g. on a power supply with a wake button) showed as "offline" instead of standby.
+
 ## [1.0.0-beta.17] – 2026-12-04
 
 Small update for the wireless reader page.

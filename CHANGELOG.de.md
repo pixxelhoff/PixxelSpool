@@ -8,6 +8,27 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.0.0-beta.18] – 2026-12-04
+
+Reserven als eigene Einträge, ein Platz-Hinweis beim Bestellen und ein ruhigerer Status.
+
+### Neu
+- Reserven sind eigene Einträge: Eine Reserve gehört zu einem Lager (z. B. ein Extra-Fach im Schrank) oder hat einen eigenen Ort (z. B. eine Kiste im Keller). Beim Update werden die bisherigen Reservebereiche der Lager zu eigenen Reserven; Platz-Codes und Rollen bleiben, vorher wird automatisch gesichert. Ein einmaliger Dialog fragt, wohin jede Reserve gehört.
+- Bestellen: Reicht der freie Platz im Lager nicht für die neuen Farben, kommt ein Hinweis. Abschalten mit „Nicht mehr anzeigen“ oder unter Optionen › Einkauf.
+- Status: Bestellte Farben, die noch einen Platz brauchen, sind in der Lager-Leiste schraffiert.
+- Heute: anstehende Firmware-Updates der Funkleser.
+
+### Geändert
+- Optionen › Lager einrichten: Lager-Karte neu aufgeteilt (Abschnitt „Aufbau“, Schalter für Trockenzone und „Unteren Teil rechts daneben zeigen“), jede Reserve hat eine eigene Karte.
+- Status-Punkt: Ein bereiter Leser reicht für Grün; ist der Leser im Standby, wird der Punkt orange statt rot.
+- AMS: unter dem Track Switch eine dicke Trennlinie wie zwischen den AMS-Einheiten.
+- Einmalige Hinweise haben überall dasselbe Häkchen „Nicht mehr anzeigen“.
+- Texte vereinheitlicht: USB-Leser und NFC-Funkleser, Zustände „bereit“, „Standby“ und „getrennt“, „Platz“ statt „Lagerplatz“, „Bambu-Tag“, „Mitteilungen“, „Löschen“ nur für endgültig.
+
+### Behoben
+- Handy: Wischen im offenen Menü schob die Seite dahinter mit.
+- Ein Funkleser ohne Akku, aber mit Schlafzeit (z. B. am Netzteil mit Weck-Knopf) stand als „offline“ statt im Standby.
+
 ## [1.0.0-beta.17] – 2026-12-04
 
 Kleines Update für die Funkleser-Seite.
