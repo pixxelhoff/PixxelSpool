@@ -2342,7 +2342,7 @@ function factRows(s) {
 }
 // what the Bambu tag says (or the brand of other spools), and the way to all spools of this color
 function infoRows(s, t) {
-  const n = spoolsOf(s.product_id).length;
+  const n = spoolsOf(s.product_id).length, uid = t?.tray_uid || s.tray_uid;   // the serial folds out as the last row
   return [
     s.brand ? detRow(L("Brand"), `${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}`) : "",
     t ? detRow(T("variant"), `${esc(t.variant_id)} / ${esc(t.material_id)}`) : "",
@@ -2350,6 +2350,7 @@ function infoRows(s, t) {
     t ? detRow(T("nozzle"), `${t.hotend_min_c}–${t.hotend_max_c} °C${t.bed_temp_c ? ` · ${T("bed")} ${t.bed_temp_c} °C` : ""}`) : "",
     t ? detRow(T("drying"), `${t.drying_temp_c} °C, ${t.drying_time_h} h`) : s.dry_temp ? detRow(L("Drying"), `${s.dry_temp} °C${s.dry_hours ? ", " + s.dry_hours + " h" : ""}`) : "",
     detRow(L("This color"), n ? esc(Lp(n, "{0} spool", "{0} spools")) : "", { mark: "chev", attr: 'data-act="color"' }),
+    uid ? `<details class="drow dserial"><summary><span class="dlab">${T("serial")}</span>${CHEV}</summary><code>${esc(uid)}</code></details>` : "",
   ];
 }
 // #177: a spool in the back row with another spool in front of it
@@ -2438,7 +2439,7 @@ function renderSpoolNew(el, p) {
     ${detList(ageRows(s))}${dateEditBox(s)}
     ${detList(factRows(s))}${priceEditBox(s)}
     ${s.opened_at && !s.is_refill ? "" : `<div class="dlist"><div class="drow tglrow">${refillSwitch(s.is_refill)}</div></div>`}
-    ${detList(infoRows(s, p.tag))}${serialFold(p.tag?.tray_uid || s.tray_uid)}`;
+    ${detList(infoRows(s, p.tag))}`;
   highlight(s.slot_id, true, s.id);
   bindSpool(el, p);
 }

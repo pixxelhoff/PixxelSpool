@@ -2584,3 +2584,13 @@ aside#panel details.serial { margin: -4px 0 4px; }
 /* labels keep one line, the value wraps; rows with a swatch (filaments of a print) may wrap their name */
 .dlist .drow > dt { flex-shrink: 0; white-space: nowrap; }
 .dlist .drow > dt:has(.swatch) { flex-shrink: 1; white-space: normal; }
+/* the serial number as the last row of the list, folded out on a tap */
+.dlist details.dserial { display: block; padding: 0; min-height: 0; }
+.dlist details.dserial > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 12px;
+  cursor: pointer; list-style: none; }
+.dlist details.dserial > summary::-webkit-details-marker { display: none; }
+.dlist details.dserial > summary:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.dlist details.dserial > summary .dlab { color: var(--quiet); }
+.dlist details.dserial > summary .chev { transition: transform .15s; }
+.dlist details.dserial[open] > summary .chev { transform: rotate(90deg); }
+.dlist details.dserial > code { display: block; padding: 0 12px 10px; text-align: right; font-size: 13px; overflow-wrap: anywhere; color: var(--ink); }
