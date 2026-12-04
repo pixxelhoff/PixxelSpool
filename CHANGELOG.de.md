@@ -26,7 +26,7 @@ Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rol
 ### Geändert
 - Aufklappen und Zuklappen gleitet; die •••-Menüs sowie Status- und Glocken-Menü springen aus ihrem Knopf.
 - Drucker-Karte: aufgeklappt im neuen Design mit immer sichtbarer Kamera, zugeklappt als Kacheln; Temperaturen zwei pro Zeile.
-- Lager: „Heute“ als Glas-Chips mit Icons; größere Überschriften für Lager, Reserve und Verlauf; Reserve-Regale und Verlauf (pro Tag) als gruppierte Listen.
+- Lager: „Heute“ als Glas-Chips mit Icons (auf dem Handy als eine Liste); größere Überschriften für Lager, Reserve und Verlauf; Reserve-Regale und Verlauf (pro Tag) als gruppierte Listen.
 - Fragen als Glas-Dialog.
 - Die Rollen-Karte gleitet herein und wieder hinaus (auf dem Handy von unten hoch und wieder runter).
 - Statistik: der Zeitraum als Segment-Schalter in einer Zeile.

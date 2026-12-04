@@ -26,7 +26,7 @@ A new look: Liquid Glass all over the app, a new detail view for spools, colors 
 ### Changed
 - Folds glide open and closed; the ••• menus and the status and bell menus spring out of their button.
 - Printer card: opened in the new design with the camera always shown, folded as tiles; temperatures two per row.
-- Storage: "Today" as glass chips with icons; larger heads for storage, reserve and history; reserve shelves and the history (per day) as grouped lists.
+- Storage: "Today" as glass chips with icons (on phones one list); larger heads for storage, reserve and history; reserve shelves and the history (per day) as grouped lists.
 - Questions as a glass alert.
 - The spool card glides in and out (on phones up from the bottom and back down).
 - Statistics: the time range as a segmented control in one row.
