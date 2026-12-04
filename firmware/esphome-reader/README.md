@@ -91,4 +91,7 @@ two low beeps = error or not paired · rising melody = paired · two falling not
   with `"update": "<base URL>"`; the reader fetches `<base>/<name>.ota.bin` (checked with `<name>.ota.bin.md5`) from the
   installer page and restarts. `web/build.sh` puts these files next to the installer. A failed update plays the error
   sound and keeps the old firmware. Readers before 0.5.1 must be installed once more over the USB cable.
+- **NFC module check** (0.5.2): a PN532 that is not found at start (or stops answering, e.g. a loose contact) is
+  looked for again every 3 seconds, no restart needed. Each hello sends `"nfc": true/false`; PixxelSpool then shows
+  "NFC module not found" instead of "ready". The reader's page has the same as **NFC module** (connected or not).
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.

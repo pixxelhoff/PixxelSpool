@@ -1079,6 +1079,7 @@ ul.compat details.wiring p { margin: 4px 0 0; }
 /* tested / untested readers */
 ul.compat .tag.ok, .rtag.ok { color: var(--good); font-weight: 400; }
 ul.compat .tag.warn, .rtag.warn { color: #c98a00; font-weight: 400; }
+.rtag.bad { color: var(--bad); font-weight: 400; }
 .rtag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; font-size: 12px;
   background: color-mix(in srgb, currentColor 14%, transparent); }
 /* side rail: navigation as a floating glass capsule at the trailing edge (default on foldables and touch screens

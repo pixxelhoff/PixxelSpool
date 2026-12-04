@@ -922,7 +922,9 @@ function drawStats() {
   const wired = { className: { ready: "ok", disconnected: "bad", missing: "bad" }[rdr.status] || "", textContent: L(I18N.en.reader[rdr.status] || rdr.status || ""), title: tr(rdr.detail || "") };
   const showWired = !wr.paired || rdr.status !== "missing";     // only wireless readers: no red "no reader" line
   const wbat = wr.battery != null ? ` · ${wr.charging ? "⚡" : ""}${wr.battery} %` : "";
-  const wrl = !wr.paired ? null : wr.online ? { className: "ok", textContent: L("ready") + wbat }
+  const wmiss = wr.nfc_missing || [];   // firmware 0.5.2: awake, but its NFC module does not answer (loose contact)
+  const wrl = !wr.paired ? null : wmiss.length ? { className: "bad", textContent: L("NFC module not found") + wbat, title: wmiss.join(", ") + " · " + L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") }
+    : wr.online ? { className: "ok", textContent: L("ready") + wbat }
     : wr.asleep ? { className: "warn", textContent: L("asleep") + wbat } : { className: "bad", textContent: L("offline") };
   const lines = [showWired ? wired : null, wrl, pr.className && hasPrinter() ? pr : null].filter(Boolean);
   const bad = lines.some((x) => x.className === "bad") || ha.classList.contains("bad");
@@ -2598,6 +2600,12 @@ function setReader(r) {
     if (r.status === "ready") { el.textContent = L("Readers ready"); el.title = [tr(r.detail || ""), L("Wireless reader ready"), bat].filter(Boolean).join(" · "); }
     else { el.textContent = L("Wireless reader ready"); el.title = bat; }
     el.className = "pill ok";
+    const miss = wr.nfc_missing || [];   // firmware 0.5.2: awake, but its NFC module does not answer
+    if (miss.length) {
+      const hint = [miss.join(", ") + ": " + L("NFC module not found"), L("Check the wires to the NFC module (PN532). The reader keeps looking for it.")].join(" · ");
+      if (r.status !== "ready" && miss.length >= wr.online) { el.textContent = L("Wireless reader: NFC module not found"); el.className = "pill bad"; el.title = [hint, bat].filter(Boolean).join(" · "); }
+      else el.title = [el.title, hint].filter(Boolean).join(" · ");
+    }
   } else if (wr?.paired && r.status !== "ready") {   // #126: only wireless readers and they sleep: not an error
     el.textContent = L(wr.asleep ? "Wireless reader asleep" : "Wireless reader offline"); el.title = bat;
     el.className = `pill ${wr.asleep ? "warn" : "bad"}`;
@@ -5713,7 +5721,7 @@ async function drawWreaders() {
   $("#wrWiring").href = d.installer + "#wiring";
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>` : r.no_battery ? L("offline") : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : ""}` : r.no_battery ? L("offline") : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${r.updating ? `<span class="sub wrfw">${esc(L("Updating the firmware: the reader restarts by itself, this takes about a minute."))}</span>`
         : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", d.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || r.no_battery ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
         : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}

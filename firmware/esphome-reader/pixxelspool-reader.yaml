@@ -8,7 +8,7 @@
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
-#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping"} -> {"sleep_min","update"}
+#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping","nfc"} -> {"sleep_min","update"}
 #                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
 #                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
@@ -16,7 +16,7 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.1-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.2-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_ON   # "Battery fitted" on the reader's page (off: a XIAO on a cable)
@@ -269,6 +269,15 @@ binary_sensor:
     id: charging
     name: "Charging"
     device_class: battery_charging
+  # the PN532 answers; lost on a loose contact and found again without a restart. PixxelSpool shows "NFC module not found"
+  - platform: template
+    id: nfc_ok
+    name: "NFC module"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(reader).is_present();
+    on_state:
+      - script.execute: say_hello
   - platform: gpio
     id: button
     name: "Button"
@@ -423,6 +432,7 @@ script:
                   n += snprintf(buf + n, sizeof buf - n, ",\"charging\":%s", id(charging).state ? "true" : "false");
                   if (id(going_to_sleep)) n += snprintf(buf + n, sizeof buf - n, ",\"sleeping\":true");
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
+                  n += snprintf(buf + n, sizeof buf - n, ",\"nfc\":%s", id(reader).is_present() ? "true" : "false");
                   snprintf(buf + n, sizeof buf - n, "}");
                   return std::string(buf);
                 capture_response: true

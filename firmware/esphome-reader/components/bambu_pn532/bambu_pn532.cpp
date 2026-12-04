@@ -109,7 +109,13 @@ bool BambuPN532::command_(const std::vector<uint8_t> &cmd, std::vector<uint8_t> 
 
 // ------------------------------------------------------------------------------------------------ component
 
-void BambuPN532::setup() {
+// A PN532 that is not found is not given up: a loose contact (wires, pin headers) can come back. update() looks for
+// it again every few seconds, and a PN532 that stops answering is set up again. The reader reports the state to
+// PixxelSpool (hello "nfc"), so it shows "NFC module not found" instead of "ready".
+static const uint32_t RETRY_MS = 3000;
+static const uint8_t MAX_POLL_FAILS = 10;   // polls in a row (a few seconds) the PN532 did not take or answer
+
+bool BambuPN532::init_() {
   std::vector<uint8_t> r;
   bool ok = false;
   for (int i = 0; i < 4 && !ok; i++) {
@@ -117,19 +123,40 @@ void BambuPN532::setup() {
     if (!ok)
       delay(50);
   }
-  if (!ok || r.size() < 4) {
-    ESP_LOGE(TAG, "PN532 not found. Check wiring and the I2C switches (SW1 ON, SW2 OFF).");
-    this->mark_failed();
-    return;
-  }
+  if (!ok || r.size() < 4)
+    return false;
   ESP_LOGI(TAG, "PN5%02X firmware %u.%u", r[0], r[1], r[2]);
   if (!this->command_({CMD_SAM_CONFIG, 0x01, 0x14, 0x00}, r)) {  // normal mode, no IRQ pin
-    ESP_LOGE(TAG, "SAM configuration failed");
-    this->mark_failed();
-    return;
+    ESP_LOGW(TAG, "SAM configuration failed");
+    return false;
   }
   // look for a tag only once per InListPassiveTarget, so a poll without a tag returns right away
   this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, 0x00}, r);
+  return true;
+}
+
+void BambuPN532::set_present_(bool on) {
+  if (on == this->present_)
+    return;
+  this->present_ = on;
+  this->waiting_ = false;
+  this->poll_fails_ = 0;
+  this->current_uid_.clear();
+  if (on) {
+    this->status_clear_warning();
+  } else {
+    this->status_set_warning();
+  }
+}
+
+void BambuPN532::setup() {
+  this->last_init_ = millis();
+  if (this->init_()) {
+    this->set_present_(true);
+  } else {
+    ESP_LOGE(TAG, "PN532 not found. Check wiring and the I2C switches (SW1 ON, SW2 OFF). Trying again.");
+    this->status_set_warning();
+  }
 }
 
 void BambuPN532::dump_config() {
@@ -137,21 +164,36 @@ void BambuPN532::dump_config() {
   LOG_I2C_DEVICE(this);
   LOG_UPDATE_INTERVAL(this);
   ESP_LOGCONFIG(TAG, "  Retries: %u", this->retries_);
-  if (this->is_failed())
-    ESP_LOGE(TAG, "  Not found");
+  if (!this->present_)
+    ESP_LOGE(TAG, "  Not found (trying again every %u s)", (unsigned) (RETRY_MS / 1000));
 }
 
 void BambuPN532::update() {
-  if (this->waiting_ && millis() - this->sent_at_ < 500)
-    return;
-  this->waiting_ = false;
-  if (!this->send_command_({CMD_IN_LIST_PASSIVE_TARGET, 0x01, 0x00})) {  // 1 tag, ISO14443A
-    this->status_set_warning();
+  if (!this->present_) {
+    if (millis() - this->last_init_ < RETRY_MS)
+      return;
+    this->last_init_ = millis();
+    if (this->init_()) {
+      ESP_LOGI(TAG, "PN532 answers again");
+      this->set_present_(true);
+    }
     return;
   }
-  this->status_clear_warning();
-  this->waiting_ = true;
-  this->sent_at_ = millis();
+  if (this->waiting_ && millis() - this->sent_at_ < 500)
+    return;
+  bool failed = this->waiting_;  // the last poll got no answer
+  this->waiting_ = false;
+  if (!failed && this->send_command_({CMD_IN_LIST_PASSIVE_TARGET, 0x01, 0x00})) {  // 1 tag, ISO14443A
+    this->poll_fails_ = 0;
+    this->waiting_ = true;
+    this->sent_at_ = millis();
+    return;
+  }
+  if (++this->poll_fails_ >= MAX_POLL_FAILS) {
+    ESP_LOGW(TAG, "PN532 stopped answering (loose contact?). Setting it up again.");
+    this->set_present_(false);
+    this->last_init_ = millis() - RETRY_MS;  // try at once
+  }
 }
 
 void BambuPN532::loop() {

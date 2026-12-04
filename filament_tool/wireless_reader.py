@@ -35,7 +35,7 @@ SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))  
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
 LOW_BATTERY = 20            # % at or below which "Today" warns (unless the reader is charging)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
-FW_LATEST = "0.5.1-esphome"
+FW_LATEST = "0.5.2-esphome"
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
@@ -165,13 +165,15 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
     rid = reader["id"]
     st = _live.setdefault(rid, {})
     was_online = online(rid)
-    old = (st.get("battery"), st.get("charging"))
+    old = (st.get("battery"), st.get("charging"), st.get("nfc"))
     pct, mv, rssi = _num(payload.get("battery"), 0, 100), _num(payload.get("mv"), 0, 6000), _num(payload.get("rssi"), -120, 0)
     # #127 (firmware 0.5.1): the reader says goodbye right before it goes to sleep: show "asleep" at once
     sleeping = payload.get("sleeping") is True
     st.update(last_seen=time.time() - ONLINE_SECONDS - 1 if sleeping else time.time(), battery=None if pct is None else int(pct), mv=None if mv is None else int(mv),
               rssi=None if rssi is None else int(rssi), charging=payload.get("charging") is True,
-              fw=str(payload.get("fw") or reader.get("fw") or "")[:20])
+              fw=str(payload.get("fw") or reader.get("fw") or "")[:20],
+              # firmware 0.5.2: false = the NFC module (PN532) does not answer (loose contact); None = older firmware
+              nfc=payload["nfc"] if isinstance(payload.get("nfc"), bool) else None)
     hw = str(payload.get("hw") or "")[:60]       # sent since firmware 0.4.0 (board can change after reflashing)
     ip = _ip(payload.get("ip")) or _ip(client_ip)   # #106: link to the reader's own page
     # #105 (firmware 0.5.0): the sleep time was changed on the reader's own page: that change is the newest
@@ -204,7 +206,7 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
     if st.get("ota_until") and st["fw"] == FW_LATEST:      # updated: done
         st.pop("ota_until", None); st.pop("ota_sent", None)
         _on_change()
-    elif sleeping or not was_online or old != (st.get("battery"), st.get("charging")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
+    elif sleeping or not was_online or old != (st.get("battery"), st.get("charging"), st.get("nfc")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
         _on_change()
     out = {"ok": True, "name": reader["name"], "sleep_min": sleep_minutes(reader)}
     if ota and not sleeping:
@@ -344,7 +346,7 @@ def listing() -> dict:
                     "charging": bool(st.get("charging")) and on and not _no_battery(r),
                     "rssi": st.get("rssi"), "sleep_min": sleep_minutes(r), "no_battery": _no_battery(r),
                     "ip": r.get("ip", ""), "fw_update": fw_outdated(fw), "fw_ota": ota_capable(fw),
-                    "updating": st.get("ota_until", 0) > time.time()})
+                    "updating": st.get("ota_until", 0) > time.time(), "nfc_missing": on and st.get("nfc") is False})
     return {"readers": out, "code_active": code_active(), "code_left": max(0, int(_code["until"] - time.time())) if code_active() else 0,
             "sleep_choices": list(SLEEP_CHOICES), "fw_latest": FW_LATEST}
 
@@ -363,7 +365,8 @@ def summary() -> dict:
     return {"paired": len(rs), "online": len(on), "asleep": sum(1 for r in rs if not r["online"] and not r["no_battery"]),
             "offline": sum(1 for r in rs if not r["online"] and r["no_battery"]),
             "battery": min(bats) if bats else min(old) if old else None,
-            "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low}
+            "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low,
+            "nfc_missing": [r["name"] for r in on if r["nfc_missing"]]}
 
 
 def rename(rid: str, name: str) -> None:

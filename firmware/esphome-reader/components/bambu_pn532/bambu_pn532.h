@@ -24,6 +24,8 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   void add_on_read_error_callback(std::function<void(std::string)> &&cb) { this->on_error_.add(std::move(cb)); }
   // put the PN532 to sleep (before the ESP32 goes to deep sleep)
   bool power_down();
+  // the PN532 answers (found at start, or again after a loose contact); the reader tells PixxelSpool
+  bool is_present() const { return this->present_; }
 
  protected:
   // PN532 frame protocol over I2C (user manual UM0701-02, chapter 6.2)
@@ -36,6 +38,8 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   bool read_block_(uint8_t block, std::vector<uint8_t> &data);
   bool read_bambu_(const std::vector<uint8_t> &uid, std::string &json);
   void handle_target_(const std::vector<uint8_t> &resp);
+  bool init_();                  // find the PN532 and set it up
+  void set_present_(bool on);
 
   bool waiting_{false};          // InListPassiveTarget sent, answer pending
   uint32_t sent_at_{0};
@@ -44,6 +48,9 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   uint8_t fails_{0};
   uint8_t retries_{4};
   uint8_t missed_{0};            // polls without a tag (the tag counts as gone after 5)
+  bool present_{false};
+  uint32_t last_init_{0};        // millis() of the last attempt to find the PN532
+  uint8_t poll_fails_{0};        // polls in a row the PN532 did not take or answer
   CallbackManager<void(std::string, std::string)> on_spool_;
   CallbackManager<void(std::string)> on_error_;
 };
