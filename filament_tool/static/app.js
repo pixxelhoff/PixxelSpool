@@ -514,7 +514,7 @@ function lensRide(knob, host, anim) {
   knob.classList.add("lift");
   const tick = () => { if (knob._ride !== id) return; lensFollow(knob, c); requestAnimationFrame(tick); };
   tick();
-  anim.finished.catch(() => {}).then(() => { if (knob._ride === id) { knob._ride++; knob.classList.remove("lift"); setTimeout(() => { if (!knob.classList.contains("lift")) c.remove(); }, 200); } });
+  anim.finished.catch(() => {}).then(() => { if (knob._ride === id) { knob._ride++; knob.classList.remove("lift"); setTimeout(() => { if (!knob.classList.contains("lift")) c.remove(); }, 320); } });
 }
 // keyframes: lift in place, glide over with a stretch along the way, overshoot a little, sink back.
 // rects with left/width (and top/height for the top bar and the rail); the stretch goes along the longer move
@@ -533,9 +533,10 @@ function lensFrames(from, to, lifted = false) {
   const sc = (x, y = x) => `scale(${vert ? y : x}, ${vert ? x : y})`;
   return [
     { ...at(0, 1), transform: lifted ? sc(LENS_UP) : "scale(1)" },
-    { ...at(0.05, 1), transform: sc(LENS_UP), offset: 0.16, easing: "cubic-bezier(.4,0,.6,1)" },
-    { ...at(0.7, 1.28), transform: sc(LENS_UP - 0.04, LENS_UP - 0.12), offset: 0.55, easing: "cubic-bezier(.3,0,.4,1)" },
-    { ...at(1.03, 1.04), transform: sc(LENS_UP - 0.06), offset: 0.8, easing: "cubic-bezier(.3,1.4,.5,1)" },
+    { ...at(0.05, 1), transform: sc(LENS_UP), offset: 0.12, easing: "cubic-bezier(.4,0,.6,1)" },
+    { ...at(0.72, 1.26), transform: sc(LENS_UP - 0.03, LENS_UP - 0.12), offset: 0.46, easing: "cubic-bezier(.25,0,.35,1)" },
+    { ...at(1.02, 1.03), transform: sc(LENS_UP - 0.1), offset: 0.68, easing: "cubic-bezier(.25,.1,.25,1)" },
+    // landing: the lens sinks back in one soft curve (it snapped back in the last few frames before)
     { ...at(1, 1), transform: "scale(1)" },
   ].map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => keys.includes(k) || k === "transform" || k === "offset" || k === "easing")));
 }
@@ -549,10 +550,12 @@ function moveBarKnob(animate = false) {
   if (!b.offsetWidth) return;   // the bar is not shown (wide screen)
   const to = { left: b.offsetLeft, width: b.offsetWidth };
   const lifted = k.classList.contains("drag");
-  k.classList.remove("drag");
+  // letting go after a drag: the lift of the drag (a CSS transition) must not fight the landing below, it made
+  // the lens jump in size for a moment
+  if (lifted) { k.style.transition = "none"; k.classList.remove("drag"); void k.offsetWidth; k.style.transition = ""; }
   if (animate && barKnobAt && (lifted || barKnobAt.left !== to.left || barKnobAt.width !== to.width) && lensMotion()) {
     k.getAnimations().forEach((a) => a.cancel());
-    lensRide(k, cap, k.animate(lensFrames(barKnobAt, to, lifted), { duration: 380 }));
+    lensRide(k, cap, k.animate(lensFrames(barKnobAt, to, lifted), { duration: 440 }));
   }
   Object.assign(k.style, { left: to.left + "px", width: to.width + "px" });
   barKnobAt = to;
@@ -630,7 +633,7 @@ function moveTabKnob(animate = false) {
   if (!still) {
     // liquid glass: the highlight lifts into a lens, glides over (stretching like gel) and sinks back
     tabKnob.getAnimations().forEach((a) => a.cancel());
-    lensRide(tabKnob, nav, tabKnob.animate(lensFrames(knobAt, to), { duration: 380 }));
+    lensRide(tabKnob, nav, tabKnob.animate(lensFrames(knobAt, to), { duration: 440 }));
   }
   Object.assign(tabKnob.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   knobAt = to;
@@ -1222,7 +1225,7 @@ function drawStats() {
   const wasOpen = st.classList.contains("open");
   st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : warn ? "warn" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
     <div class="statsbody">${body}</div>`;
-  st.querySelector(".statsfold").onclick = (e) => { e.stopPropagation(); $("#bell").classList.remove("open"); st.classList.toggle("open"); fitPop(st.querySelector(".statsbody")); };   // one menu at a time
+  st.querySelector(".statsfold").onclick = (e) => { e.stopPropagation(); $("#bell").classList.remove("open"); st.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", st.classList.contains("open")); fitPop(st.querySelector(".statsbody")); };   // one menu at a time
   // "More" menu: status at the top, always open (the main views moved to the tab bar, so there is room)
   $("#navstatus").innerHTML = `<div class="navhead"><b>${L("Status")}</b></div>${body}`;
 }
@@ -1410,7 +1413,8 @@ document.addEventListener("click", async (e) => {
 function fitPop(el) {
   if (!el) return;
   el.style.right = "";
-  const r = el.getBoundingClientRect(), pad = 12;
+  // measured without the opening animation's scale (the menus spring out of their button)
+  el.style.transform = "none"; const r = el.getBoundingClientRect(), pad = 12; el.style.transform = "";
   if (!r.width) return;
   const vw = document.documentElement.clientWidth;
   let shift = 0;

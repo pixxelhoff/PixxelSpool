@@ -2446,7 +2446,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
   /* the lens: a lighter glass drop behind the active tab */
   #tabbar .tabknob2 { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: 0; border-radius: 99px; pointer-events: none;
     background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--lg-hi) 60%, transparent);
-    transition: opacity .25s; }
+    transition: opacity .25s, background .26s, box-shadow .26s, -webkit-backdrop-filter .26s, backdrop-filter .26s; }
   #tabbar .tabknob2.none { opacity: 0; }
   #tabmore { flex: none; width: 62px; margin: 0 0 0 auto; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--ink);
     transition: transform .3s cubic-bezier(.3,1.3,.5,1), background .2s; }
@@ -2700,7 +2700,9 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
    behind it a blur hides the real tabs; a bright rim, a light streak and a slight colour fringe for the refraction */
 .tabknob, .tabknob2 { overflow: hidden; }
 .lensdefs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.tabknob > .lensbox, .tabknob2 > .lensbox { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
+.tabknob > .lensbox, .tabknob2 > .lensbox { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .26s; }
+/* after landing the glass melts back into the plain highlight instead of switching in one frame */
+#nav.slide > .tabknob { transition: background .26s, box-shadow .26s, -webkit-backdrop-filter .26s, backdrop-filter .26s; }
 .lensbox > div { position: absolute; inset: 0; border-radius: inherit; isolation: isolate; }
 .lensbox .lensmove { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
 /* the middle (magnified) and the rim ring (squeezed, strong colour split): they blend into each other */
@@ -2725,9 +2727,27 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
   box-shadow: inset 0 1.5px .5px rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.32), inset 0 0 0 .5px rgba(255,255,255,.35),
               inset 0 0 18px rgba(255,255,255,.07), 0 8px 22px rgba(0,0,0,.2) !important;
   transition: background .12s, box-shadow .12s; }
-.lift > .lensbox { opacity: 1; }
+.lift > .lensbox { opacity: 1; transition-duration: .08s; }
 .lift::after { opacity: 1; }
 /* dragging along the phone bar: the lens stays lifted under the finger */
 #tabbar .tabcap { touch-action: none; }
 #tabbar .tabknob2.drag { transform: scale(1.28); transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .15s, box-shadow .15s; }
 @media (prefers-reduced-motion: reduce) { .tabknob.lift, .tabknob2.lift { transform: none !important; } }
+
+/* Status and notification menus: they spring out of their button like a drop of glass (and shrink back into it)
+   instead of just appearing; the content follows a moment later, from slightly blurred to sharp */
+.statsbody, .bellbody { display: block; visibility: hidden; opacity: 0; transform: translateY(-12px) scale(.4); transform-origin: calc(100% - 40px) -12px;
+  transition: transform .22s cubic-bezier(.4,0,.9,.6), opacity .18s ease-in .04s, visibility 0s linear .22s; }
+body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transform-origin: 56px -14px; }   /* the top bar: under the Status button */
+.stats.open .statsbody, .bell.open .bellbody { visibility: visible; opacity: 1; transform: none;
+  transition: transform .55s cubic-bezier(.22,1.28,.4,1), opacity .16s ease-out, visibility 0s; }
+.statsbody > *, .bellbody > * { opacity: 0; transform: translateY(-6px) scale(.98); filter: blur(5px); transition: opacity .12s, transform .12s, filter .12s; }
+.stats.open .statsbody > *, .bell.open .bellbody > * { opacity: 1; transform: none; filter: none;
+  transition: opacity .34s ease-out .07s, transform .5s cubic-bezier(.2,1,.3,1) .07s, filter .34s ease-out .07s; }
+.stats.open .statsbody > :nth-child(2), .bell.open .bellbody > :nth-child(2) { transition-delay: .11s; }
+.stats.open .statsbody > :nth-child(3), .bell.open .bellbody > :nth-child(3) { transition-delay: .15s; }
+.stats.open .statsbody > :nth-child(4), .bell.open .bellbody > :nth-child(4) { transition-delay: .19s; }
+.stats.open .statsbody > :nth-child(n+5), .bell.open .bellbody > :nth-child(n+5) { transition-delay: .23s; }
+@media (prefers-reduced-motion: reduce) {
+  .statsbody, .bellbody, .statsbody > *, .bellbody > * { transform: none !important; filter: none !important; transition-property: opacity, visibility !important; }
+}
