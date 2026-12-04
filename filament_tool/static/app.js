@@ -2245,9 +2245,26 @@ function hiddenNote(s) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".morebtn");
   document.querySelectorAll(".moremenu > .menu:not([hidden])").forEach((m) => { if (m.parentElement !== b?.parentElement) m.hidden = true; });
-  if (b) { const m = b.nextElementSibling; m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); }
+  if (b) { const m = b.nextElementSibling; m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); if (!m.hidden) placeMenu(m); }
   else if (e.target.closest(".moremenu > .menu > *")) e.target.closest(".menu").hidden = true;
 });
+// a menu opens below its button, flush right. Where its card or the window cuts it off (e.g. a "…" button near the
+// left edge of the spool card in the side column, which scrolls and clips), it moves sideways until it fits,
+// and opens above the button if there is no room below
+function placeMenu(m) {
+  m.classList.remove("up"); m.style.left = m.style.right = "";
+  let box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  for (let n = m.parentElement.parentElement; n && n !== document.body; n = n.parentElement) {
+    if (getComputedStyle(n).overflow !== "visible") {
+      const r = n.getBoundingClientRect();
+      box = { left: Math.max(box.left, r.left), top: Math.max(box.top, r.top), right: Math.min(box.right, r.right), bottom: Math.min(box.bottom, r.bottom) };
+    }
+  }
+  const host = m.parentElement.getBoundingClientRect(), r = m.getBoundingClientRect();
+  const left = Math.max(box.left + 4, Math.min(r.left, box.right - 4 - r.width));
+  if (Math.round(left) !== Math.round(r.left)) { m.style.left = `${left - host.left}px`; m.style.right = "auto"; }
+  if (r.bottom > box.bottom - 4 && host.top - box.top > r.height + 10) m.classList.add("up");
+}
 function renderSpool(el, p) {
   const s = p.spool;
   const where = s.status === "empty" ? T("empty") : s.slot_id ?? "–";
