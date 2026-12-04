@@ -2421,7 +2421,47 @@ const askConfirm = (text, o) => ask(text, o);
     e.preventDefault();
   }, { passive: false });
 }
+// 1.1: the spool card comes and goes with a movement. Phones: the sheet glides up from the bottom and back down.
+// Wider screens: the panel grows to the card and its parts fade in; on close they fade out and it shrinks back.
+// Redraws of an open card (refresh, edits) stay still.
 function render() {
+  const el = $("#panel");
+  if (el._leave) { if (!panel) return; el._leave(); }   // a card is leaving: let it, unless a new one opens
+  const had = !!el._card, calm = CALM.matches || !el.getClientRects().length;
+  if (had && !panel && !calm) return leaveCard(el);
+  const h0 = el.getBoundingClientRect().height;
+  paint(); el._card = !!panel;
+  if (!had && panel && !calm) enterCard(el, h0);
+}
+const sheetMode = (el) => getComputedStyle(el).position === "fixed";
+function enterCard(el, h0) {
+  if (sheetMode(el)) {
+    el.animate([{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(.32,.72,0,1)" });
+    return;
+  }
+  slideHeight(el, h0, el.getBoundingClientRect().height);
+  fadeInParts([...el.children].filter((x) => !x.matches(".sheetclose")));
+}
+function leaveCard(el) {
+  el._card = false; el.style.pointerEvents = "none";
+  const sheet = sheetMode(el), anims = [];
+  let live = true;
+  const done = (now) => {
+    if (!live) return; live = false; el._leave = null;
+    anims.forEach((a) => a.cancel()); el.style.pointerEvents = "";
+    if (now) return;                                   // a new card takes over (render goes on)
+    const h0 = el.getBoundingClientRect().height;
+    paint();
+    if (!sheet) { slideHeight(el, h0, el.getBoundingClientRect().height); fadeInParts([...el.children]); }
+  };
+  el._leave = () => done(true);
+  if (sheet) anims.push(el.animate([{ transform: "none" }, { transform: "translateY(105%)" }], { duration: 280, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
+  else [...el.children].forEach((x) => anims.push(x.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 150, easing: "ease-in", fill: "forwards" })));
+  const end = () => done(false);
+  anims[0] ? (anims[0].onfinish = end) : end();
+  setTimeout(end, 500);   // never stay half gone (throttled tabs fire onfinish late)
+}
+function paint() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
   if (deliv) drawDelivery();      // a scanned spool of the delivery shows up there before it is stored
