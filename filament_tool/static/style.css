@@ -2312,6 +2312,8 @@ body.hasdeliv main, body.hasdeliv #catalog { padding-bottom: 120px; }
 #readertool .readermode .seg { flex-wrap: wrap; margin-top: 0; }
 .wrsleep select { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 8px; }
 .wrfw { color: var(--warn, #b26a00); }
+.wrfw.ok { color: var(--good); }
+.wrfw.bad { color: var(--bad); }
 .wrcodebox { padding: 10px 14px; border-radius: 12px; background: var(--empty); margin: 8px 0; }
 .wrsteps { margin: 8px 0 4px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .wrsteps code { word-break: break-all; }

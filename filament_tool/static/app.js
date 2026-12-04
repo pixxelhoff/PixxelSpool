@@ -5733,7 +5733,10 @@ async function drawWreaders() {
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : ""}` : r.no_battery ? L("offline") : L("asleep")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
-      ${r.updating ? `<span class="sub wrfw">${esc(L("Updating the firmware: the reader restarts by itself, this takes about a minute."))}</span>`
+      ${r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
+        : r.update_phase ? `<span class="sub wrfw">${esc(L("The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
+        : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
+        : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L("The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
         : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", d.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || r.no_battery ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
         : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
       <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label>
@@ -5765,7 +5768,7 @@ async function drawWreaders() {
   // #129: the reader fetches the new firmware itself with its next hello
   $("#wrList").querySelectorAll("[data-wrota]").forEach((btn) => btn.onclick = async () => {
     btn.disabled = true;
-    try { await api(`/api/wreader/${btn.closest("li").dataset.wr}/update`, { method: "POST" }); toast(L("The reader updates itself within 30 seconds.")); drawWreaders(); }
+    try { await api(`/api/wreader/${btn.closest("li").dataset.wr}/update`, { method: "POST" }); drawWreaders(); }
     catch (e) { btn.disabled = false; toast(tr(e.message)); }
   });
   $("#wrList").querySelectorAll("[data-wrren]").forEach((btn) => btn.onclick = async () => {

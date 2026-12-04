@@ -40,6 +40,7 @@ FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update its
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
 OTA_SECONDS = 300           # an update counts as running this long after the reader got the order
+OTA_RESULT_SECONDS = 900    # how long the options show "updated" or "did not arrive"
 MAX_READERS = 20
 _lock = threading.Lock()
 _code: dict = {"code": "", "until": 0.0, "fails": 0}
@@ -205,14 +206,24 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
     ota = st.get("ota_until", 0) > time.time() and not st.get("ota_sent")
     if st.get("ota_until") and st["fw"] == FW_LATEST:      # updated: done
         st.pop("ota_until", None); st.pop("ota_sent", None)
+        st["ota_result"] = ("ok", time.time())
+        log.info("wireless reader %s: firmware updated to %s", rid, st["fw"])
+        _on_change()
+    elif st.get("ota_sent") and time.time() - st["ota_sent"] > 15 and not sleeping:
+        # the reader is back with the old firmware: the download or the flashing failed (it does not send hellos
+        # while it flashes), or it got the same version again
+        st.pop("ota_until", None); st.pop("ota_sent", None)
+        st["ota_result"] = ("failed", time.time())
+        log.warning("wireless reader %s: firmware update did not arrive, still %s", rid, st["fw"])
         _on_change()
     elif sleeping or not was_online or old != (st.get("battery"), st.get("charging"), st.get("nfc")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
         _on_change()
     out = {"ok": True, "name": reader["name"], "sleep_min": sleep_minutes(reader)}
     if ota and not sleeping:
-        st["ota_sent"] = True             # once: a failed update is not retried in a loop
+        st["ota_sent"] = time.time()      # once: a failed update is not retried in a loop
         out["update"] = FW_BASE
         log.info("wireless reader %s: firmware update ordered", rid)
+        _on_change()                      # the options show "installing" now
     return out
 
 
@@ -241,8 +252,32 @@ def request_update(rid: str) -> None:
     st = _live.setdefault(rid, {})
     if not ota_capable(st.get("fw") or r.get("fw", "")):
         raise ValueError("This reader can only be updated over the USB cable")
-    st.update(ota_until=time.time() + OTA_SECONDS, ota_sent=False)
+    # the new firmware is built and published after the release: until then the installer page still has the old
+    # one, and the reader would only install that again
+    pub = _published_version()
+    if pub and pub != FW_LATEST:
+        raise ValueError("The new reader firmware is still being published. Try again in a few minutes.")
+    st.update(ota_until=time.time() + OTA_SECONDS, ota_sent=False, ota_at=time.time())
+    st.pop("ota_result", None)
     _on_change()
+
+
+_pub_cache = {"at": 0.0, "version": None}
+
+
+def _published_version() -> Optional[str]:
+    """Version of the firmware on the installer page (manifest.json), None when it can't be read (no internet:
+    then the update is ordered anyway, the reader may still reach it)."""
+    if time.time() - _pub_cache["at"] < 60:
+        return _pub_cache["version"]
+    import urllib.request
+    try:
+        with urllib.request.urlopen(FW_BASE + "manifest.json", timeout=5) as resp:
+            version = json.loads(resp.read(65536).decode("utf-8")).get("version") or None
+    except Exception:
+        version = None
+    _pub_cache.update(at=time.time(), version=version)
+    return version
 
 
 def set_sleep(rid: str, minutes: int) -> None:
@@ -314,6 +349,12 @@ def _watch() -> None:
         try:
             gone = False
             for st in list(_live.values()):
+                # an ordered update that never came back (reader asleep, or it never fetched the order)
+                if st.get("ota_until") and time.time() > st["ota_until"]:
+                    st.pop("ota_until", None)
+                    if st.pop("ota_sent", None):
+                        st["ota_result"] = ("failed", time.time())
+                    gone = True
                 seen_at = st.get("last_seen", 0)
                 # told once per silence: a new hello or scan moves last_seen, so the next silence is told again
                 if time.time() - seen_at >= ONLINE_SECONDS and st.get("off_told") != seen_at:
@@ -346,7 +387,11 @@ def listing() -> dict:
                     "charging": bool(st.get("charging")) and on and not _no_battery(r),
                     "rssi": st.get("rssi"), "sleep_min": sleep_minutes(r), "no_battery": _no_battery(r),
                     "ip": r.get("ip", ""), "fw_update": fw_outdated(fw), "fw_ota": ota_capable(fw),
-                    "updating": st.get("ota_until", 0) > time.time(), "nfc_missing": on and st.get("nfc") is False})
+                    "updating": st.get("ota_until", 0) > time.time(), "nfc_missing": on and st.get("nfc") is False,
+                    # "waiting" until the reader picked the order up, then "installing" (since ota_sent)
+                    "update_phase": ("installing" if st.get("ota_sent") else "waiting") if st.get("ota_until", 0) > time.time() else None,
+                    "update_since": int(st.get("ota_sent") or st.get("ota_at") or 0) or None,
+                    "update_result": st["ota_result"][0] if st.get("ota_result") and time.time() - st["ota_result"][1] < OTA_RESULT_SECONDS else None})
     return {"readers": out, "code_active": code_active(), "code_left": max(0, int(_code["until"] - time.time())) if code_active() else 0,
             "sleep_choices": list(SLEEP_CHOICES), "fw_latest": FW_LATEST}
 
