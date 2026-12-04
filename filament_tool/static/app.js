@@ -1080,6 +1080,8 @@ async function whatsNew() {
   if (!seen) return;
   if (r.notes) await ask(`<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>`,
     { block: true, title: L("New in PixxelSpool {0}", r.version), ok: L("Got it"), noCancel: true });
+  // once: the short film about the new design (a poster first, the film only on "Watch")
+  if (typeof openDesignFilm === "function" && filmDue()) await openDesignFilm({ version: r.version, poster: true });
   tips(seen);
 }
 // one-time notes about a change for people who used PixxelSpool before (once overall, not per device)
@@ -3717,6 +3719,7 @@ document.querySelectorAll("[data-det-opt]").forEach((b) => (b.onclick = () => {
   if (catSheet && !catSheet.info) openCatSheet(catSheet.pid, catSheet.p);
 }));
 applyDetail();
+$("#filmbtn") && ($("#filmbtn").onclick = () => openDesignFilm({ version: pref("seenVersion", ""), poster: false }));
 function fillSettings() {
   const st = SET(), set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
   if (!cabDraft && !$("#cabeditor").contains(document.activeElement)) drawCabEditor();
