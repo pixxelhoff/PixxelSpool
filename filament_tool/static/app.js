@@ -1465,6 +1465,10 @@ function setHa(h) {
   if (overview) drawStats();
 }
 let lastJobAlert = "";
+// warnings that are already there when the app opens (or comes back to the front) show their note, but without a sound
+let quietUntil = Date.now() + 10000;
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") quietUntil = Date.now() + 10000; });
+const alertBeep = () => { if (Date.now() > quietUntil) beep("note"); };
 // remaining filament vs. what a print needs: icon + word
 const enoughMarks = () => ({ ok: ["✓", L("enough")], tight: ["⚠︎", L("tight")], short: ["✕", L("not enough")], unknown: ["?", L("remaining unknown")] });
 
@@ -1514,7 +1518,7 @@ function drawJob() {
   jp.classList.toggle("warn", warn);
   [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`/api/spools/${li.dataset.spool}`)))));
   const sig = shown.filter((j) => j.active).flatMap((j) => j.rows.filter(isBad).map((r) => j.printer + r.slot + r.state)).join();
-  if (sig && sig !== lastJobAlert) { beep("note"); toast(L("Filament is running low – see Storage")); }
+  if (sig && sig !== lastJobAlert) { alertBeep(); toast(L("Filament is running low – see Storage")); }
   lastJobAlert = sig;
 }
 // "in AMS: AMS 1 · Slot 2", but just "External spool" for the external holder
@@ -3201,45 +3205,42 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode
   cabMode = b.dataset.mode === "compact" && b.closest(".nodetail") ? (cabMode === "list" ? pref("cabGrid", "compact") : cabMode) : b.dataset.mode; setPref("cabMode", cabMode); if (cabMode !== "list") setPref("cabGrid", cabMode); drawStorage(); } });
 // ------------------------------------------------------------ scan sound
 // played as an <audio> WAV so iOS plays it even with the mute switch on and after locking.
-function chimeWav(ok) {
-  const rate = 44100, notes = ok ? [[1047, 0, 0.18], [1319, 0.09, 0.18], [1568, 0.18, 0.2], [2093, 0.28, 0.5]]
-                                 : [[440, 0, 0.25], [311, 0.22, 0.45]];
-  const len = Math.ceil(rate * (ok ? 0.85 : 0.75)), buf = new Float32Array(len);
-  for (const [f, t, d] of notes) {
-    const s0 = Math.floor(t * rate), n = Math.floor(d * rate);
-    for (let i = 0; i < n && s0 + i < len; i++) {
-      const x = i / rate, env = Math.min(1, x / 0.01) * Math.exp(-x * (ok ? 7 : 6));
-      const w = ok ? (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * f * x)) : Math.sign(Math.sin(2 * Math.PI * f * x)) * 0.5;
-      buf[s0 + i] += env * (0.75 * w + 0.2 * Math.sin(4 * Math.PI * f * x));
+// Small synth: each note is a soft sine with a few partials, a 3 ms attack, an exponential decay and a light echo.
+function toneWav(notes, { len, gain = 0.9, echo = 0.12, echoGain = 0.22 }) {
+  const rate = 44100, n = Math.ceil(rate * len), buf = new Float32Array(n);
+  for (const { f, t, d, decay = 9, parts = [[1, 1]], glide = 0, drive = 0, amp = 1 } of notes) {
+    const s0 = Math.floor(t * rate), m = Math.floor(d * rate);
+    let ph = 0;
+    for (let i = 0; i < m && s0 + i < n; i++) {
+      const x = i / rate, env = Math.min(1, x / 0.003) * Math.exp(-x * decay) * Math.min(1, (m - i) / (rate * 0.02));
+      ph += 2 * Math.PI * f * (1 + glide * Math.exp(-x * 60)) / rate;     // a tiny pitch drop at the start: a soft "tap"
+      let v = 0; for (const [k, a] of parts) v += a * Math.sin(ph * k);
+      if (drive) v = Math.tanh(v * (1 + drive)) / Math.tanh(1 + drive);    // a little warmth, so small speakers carry low notes
+      buf[s0 + i] += amp * env * v;
     }
   }
-  const peak = Math.max(...buf.map(Math.abs)) || 1, data = new DataView(new ArrayBuffer(44 + len * 2));
+  const e = Math.floor(echo * rate);
+  if (echoGain) for (let i = n - 1; i >= e; i--) buf[i] += buf[i - e] * echoGain;
+  const peak = Math.max(...buf.map(Math.abs)) || 1, data = new DataView(new ArrayBuffer(44 + n * 2));
   const str = (o, t) => [...t].forEach((c, i) => data.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); data.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); data.setUint32(16, 16, true);
+  str(0, "RIFF"); data.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); data.setUint32(16, 16, true);
   data.setUint16(20, 1, true); data.setUint16(22, 1, true); data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
-  data.setUint16(32, 2, true); data.setUint16(34, 16, true); str(36, "data"); data.setUint32(40, len * 2, true);
-  for (let i = 0; i < len; i++) data.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] / peak * 0.95)) * 32767, true);
+  data.setUint16(32, 2, true); data.setUint16(34, 16, true); str(36, "data"); data.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) data.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] / peak * gain)) * 32767, true);
   return URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
 }
-// notifications: two soft rising sine tones, clearly different from the low falling error buzz
-function noticeWav() {
-  const rate = 44100, notes = [[784, 0, 0.35], [1175, 0.14, 0.6]], len = Math.ceil(rate * 0.8), buf = new Float32Array(len);
-  for (const [f, t, d] of notes) {
-    const s0 = Math.floor(t * rate), n = Math.floor(d * rate);
-    for (let i = 0; i < n && s0 + i < len; i++) {
-      const x = i / rate, env = Math.min(1, x / 0.015) * Math.exp(-x * 5);
-      buf[s0 + i] += env * (Math.sin(2 * Math.PI * f * x) + 0.15 * Math.sin(4 * Math.PI * f * x));
-    }
-  }
-  const peak = Math.max(...buf.map(Math.abs)) || 1, data = new DataView(new ArrayBuffer(44 + len * 2));
-  const str = (o, t) => [...t].forEach((c, i) => data.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); data.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); data.setUint32(16, 16, true);
-  data.setUint16(20, 1, true); data.setUint16(22, 1, true); data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
-  data.setUint16(32, 2, true); data.setUint16(34, 16, true); str(36, "data"); data.setUint32(40, len * 2, true);
-  for (let i = 0; i < len; i++) data.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] / peak * 0.7)) * 32767, true);
-  return URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
-}
-const sounds = { ok: new Audio(chimeWav(true)), err: new Audio(chimeWav(false)), note: new Audio(noticeWav()) };
+const BELL = [[1, 1], [2, 0.18], [3.01, 0.06]];   // bright, glassy
+const SOUND = {
+  // read ok: two quick rising notes, D6 – A6, like a modern "done"
+  ok: () => toneWav([{ f: 1175, t: 0, d: 0.22, decay: 16, parts: BELL, glide: 0.02 }, { f: 1760, t: 0.07, d: 0.45, decay: 9, parts: BELL, glide: 0.02 }], { len: 0.62 }),
+  // error: two short, round falling notes, no buzz
+  err: () => toneWav([{ f: 466, t: 0, d: 0.16, decay: 14, parts: [[1, 1], [2, 0.35], [3, 0.12]], drive: 0.8 },
+    { f: 349, t: 0.13, d: 0.32, decay: 10, parts: [[1, 1], [2, 0.35], [3, 0.12]], drive: 0.8 }], { len: 0.55, gain: 0.85, echoGain: 0 }),
+  // notification: one soft glassy ping with an echo
+  note: () => toneWav([{ f: 1568, t: 0, d: 0.7, decay: 6.5, parts: [[1, 1], [2.76, 0.12], [5.4, 0.04]], glide: 0.01 },
+    { f: 2349, t: 0.05, d: 0.5, decay: 9, amp: 0.35, parts: [[1, 1]] }], { len: 0.9, gain: 0.7, echo: 0.16, echoGain: 0.3 }),
+};
+const sounds = { ok: new Audio(SOUND.ok()), err: new Audio(SOUND.err()), note: new Audio(SOUND.note()) };
 Object.values(sounds).forEach((a) => { a.preload = "auto"; a.setAttribute("playsinline", ""); });
 try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 let audioUnlocked = false;
@@ -4897,7 +4898,7 @@ function drawClimWarn() {
   el.hidden = !bad.length || todayOn("humid");     // #173: with the hint in the "Today" bar the note below it is not needed
   el.innerHTML = bad.map((c) => L("{0}: {1} % humidity (limit {2} %) – check the desiccant.", esc(cabTitle(c.key)), fmt1(cl[c.key].hum), cl[c.key].max_hum)).join("<br>");
   const sig = bad.map((c) => c.key).join();
-  if (sig && sig !== lastClimWarn) { beep("note"); toast(L("Humidity in storage too high")); }
+  if (sig && sig !== lastClimWarn) { alertBeep(); toast(L("Humidity in storage too high")); }
   lastClimWarn = sig;
 }
 async function loadClimate() {
