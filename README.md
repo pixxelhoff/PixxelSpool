@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Self-hosted filament storage for Bambu Lab printers. Put a spool on the NFC reader (or into the AMS) and
+  Your self-hosted filament companion for Bambu Lab printers. Put a spool on the NFC reader (or into the AMS) and
   PixxelSpool tells you what it is, where it belongs and how much is left. Runs at home on a Raspberry Pi, a Mac or
   a Windows PC, in any browser or as an iPhone web app. No account, no cloud.
 </p>

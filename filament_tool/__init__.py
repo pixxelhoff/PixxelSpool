@@ -1,2 +1,2 @@
-"""PixxelSpool – companion for Bambu Lab printers: filament storage, AMS sync and print checks."""
+"""PixxelSpool – filament companion for Bambu Lab printers: storage, AMS sync and print checks."""
 __version__ = "1.1.0-beta.1"

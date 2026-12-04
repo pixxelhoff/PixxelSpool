@@ -15,7 +15,7 @@ RUN python -m venv /opt/venv \
 # --- runtime
 FROM python:3.12-slim-bookworm
 LABEL org.opencontainers.image.title="PixxelSpool" \
-      org.opencontainers.image.description="Filament storage for Bambu Lab printers: NFC, AMS sync, statistics" \
+      org.opencontainers.image.description="Filament companion for Bambu Lab printers: storage, NFC, AMS sync, statistics" \
       org.opencontainers.image.source="https://github.com/pixxelhoff/PixxelSpool" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 # pcscd + libccid: USB NFC readers (ACR122U, ACR1252U …); the reader is passed in with the device list in compose
