@@ -44,6 +44,7 @@ DEFAULTS = {
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
     "fit_warn": True,
+    "show_reach": True,       # beta.19: "Lasts about …" for a color from the recent usage (spool card, shopping list)
     "space_warn": True,       # beta.18: after an order, say when the storage has too few free slots for the new colors
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
     "bulk": {"on": False, "per": "all", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
@@ -252,7 +253,7 @@ def save(patch: dict) -> dict:
             cur["time_fmt"] = str(patch["time_fmt"])
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn"):
+        for k in ("ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "show_reach"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
