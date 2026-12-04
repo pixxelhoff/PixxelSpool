@@ -2279,6 +2279,8 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .delivbar .dbt .dbn small { display: block; font-size: 10.5px; color: var(--quiet); }
 .delivbar .dbt > b { font-size: 11px; color: var(--quiet); }
 .delivbar .dbt.ok { opacity: .55; }
+.delivbar .dbt.wait { border-color: var(--accent); border-style: dashed; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.delivbar .dbt.wait .dbsw i { background: color-mix(in srgb, var(--accent) 85%, transparent); }
 .delivbar .dbt.last { opacity: 1; border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .delivbar .actions { margin-top: 10px; }
 .delivbar.done { border-color: var(--good); }

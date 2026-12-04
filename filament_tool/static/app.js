@@ -2008,6 +2008,7 @@ const askConfirm = (text, o) => ask(text, o);
 function render() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
+  if (deliv) drawDelivery();      // a scanned spool of the delivery shows up there before it is stored
   if (!p) {
     el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${T("idleTitle")}</h3></div>`;
     return;
@@ -2898,16 +2899,18 @@ function drawDelivery() {
   const lines = [...new Set(rows.map((r) => r.line || ""))];
   const nameOf = (r) => r.cn || r.name;
   const last = rows.find((r) => r.id === deliv.last);
+  // a spool of this delivery that was just scanned but not stored yet: marked, counted once it is stored
+  const wait = panel?.kind === "new" ? rows.find((r) => r.id === panel.product?.id && r.got < r.want) : null;
   bar.classList.toggle("min", !!deliv.min); bar.classList.toggle("done", done);
   const ring = `<svg class="dbring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" stroke-dasharray="${(97.4 * got / Math.max(1, all)).toFixed(1)} 97.4"/></svg>`;
   setHtml(bar, `<div class="dbhead" data-dbmin role="button" tabindex="0" aria-expanded="${!deliv.min}">
       <span class="dbcount">${ring}<b>${got}</b><span>/${all}</span></span>
-      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
+      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized: {0} – now store it", nameOf(wait))) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
       <span class="chev">›</span></div>
     <div class="dbbody">
       ${lines.length === 1 ? `<p class="sub dbline">${esc(lines[0])}${done ? "" : " · " + esc(L("price and refill come from the order"))}</p>` : ""}
-      <div class="dbgrid">${rows.sort((a, b) => (a.got >= a.want) - (b.got >= b.want)).map((r) => `<div class="dbt${r.got >= r.want ? " ok" : ""}${r.id === deliv.last ? " last" : ""}" title="${esc(r.name)}">
-        <span class="dbsw">${sw(r)}${r.got >= r.want ? `<i>✓</i>` : ""}</span><span class="dbn">${esc(lines.length === 1 ? nameOf(r) : r.name)}${r.refill ? `<small>${L("Refill")}</small>` : ""}</span>${r.want > 1 ? `<b>${r.got}/${r.want}</b>` : ""}</div>`).join("")}</div>
+      <div class="dbgrid">${rows.sort((a, b) => (a.got >= a.want) - (b.got >= b.want)).map((r) => `<div class="dbt${r.got >= r.want ? " ok" : ""}${r === wait ? " wait" : r.id === deliv.last ? " last" : ""}" title="${esc(r.name)}">
+        <span class="dbsw">${sw(r)}${r.got >= r.want ? `<i>✓</i>` : r === wait ? `<i>…</i>` : ""}</span><span class="dbn">${esc(lines.length === 1 ? nameOf(r) : r.name)}${r.refill ? `<small>${L("Refill")}</small>` : ""}</span>${r.want > 1 ? `<b>${r.got}/${r.want}</b>` : ""}</div>`).join("")}</div>
       <div class="actions"><span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
     </div>`);
   bar.querySelector("[data-dbx]").onclick = () => { deliv = null; setPref("deliv", "null"); drawDelivery(); };
