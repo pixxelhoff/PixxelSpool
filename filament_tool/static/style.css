@@ -1274,9 +1274,7 @@ aside#panel dl.facts { margin-top: 2px; }
 /* ordered colors that still need a slot: hatched in the level color, right after the used part */
 .capbar i.ord { border-radius: 0 3px 3px 0; background: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 5px) !important; opacity: .75; }
 .capbar.ok { color: var(--good); } .capbar.warn { color: var(--warn); } .capbar.bad { color: var(--bad); }
-.capsec .capbar.big + .capord { margin: -4px 0 10px; display: flex; align-items: center; gap: 8px; }
-.capord .capbar { width: 22px; height: 10px; border-radius: 3px; }
-.capord .capbar i.ord { width: 100%; border-radius: 3px; }
+
 .cap-ok { color: var(--good); } .cap-warn { color: var(--warn); } .cap-bad { color: var(--bad); }
 .statsbody { width: 310px; padding: 14px 16px 8px; }
 .capsec { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
@@ -1516,7 +1514,7 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .weigh #wgross::-webkit-outer-spin-button, .weigh #wgross::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .weigh .inline button { flex: 0 1 auto; }
 /* release notes in the update section */
-.upnotesbody { max-height: 320px; overflow-y: auto; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; padding: 4px 12px 8px; margin-top: 6px; border-radius: 10px; background: var(--empty); }
+.upnotesbody { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; padding: 4px 12px 8px; margin-top: 6px; border-radius: 10px; background: var(--empty); }
 .upnotesbody h4 { font-size: 14px; margin: 12px 0 2px; }
 .upnotesbody h4:first-child { margin-top: 6px; }
 .upnotesbody h5 { font-size: 12px; margin: 8px 0 2px; color: var(--quiet); text-transform: uppercase; letter-spacing: .04em; }

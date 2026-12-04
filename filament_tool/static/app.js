@@ -967,7 +967,6 @@ function drawStats() {
   const onOff = (el) => L(el.className === "ok" ? "connected" : el.className === "bad" ? "Error" : "off");
   const nums = [[s.spools, L("Spools")], [s.overflow, L("reserve")], [s.in_ams || 0, L("in the AMS")], [SET().empty_spools ?? 0, L("empty spools")]];
   const body = `<div class="capsec"><div class="caprow"><b>${L("Storage")}</b><span class="sub">${L("{0} of {1} slots", s.cabinet_used, s.cabinet_slots)} · <b class="cap-${lvl}">${pct} %</b></span></div>${capBar("big")}
-      ${ord ? `<p class="sub capord"><i class="capbar ${lvl}"><i class="ord"></i></i>${esc(Lp(ord, "{0} ordered color still needs a slot", "{0} ordered colors still need a slot"))}</p>` : ""}
       <div class="capnums">${nums.map(([n, t]) => `<span><b>${n}</b><span class="sub">${esc(t)}</span></span>`).join("")}</div>
       ${s.unscanned ? `<p class="sub"><a href="#" class="statlink" data-unscanned>${esc(Lp(s.unscanned, "{0} spool not scanned yet", "{0} spools not scanned yet"))} ›</a></p>` : ""}</div>
     <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("Reader on a cable"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
@@ -2122,6 +2121,17 @@ const askConfirm = (text, o) => ask(text, o);
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (Math.abs(dy) <= Math.abs(dx)) return;   // sideways: rows of chips and the like scroll as before
     if (!canScroll(t, box.parentElement)) e.preventDefault();
+  }, { passive: false });
+  // mouse wheel / trackpad in a dialog: a box that can still scroll that way scrolls, the page behind never does
+  // (it took over once the box reached its end, e.g. at the end of the changelog)
+  document.addEventListener("wheel", (e) => {
+    const box = e.target.closest?.(".dlgwrap");
+    if (!box || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    for (let n = e.target; n && n !== box.parentElement; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)
+          && (e.deltaY > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return;
+    }
+    e.preventDefault();
   }, { passive: false });
 }
 function render() {
