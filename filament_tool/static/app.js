@@ -97,7 +97,8 @@ const I18N = {
     resetTitle: "Reset storage", resetBtn: "Remove all spools",
     resetIntro: "Removes all spools from storage. Color catalog, assignments and slots are kept. A database backup is made first.",
     resetType: "Type RESET to confirm", resetDone: (n, f) => L("{0} spools removed. Backup: {1}", n, f),
-    shelf: (c, n) => L("{0} · reserve {1}", esc(cabName(c)), n), tabReorg: "Reorganize", reorgIntro: "These spools are not where they belong: outside the block of their line, or in a storage that does not suit the material (e.g. PETG outside the dry zone). Spools you put on a slot yourself are not listed. Work through the list from the top and tap “Done” after each move. Greyed-out steps become possible once an earlier step has freed the slot.",
+    shelf: (c, n) => { const r = resOf(c), mine = r?.cab && cabOf(r.cab) ? (SET().reserves || []).filter((x) => x.cab === r.cab) : [];
+      return mine.length > 1 ? `${esc(cabName(r.cab))} · ${esc(r.name)}${r.areas > 1 ? " " + n : ""}` : L("{0} · reserve {1}", esc(cabName(mine.length ? r.cab : c)), n); }, tabReorg: "Reorganize", reorgIntro: "These spools are not where they belong: outside the block of their line, or in a storage that does not suit the material (e.g. PETG outside the dry zone). Spools you put on a slot yourself are not listed. Work through the list from the top and tap “Done” after each move. Greyed-out steps become possible once an earlier step has freed the slot.",
     done: "Done", noRoom: "no free slot", reorgEmpty: "Everything is in the right place.",
     offline: "Lost connection to the server", received: "Received", opened: "Opened", notOpened: "unopened",
     ago: (n) => n <= 0 ? L("today") : n < 60 ? Lp(n, "{0} day ago", "{0} days ago") : n < 730 ? L("{0} months ago", Math.round(n / 30.4)) : L("{0} years ago", (n / 365).toLocaleString(LOCALE, { maximumFractionDigits: 1 })),
@@ -831,15 +832,26 @@ async function whatsNew() {
     { block: true, title: L("New in PixxelSpool {0}", r.version), ok: L("Got it"), noCancel: true });
   tips(seen);
 }
-// one-time notes about a change for people who used PixxelSpool before (once overall, not per device); nothing is changed
+// one-time notes about a change for people who used PixxelSpool before (once overall, not per device)
 async function tips(seen) {
   const done = SET().tips_seen || [];
-  if (!seen || done.includes("reserves") || (SET().reserves || []).length) return;
-  try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "reserves"] } }); } catch (e) { return; }
-  const go = await ask(`<p>${esc(L("You can now also keep spare spools in a place of their own that belongs to no storage, for example a box in the basement."))}</p>
-    <p class="sub">${esc(L("Nothing changes in your storage."))}</p>`,
-    { block: true, title: L("New: reserve in a place of its own"), ok: L("Set up now"), cancel: L("Later") });
-  if (go) { openOpt("layouttool"); setTimeout(() => $("#resadd")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); }
+  if (!seen || done.includes("reserves2")) return;
+  try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "reserves2"] } }); } catch (e) { return; }
+  // beta.18: reserves are entries of their own; the reserve areas of a storage became a reserve that belongs to it
+  const res = JSON.parse(JSON.stringify(SET().reserves || [])), cabs = CABS();
+  const opts = (r) => `<option value="">${L("Own place")}</option>` + cabs.map((c) => `<option value="${esc(c.key)}" ${r.cab === c.key ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const p = ask(`<p>${esc(L("A reserve can now belong to a storage (e.g. a spare compartment in the cabinet) or have a place of its own (e.g. a box in the basement)."))}</p>
+    ${res.length ? `<p>${esc(L("Please check where your reserves belong:"))}</p>
+    <ul class="resmig">${res.map((r, i) => `<li><span class="grow"><b>${esc(r.name)}</b><span class="sub">Ü-${esc(r.code)}1${r.areas > 1 ? " … Ü-" + esc(r.code) + r.areas : ""}</span></span>
+      <select data-rmig="${i}" aria-label="${esc(L("Belongs to"))}">${opts(r)}</select></li>`).join("")}</ul>
+    <p class="sub">${esc(L("Your spools stay where they are. You can change this any time in Options › Set up storage."))}</p>`
+    : `<p class="sub">${esc(L("You can add one in Options › Set up storage."))}</p>`}`,
+    { block: true, title: L("Reserves on their own"), ok: res.length ? L("Save") : L("Set up now"), cancel: L("Later") });
+  document.querySelectorAll("[data-rmig]").forEach((s) => (s.onchange = () => (res[+s.dataset.rmig].cab = s.value)));
+  if (!await p) return;
+  if (!res.length) { openOpt("layouttool"); setTimeout(() => $("#resadd")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); return; }
+  try { await api("/api/layout", { method: "POST", body: { cabinets: cabs, reserves: res } }); await refresh(); toast(L("Saved")); }
+  catch (e) { toast(tr(e.message)); }
 }
 // ------------------------------------------------------------ donations: one-time note after two hours of use, always in Options › About
 const DONATE = window.PS_DONATE || {};
@@ -3295,32 +3307,39 @@ async function saveSettings(patch) {
 let cabDraft = null;   // working copy while there are unapplied changes
 let resDraft = null;   // #174: the same for the reserves without storage unit
 function resEdits() { return resDraft || JSON.parse(JSON.stringify(SET().reserves || [])); }
+// beta.18: every reserve is an entry of its own: it belongs to a storage (e.g. a spare compartment in the cabinet)
+// or stands on its own (e.g. a box in the basement)
 function drawResEditor() {
   $("#cabreset").hidden = !cabDraft && !resDraft;     // "Discard" only while there are changes
   const box = $("#reseditor"); if (!box) return;
-  const list = resEdits();
+  const list = resEdits(), cabs = cabEdits().filter((c) => c.key);
   const occ = (key) => (overview?.slots || []).filter((s) => s.kind === "overflow" && s.cabinet === key).reduce((n, s) => n + s.spools.length, 0);
-  box.innerHTML = list.length ? `<h4>${L("Reserves without storage")}</h4>
-    <p class="sub">${L("For spare spools somewhere else, e.g. a box in the basement. They belong to no storage unit; spare spools go to the reserve of their storage first, then to one of these (dry zone first for PETG, ABS and the like).")}</p>` +
+  box.innerHTML = `<h4>${L("Reserves")}</h4>
+    <p class="sub">${L("For spare spools of colors that already have a slot. A reserve belongs to a storage (e.g. a spare compartment in the cabinet) or has a place of its own (e.g. a box in the basement).")}</p>` +
     list.map((r, i) => `<div class="cabedit resedit" data-ri="${i}">
-      <div class="cehead"><b>${esc(r.name || L("New reserve"))}</b><span class="sub">${esc(Lp(+r.areas || 1, "{0} reserve area", "{0} reserve areas"))}${occ(r.key) ? " · " + esc(Lp(occ(r.key), "{0} spool", "{0} spools")) : ""}</span>
+      <div class="cehead"><b>${esc(r.name || L("New reserve"))}</b><span class="sub">${esc(r.cab && cabs.find((c) => c.key === r.cab) ? L("in {0}", cabs.find((c) => c.key === r.cab).name) : L("place of its own"))} · ${esc(Lp(+r.areas || 1, "{0} reserve area", "{0} reserve areas"))}${occ(r.key) ? " · " + esc(Lp(occ(r.key), "{0} spool", "{0} spools")) : ""}</span>
         <button class="small danger" data-rdel="${i}">${L("Delete")}</button></div>
       <div class="cegrid">
         <label>${L("Name")}<input data-rf="name" value="${esc(r.name || "")}" maxlength="24" placeholder="${L("e.g. Box in the basement")}"></label>
         <label>${L("Code for slot codes")}<input data-rf="code" value="${esc(r.code || "")}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. K")}"></label>
+        <label>${L("Belongs to")}<select data-rf="cab"><option value="">${L("Own place")}</option>${cabs.map((c) => `<option value="${esc(c.key)}" ${r.cab === c.key ? "selected" : ""}>${esc(c.name || c.code)}</option>`).join("")}</select></label>
         <label>${L("Reserve areas")}<input data-rf="areas" type="number" min="1" max="9" inputmode="numeric" value="${r.areas || 1}"></label>
-        <span class="chk"><label><input type="checkbox" data-rf="dry" ${r.dry ? "checked" : ""}> ${L("Dry zone")}</label></span>
       </div>
-      <div class="ceprev">${L("Slot codes:")} Ü-${esc(r.code || "?")}1${(+r.areas || 1) > 1 ? ` … Ü-${esc(r.code || "?")}${+r.areas}` : ""}</div></div>`).join("") : "";
+      <div class="ceswitches"><label class="tgl"><input type="checkbox" role="switch" data-rf="dry" ${r.dry ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Dry zone")}</label></div>
+      <div class="ceprev">${L("Slot codes:")} Ü-${esc(r.code || "?")}1${(+r.areas || 1) > 1 ? ` … Ü-${esc(r.code || "?")}${+r.areas}` : ""}</div></div>`).join("");
   box.querySelectorAll("[data-rf]").forEach((el) => (el.onchange = () => {
     const d = resEdits(), i = +el.closest("[data-ri]").dataset.ri, f = el.dataset.rf;
     d[i][f] = el.type === "checkbox" ? el.checked : f === "areas" ? +el.value || 1 : f === "code" ? el.value.toUpperCase().trim() : el.value;
+    // a reserve in a storage takes over its dry zone (can be changed afterwards)
+    if (f === "cab" && el.value) { const c = cabEdits().find((x) => x.key === el.value); if (c) d[i].dry = !!c.dry; }
     resDraft = d; drawResEditor(); notApplied();
   }));
   box.querySelectorAll("[data-rdel]").forEach((b) => (b.onclick = () => {
     const d = resEdits(); d.splice(+b.dataset.rdel, 1); resDraft = d; drawResEditor(); notApplied();
   }));
 }
+// reserves that belong to a storage
+const resIn = (key, list = resEdits()) => key ? list.filter((r) => r.cab === key) : [];
 function cabEdits() { return cabDraft || JSON.parse(JSON.stringify(CABS())); }
 function spoolsIn(key) { return (overview?.slots || []).filter((s) => s.cabinet === key).reduce((n, s) => n + s.spools.length, 0); }
 function occupiedIn(key) { return (overview?.slots || []).filter((s) => s.cabinet === key && s.spools.length).length; }
@@ -3359,30 +3378,44 @@ function drawCabEditor() {
   const list = cabEdits();
   $("#cabeditor").innerHTML = list.map((c, i) => {
     const sample = `${c.code || "?"}-${rowLab(c, 1)}-${c.per_row >= 10 ? "01" : "1"}`;
-    const occ = c.key ? occupiedIn(c.key) : 0;
+    const occ = c.key ? occupiedIn(c.key) : 0, res = resIn(c.key);
+    const lvl = c.unit === "level";
     return `<div class="cabedit" data-i="${i}">
-      <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && c.shelves ? " + " + Lp(c.shelves, "{0} reserve area", "{0} reserve areas") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
+      <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && res.length ? " + " + Lp(res.length, "{0} reserve", "{0} reserves") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
         <button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
       <div class="cegrid">
         <label>${L("Name")}<input data-f="name" value="${esc(c.name)}" maxlength="24" placeholder="${L("e.g. Cabinet")}"></label>
         <label>${L("Code for slot codes")}<input data-f="code" value="${esc(c.code)}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. S")}"></label>
         <label>${L("Purpose / label")}<input data-f="label" value="${esc(c.label || "")}" maxlength="24" placeholder="${L("e.g. PLA")}"></label>
-        <label>${L("Divided into")}<select data-f="unit">${[["rod", "Rod"], ["level", "Level"]].map(([u, name]) => `<option value="${u}" ${c.unit === u ? "selected" : ""}>${L(name)}</option>`).join("")}</select></label>
-        <label>${L(c.unit === "level" ? "Number of levels" : "Number of rods")}<input data-f="rows" type="number" min="1" max="26" inputmode="numeric" value="${c.rows}" placeholder="${L("e.g. {0}", 3)}"></label>
-        <label>${L(c.unit === "level" ? "Slots per level" : "Slots per rod")}<input data-f="per_row" type="number" min="1" max="40" inputmode="numeric" value="${c.per_row}" placeholder="${L("e.g. {0}", 6)}"></label>
-        <label>${L(c.unit === "level" ? "Rows per level" : "Rows per rod")}<select data-f="depth"><option value="1" ${c.depth !== 2 ? "selected" : ""}>${L("1 row")}</option><option value="2" ${c.depth === 2 ? "selected" : ""}>${L("2 rows (front and back)")}</option></select></label>
-        <label>${L("Numbering")}<select data-f="numbering"><option value="num" ${c.numbering !== "alpha" ? "selected" : ""}>1, 2, 3 …</option><option value="alpha" ${c.numbering === "alpha" ? "selected" : ""}>A, B, C …</option></select></label>
-        <label>${L("Reserve areas")}<input data-f="shelves" type="number" min="0" max="9" inputmode="numeric" value="${c.shelves}"></label>
-        <label>${L(c.unit === "level" ? "Divider above level" : "Divider above rod")}<select data-f="lower_from"><option value="0">${L("no divider")}</option>${Array.from({ length: c.rows - 1 }, (_, k) => k + 2).map((r) => `<option value="${r}" ${c.lower_from === r ? "selected" : ""}>${rowLab(c, r)}</option>`).join("")}</select></label>
-        <span class="chk"><label><input type="checkbox" data-f="dry" ${c.dry ? "checked" : ""}> ${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
-        <span class="chk"><label${c.lower_from ? "" : ' class="off"'}><input type="checkbox" data-f="lower_beside" ${c.lower_beside ? "checked" : ""} ${c.lower_from ? "" : "disabled"}> ${L("Show the lower part on the right")}</label><span class="sub cebeside">${L("Only when the screen is wide enough.")}</span></span>
       </div>
-      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${c.shelves ? ` · ${L("Reserve")} Ü-${esc(c.code || "?")}1` : ""}<button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
+      <div class="cesec">${L("Structure")}</div>
+      <div class="cegrid">
+        <label>${L("Divided into")}<select data-f="unit">${[["rod", "Rod"], ["level", "Level"]].map(([u, name]) => `<option value="${u}" ${c.unit === u ? "selected" : ""}>${L(name)}</option>`).join("")}</select></label>
+        <label>${L(lvl ? "Number of levels" : "Number of rods")}<input data-f="rows" type="number" min="1" max="26" inputmode="numeric" value="${c.rows}" placeholder="${L("e.g. {0}", 3)}"></label>
+        <label>${L(lvl ? "Slots per level" : "Slots per rod")}<input data-f="per_row" type="number" min="1" max="40" inputmode="numeric" value="${c.per_row}" placeholder="${L("e.g. {0}", 6)}"></label>
+        <label>${L(lvl ? "Rows per level" : "Rows per rod")}<select data-f="depth"><option value="1" ${c.depth !== 2 ? "selected" : ""}>${L("1 row")}</option><option value="2" ${c.depth === 2 ? "selected" : ""}>${L("2 rows (front and back)")}</option></select></label>
+        <label>${L("Numbering")}<select data-f="numbering"><option value="num" ${c.numbering !== "alpha" ? "selected" : ""}>1, 2, 3 …</option><option value="alpha" ${c.numbering === "alpha" ? "selected" : ""}>A, B, C …</option></select></label>
+        <label>${L(lvl ? "Divider above level" : "Divider above rod")}<select data-f="lower_from"><option value="0">${L("no divider")}</option>${Array.from({ length: Math.max(0, c.rows - 1) }, (_, k) => k + 2).map((r) => `<option value="${r}" ${c.lower_from === r ? "selected" : ""}>${rowLab(c, r)}</option>`).join("")}</select></label>
+      </div>
+      <div class="ceswitches">
+        <span class="cesw"><label class="tgl"><input type="checkbox" role="switch" data-f="dry" ${c.dry ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
+        ${c.lower_from ? `<span class="cesw"><label class="tgl"><input type="checkbox" role="switch" data-f="lower_beside" ${c.lower_beside ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Show the lower part on the right")}</label><span class="sub">${L("Only when the screen is wide enough.")}</span></span>` : ""}
+      </div>
+      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}><span>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${res.length ? ` · ${L("Reserve")} ${res.map((r) => "Ü-" + esc(r.code || "?") + "1").join(", ")}` : ""}</span><button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
     </div>`;
   }).join("");
   $("#cabeditor").querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
-    const d = cabEdits(), i = +el.closest(".cabedit").dataset.i, f = el.dataset.f;
+    const d = cabEdits(), i = +el.closest(".cabedit").dataset.i, f = el.dataset.f, before = { ...d[i] };
     d[i][f] = el.type === "checkbox" ? el.checked : el.type === "number" && el.value === "" ? "" : el.type === "number" || f === "lower_from" || f === "depth" ? +el.value : f === "code" ? el.value.toUpperCase().trim() : el.value;
+    // its reserves follow a new code or name while they still carry the old one (e.g. in the setup assistant)
+    if ((f === "code" || f === "name") && before.key && resIn(before.key).length) {
+      const r = resEdits();
+      resIn(before.key, r).forEach((x) => {
+        if (f === "code" && x.code === before.code) x.code = d[i].code;
+        if (f === "name" && x.name === `Reserve ${before.name}`) x.name = `Reserve ${d[i].name}`.slice(0, 24);
+      });
+      resDraft = r;
+    }
     cabDraft = d; drawCabEditor(); notApplied();
   }));
   $("#cabeditor").querySelectorAll("[data-dryhelp]").forEach((b) => (b.onclick = () => ask(`<p>${esc(L("Mark a storage as dry zone if it is kept especially dry, e.g. a closed box with desiccant."))}</p>
@@ -3393,6 +3426,8 @@ function drawCabEditor() {
     const d = cabEdits(), c = d[+b.dataset.cedel];
     const n = c.key ? spoolsIn(c.key) : 0;
     if (n) { alert(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n)); return; }
+    // its reserves stay, with a place of their own
+    if (c.key && resIn(c.key).length) { const r = resEdits(); resIn(c.key, r).forEach((x) => (x.cab = "")); resDraft = r; }
     d.splice(+b.dataset.cedel, 1); cabDraft = d; drawCabEditor(); notApplied();
   }));
 }
@@ -3404,7 +3439,7 @@ function cabPreview(c) {
     slots.push({ id: lab(r, p), kind: "cabinet", row: r, pos: p, spools: [] });
     if (c.depth === 2) slots.push({ id: lab(r, p) + "H", kind: "cabinet", row: r, pos: SLOT_BACK + p, spools: [] });
   }
-  const res = Array.from({ length: +c.shelves || 0 }, (_, k) => `<span class="chip">Ü-${esc(c.code || "?")}${k + 1}</span>`).join("");
+  const res = resIn(c.key).flatMap((r) => Array.from({ length: +r.areas || 1 }, (_, k) => `<span class="chip">Ü-${esc(r.code || "?")}${k + 1}</span>`)).join("");
   ask(`<div class="cabprev">${cabGrid(c, slots, c.depth === 2 ? "both" : "front")}</div>${res ? `<p class="sub prevres">${L("Reserve")}: ${res}</p>` : ""}`,
     { block: true, noCancel: true, cls: "prevdlg", title: L("Preview: {0}", c.name || c.code), ok: L("Close") });
   requestAnimationFrame(() => document.querySelectorAll(".cabprev .cabbeside").forEach((b) => {
@@ -3461,17 +3496,17 @@ $("#cabhelp").onclick = () => {
     <h4>${L("Divider")}</h4>
     <p class="sub">${L("A divider splits a storage into an upper and a lower part, e.g. when the lower rods hold other materials. On a wide screen the lower part can stand on the right beside the upper part.")}</p>
     <h4>${L("Reserve")}</h4>
-    <p class="sub">${L("Reserve areas hold spare spools of colors that already have a place in storage. They need no fixed slots or order. A reserve belongs to a storage, or stands on its own with “+ Reserve without storage”, e.g. a box in the basement. Enter 0 if a storage needs none.")}</p>
+    <p class="sub">${L("Reserves hold spare spools of colors that already have a slot, without fixed slots or order. Add them below the storages with “+ Add reserve”: one that belongs to a storage (a spare compartment in the cabinet) or one with a place of its own (e.g. a box in the basement).")}</p>
   </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it") });
 };
 $("#resadd").onclick = () => {
-  const d = resEdits(); d.push({ key: "", code: "", name: "", areas: 1, dry: false });
+  const d = resEdits(); d.push({ key: "", code: "", name: "", areas: 1, dry: false, cab: "" });
   resDraft = d; drawResEditor(); notApplied();
   $("#reseditor .resedit:last-child input")?.focus();
 };
 $("#cabadd").onclick = () => {
   const d = cabEdits();   // a new storage starts empty, like the first one in the setup assistant
-  d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", shelves: 0, dry: false, lower_from: 0, lower_beside: false, depth: 1 });
+  d.push({ key: "", code: "", name: "", label: "", unit: "level", rows: "", per_row: "", numbering: "num", dry: false, lower_from: 0, lower_beside: false, depth: 1 });
   cabDraft = d; drawCabEditor(); notApplied();
 };
 $("#bkha").onchange = async () => {

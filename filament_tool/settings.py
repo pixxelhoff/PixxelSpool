@@ -12,7 +12,8 @@ from . import __version__, db
 PATH = db.DATA_DIR / "settings.json"
 DEFAULTS = {
     "cabinets": db.DEFAULT_CABINETS,
-    # #174: reserve areas that belong to no storage unit: [{"key", "code", "name", "areas", "dry"}]
+    # #174/beta.18: reserves, each on its own: [{"key", "code", "name", "areas", "dry", "cab"}]; "cab" = key of the storage
+    # it belongs to (a spare compartment in that cabinet), "" = a place of its own (e.g. a box in the basement)
     "reserves": [],
     "tips_seen": [],          # one-time notes already shown (on any device), e.g. "reserves"
     "low_remain_pct": 5,
@@ -133,7 +134,7 @@ def clean_cabinets(raw) -> list:
             "rows": _clamp(c.get("rows"), 1, 26, 5),
             "per_row": _clamp(c.get("per_row"), 1, 40, 5),
             "numbering": "alpha" if c.get("numbering") == "alpha" else "num",
-            "shelves": _clamp(c.get("shelves"), 0, 9, 1),
+            "shelves": 0,       # beta.18: reserves are entries of their own ("reserves", "cab" = this storage)
             "dry": bool(c.get("dry")),
             "lower_from": _clamp(c.get("lower_from"), 0, 26, 0),
             # show the part below the divider to the right of the upper part when the screen is wide enough
@@ -155,13 +156,13 @@ def clean_cabinets(raw) -> list:
 
 
 def clean_reserves(raw, cabs: list) -> list:
-    """#174: validate the reserves without a storage unit. Their codes share the namespace of the storage codes
-    (slot codes Ü-<code><n>). Raises ValueError with a user-facing message."""
+    """#174/beta.18: validate the reserves. A reserve belongs to a storage ("cab") or stands on its own. Its slot codes
+    are Ü-<code><n>, so the codes only have to differ among the reserves. Raises ValueError with a user-facing message."""
     if raw is None:
         return []
     if not isinstance(raw, list) or len(raw) > 12:
         raise ValueError("At most 12 reserves")
-    out, keys = [], {c["key"] for c in cabs}
+    out, keys, cab_keys = [], {c["key"] for c in cabs}, {c["key"] for c in cabs}
     for c in raw:
         if not isinstance(c, dict):
             raise ValueError("Invalid storage data")
@@ -173,10 +174,10 @@ def clean_reserves(raw, cabs: list) -> list:
             key = "U" + str(max([int(k[1:]) for k in keys if re.fullmatch(r"U\d+", k)] + [0]) + 1)
         keys.add(key)
         out.append({"key": key, "code": code, "name": _clean_text(c.get("name"), code),
-                    "areas": _clamp(c.get("areas"), 1, 9, 1), "dry": bool(c.get("dry"))})
-    # a reserve may carry the code of a storage unit (its slots are Ü-<code><n>, the storage's <code>-…), unless
-    # that storage has reserve areas of its own: those are Ü-<code><n> as well
-    codes = [c["code"] for c in cabs if c.get("shelves")] + [c["code"] for c in out]
+                    "areas": _clamp(c.get("areas"), 1, 9, 1), "dry": bool(c.get("dry")),
+                    "cab": c.get("cab") if c.get("cab") in cab_keys else ""})
+    # a reserve may carry the code of a storage unit (its slots are Ü-<code><n>, the storage's <code>-…)
+    codes = [c["code"] for c in out]
     if len(set(codes)) != len(codes):
         raise ValueError("Each code may only be used once")
     for a in codes:

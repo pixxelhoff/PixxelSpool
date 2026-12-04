@@ -69,7 +69,8 @@ def cabinets() -> list:
 
 
 def reserves() -> list:
-    """#174: reserves without a storage unit (their reserve areas are overflow slots with the reserve's key)."""
+    """#174/beta.18: the reserves (their reserve areas are overflow slots with the reserve's key); "cab" = the storage
+    a reserve belongs to, "" = a place of its own."""
     from . import settings
     return settings.load().get("reserves") or []
 
@@ -373,8 +374,8 @@ def slot_label(cab: dict, row: int, pos: int) -> str:
 
 
 def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
-    """(kind, key, row, position) -> slot id according to the configuration (res: reserves without a storage unit,
-    None = the saved ones)."""
+    """(kind, key, row, position) -> slot id according to the configuration (res: the reserves, None = the saved ones).
+    "shelves" of a storage is from before beta.18 (migrate_reserves turns it into a reserve)."""
     want = {}
     for r in reserves() if res is None else res:
         for b in range(1, r["areas"] + 1):
@@ -385,7 +386,7 @@ def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
                 want[("cabinet", c["key"], r, p)] = slot_label(c, r, p)
                 if c.get("depth") == 2:
                     want[("cabinet", c["key"], r, BACK + p)] = slot_label(c, r, BACK + p)
-        for b in range(1, c["shelves"] + 1):
+        for b in range(1, (c.get("shelves") or 0) + 1):
             want[("overflow", c["key"], b, 0)] = f"Ü-{c['code']}{b}"
     return want
 
@@ -436,12 +437,45 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
 def init(path: Path | None = None) -> None:
     """Create the schema and the slots, update the color catalog."""
     (path or DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    if (path or DB_PATH).exists() and any(c.get("shelves") for c in cabinets()):
+        backup("before-layout-change", series=False)      # the reserves are about to change (migrate_reserves)
     with session(path) as conn:
         conn.executescript(SCHEMA)
+        migrate_reserves(conn)
         _ensure_slots(conn)
         _migrate(conn)
         if CATALOG_JSON.exists():
             sync_catalog(conn, CATALOG_JSON)
+
+
+def migrate_reserves(conn: sqlite3.Connection) -> bool:
+    """beta.18: the reserve areas of a storage ("shelves") become a reserve of their own that belongs to that storage.
+    Its code is the storage's code, so the slot codes (Ü-<code><n>) and the spools in them stay as they are."""
+    from . import settings
+    st = settings.load()
+    cabs = st.get("cabinets") or []
+    old = [c for c in cabs if (c.get("shelves") or 0) > 0]
+    if not old:
+        return False
+    res = [dict(r) for r in st.get("reserves") or []]
+    for r in res:
+        r.setdefault("cab", "")
+    n = max([int(r["key"][1:]) for r in res if re.fullmatch(r"U\d+", r.get("key", ""))] + [0])
+    names = {c["name"].lower() for c in cabs} | {r["name"].lower() for r in res}
+    for c in old:
+        n += 1
+        name, k = f"Reserve {c['name']}"[:24], 2
+        while name.lower() in names:
+            name, k = f"Reserve {c['name']} {k}"[:24], k + 1
+        names.add(name.lower())
+        res.append({"key": f"U{n}", "code": c["code"], "name": name, "areas": min(9, int(c["shelves"])),
+                    "dry": bool(c.get("dry")), "cab": c["key"]})
+        conn.execute("UPDATE slots SET cabinet = ? WHERE kind = 'overflow' AND cabinet = ?", (f"U{n}", c["key"]))
+        c["shelves"] = 0
+    conn.commit()           # the slots first: a crash before the settings are written leaves the old state
+    settings.store_cabinets(cabs, res)
+    logging.getLogger("db").info("reserves: %d reserve(s) of storages are entries of their own now", len(old))
+    return True
 
 
 def _ensure_slots(conn: sqlite3.Connection) -> None:

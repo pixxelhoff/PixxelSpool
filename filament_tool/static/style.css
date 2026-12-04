@@ -531,13 +531,20 @@ label.btn.primary { background: var(--accent); color: #fff; border-color: var(--
 .cegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
 .cegrid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--quiet); }
 .cegrid input, .cegrid select { font: inherit; font-size: 15px; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-.cegrid .chk { display: flex; align-items: center; gap: 6px; align-self: end; min-height: 38px; }
-.cegrid .chk label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
-.cegrid .chk input { width: 18px; height: 18px; }
-.cegrid .chk:has(.cebeside) { flex-direction: column; align-items: flex-start; gap: 2px; }
-.cegrid .cebeside { font-size: 12px; margin-left: 26px; }
-.cegrid .chk .helpq { margin-left: 0; font-style: italic; font-family: Georgia, serif; font-weight: 700; }
-.ceprev { margin-top: 6px; font-size: 12px; color: var(--quiet); display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+/* beta.18: once after the update: where the reserves belong */
+.resmig { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.resmig li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: var(--empty); }
+.resmig li .grow { display: flex; flex-direction: column; min-width: 8em; }
+.resmig select { flex: 1 1 12em; font: inherit; padding: 6px 8px; border-radius: 8px; }
+/* beta.18: storage card in sections: name, structure, switches, slot codes */
+.cabedit { padding: 14px 16px; }
+.cegrid input, .cegrid select { box-sizing: border-box; height: 40px; }
+.cesec { margin: 14px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
+.ceswitches { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 14px 0 2px; }
+.cesw { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cesw > .sub { flex-basis: 100%; margin-left: 46px; font-size: 12px; }
+.cesw .helpq { margin-left: 0; font-style: italic; font-family: Georgia, serif; font-weight: 700; }
+.ceprev { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--quiet); display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
 .ceprev[hidden] { display: none; }
 .ceprev [data-ceshow] { margin-left: auto; }
 #cabmsg .msg ul { margin: 6px 0 0; padding-left: 18px; }
@@ -2373,7 +2380,6 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 .cabbeside.stack { display: block; }
 .cabbeside.stack .uphead { display: none; }
 .cabbeside.stack > .grid + .grid { margin-top: 5px; }
-.cabedit .chk label.off { opacity: .5; }
 /* #166: ⚠ at an AMS slot whose filament does not suit the nozzle or printer */
 .fitwarn { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--warn, #e0a030); font-size: 13px; line-height: 1; cursor: pointer; }
 .fitwarn.no { color: var(--bad, #e5484d); }

@@ -94,14 +94,15 @@ def propose_slot(conn: sqlite3.Connection, product_id: int) -> tuple:
 
 
 def reserve_slot(conn: sqlite3.Connection, home: str) -> str:
-    """The reserve slot of a storage (or, if it has none, of any other storage). Raises when no reserve exists,
-    e.g. a storage set up without reserve: then a second spool of a color already on a rod has no place."""
-    want = db.overflow_id(home)
-    if conn.execute("SELECT 1 FROM slots WHERE id = ? AND cabinet = ?", (want, home)).fetchone():
-        return want
-    # #174: a reserve without storage unit, the one matching the dry zone first
+    """The reserve for a spare spool of a storage: a reserve that belongs to that storage, then one in a place of its
+    own (the one matching the dry zone first), then one of another storage. Raises when there is no reserve at all:
+    then a second spool of a color already on a rod has no place."""
     dry = next((bool(c.get("dry")) for c in db.cabinets() if c["key"] == home), False)
-    for r in sorted(db.reserves(), key=lambda r: bool(r.get("dry")) != dry):
+    res = db.reserves()
+    order = ([r for r in res if r.get("cab") == home]
+             + sorted([r for r in res if not r.get("cab")], key=lambda r: bool(r.get("dry")) != dry)
+             + sorted([r for r in res if r.get("cab") and r.get("cab") != home], key=lambda r: bool(r.get("dry")) != dry))
+    for r in order:
         if conn.execute("SELECT 1 FROM slots WHERE id = ?", (db.overflow_id(r["key"]),)).fetchone():
             return db.overflow_id(r["key"])
     r = conn.execute("SELECT id FROM slots WHERE kind = 'overflow' ORDER BY cabinet, row LIMIT 1").fetchone()
