@@ -750,7 +750,6 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     stage.style.visibility = "hidden";
     const pos = mk("fl-poster", `<div class="fl-drop"><i class="fl-rim"></i></div>
       <div class="fl-h">${esc(L("PixxelSpool has a new look."))}</div>
-      <div class="fl-s">${esc(L("A short film about the new design – under a minute, with sound."))}</div>
       <div class="fl-pbtns"><button type="button" class="fl-go fl-play"><svg viewBox="0 0 24 24"><path d="M7 5.5v13L18.5 12z"/></svg>${esc(L("Watch the film"))}</button>
         <button type="button" class="fl-go fl-later">${esc(L("Later"))}</button></div>
       <p class="fl-pnote">${esc(L("You can watch it any time in Options › App."))}</p>`, ov);

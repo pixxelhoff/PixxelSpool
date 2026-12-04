@@ -56,7 +56,6 @@
  "A reader you build yourself: an ESP32 with a PN532 that sends spools over Wi-Fi, on a battery or on a power supply. Works at the same time as a reader on a cable.": "Ein Funkleser zum Selbstbauen: ESP32 mit PN532, schickt Rollen per WLAN, mit Akku oder am Netzteil. Läuft parallel zum USB-Leser.",
  "A reserve can now belong to a storage (e.g. a spare compartment in the cabinet) or have a place of its own (e.g. a box in the basement).": "Eine Reserve kann jetzt zu einem Lager gehören (z. B. ein Extra-Fach im Schrank) oder einen eigenen Ort haben (z. B. eine Kiste im Keller).",
  "A restart helps when the reader or the printer stops responding.": "Neu starten hilft, wenn der Leser oder der Drucker nicht mehr reagiert.",
- "A short film about the new design – under a minute, with sound.": "Ein kurzer Film über das neue Design – unter einer Minute, mit Ton.",
  "A spool is already assigned to this AMS slot": "Diesem AMS-Platz ist schon eine Rolle zugeordnet",
  "A spool of this type is already in storage, and there is no reserve for further spools.": "Diese Farbe liegt schon im Lager, und es gibt keine Reserve.",
  "A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.": "Eine Rolle {0} liegt schon auf {1}. Jede Farbe hat einen Platz im Lager, weitere Rollen kommen in die Reserve.",
