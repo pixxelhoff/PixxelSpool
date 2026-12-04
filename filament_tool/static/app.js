@@ -7,7 +7,7 @@
 "use strict";
 // iOS zooms in when a field with small text is tapped, and keeps an old zoom when the screen changes size
 // (folding, rotating). Fixed bars (tab bar, sheets, header) then drift while scrolling. maximum-scale=1 stops that
-// automatic zoom; iOS still lets the user zoom with two fingers. Only on iOS: elsewhere it would block zooming.
+// zoom (in the home-screen app also two-finger zoom, which suits an app). Only on iOS.
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
   const vp = document.querySelector('meta[name="viewport"]');
   if (vp && !/maximum-scale/.test(vp.content)) vp.content += ", maximum-scale=1";
