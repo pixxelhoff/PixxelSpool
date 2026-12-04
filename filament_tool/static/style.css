@@ -2603,3 +2603,6 @@ aside#panel details.serial { margin: -4px 0 4px; }
 .dicon.dpic { color: var(--ink); overflow: hidden; }
 .dicon.dpic .printerpic { width: 38px; height: 38px; }
 .dicon.dpic img.printerpic { width: 40px; height: 40px; object-fit: contain; }
+/* color/print card: a "…" in the head sits right next to the ×, on the same line */
+.dlg.detsheet .dhead > .moremenu { position: absolute; top: 12px; right: 54px; }
+.dlg.detsheet .dhead:has(> .moremenu) { margin-right: 100px; }
