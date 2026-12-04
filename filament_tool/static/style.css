@@ -2241,6 +2241,9 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .ordbox .ordgrp { margin: 0 0 10px; }
 .ordbox .ordgrp:empty, .ordbox .ordgrp:has(> .grow:only-child) { display: none; }
 /* #115: slim order rows; the controls only in edit mode */
+.ordrows li.arrived { opacity: .6; }
+.ordrows li.arrived .arrok { flex: none; color: var(--good); font-weight: 600; font-size: 13px; }
+.parcel.came { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
 .ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }
 .ordbox:not(.edit) .ordrows li > :is(a.btn, .rfl, .stsel, .qty, .discmark) { display: none; }

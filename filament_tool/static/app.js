@@ -2974,36 +2974,42 @@ function ordSection(ordered) {
   const n = ordered.reduce((a, p) => a + (p.qty || 1), 0), groups = [];
   for (const p of ordered) { const g = groups.find((x) => x.id === (p.order || "")); if (g) g.items.push(p); else groups.push({ id: p.order || "", items: [p] }); }
   groups.sort((a, b) => b.id.localeCompare(a.id));   // #115: newest first
+  // spools of a running order that already came in stay in it (ticked) until the whole order is in
+  for (const p of insights?.shopping?.arrived || []) { const g = groups.find((x) => x.id === (p.order || "")); if (g) g.items.push(p); }
+  const open = (list) => list.filter((x) => !x.arrived), nArr = (list) => list.filter((x) => x.arrived).reduce((a, x) => a + (x.qty || 1), 0);
   const day = (id) => { const m = /(\d{4})(\d\d)(\d\d)/.exec(id); return m ? dateShort(`${m[1]}-${m[2]}-${m[3]}`) : ""; };
   const head = (g) => { const p = g.items[0], k = g.items.reduce((a, x) => a + (x.qty || 1), 0), d = p.order_date ? dateShort(p.order_date) : day(g.id);
     const t = p.order_date ? L("Order of {0}", d) : d ? L("Marked as ordered on {0}", d) : L("Marked as ordered");
     return `<div class="ordgrp"><b>${esc(t)}</b><span class="sub"> · ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}</span>
       <span class="grow"></span>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>`; };
   // #115: slim rows (count, color, price); shop, refill, status and quantity only after "Edit"
-  const items = (list) => `<ul class="shop ordrows">${list.map((p) => chipP(p, (p.refill ? " · " + L("Refill") : "") + (p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""), true)
-    .replace(/<span class="grow">/, `<b class="oqty">${p.qty || 1}×</b><span class="grow">`)).join("")}</ul>`;
+  const arrRow = (p) => `<li class="arrived">${sw(p)}<b class="oqty">${p.qty || 1}×</b><span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${p.refill ? " · " + L("Refill") : ""}${p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""}</span></span><span class="arrok">✓ ${L("Arrived")}</span></li>`;
+  const items = (list) => `<ul class="shop ordrows">${open(list).map((p) => chipP(p, (p.refill ? " · " + L("Refill") : "") + (p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""), true)
+    .replace(/<span class="grow">/, `<b class="oqty">${p.qty || 1}×</b><span class="grow">`)).join("")}${list.filter((x) => x.arrived).map(arrRow).join("")}</ul>`;
   // #71: an order can come in several parcels: each with carrier and tracking number, then what is not shipped yet
   const body = (g) => {
     const pids = [...new Set(g.items.filter((x) => x.parcel).map((x) => x.parcel.id))];
-    if (!pids.length) return items(g.items);
+    const loose = g.items.filter((x) => x.arrived && !x.parcel);     // arrived, parcel not known
+    const arrBox = loose.length ? `<div class="parcel came"><span class="grow"><b>${L("Arrived")}</b></span></div>` + items(loose) : "";
+    if (!pids.length) return items(g.items.filter((x) => !(x.arrived && !x.parcel))) + arrBox;
     return pids.map((id, i) => { const pa = g.items.find((x) => x.parcel?.id === id).parcel, its = g.items.filter((x) => x.parcel?.id === id);
-      const url = trackUrl(pa), k = its.reduce((a, x) => a + (x.qty || 1), 0);
-      return `<div class="parcel"><span class="pico" aria-hidden="true">📦</span><span class="grow"><b>${esc(L("Parcel {0}", i + 1))}</b><span class="sub"> · ${esc(Lp(k, "{0} spool", "{0} spools"))} · ${esc(L("shipped {0}", dateShort(pa.date)))}</span>
+      const url = trackUrl(pa), k = its.reduce((a, x) => a + (x.qty || 1), 0), came = !open(its).length;
+      return `<div class="parcel${came ? " came" : ""}"><span class="pico" aria-hidden="true">📦</span><span class="grow"><b>${esc(L("Parcel {0}", i + 1))}</b><span class="sub"> · ${esc(Lp(k, "{0} spool", "{0} spools"))} · ${esc(came ? L("arrived") : L("shipped {0}", dateShort(pa.date)))}</span>
         ${pa.tracking ? `<br><span class="sub">${esc(CARRIER_NAMES[pa.carrier] || "")}${pa.carrier && CARRIER_NAMES[pa.carrier] ? " " : ""}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(pa.tracking)}</a>` : `<span class="track">${esc(pa.tracking)}</span>`}` : ""}</span>
-        <button class="small" data-dscan="${esc(id)}" data-pord="${esc(g.id)}" data-pname="${esc(L("Parcel {0}", i + 1))}">${L("Scan")}</button><button class="small" data-parcel="${esc(id)}" data-pord="${esc(g.id)}">${L("Edit")}</button></div>` + items(its); }).join("") +
-      (g.items.some((x) => !x.parcel) ? `<div class="parcel notyet"><span class="grow"><b>${L("Not shipped yet")}</b></span></div>` + items(g.items.filter((x) => !x.parcel)) : "");
+        ${came ? "" : `<button class="small" data-dscan="${esc(id)}" data-pord="${esc(g.id)}" data-pname="${esc(L("Parcel {0}", i + 1))}">${L("Scan")}</button><button class="small" data-parcel="${esc(id)}" data-pord="${esc(g.id)}">${L("Edit")}</button>`}</div>` + items(its); }).join("") + arrBox +
+      (open(g.items).some((x) => !x.parcel) ? `<div class="parcel notyet"><span class="grow"><b>${L("Not shipped yet")}</b></span></div>` + items(open(g.items).filter((x) => !x.parcel)) : "");
   };
   // #73: a card of its own; every order folds on its own (folded unless opened on this device)
-  const fold = (g) => { const k = g.items.reduce((a, x) => a + (x.qty || 1), 0), sh = g.items.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0), p = g.items[0];
+  const fold = (g) => { const k = g.items.reduce((a, x) => a + (x.qty || 1), 0), sh = g.items.filter((x) => x.parcel || x.arrived).reduce((a, x) => a + (x.qty || 1), 0), p = open(g.items)[0] || g.items[0], na = nArr(g.items);
     const d = p.order_date ? dateShort(p.order_date) : day(g.id), t = p.order_date ? L("Order of {0}", d) : d ? L("Marked as ordered on {0}", d) : L("Marked as ordered");
     // #115: only the newest order is open unless opened or closed on this device ("!id" = closed)
     const on = ordOpenIds.includes(g.id) || (g === groups[0] && !ordOpenIds.includes("!" + g.id));
     const np = new Set(g.items.filter((x) => x.parcel).map((x) => x.parcel.id)).size;
-    return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span>${esc(t)} <span class="sub">· ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${sh ? " · " + esc(sh >= k ? L("all shipped") : L("{0} of {1} shipped", sh, k)) : ""}${np ? " · 📦 " + np : ""}</span></span><span class="chev">›</span></h4>
-      <div class="foldbody"><div class="ordgrp"><button class="small" data-oedit="${esc(g.id)}" aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button><span class="grow"></span><button class="small" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>${body(g)}</div></div>`; };
+    return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span>${esc(t)} <span class="sub">· ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${sh ? " · " + esc(sh >= k ? L("all shipped") : L("{0} of {1} shipped", sh, k)) : ""}${na ? " · ✓ " + esc(L("{0} arrived", na)) : ""}${np ? " · 📦 " + np : ""}</span></span><span class="chev">›</span></h4>
+      <div class="foldbody"><div class="ordgrp"><button class="small" data-oedit="${esc(g.id)}" aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button><span class="grow"></span><button class="small" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>${body(g)}</div></div>`; };
   const shipped = ordered.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
   return foldHead("ordfold", L("Running orders"), esc(Lp(n, "{0} spool", "{0} spools")) + (groups.length > 1 ? " · " + esc(Lp(groups.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
-    `<div class="foldbody"><p class="sub">${L("Spools disappear from here when you scan them.")}</p>${groups.map(fold).join("")}</div>`;
+    `<div class="foldbody"><p class="sub">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>${groups.map(fold).join("")}</div>`;
 }
 // #59: live updates (printer, scale) redraw often; replacing unchanged content would swallow clicks (Shop link)
 function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }

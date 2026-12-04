@@ -119,7 +119,7 @@ def _got(conn: sqlite3.Connection, lst: list) -> list:
 
 def noted(conn: sqlite3.Connection, st: dict) -> list:
     """Colors put on the shopping list by hand. An entry is done once a new spool of that color has been added."""
-    out, keep = [], []
+    out, keep, came = [], [], []
     lst = st.get("shop_list") or []
     got = _got(conn, lst)
     orders = {o.get("id"): o for o in st.get("orders") or [] if isinstance(o, dict)}
@@ -134,6 +134,8 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
         # an entry is done once as many new spools of that color were added as were wanted (F11: count per item)
         want = int(e.get("qty") or 1)
         if g >= want:
+            if e.get("state") == "ordered" and e.get("parcel"):
+                came.append(e)          # remember its parcel in the order: the order still shows it as arrived
             continue
         keep.append(e)
         state = e.get("state") or ("cart" if e.get("cart") else "")
@@ -147,7 +149,48 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
                     **({"order_date": o.get("date"), "order_total": o.get("total")} if o else {}),
                     **({"parcel": parcels[e["parcel"]]} if state == "ordered" and e.get("parcel") in parcels else {})})
     if len(keep) != len(lst):
-        settings.save({"shop_list": keep})
+        patch = {"shop_list": keep}
+        if came:
+            orders_l = [dict(o) if isinstance(o, dict) else o for o in st.get("orders") or []]
+            for e in came:
+                o = next((o for o in orders_l if isinstance(o, dict) and o.get("id") == e.get("order")), None)
+                if o:
+                    o["items"] = [{**it, "parcel": e["parcel"]} if it.get("id") == e["id"] and not it.get("parcel") else it
+                                  for it in o.get("items") or []]
+            patch["orders"] = orders_l
+        settings.save(patch)
+    return out
+
+
+def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
+    """Spools of an order that is still on its way in part: what already came in, so the order shows it as arrived
+    until the whole order is in (then the order leaves the list)."""
+    left = {}
+    for p in mine:
+        if p["state"] == "ordered":
+            left[(p["order"], p["id"])] = left.get((p["order"], p["id"]), 0) + int(p.get("qty") or 0)
+    running = {k[0] for k in left}
+    parcels = {x.get("id"): x for x in st.get("parcels") or []}
+    busy = {(p["order"], p["parcel"]["id"]) for p in mine if p["state"] == "ordered" and p.get("parcel")}
+    out = []
+    for o in st.get("orders") or []:
+        if not isinstance(o, dict) or o.get("id") not in running:
+            continue
+        # spools that came in before their parcel was remembered: the one parcel of the order with nothing left in it
+        came = [x["id"] for x in parcels.values() if x.get("order") == o["id"] and (o["id"], x["id"]) not in busy]
+        guess = came[0] if len(came) == 1 else None
+        for it in o.get("items") or []:
+            try:
+                pid = int(it.get("id"))
+            except (TypeError, ValueError):
+                continue
+            n = int(it.get("qty") or 1) - left.get((o["id"], pid), 0)
+            if n <= 0:
+                continue
+            p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+            if p:
+                out.append({**dict(p), "qty": n, "order": o["id"], "refill": bool(it.get("refill")), "price": it.get("paid"),
+                            "arrived": True, **({"parcel": parcels[it.get("parcel") or guess]} if (it.get("parcel") or guess) in parcels else {})})
     return out
 
 
@@ -487,6 +530,8 @@ def set_parcel(order: str, ids: list, carrier: str = "", tracking: str = "", par
                 e = {k: v for k, v in e.items() if k != "parcel"}
         out.append(e)
     used = {e.get("parcel") for e in out if e.get("parcel")}
+    running = {e.get("order") or "" for e in out if e.get("state") == "ordered"}
+    used |= {x["id"] for x in parcels if x.get("order") in running}     # arrived parcels stay while their order runs
     if want:
         p = {"id": pid, "order": order, "carrier": carrier if carrier in CARRIERS else "", "tracking": str(tracking or "").strip()[:60],
              "date": next((x["date"] for x in parcels if x["id"] == pid), datetime.now().strftime("%Y-%m-%d"))}
@@ -597,4 +642,4 @@ def all_insights(conn: sqlite3.Connection) -> dict:
     refills = conn.execute("SELECT COUNT(*) FROM spools WHERE is_refill = 1 AND status = 'stored'").fetchone()[0]
     from .logic import line_info
     bulk_lines = sorted(k for k, v in (line_info().get("lines") or {}).items() if v.get("bulk"))   # lines with the shop's volume discount
-    return {"shopping": {**shop, "noted": mine, "refills_stored": refills, "bulk_lines": bulk_lines}, "drying": drying(conn, st), "usage": consumption(conn)}
+    return {"shopping": {**shop, "noted": mine, "arrived": arrived(conn, st, mine), "refills_stored": refills, "bulk_lines": bulk_lines}, "drying": drying(conn, st), "usage": consumption(conn)}
