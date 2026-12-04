@@ -1255,6 +1255,12 @@ dl.facts .linkbtn { min-height: 0 !important; padding: 0 2px; font-size: inherit
 /* spool card: all fact lists share one label column, so the values line up across the separate lists */
 aside#panel dl { grid-template-columns: 9em 1fr; }   /* the same first column in every list of the panel, so values line up */
 aside#panel dl.facts { margin-top: 2px; }
+aside#panel dd.fit { white-space: nowrap; min-width: 0; overflow: hidden; }
+aside#panel dd.fit.short .ago { display: none; }
+.penbtn { display: inline-flex; align-items: center; justify-content: center; vertical-align: -3px; width: 22px; height: 20px; min-height: 0 !important;
+  margin-left: 6px; padding: 0 !important; border: 0 !important; border-radius: 6px; background: none !important; box-shadow: none !important; color: var(--quiet); cursor: pointer; }
+.penbtn svg { width: 15px; height: 15px; }
+.penbtn:hover { color: var(--ink); }
 /* long words (file names without spaces) wrap inside notifications, search results and toasts */
 .bellbody li > *, #results li > * { min-width: 0; }
 .bellbody li, #results li, #toast { overflow-wrap: anywhere; }

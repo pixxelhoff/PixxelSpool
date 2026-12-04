@@ -332,12 +332,28 @@ const gkg = (g) => { g = +g || 0; return Math.round(g) < 1000 ? `${Math.round(g)
 const fmtTime = (d) => d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: HOUR12() });
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function daysSince(d) { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 864e5); }
-function ageLine(v) { const d = parseDay(v); return d ? `${fmtDay(d)} · ${T("ago", daysSince(d))}` : "–"; }
+function ageLine(v) { const d = parseDay(v); return d ? `${fmtDay(d)}<span class="ago"> · ${T("ago", daysSince(d))}</span>` : "–"; }
+// a small pencil instead of the word "change" after a value: keeps the row on one line
+const penBtn = (attr) => `<button type="button" class="penbtn" ${attr} aria-label="${esc(T("change"))}" title="${esc(T("change"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></svg></button>`;
+// rows marked "fit" stay on one line: where the column is too narrow the text gets a little smaller (down to 12 px),
+// and if that is not enough, "· 14 days ago" steps aside (it stays in the tooltip); date and pencil always show
+function fitRows(root) {
+  root.querySelectorAll("dd.fit").forEach((dd) => {
+    dd.style.fontSize = ""; dd.classList.remove("short"); dd.removeAttribute("title");
+    const over = () => dd.scrollWidth > dd.clientWidth + 1;
+    const shrink = () => { let fs = parseFloat(getComputedStyle(dd).fontSize); while (over() && fs > 12) { fs -= 0.5; dd.style.fontSize = `${fs}px`; } };
+    shrink();
+    if (over() && dd.querySelector(".ago")) {   // without "· 14 days ago" it fits at full size again
+      dd.title = dd.textContent.trim(); dd.classList.add("short"); dd.style.fontSize = ""; shrink();
+    }
+  });
+}
+addEventListener("resize", () => fitRows(document.querySelector("#panel") || document.body));
 function ageBlock(s) {
-  return `<dl><dt>${T("produced")}</dt><dd>${ageLine(s.production)}</dd>
-    <dt>${T("received")}</dt><dd>${ageLine(s.received_at)} <a href="#" data-edit="received_at" class="sub">${T("change")}</a></dd>
-    <dt>${T("opened")}</dt><dd>${s.opened_at ? ageLine(s.opened_at) : T("notOpened")} <a href="#" data-edit="opened_at" class="sub">${T("change")}</a></dd>
-    ${s.last_used ? `<dt>${L("Last used")}</dt><dd>${ageLine(s.last_used)}</dd>` : ""}</dl>
+  return `<dl><dt>${T("produced")}</dt><dd class="fit">${ageLine(s.production)}</dd>
+    <dt>${T("received")}</dt><dd class="fit">${ageLine(s.received_at)}${penBtn('data-edit="received_at"')}</dd>
+    <dt>${T("opened")}</dt><dd class="fit">${s.opened_at ? ageLine(s.opened_at) : T("notOpened")}${penBtn('data-edit="opened_at"')}</dd>
+    ${s.last_used ? `<dt>${L("Last used")}</dt><dd class="fit">${ageLine(s.last_used)}</dd>` : ""}</dl>
     ${panel.dateEdit ? `<div class="dateedit"><b>${L(panel.dateEdit.field === "opened_at" ? "Opened on" : "Received on")}</b>
       <div class="datein"><input id="datepick" inputmode="numeric" autocomplete="off" value="${esc(panel.dateEdit.value ? fmtDay(parseDay(panel.dateEdit.value)) : "")}" placeholder="${esc(fmtDay(new Date(2026, 11, 31)).replace("2026", L("YYYY")).replace("12", L("MM")).replace("31", L("DD")))}">
         <button class="small calbtn" id="calbtn" aria-label="${esc(L("Calendar"))}" title="${esc(L("Calendar"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
@@ -2142,7 +2158,7 @@ function render() {
     el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${T("idleTitle")}</h3></div>`;
     return;
   }
-  if (p.kind === "spool") renderSpool(el, p);
+  if (p.kind === "spool") { renderSpool(el, p); fitRows(el); }
   else if (p.kind === "new") renderNew(el, p);
   else if (p.kind === "unmapped") renderUnmapped(el, p);
   else if (p.kind === "plain") renderPlain(el, p);
@@ -2224,10 +2240,8 @@ function spoolFacts(s) {
   const rest = pct != null && s.status !== "empty" ? `<dt>${L("Remaining")}</dt><dd><b class="restnow ${remainCls(pct)}">${restG} g</b> / ${full} g · ${pct} %</dd>` : "";
   const reach = s.status !== "empty" ? reachText(s.product_id) : "";
   return `<dl class="facts">${rest}${reach ? `<dt>${L("Lasts")}</dt><dd>${esc(reach)} <span class="sub" title="${esc(L("All spools of this color, at your usage of the last {0} days", insights.usage.rate_days))}">(${esc(L("this color"))})</span></dd>` : ""}${s.measured_at && wnet != null ? `<dt>${L("Weighed")}</dt><dd>${wnet} g · ${esc(dateShort(s.measured_at))}</dd>` : ""}
-    <dt>${L("Price")}</dt><dd>${price != null ? money(price) + (s.price == null ? ` <span class="sub">(${L("estimate")})</span>` : "") : `<span class="sub">${L("not set")}</span>`}
-      <button class="linkbtn" data-act="price">${L("change")}</button></dd>
-    <dt>${L("Minimum stock")}</dt><dd>${minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`}
-      <button class="linkbtn" data-act="minstock">${L("change")}</button></dd></dl>
+    <dt>${L("Price")}</dt><dd class="fit">${price != null ? money(price) + (s.price == null ? ` <span class="sub">(${L("estimate")})</span>` : "") : `<span class="sub">${L("not set")}</span>`}${penBtn('data-act="price"')}</dd>
+    <dt>${L("Minimum stock")}</dt><dd class="fit">${minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`}${penBtn('data-act="minstock"')}</dd></dl>
     ${panel?.priceEdit ? `<div class="dateedit"><b>${L("Price of this spool")}</b>
       <div class="pricefield"><input id="pricein" inputmode="decimal" data-money value="${esc(panel.priceEdit.value)}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(SET().currency || "€")}</span></div>
       ${s.price != null ? `<button class="linkbtn" id="priceline">${L("Use the line price")}</button>` : ""}
