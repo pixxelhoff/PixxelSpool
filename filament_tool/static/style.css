@@ -182,7 +182,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .ams ul { list-style: none; margin: 0; padding: 0; }
 .ams li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .ams li:first-child { border-top: 0; }
-.ams li.newunit { border-top: 3px solid color-mix(in srgb, var(--quiet) 55%, transparent); margin-top: 2px; }   /* next AMS */
+.ams li.newunit, .ams li.swrow + li { border-top: 3px solid color-mix(in srgb, var(--quiet) 55%, transparent); margin-top: 2px; }   /* next AMS; below the Track Switch */
 .ams li[data-spool] { cursor: pointer; }
 .ams .slotname { width: 104px; flex: none; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .ams .what { flex: 1; min-width: 0; }
@@ -2283,7 +2283,7 @@ body.hasdeliv main, body.hasdeliv #catalog { padding-bottom: 120px; }
 #statsview h3 .sub { font-weight: 400; font-size: 13px; }
 /* long option titles wrap instead of pushing the card wider than the phone */
 #tools .tool.optfold > h3.fold .otitle { min-width: 0; flex: 0 1 auto; overflow-wrap: break-word; }
-.today .t-truck { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.today .t-truck, .today .t-upd { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 /* #86: time range of the statistics */
 .statrange { margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
 .statrange .rangechips button { font-size: 13px; padding: 4px 12px; }

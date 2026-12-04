@@ -411,7 +411,9 @@ def summary() -> dict:
             "offline": sum(1 for r in rs if not r["online"] and r["no_battery"]),
             "battery": min(bats) if bats else min(old) if old else None,
             "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low,
-            "nfc_missing": [r["name"] for r in on if r["nfc_missing"]]}
+            "nfc_missing": [r["name"] for r in on if r["nfc_missing"]],
+            # beta.18: a newer firmware can be installed (shown under "Today"); not while an update runs
+            "fw_update": [r["name"] for r in rs if r["fw_update"] and not r["updating"]]}
 
 
 def rename(rid: str, name: str) -> None:

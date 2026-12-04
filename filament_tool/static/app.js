@@ -1434,6 +1434,7 @@ const SEP = " · ";
 const TODAY_HINTS = [["prints", "Prints today", true], ["used", "Filament used today", true], ["humid", "Humidity too high (storage, AMS)", true],
   ["gone", "Spools empty according to the AMS", true], ["returns", "Spools to put back", true], ["low", "Colors almost used up", true],
   ["dry", "Spools to dry", true], ["list", "Shopping list", true], ["orders", "Spools on the way", true], ["reader", "Reader battery low", true],
+  ["rupdate", "Reader firmware update available", true],
   ["running", "Print running", false], ["fit", "Filament does not suit the nozzle or the printer", false], ["hms", "Printer messages", false],
   ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false],
   ["air", "Room air: CO₂ or fine dust too high", true], ["room", "Room air: current values", false]];
@@ -1487,6 +1488,9 @@ function drawToday() {
     on("orders") && ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
     idle && ["idle", "low", Lp(idle, "{0} spool unused for half a year", "{0} spools unused for half a year")],
     ...(on("reader") ? overview.wreaders?.low || [] : []).map((w) => ["wreader", "low", L("Reader battery low: {0} ({1} %)", w.name, w.battery)]),
+    on("rupdate") && overview.wreaders?.fw_update?.length && ["wreader", "upd", overview.wreaders.fw_update.length === 1
+      ? esc(L("Reader update available: {0}", overview.wreaders.fw_update[0]))
+      : Lp(overview.wreaders.fw_update.length, "{0} reader update available", "{0} reader updates available")],
   ].filter(Boolean);
   // #156: "Sort" sits at the end of this bar (before: next to the first storage only)
   const sb = $("#sortmode"); sb?.remove();
