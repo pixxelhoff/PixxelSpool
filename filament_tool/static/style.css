@@ -800,6 +800,7 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 .climroom { border-top: 0; padding-top: 2px; }
 .climroom .climnow { flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; }
 .climroom .climnow > * { white-space: nowrap; }
+.climroom .climpair { display: inline-flex; gap: 10px; }
 .climsvg .cg { stroke: var(--line); stroke-width: 1; }
 .climsvg .ct { fill: var(--quiet); font-size: 11px; }
 .climsvg .cline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
@@ -1513,6 +1514,8 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .dlg { width: min(440px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px;
   padding: 18px 18px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(8px) scale(.98); transition: transform .2s cubic-bezier(.3,1.3,.5,1); }
 .dlgwrap.in .dlg { transform: none; }
+/* a dialog taller than the screen scrolls inside itself (on a phone e.g. a parcel with 15 spools) */
+.dlg { max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
 .dlg.prevdlg { width: fit-content; min-width: min(440px, 100%); max-width: min(1100px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
 .cabprev .grid { width: calc(28px + var(--cols) * 84px); max-width: 100%; }
 .cabprev { overflow-x: auto; margin: 8px 0 4px; }

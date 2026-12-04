@@ -2039,6 +2039,27 @@ function ask(text, o = {}) {
   });
 }
 const askConfirm = (text, o) => ask(text, o);
+// iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
+// there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),
+// everything else does nothing. The page above a spool sheet still scrolls.
+{
+  let x0 = 0, y0 = 0;
+  const canScroll = (n, stop) => {
+    for (; n && n !== stop; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return true;
+    }
+    return false;
+  };
+  document.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (e.touches.length > 1) return;
+    const t = e.target, box = t.closest?.(".dlgwrap") || (document.body.classList.contains("sheet") && t.closest?.("aside#panel"));
+    if (!box || getComputedStyle(box).position !== "fixed") return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (Math.abs(dy) <= Math.abs(dx)) return;   // sideways: rows of chips and the like scroll as before
+    if (!canScroll(t, box.parentElement)) e.preventDefault();
+  }, { passive: false });
+}
 function render() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
@@ -4250,7 +4271,8 @@ function drawClimate() {
   const roomRow = hasRoom ? `<div class="climcab climroom"><div class="climhead"><span class="cname">${L("Room")}</span><span class="climnow">${[
     room.co2 != null && `<b class="${room.co2 > room.co2_max ? "rbad" : "rok"}">${esc(roomText({ co2: room.co2 }, ["co2"]))}</b>`,
     room.pm25 != null && `<b class="${room.pm25 > room.pm25_max ? "rbad" : "rok"}">${esc(roomText({ pm25: room.pm25 }, ["pm25"]))}</b>`,
-    room.hum != null && `<span>${fmt1(room.hum)} %</span>`, room.temp != null && `<span>${fmt1(room.temp)} °C</span>`,
+    // humidity and temperature stay together on one line, like for the storage areas below
+    (room.hum != null || room.temp != null) && `<span class="climpair">${room.hum != null ? `<span>${fmt1(room.hum)} %</span>` : ""}${room.temp != null ? `<span>${fmt1(room.temp)} °C</span>` : ""}</span>`,
     room.air && `<b class="${airCls(room.air)}">${esc(L("Air: {0}", airText(room.air)))}</b>`].filter(Boolean).join("")}</span></div></div>` : "";
   el.innerHTML = foldHead("climfold", L("Climate"), sum) + `<div class="foldbody">
     <div class="seg on-always climrange" ${d.cabinets.length ? "" : "hidden"}>${[[1, "24 h"], [7, L("7 days")], [30, L("30 days")]].map(([v, t]) => `<button data-cd="${v}" class="${v === climDays ? "on" : ""}">${t}</button>`).join("")}</div>
