@@ -8,6 +8,38 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.1.0-beta.1] – 2026-12-04
+
+Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rollen, Farben und Drucke und ein kurzer Film dazu.
+
+### Neu
+- Neues Design in Liquid Glass: Karten, Menüs und Fenster aus Glas, auf dem Handy eine Tab-Leiste aus Glas, die beim Scrollen kleiner wird, und eine Linse, die zwischen den Tabs gleitet (auch beim Ziehen über die Leiste).
+- Neue Detailansicht für Rollen, Farben und Drucke: oben das Wichtigste, Kacheln für Bestand, Rest, Verbrauch und Kosten, der Rest als Liste. Die klassische Ansicht gibt es weiter unter Optionen › App › Detailansicht.
+- Rollen-Karte: Tippen auf ein Datum wechselt alle Daten zwischen Datum und „vor … Tagen“; die Seriennummer als aufklappbare Zeile; „Leer“ neben dem Hauptknopf.
+- Druck-Karte: das Bild des Druckers oben; Mengen, Projekt, Umbenennen und Entfernen an einer Stelle. „Letzte Drucke“ in der Statistik öffnet sie.
+- Farben: Einkaufsliste und laufende Bestellungen als zwei Knöpfe, jeder öffnet ein Fenster.
+- Drucken: „Projekt planen“, „3MF prüfen“ und „Farbe aus Bild“ als Knöpfe, jeder öffnet ein Fenster; ohne Druckauftrag eine kleine Status-Kachel.
+- Ein kurzer Film über das neue Design: einmal nach diesem Update angeboten, jederzeit unter Optionen › App.
+- Neuer Ladebildschirm.
+- Optionen › App: „Anzeigen, wie lange eine Farbe reicht“ lässt sich abschalten.
+
+### Geändert
+- Aufklappen und Zuklappen gleitet; die •••-Menüs sowie Status- und Glocken-Menü springen aus ihrem Knopf.
+- Drucker-Karte: aufgeklappt im neuen Design mit immer sichtbarer Kamera, zugeklappt als Kacheln; Temperaturen zwei pro Zeile.
+- Lager: „Heute“ als Glas-Chips mit Icons; größere Überschriften für Lager, Reserve und Verlauf; Reserve-Regale und Verlauf (pro Tag) als gruppierte Listen.
+- Fragen als Glas-Dialog.
+- Statistik: der Zeitraum als Segment-Schalter in einer Zeile.
+- Optionen: Schalter statt An/Aus-Paaren, Hinweise unter den Namen; Optionen › App in drei Karten; eine lange Beschriftung schiebt ihren Wert nicht mehr in die nächste Zeile; „Rolle manuell hinzufügen“ in Zeilen.
+- Farb-Karte: „+N auf die Einkaufsliste“ zieht schon bestellte Rollen ab.
+
+### Behoben
+- Kamera: ungleichmäßige Bildzeiten vom Drucker halten das Bild nicht mehr alle paar Sekunden an.
+- Dialoge und Popups: Die Seite dahinter scrollt nicht mehr mit (Mausrad, Farb-Zoom, Einrichtungs-Assistent, Handy-Menü).
+- Fenster schließen nach einem Neuzeichnen wieder mit Escape; ein Schalter zeigt nach einem fehlgeschlagenen Speichern wieder den gespeicherten Wert.
+- Handy: Die Beschriftungen bei „Rolle manuell hinzufügen“ stehen wieder neben ihren Feldern; kein seitlicher Scrollbalken.
+- Optionen: Der erste Abschnitt springt beim Aufklappen nicht mehr nach unten.
+- Status: keine zusätzliche Zeile unter der Lager-Leiste.
+
 ## [1.0.0-beta.18] – 2026-12-04
 
 Reserven als eigene Einträge, ein Platz-Hinweis beim Bestellen und ein ruhigerer Status.
