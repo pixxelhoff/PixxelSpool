@@ -2501,3 +2501,83 @@ label.check.sw input:focus-visible { outline: 2px solid var(--accent); outline-o
   label.check.sw { justify-content: space-between; padding: 9px 2px; font-size: 15px; }
   label.check.sw + label.check.sw { border-top: 1px solid var(--line); }
 }
+/* beta.19: one detail view for spools, colors and prints: head with "…" menu, one main action, two tiles, a value list */
+.dhead { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.dhead > .swatch, .dhead > .swbtn, .dhead > .dicon { flex: none; }
+.dhead .dname { flex: 1; min-width: 0; }
+.dhead h3 { margin: 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.dhead .dname .sub { font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.dhead .swatch.lg { width: 48px; height: 48px; }
+.dmain > .moremenu { flex: none; margin-left: auto; }
+.dmain > .moremenu > .morebtn { height: 100%; min-height: 46px; }
+.dicon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--quiet);
+  background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.dicon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dbadges { margin: -4px 0 8px; }
+.dmain { display: flex; gap: 8px; margin: 10px 0 12px; }
+.dmain > button { flex: 1 1 0; min-width: 0; min-height: 46px; font-size: 15px; }
+.dmain > button.primary { flex: 1.6 1 0; }
+.dtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.dtile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; min-width: 0; margin: 0;
+  padding: 10px 12px; border-radius: 14px; text-align: left; color: var(--ink); font: inherit; line-height: 1.25;
+  background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }
+button.dtile, button.dtile:hover, button.dtile:active { background: color-mix(in srgb, var(--ink) 5%, transparent) !important; border: 0 !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 14px !important; min-height: 0; cursor: pointer; }
+button.dtile:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) !important; }
+.dtile .dlab { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--quiet); }
+.dtile > b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dtile .dfoot { font-size: 12px; color: var(--quiet); }
+.dtile.low { background: color-mix(in srgb, var(--warn) 14%, transparent) !important; }
+.dtile.low > b { color: var(--warn); }
+.dtile .pen, .dlist .pen { width: 15px; height: 15px; flex: none; color: var(--quiet); }
+.dtile .dbar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.dtile .dbar i { display: block; height: 100%; border-radius: 2px; background: var(--good); }
+.dtile .dbar i.rwarn { background: var(--warn); } .dtile .dbar i.rbad { background: var(--bad); }
+.dtile .qty { display: inline-flex; align-items: center; gap: 10px; }
+.dtile .qty b { min-width: 1.4em; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
+aside#panel dl.dlist, dl.dlist, div.dlist { display: block; margin: 0 0 12px; padding: 0; border-radius: 14px; overflow: hidden; font-size: 14px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.dlist .drow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 12px; }
+.dlist .drow + .drow { border-top: .5px solid var(--line); }
+.dlist .drow > dt { flex: 0 1 auto; min-width: 0; color: var(--quiet); display: flex; align-items: center; gap: 8px; }
+.dlist .drow > dd { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; text-align: right; }
+.dlist .drow > dd.fit { display: block; white-space: nowrap; overflow: hidden; }   /* block: fitRows measures overflow to the right */
+.dlist .drow > dd.fit .pen { vertical-align: -2px; margin-left: 6px; }
+.dlist .drow > dd.fit.short .ago { display: none; }
+.dlist .drow > dt .swatch { width: 18px; height: 18px; }
+.dlist .drow.tap { cursor: pointer; }
+.dlist .drow.tap:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.dlist .drow.tap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dlist .chev { color: var(--quiet); font-size: 18px; line-height: 1; }
+.dlist .drow.tglrow { padding: 4px 12px; }
+.dlist .drow.tglrow .tgl { flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: 32px; }
+.dlist .drow.danger > dt { color: var(--bad); }
+.dlist + .dateedit { margin: -4px 0 12px; }
+aside#panel details.serial { margin: -4px 0 4px; }
+.dlg.detsheet .dhead { margin-right: 44px; }
+.dlg.detsheet .dtile small { font-size: 15px; color: var(--quiet); font-weight: 500; }
+.dlg.detsheet .discmark, .dlg.detsheet .soldnote { margin: -2px 0 10px; }
+.dlg.detsheet .csnoted { margin: 0 0 12px; }
+.dlg.detsheet .dlist a.drow { color: inherit; text-decoration: none; }
+.dlg.detsheet .dlist dt > span { min-width: 0; }
+.dlg.detsheet .dlist .drow > dd .sub { margin-left: 6px; }
+/* phones: the color and print cards come up from the bottom like the spool card */
+@media (max-width: 700px) {
+  .dlgwrap:has(> .dlg.detsheet) { align-items: flex-end; padding: 0; }
+  .dlg.detsheet { width: 100%; max-height: 88dvh; border-radius: 22px 22px 0 0; border-bottom: 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); transform: translateY(40px); }
+}
+.dlg.detsheet .psedit:empty { display: none; }
+.dlg.detsheet .psedit .ueditor { margin: 0 0 12px; }
+.dlist .drow.pprojrow > dd { gap: 6px; }
+.dlist .drow.pprojrow input { flex: 1 1 auto; min-width: 0; max-width: 220px; font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.dlist .drow > dd .badge { margin: 0; }
+.dlist .drow > dt > span .sub { display: block; font-size: 12px; }
+.dlist .drow > dd > .sub { margin-left: 4px; }
+.dlg.detsheet .dnote { margin: -4px 0 10px; font-size: 13px; }
+.dlg.detsheet { position: relative; padding-top: 18px; }
+.dlg.detsheet .sheetx { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
+.dlist .drow.pprojrow button { flex: none; white-space: nowrap; }
+.dhead > .moremenu { flex: none; }
+.dhead > .moremenu > .morebtn { min-height: 34px; height: 34px; padding: 0 10px; }
