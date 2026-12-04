@@ -3,7 +3,9 @@
 // Web Animations API on one clock (so the film can pause and seek), and the sound is made live with Web Audio on
 // the audio clock (a pad, bass, a plucked arpeggio, soft drums and glass sounds). Sharp on every screen, in every
 // language, and small. Texts go through L() like the rest of the app.
-const FILM_ID = "design1", FILM_LEN = 38.5;
+const FILM_ID = "design1";
+// the "More" scene got one bar (2.4 s) longer: everything after CUT moves back by GAP, pictures and sound alike
+const CUT = 24.8, GAP = 2.4, ft = (t) => (t >= CUT ? t + GAP : t), FILM_LEN = 38.5 + GAP;
 const filmDue = () => pref("filmSeen", "") !== FILM_ID;
 
 // ---------------------------------------------------------------------------------------------------- sound
@@ -118,12 +120,13 @@ function filmSound() {
   const CH = [
     ["D3", "A3", "C#4", "E4", "F#4"], ["B2", "F#3", "A3", "C#4", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "E3", "F#3", "B3", "D4"],
     ["D3", "A3", "C#4", "E4", "F#4"], ["F#2", "C#3", "E3", "A3", "C#4"], ["G2", "D3", "F#3", "A3", "B3"], ["A2", "E3", "A3", "B3", "D4"],
-    ["B2", "F#3", "A3", "C#4", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["E2", "B2", "D3", "F#3", "G3"], ["A2", "G3", "B3", "D4", "F#4"],
+    ["B2", "F#3", "A3", "C#4", "D4"], ["A2", "E3", "F#3", "B3", "D4"], ["G2", "D3", "F#3", "A3", "B3"], ["E2", "B2", "D3", "F#3", "G3"],
+    ["A2", "G3", "B3", "D4", "F#4"],
   ];
   const FINAL = ["D2", "A2", "F#3", "C#4", "E4", "A4"];
   const up = (n) => n.replace(/(-?\d)$/, (d) => +d + 1), down = (n) => n.replace(/(-?\d)$/, (d) => +d - 1);
   function score(T) {
-    const at = (s) => T + s;
+    const at = (s) => T + ft(s), grid = (s) => T + s;   // at: picture time, grid: the beat (not shifted)
     shimmer(at(0), at(5.5));
     pad(at(0), 3.6, ["D2", "A2", "D3"], 0.7);
     drop(at(0.45)); tink(at(1.25), 3136, 0.5);
@@ -131,11 +134,11 @@ function filmSound() {
     boom(at(3.9), 0.7); tink(at(3.9), 2349, 0.6);
     CH.forEach((c, i) => {
       const t = 3.9 + i * 2.4;
-      pad(at(t), 2.4, c, i === 0 ? 1.1 : 1);
-      if (t >= 8.6) { bass(at(t), down(c[0]), 1.1); bass(at(t + 1.2), down(c[0]), 1.1, 0.8); }
-      if (t >= 13.4) [1, 3, 2, 4, 3, 2, 4, 3].forEach((k, j) => pluck(at(t + j * 0.3), up(c[k]), j % 2 ? 0.7 : 1));
-      if (t >= 20.6) for (let j = 0; j < 8; j++) hat(at(t + 0.15 + j * 0.3), j % 2 ? 0.6 : 1);
-      if (t >= 25.4) for (let j = 0; j < 4; j++) kick(at(t + j * 0.6), j ? 0.7 : 1);
+      pad(grid(t), 2.4, c, i === 0 ? 1.1 : 1);
+      if (t >= 8.6) { bass(grid(t), down(c[0]), 1.1); bass(grid(t + 1.2), down(c[0]), 1.1, 0.8); }
+      if (t >= 13.4) [1, 3, 2, 4, 3, 2, 4, 3].forEach((k, j) => pluck(grid(t + j * 0.3), up(c[k]), j % 2 ? 0.7 : 1));
+      if (t >= 20.6) for (let j = 0; j < 8; j++) hat(grid(t + 0.15 + j * 0.3), j % 2 ? 0.6 : 1);
+      if (t >= ft(25.4)) for (let j = 0; j < 4; j++) kick(grid(t + j * 0.6), j ? 0.7 : 1);
     });
     // movement sounds, in step with the pictures
     whoosh(at(7.75), 0.9, 0.6);
@@ -145,7 +148,7 @@ function filmSound() {
     bloop(at(17.55), 0.8); whoosh(at(17.75), 1.4, 0.35, 600, 2400); tink(at(19.2), 2093, 0.8);
     whoosh(at(20.1), 0.8, 0.5, 300, 1400);
     whoosh(at(21.35), 0.45, 0.4, 500, 3000); whoosh(at(23.1), 0.45, 0.4, 3000, 600);
-    pop(at(23.95), 0.9); pop(at(24.95), 0.5);
+    pop(at(23.95), 0.9); tink(at(24.5), 3520, 0.25); tink(grid(25.32), 4186, 0.12); tink(grid(26.12), 4186, 0.12); pop(at(24.95), 0.5);
     whoosh(at(24.95), 0.7, 0.5);
     pop(at(25.55)); pop(at(25.75), 0.85); pop(at(25.95), 0.7);
     tink(at(29.02), 3136, 0.35); tink(at(30.92), 3136, 0.3); pop(at(30.2), 0.5);
@@ -154,7 +157,7 @@ function filmSound() {
     pad(at(32.7), 5.8, FINAL, 1.2); boom(at(32.7)); bass(at(32.7), "D1", 4.5, 0.9);
     [2349, 2794, 3520].forEach((f, i) => tink(at(32.72 + i * 0.09), f, 0.7));
     tink(at(34.2), 4186, 0.25);
-    master.gain.setValueAtTime(0.9, at(36.2)); master.gain.linearRampToValueAtTime(0, at(FILM_LEN + 1));
+    master.gain.setValueAtTime(0.9, at(36.2)); master.gain.linearRampToValueAtTime(0, grid(FILM_LEN + 1));
   }
   let muted = false;
   return {
@@ -223,7 +226,7 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-knob { position: absolute; left: calc(var(--u) * 1); top: calc(var(--u) * 1); width: calc(var(--u) * 17.5); height: calc(var(--u) * 14); border-radius: 999px;
   background: rgba(255,255,255,.11); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
 .fl-lens { position: absolute; left: calc(var(--u) * 1); top: calc(var(--u) * 1); width: calc(var(--u) * 17.5); height: calc(var(--u) * 14); border-radius: 999px; z-index: 3;
-  overflow: hidden; background: rgba(255,255,255,.07); -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(1.12); backdrop-filter: blur(14px) saturate(180%) brightness(1.12);
+  overflow: hidden; background: rgba(36,36,40,.72); -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(1.12); backdrop-filter: blur(14px) saturate(180%) brightness(1.12);
   box-shadow: inset 0 1.5px .5px rgba(255,255,255,.62), inset 0 -3px 6px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.35), 0 10px 26px rgba(0,0,0,.45); }
 .fl-lens::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(80% 50% at 35% 0%, rgba(255,255,255,.22), transparent 60%); }
 .fl-zone { position: absolute; inset: 0; isolation: isolate; }
@@ -234,15 +237,25 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-mv { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .fl-row { position: absolute; left: 0; top: 0; }
 .fl-row .fl-tab { top: 0; }
-.fl-touch { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 0 24px rgba(255,255,255,.35); z-index: 6;
-  left: calc(var(--u) * 9.75); top: calc(var(--u) * 4.5); margin-left: calc(var(--u) * -3.5); }
-.fl-menu { position: absolute; right: 0; bottom: calc(var(--u) * 19); width: calc(var(--u) * 40); border-radius: calc(var(--u) * 5); padding: calc(var(--u) * 1.6); z-index: 8;
-  transform-origin: calc(100% - var(--u) * 8) calc(100% + var(--u) * 11); background: rgba(52,52,56,.55); }
-.fl-mhead { font-size: calc(var(--u) * 2); color: #a1a1a6; padding: calc(var(--u) * .6) calc(var(--u) * 1.4) calc(var(--u) * 1.2); display: flex; align-items: center; gap: calc(var(--u) * 1); }
-.fl-mhead i { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border-radius: 50%; background: #3fbf6b; }
-.fl-mitem { display: flex; align-items: center; gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); border-radius: calc(var(--u) * 3); font-size: calc(var(--u) * 2.7); font-weight: 500; }
+.fl-menu { position: absolute; right: 0; bottom: calc(var(--u) * 19); width: calc(var(--u) * 58); border-radius: calc(var(--u) * 5.5); padding: calc(var(--u) * 2.4) calc(var(--u) * 2.2) calc(var(--u) * 1.4); z-index: 8;
+  transform-origin: calc(100% - var(--u) * 8) calc(100% + var(--u) * 11); background: rgba(48,48,52,.6); display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); }
+.fl-mdim { inset: 0; z-index: 15; background: rgba(0,0,0,.5); pointer-events: none; }
+.fl-mhead { font-size: calc(var(--u) * 2.6); font-weight: 700; letter-spacing: -.01em; }
+.fl-mcap { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 2.2); }
+.fl-mcap span { color: #a1a1a6; font-size: calc(var(--u) * 1.9); white-space: nowrap; }
+.fl-mcap span b { color: #4cd07d; }
+.fl-menu .fl-mbar { height: calc(var(--u) * 1.1); margin: 0; }
+.fl-mnums { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; padding-bottom: calc(var(--u) * 1.2); border-bottom: 1px solid rgba(255,255,255,.1); }
+.fl-mnums span { display: flex; flex-direction: column; gap: calc(var(--u) * .2); }
+.fl-mnums b { font-size: calc(var(--u) * 3.2); font-variant-numeric: tabular-nums; }
+.fl-mnums em { font-style: normal; font-size: calc(var(--u) * 1.6); color: #a1a1a6; }
+.fl-mconn { list-style: none; margin: 0; padding: 0 0 calc(var(--u) * 1.2); display: flex; flex-direction: column; gap: calc(var(--u) * 1); border-bottom: 1px solid rgba(255,255,255,.1); }
+.fl-mconn li { display: flex; align-items: center; gap: calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.1); }
+.fl-mconn li > span { flex: 1; }
+.fl-mconn li > i { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border-radius: 50%; background: #4cd07d; box-shadow: 0 0 8px rgba(76,208,125,.6); }
+.fl-mconn em { font-style: normal; color: #a1a1a6; font-size: calc(var(--u) * 1.8); }
+.fl-mitem { display: flex; align-items: center; gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.1) calc(var(--u) * 1.2); margin: 0 calc(var(--u) * -.8); border-radius: calc(var(--u) * 3); font-size: calc(var(--u) * 2.6); font-weight: 500; }
 .fl-mitem svg { width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
-.fl-mitem.on { background: rgba(255,255,255,.1); color: #4c8dff; }
 .fl-bento { left: 50%; display: grid; gap: calc(var(--u) * 2); z-index: 10; }
 .fl-card { border-radius: calc(var(--u) * 4); padding: calc(var(--u) * 2.6); display: flex; flex-direction: column; gap: calc(var(--u) * 1.8); background: rgba(44,44,48,.5); }
 .fl-chead { display: flex; align-items: center; gap: calc(var(--u) * 1.8); }
@@ -269,8 +282,6 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-r > span { color: #a1a1a6; }
 .fl-r > b { font-weight: 600; position: relative; display: inline-grid; justify-items: end; }
 .fl-r > b > span { grid-area: 1 / 1; white-space: nowrap; }
-.fl-tap { position: absolute; width: calc(var(--u) * 10); height: calc(var(--u) * 10); margin: calc(var(--u) * -5) 0 0 calc(var(--u) * -5); border-radius: 50%;
-  background: rgba(255,255,255,.35); pointer-events: none; top: 50%; right: calc(var(--u) * 6); opacity: 0; }
 .fl-btns { display: flex; gap: calc(var(--u) * 1.2); }
 .fl-btn { flex: 1; text-align: center; border-radius: 99px; padding: calc(var(--u) * 1.4); font-size: calc(var(--u) * 2.1); font-weight: 600; background: rgba(255,255,255,.1); }
 .fl-btn.primary { background: #2f7bf6; box-shadow: 0 8px 22px rgba(47,123,246,.4); }
@@ -339,7 +350,10 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const EZ = { io: "cubic-bezier(.65,0,.35,1)", out: "cubic-bezier(.16,1,.3,1)", in: "cubic-bezier(.7,0,.84,0)", soft: "cubic-bezier(.4,0,.2,1)",
       spring: "cubic-bezier(.3,1.3,.45,1)", bounce: "cubic-bezier(.34,1.56,.64,1)", lin: "linear" };
     // one element, one track: keyframes at film seconds [[t, {props}, easing of the step after it], ...]
-    const track = (el, keys) => {
+    // raw: the times are already picture times (inside the stretched "More" scene)
+    const track = (el, keys, raw = false) => {
+      if (!raw) keys = keys.map(([t, ...r]) => [ft(t), ...r]);
+      for (let i = 1; i < keys.length; i++) if (keys[i][0] < keys[i - 1][0]) keys[i][0] = keys[i - 1][0];
       const t0 = keys[0][0], t1 = keys[keys.length - 1][0], span = Math.max(0.001, t1 - t0);
       const a = el.animate(keys.map(([t, p, e]) => ({ ...p, offset: (t - t0) / span, easing: EZ[e] || e || EZ.io })), { delay: t0 * 1000, duration: span * 1000, fill: "both" });
       a.pause(); anims.push(a); return a;
@@ -349,6 +363,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const reveal = (el, tin, tout, { y = 2.2, blur = 12, dur = 0.75, out = 0.45 } = {}) => {
       const k = [[tin, { opacity: 0, transform: `translateY(${u(y)})`, filter: `blur(${blur}px)` }, "out"],
         [tin + dur, { opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }, "lin"]];
+      if (tout != null) tout = Math.max(tout, tin + dur);
       if (tout != null) k.push([tout, { opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }, "in"],
         [tout + out, { opacity: 0, transform: `translateY(${u(-1.2)})`, filter: `blur(${blur * 0.6}px)` }]);
       return track(el, k);
@@ -433,7 +448,6 @@ function openDesignFilm({ version = "", poster = true } = {}) {
         mk("fl-row", VIEWS.map((v, j) => tabHtml(j)).join(""), mv);
       });
     }
-    const touch = mk("fl-touch", "", cap);
     const zoom = Math.min(1.6, (W * 0.94) / (90.4 * U)), lift = (H - barBottom - 8 * U) - H * 0.56;
     // (only transforms on the bar itself: an opacity animation there would cut the glass off from what is behind it)
     track(bar, [[8.15, { transform: `translate(-50%, ${u(32)}) scale(.94)` }, "spring"],
@@ -462,10 +476,6 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     L1(18.2, 1.35, 1.34, 1.24, 1, "soft"); L1(18.68, 2.3, 1.33, 1.25, 1, "soft"); L1(19.05, 3.04, 1.3, 1.3, 1, "soft");
     L1(19.2, 3, 1.28, 1.28, 1, "out"); L1(19.5, 3, 1, 1, 1, "soft"); L1(19.68, 3, 1, 1, 0, "lin");
     track(lens, lensK); mvs.forEach((mv) => track(mv, mvK));
-    track(touch, [[17.35, { opacity: 0, transform: `translateX(${X(1)}) scale(1.4)` }, "out"], [17.55, { opacity: 1, transform: `translateX(${X(1)}) scale(1)` }, "soft"],
-      [17.78, { opacity: 1, transform: `translateX(${X(1)}) scale(1)` }, "soft"], [18.2, { opacity: 1, transform: `translateX(${X(1.35)}) scale(1)` }, "soft"],
-      [18.68, { opacity: 1, transform: `translateX(${X(2.3)}) scale(1)` }, "soft"], [19.05, { opacity: 1, transform: `translateX(${X(3.04)}) scale(1)` }, "soft"],
-      [19.2, { opacity: 1, transform: `translateX(${X(3)}) scale(1)` }, "out"], [19.45, { opacity: 0, transform: `translateX(${X(3)}) scale(1.5)` }]]);
     // the plain highlight: there when the lens is not, hidden while the bar is small
     const kn = (t, x, op, e = "lin") => [t, { opacity: op, transform: `translateX(${X(x)})` }, e];
     track(knob, [kn(0, 0, 1), kn(15.0, 0, 1), kn(15.03, 0, 0), kn(15.48, 3, 0, "soft"), kn(15.64, 3, 1), kn(16.35, 3, 1), kn(16.38, 3, 0), kn(16.83, 1, 0, "soft"),
@@ -489,16 +499,30 @@ function openDesignFilm({ version = "", poster = true } = {}) {
       [24.85, { opacity: 0, transform: "rotate(90deg) scale(.5)" }, "soft"], [25.0, { opacity: 1, transform: "rotate(0deg) scale(1)" }]]);
     track(more.querySelector(".xm"), [[23.95, { opacity: 0, transform: "rotate(-90deg) scale(.5)" }, "spring"], [24.2, { opacity: 1, transform: "rotate(0deg) scale(1)" }, "lin"],
       [24.85, { opacity: 1, transform: "rotate(0deg) scale(1)" }, "soft"], [25.0, { opacity: 0, transform: "rotate(-90deg) scale(.5)" }]]);
-    const menu = mk("fl-menu fl-glass", `<div class="fl-mhead"><i></i>${esc(L("Status"))}</div>
+    // a finger taps "More", the page behind dims, the menu (as in the app: status, then the views) springs out of it
+    const mdim = mk("fl-mdim");
+    track(mdim, [[23.95, hidden, "soft"], [24.35, { opacity: 1 }, "lin"], [24.82, { opacity: 1 }, "soft"], [25.1, hidden]]);
+    const MN = [[24, L("Spools")], [3, L("reserve")], [4, L("in the AMS")], [2, L("empty spools")]];
+    const dev = (c, a, b) => `<li><i class="${c}"></i><span>${esc(a)}</span><em>${esc(b)}</em></li>`;
+    const menu = mk("fl-menu fl-glass", `<div class="fl-mhead">${esc(L("Status"))}</div>
+      <div class="fl-mcap"><b>${esc(L("Storage"))}</b><span>${esc(L("{0} of {1} slots", 21, 36))} · <b>58 %</b></span></div>
+      <i class="fl-meter fl-mbar"><i></i></i>
+      <div class="fl-mnums">${MN.map(([n, t]) => `<span><b>${n}</b><em>${esc(t)}</em></span>`).join("")}</div>
+      <ul class="fl-mconn">${dev("ok", L("Printer"), L("connected"))}${dev("ok", L("NFC wireless reader"), L("ready"))}${dev("ok", L("Remote access"), L("on"))}</ul>
       <div class="fl-mitem">${navIco("statsview")}<span>${navLab("statsview")}</span></div><div class="fl-mitem">${navIco("tools")}<span>${navLab("tools")}</span></div>`, bar);
-    track(menu, [[23.97, { opacity: 0, transform: "scale(.2)", filter: "blur(6px)" }, "cubic-bezier(.24,1.3,.42,1)"], [24.45, { opacity: 1, transform: "scale(1)", filter: "blur(0px)" }, "lin"],
-      [24.82, { opacity: 1, transform: "scale(1)", filter: "blur(0px)" }, "cubic-bezier(.5,0,.9,.5)"], [25.05, { opacity: 0, transform: "scale(.3)", filter: "blur(4px)" }]]);
-    [...menu.children].forEach((c, i) => track(c, [[24.08 + i * 0.05, { opacity: 0, transform: `translateY(${u(1)})` }, "out"], [24.4 + i * 0.05, { opacity: 1, transform: "translateY(0px)" }]]));
+    track(menu, [[23.97, { opacity: 0, transform: "scale(.2)" }, "cubic-bezier(.24,1.25,.42,1)"], [24.5, { opacity: 1, transform: "scale(1)" }, "lin"],
+      [24.82, { opacity: 1, transform: "scale(1)" }, "cubic-bezier(.5,0,.9,.5)"], [25.05, { opacity: 0, transform: "scale(.3)" }]]);
+    [...menu.children].forEach((c, i) => track(c, [[24.1 + i * 0.06, { opacity: 0, transform: `translateY(${u(1.2)})`, filter: "blur(4px)" }, "out"],
+      [24.5 + i * 0.06, { opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }]]));
+    track(menu.querySelector(".fl-mbar > i"), [[24.3, { transform: "scaleX(0)" }, "io"], [24.79, { transform: "scaleX(.58)" }]]);
+    // the views at the bottom light up one after the other, as if the finger runs over them
+    [...menu.querySelectorAll(".fl-mitem")].forEach((m, i) => track(m, [[25.3 + i * 0.8, { backgroundColor: "rgba(255,255,255,0)" }, "soft"],
+      [25.45 + i * 0.8, { backgroundColor: "rgba(255,255,255,.12)" }, "soft"], [26.1 + i * 0.8, { backgroundColor: "rgba(255,255,255,0)" }]], true));
 
     head(L("Glass that floats."), 8.55, 13.15, L("The new bar sits above your spools – and lets them shine through."));
     head(L("A drop that flows along."), 14.15, 20.1, L("It magnifies, bends the light – and follows your finger."));
     head(L("Makes room when you scroll."), 20.95, 23.7);
-    head(L("And “More” springs right out of its button."), 23.85, 25.0);
+    head(L("And “More” springs right out of its button."), 23.85, 25.0, L("With the status, statistics and options – one tap away."));
 
     // ------------------------------------------------------------ 6  everything at a glance (25.5 – 32.5 s)
     head(L("Everything that matters. At a glance."), 25.4, 31.95);
@@ -510,7 +534,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const cA = mk("fl-card fl-glass", `<div class="fl-chead"><i class="fl-sw" style="background:#f26b1d"></i><div><span class="fl-k">${PB}</span><b>Orange</b></div><span class="fl-dots">•••</span></div>
       <div class="fl-tiles"><div class="fl-tile2"><span>${esc(L("Place"))}</span><b>S-1-1</b><em>${esc(T("cabinet"))}</em></div>
         <div class="fl-tile2"><span>${esc(L("Remaining"))}</span><b class="fl-rest">1000 g</b><em>${esc(L("of {0}", gkg(1000)))} · <span class="fl-restp">100</span> %</em><i class="fl-meter"><i></i></i></div></div>
-      <div class="fl-rows"><div class="fl-r"><span>${esc(L("Opened"))}</span><b><span class="a1">${esc(L("{0} days ago", 12))}</span><span class="a2">${esc(fmtDay(opened))}</span></b><i class="fl-tap"></i></div>
+      <div class="fl-rows"><div class="fl-r"><span>${esc(L("Opened"))}</span><b><span class="a1">${esc(L("{0} days ago", 12))}</span><span class="a2">${esc(fmtDay(opened))}</span></b></div>
         <div class="fl-r"><span>${esc(L("Weighed"))}</span><b><span>${esc(L("today"))}</span></b></div></div>
       <div class="fl-btns"><span class="fl-btn primary">${esc(L("Move"))}</span><span class="fl-btn">${esc(T("markEmpty"))}</span></div>`, bento);
     if (!tall) cA.style.gridRow = "span 2";
@@ -530,18 +554,19 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const restB = cA.querySelector(".fl-rest"), restP = cA.querySelector(".fl-restp"), prog = cB.querySelector(".fl-prog");
     const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), span = (t, a, b) => ease(Math.min(1, Math.max(0, (t - a) / (b - a))));
     ups.push((t) => {
-      const r = 1000 - 360 * span(t, 26.4, 27.7), g = Math.round(r / 5) * 5;
+      const r = 1000 - 360 * span(t, ft(26.4), ft(27.7)), g = Math.round(r / 5) * 5;
       restB.textContent = gkg(g); restP.textContent = Math.round(g / 10);
-      prog.textContent = Math.round(32 * span(t, 26.7, 28.2));
+      prog.textContent = Math.round(32 * span(t, ft(26.7), ft(28.2)));
     });
     // one tap on the date switches between "12 days ago" and the date, a second one back
-    const a1 = cA.querySelector(".a1"), a2 = cA.querySelector(".a2"), tapEl = cA.querySelector(".fl-tap");
+    const a1 = cA.querySelector(".a1"), a2 = cA.querySelector(".a2");
     const sw = (t0, t1, k0, k1) => [[t0, k0, "soft"], [t1, k1, "lin"]];
     const up0 = { opacity: 1, transform: "translateY(0px)" }, upOut = { opacity: 0, transform: `translateY(${u(-1.4)})` }, upIn = { opacity: 0, transform: `translateY(${u(1.4)})` };
     track(a1, [...sw(29.05, 29.32, up0, upOut), ...sw(30.95, 31.22, upIn, up0)]);
     track(a2, [...sw(29.05, 29.32, upIn, up0), ...sw(30.95, 31.22, up0, upOut)]);
-    track(tapEl, [[28.95, { opacity: 0.45, transform: "scale(.3)" }, "out"], [29.45, { opacity: 0, transform: "scale(1.8)" }, "lin"],
-      [30.85, { opacity: 0.45, transform: "scale(.3)" }, "out"], [31.35, { opacity: 0, transform: "scale(1.8)" }]]);
+    // the tapped row lights up briefly (no finger circle)
+    const lit = { backgroundColor: "rgba(255,255,255,.1)" }, dark = { backgroundColor: "rgba(255,255,255,0)" };
+    track(cA.querySelector(".fl-r"), [[28.95, dark, "out"], [29.05, lit, "soft"], [29.6, dark, "lin"], [30.85, dark, "out"], [30.95, lit, "soft"], [31.5, dark]]);
     track(cC.querySelector(".fl-flash"), [[30.15, { opacity: 0 }, "out"], [30.25, { opacity: 1 }, "soft"], [30.75, { opacity: 0 }]]);
 
     // ------------------------------------------------------------ 7  finale (32.6 s –)
@@ -579,12 +604,15 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const setPause = (on) => {
       if (!playing || clock.playState === "finished") return;
       paused = on; ov.classList.toggle("paused", on);
-      anims.forEach((a) => (on ? a.pause() : a.play())); on ? snd?.pause() : snd?.resume();
+      // resume: play() would restart a track that has already ended, so all go to the film time and only the unfinished ones run on
+      if (on) anims.forEach((a) => a.pause());
+      else { const t = clock.currentTime || 0; anims.forEach((a) => { a.currentTime = t; if (t < a.effect.getComputedTiming().endTime) a.play(); }); }
+      on ? snd?.pause() : snd?.resume();
       const b = ctl.querySelector('[data-f="pause"]'); b.querySelector(".p-on").classList.toggle("off", on); b.querySelector(".p-off").classList.toggle("off", !on);
       b.setAttribute("aria-label", L(on ? "Play" : "Pause")); b.title = L(on ? "Play" : "Pause");
     };
     const play = () => {
-      if (CALM) { seek(30.6); end.querySelectorAll("button").forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.style.opacity = 1; });
+      if (CALM) { seek(ft(30.6)); end.querySelectorAll("button").forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.style.opacity = 1; });
         end.style.top = "auto"; end.style.bottom = "8vh"; ctl.querySelector('[data-f="pause"]').hidden = true; return; }
       seek(0); snd?.close(); snd = filmSound(); if (snd) { snd.ctx.resume?.(); setMute(muted); snd.start(); }
       playing = true; paused = false; ov.classList.remove("paused");

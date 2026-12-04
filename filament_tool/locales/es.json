@@ -1645,6 +1645,7 @@
  "Wiring": "Cableado",
  "With Bambu tag": "Con chip de Bambu",
  "With Home Assistant you see <b>humidity and temperature in your storage.</b>": "Con Home Assistant ves <b>la humedad y la temperatura de tu almacén.</b>",
+ "With the status, statistics and options – one tap away.": "Con el estado, las estadísticas y las opciones, a un toque.",
  "Without the code, the password can only be removed in the Mac app (PixxelSpool icon in the menu bar).": "Sin el código, la contraseña solo se puede quitar en la app de Mac (icono de PixxelSpool en la barra de menús).",
  "Without the code, the password can only be removed in the Windows app (PixxelSpool icon next to the clock).": "Sin el código, la contraseña solo se puede quitar en la app de Windows (icono de PixxelSpool junto al reloj).",
  "Without the code, the password can only be removed on the Pi itself (terminal) or in the Windows or Mac app.": "Sin el código, la contraseña solo se puede quitar en la propia Pi (terminal) o en la app de Windows o Mac.",
