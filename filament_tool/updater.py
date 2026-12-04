@@ -130,8 +130,19 @@ def security_versions(changelog: str, current: tuple) -> list:
     return found
 
 
+# a release may show the notes of releases before it again, for people who came straight from one of them
+# (beta.18: beta.16 and beta.17 came out the same day and brought a lot)
+NOTES_SINCE = {"1.0.0-beta.18": "1.0.0-beta.15"}
+
+
+def _notes_floor(low: tuple, version: str) -> tuple:
+    floor = _ver(NOTES_SINCE.get((version or "").lstrip("v"), ""))
+    return min(low, floor) if floor else low
+
+
 def _notes(tag: str, current: tuple) -> str:
     """CHANGELOG sections of the new version that are newer than the running one."""
+    current = _notes_floor(current, tag)
     try:
         text = _get(f"{RAW}/{REPO}/{tag}/{changelog_name()}", limit=1024 * 1024).decode("utf-8", "replace")
     except ValueError:
@@ -143,7 +154,7 @@ def _notes(tag: str, current: tuple) -> str:
             keep = (_ver(m.group(1)) or (0,)) > current
         if keep:
             out.append(line)
-    return "\n".join(out).strip()[:6000]
+    return "\n".join(out).strip()[:12000]
 
 
 def local_notes(since: str) -> str:
@@ -152,6 +163,7 @@ def local_notes(since: str) -> str:
     low, cur = _ver(since), _ver(__version__)
     if not low or not cur or low >= cur:
         return ""
+    low = _notes_floor(low, __version__)
     try:
         path = ROOT / changelog_name()
         text = (path if path.exists() else ROOT / "CHANGELOG.md").read_text(encoding="utf-8", errors="replace")
@@ -165,7 +177,7 @@ def local_notes(since: str) -> str:
             keep = low < v <= cur
         if keep:
             out.append(line)
-    return "\n".join(out).strip()[:8000]
+    return "\n".join(out).strip()[:12000]
 
 
 def local_versions() -> list:
