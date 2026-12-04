@@ -462,21 +462,52 @@ function syncTabbar() {
 // tabs. The lens holds a copy of the row that its own scale magnifies, a blur hides the real tabs behind it, a
 // coloured fringe and a bright rim stand in for the refraction (SVG refraction in backdrop-filter is Chrome only,
 // Safari ignores it). On the way the drop stretches like gel, at the target it sinks back into the plain highlight.
-const LENS_UP = 1.22;
+const LENS_UP = 1.28;
 const lensMotion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+// the copy of the row, three times: one per colour channel (red, green, blue), added back together. Each channel is
+// magnified a little more than the one before (as glass bends blue more than red): in the middle of the lens they
+// meet, towards its rim they drift apart into colour fringes
+const LENS_CH = ["r", "g", "b"];
+document.body.insertAdjacentHTML("beforeend", `<svg class="lensdefs" width="0" height="0" aria-hidden="true" focusable="false"><defs>${LENS_CH.map((ch, i) => {
+  const keep = (j) => (j === i ? 1 : 0), m = (light) => [0, 1, 2].map((j) => `${[0, 1, 2].map((x) => (x === j ? keep(j) : 0)).join(" ")} 0 ${light && j !== i ? 1 : 0}`).join("  ") + "  0 0 0 1 0";
+  // dark: only this channel (added with "screen"); light: the others full (multiplied together)
+  return `<filter id="lch-${ch}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m(false)}"/></filter>`
+    + `<filter id="lcm-${ch}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m(true)}"/></filter>`;
+}).join("")}</defs></svg>`);
+// Two zones, as in a real convex lens: the middle magnifies (the lens' own scale), towards the rim the content is
+// squeezed and bent and the colours split strongly (the rim ring holds a smaller copy, its channels spread wide)
 function lensCopy(knob, host) {
-  let c = knob.querySelector(":scope > .lenscopy");
-  if (!c) { c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.inert = true; knob.append(c); }
-  c.className = [...host.classList].filter((x) => x !== "slide").join(" ") + " lenscopy";   // the host's layout (tabs / tabcap)
-  c.replaceChildren(...[...host.children].filter((n) => n.tagName === "BUTTON").map((n) => {
-    const b = n.cloneNode(true); b.removeAttribute("id"); b.removeAttribute("data-view"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); b.tabIndex = -1; return b; }));
-  Object.assign(c.style, { width: host.clientWidth + "px", height: host.clientHeight + "px" });
+  let c = knob.querySelector(":scope > .lensbox");
+  if (!c) { c = document.createElement("div"); c.className = "lensbox"; c.setAttribute("aria-hidden", "true"); c.inert = true; knob.append(c); }
+  const cls = [...host.classList].filter((x) => x !== "slide").join(" ") + " lenscopy";   // the host's layout (tabs / tabcap)
+  const btns = [...host.children].filter((n) => n.tagName === "BUTTON");
+  const zone = (name) => {
+    const z = document.createElement("div"); z.className = name;
+    const mv = document.createElement("div"); mv.className = "lensmove";
+    mv.append(...LENS_CH.map((ch) => {
+      const l = document.createElement("div"); l.className = `${cls} ch-${ch}`;
+      l.append(...btns.map((n) => { const b = n.cloneNode(true); b.removeAttribute("id"); b.removeAttribute("data-view"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); b.tabIndex = -1; return b; }));
+      Object.assign(l.style, { width: host.clientWidth + "px", height: host.clientHeight + "px" });
+      return l;
+    }));
+    z.append(mv); return z;
+  };
+  c.replaceChildren(zone("lensin"), zone("lensring"));
   return c;
 }
-// keep the copy under the lens where the real tabs are (the lens moves, the copy moves the other way)
+// keep the copies under the lens where the real tabs are (the lens moves, the copies move the other way) and spread
+// the colour channels around the lens' middle: a little in the middle, a lot in the rim; more the higher it is lifted
 function lensFollow(knob, c) {
-  const cs = getComputedStyle(knob);
-  c.style.transform = `translate(${-parseFloat(cs.left) || 0}px, ${-parseFloat(cs.top) || 0}px)`;
+  const cs = getComputedStyle(knob), x = parseFloat(cs.left) || 0, y = parseFloat(cs.top) || 0;
+  let k = 1; try { k = new DOMMatrix(cs.transform).a || 1; } catch (e) {}
+  const lift = Math.max(0, k - 1), o = `${x + parseFloat(cs.width) / 2}px ${y + parseFloat(cs.height) / 2}px`;
+  c.querySelectorAll(":scope > div").forEach((z) => {
+    const ring = z.classList.contains("lensring"), mv = z.firstElementChild;
+    mv.style.transform = `translate(${-x}px, ${-y}px)`;
+    // rim: squeezed to about 0.8 of the real size (whatever the lens' scale), channels 7 % apart at full lift
+    const base = ring ? 1 - lift * 0.9 / k : 1, d = lift * (ring ? 0.26 : 0.05);
+    mv.querySelectorAll(":scope > .lenscopy").forEach((l, i) => { l.style.transformOrigin = o; l.style.transform = `scale(${base * (1 + d * (i - 1))})`; });
+  });
 }
 function lensRide(knob, host, anim) {
   const c = lensCopy(knob, host), id = (knob._ride = (knob._ride || 0) + 1);
@@ -521,7 +552,7 @@ function moveBarKnob(animate = false) {
   k.classList.remove("drag");
   if (animate && barKnobAt && (lifted || barKnobAt.left !== to.left || barKnobAt.width !== to.width) && lensMotion()) {
     k.getAnimations().forEach((a) => a.cancel());
-    lensRide(k, cap, k.animate(lensFrames(barKnobAt, to, lifted), { duration: 640 }));
+    lensRide(k, cap, k.animate(lensFrames(barKnobAt, to, lifted), { duration: 380 }));
   }
   Object.assign(k.style, { left: to.left + "px", width: to.width + "px" });
   barKnobAt = to;
@@ -570,6 +601,7 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
       d.live = true; try { cap.setPointerCapture(e.pointerId); } catch (err) {}
       k.getAnimations().forEach((a) => a.cancel()); k._ride = (k._ride || 0) + 1;
       d.copy = lensCopy(k, cap); k.classList.add("lift", "drag");
+      const dd = d, tick = () => { if (d !== dd) return; lensFollow(k, dd.copy); requestAnimationFrame(tick); }; tick();
     }
     const r = cap.getBoundingClientRect(), w = k.offsetWidth;
     const left = Math.max(4, Math.min(cap.clientWidth - 4 - w, e.clientX - r.left - cap.clientLeft - w / 2));
@@ -598,7 +630,7 @@ function moveTabKnob(animate = false) {
   if (!still) {
     // liquid glass: the highlight lifts into a lens, glides over (stretching like gel) and sinks back
     tabKnob.getAnimations().forEach((a) => a.cancel());
-    lensRide(tabKnob, nav, tabKnob.animate(lensFrames(knobAt, to), { duration: 640 }));
+    lensRide(tabKnob, nav, tabKnob.animate(lensFrames(knobAt, to), { duration: 380 }));
   }
   Object.assign(tabKnob.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   knobAt = to;
