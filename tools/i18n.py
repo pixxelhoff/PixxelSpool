@@ -88,7 +88,7 @@ SKIP = {"%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8",
         "Detail", "Deutsch", "EN", "ES", "English", "Español", "Extruder {0}", "FTP", "FTPS", "Filament-Check", "HA", "HA …",
         "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Hotend-Rack", "Identiv uTrust 3700 F", "NFC",
         "Offline", "PA", "PC", "PETG", "PLA", "PLA+", "PN532 NFC Modul V3", "PVA", "Pi", "PixxelSpool", "Rack {0}",
-        "Raspberry Pi", "Refill", "SL-123", "Server nicht erreichbar (", "Shop", "Simulation", "Sport", "Standard",
+        "Raspberry Pi", "Refill", "SL-123", "Server nicht erreichbar (", "Simulation", "Sport", "Standard",
         "Status: {0}", "Sunlu", "System", "TPU", "Tag {0}", "Turbo", "Waveshare PN532 NFC HAT", "by pixxelhoff", "elSpool",
         "git: ", "git: {0}", "http://192.168.1.100:8123", "https://…", "import", "numeric", "pixxelspool", "reset", "short",
         "xx", "×", "–", "…", "−", "?",}

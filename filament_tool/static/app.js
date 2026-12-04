@@ -586,8 +586,8 @@ function tabMin(on) {
     const y = Math.min(Math.max(scrollY, 0), max), d = y - lastY; lastY = y;
     if (!tabbarOn()) return;
     if (y > 60 && y >= max - 80 && d < 0) return;
+    if (y < 60) { acc = 0; return tabMin(false); }   // at the top (also after a tap on the status bar) it is always back
     if (d < 0 && fingerDir > 0) return;   // moving up although the finger pushed down: a spring back, not a scroll
-    if (y < 60) { acc = 0; return tabMin(false); }
     acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;   // a little way in one direction, not every twitch
     if (acc > 24) tabMin(true); else if (acc < -24) tabMin(false);
   }, { passive: true });
@@ -612,6 +612,7 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
   cap.addEventListener("pointermove", (e) => {
     if (!d || e.pointerId !== d.id) return;
     if (!d.live) {
+      if (e.pointerType === "mouse" && !e.buttons) { d = null; return; }   // released outside the bar: no drag on a later hover
       if (Math.abs(e.clientX - d.x0) < 8) return;
       d.live = true; try { cap.setPointerCapture(e.pointerId); } catch (err) {}
       k.getAnimations().forEach((a) => a.cancel()); k._ride = (k._ride || 0) + 1;
@@ -932,7 +933,8 @@ function openLineInfo(name) {
     ${nRef || nSp ? `<p class="sub">${nSp ? `${SPOOL_SVG.replace("<svg", '<svg class="soldicon spool"')} ${esc(Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool"))}` : ""}${nRef && nSp ? "<br>" : ""}${nRef ? `${NOSPOOL_SVG.replace("<svg", '<svg class="soldicon refill"')} ${esc(Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"))}` : ""}</p>` : ""}
     <p class="sub">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
   document.body.append(wrap);
-  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); } };
+  const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;   // a question on top of it gets the keys
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); } };
   catSheet = { el: wrap, key, prev: document.activeElement, info: true };
   document.addEventListener("keydown", key, true);
   wrap.onclick = (e) => { if (e.target === wrap || e.target.closest("[data-cs=close]")) closeCatSheet(); };
@@ -952,7 +954,8 @@ function openCatSheet(pid, p) {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg catsheet" role="dialog" aria-modal="true"></div>`;
   document.body.append(wrap);
-  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); }
+  const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;   // a question on top of it gets the keys
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); }
     else if (e.key === "Enter" && e.target.closest?.("li[data-cs=show]")) catSheetAct(e.target.closest("[data-cs]")); };
   catSheet = { pid, p, el: wrap, key, prev: document.activeElement };
   document.addEventListener("keydown", key, true);
@@ -3209,9 +3212,11 @@ function markSound() { document.querySelectorAll("[data-sound]").forEach((b) => 
 markSound();
 
 // ------------------------------------------------------------ shopping list, drying, usage
-const shopUrl = (p) => p.brand
-  ? (p.shop_url || "https://www.google.com/search?q=" + encodeURIComponent(`${p.line} ${p.color_name || ""} filament`))
-  : "https://eu.store.bambulab.com/search?q=" + encodeURIComponent(`${p.line} ${p.name_en || p.color_name || ""}`);
+// (for href="…": escaped; a shop link typed in by hand without http(s) gets https://, never another scheme)
+const shopUrl = (p) => esc(p.brand
+  ? (p.shop_url ? (/^https?:\/\//i.test(p.shop_url) ? p.shop_url : "https://" + p.shop_url.replace(/^[a-z][\w+.-]*:\/*/i, ""))
+    : "https://www.google.com/search?q=" + encodeURIComponent(`${p.line} ${p.color_name || ""} filament`))
+  : "https://eu.store.bambulab.com/search?q=" + encodeURIComponent(`${p.line} ${p.name_en || p.color_name || ""}`));
 // #58/#62: status of a listed color (only a note for you) and "buy as refill"
 const SHOP_STATES = () => [["", L("Noted")], ["cart", L("In cart")], ["ordered", L("Ordered")], ["soldout", L("Out of stock")]];
 const stateSel = (p, attr) => `<select class="stsel st-${p.state || "open"}" ${attr}="${p.id}" aria-label="${esc(L("Status"))}" title="${esc(L("Status"))}">${
@@ -3608,14 +3613,20 @@ function openListDlg(which) {
     // steps that continue elsewhere: scanning a delivery, a slot in the storage
     if (e.target.closest("[data-dscan], [data-arrgo]")) closeListDlg();
   };
-  wrap.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeListDlg(); } };
+  // Escape on the document: a redraw of the card (e.g. after + or −) takes the focus out of the window
+  listDlg.key = (e) => { if (e.key === "Escape" && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); closeListDlg(); } };   // only as the top window
+  document.addEventListener("keydown", listDlg.key, true);
   requestAnimationFrame(() => wrap.classList.add("in"));
   wrap.querySelector(".sheetx").focus();
 }
+let listDlgOut = null;   // a window still fading out: its card goes back to the page when it is gone
 function closeListDlg(now = false) {
+  const back = () => { const o = listDlgOut; if (!o) return; listDlgOut = null; clearTimeout(o.t); o.d.ph.replaceWith(o.d.el); o.d.wrap.remove(); };
+  if (now) back();
   const d = listDlg; if (!d) return; listDlg = null;
-  d.ph.replaceWith(d.el);   // the card goes back to its place (hidden on the page)
-  if (now) d.wrap.remove(); else { d.wrap.classList.remove("in"); setTimeout(() => d.wrap.remove(), 180); }
+  document.removeEventListener("keydown", d.key, true);
+  back(); listDlgOut = { d, t: 0 };
+  if (now) back(); else { d.wrap.classList.remove("in"); listDlgOut.t = setTimeout(back, 180); }
   if (d.prev?.isConnected) d.prev.focus?.({ preventScroll: true });
 }
 function ordSection(ordered) {
@@ -3836,7 +3847,7 @@ function fillSettings() {
 }
 async function saveSettings(patch) {
   try { overview.settings = await api("/api/settings", { method: "PUT", body: patch }); applyLang(); drawStorage(); fillSettings(); toast(L("Saved")); }
-  catch (e) { toast(e.message); }
+  catch (e) { toast(e.message); fillSettings(); }   // switches that flipped before the save show the stored value again
 }
 // ------------------------------------------------------------ cabinet layout editor
 let cabDraft = null;   // working copy while there are unapplied changes
@@ -5826,16 +5837,17 @@ function openPrintSheet(p, list, li) {
   document.body.append(wrap);
   printSheet = { p, list, li, el: wrap, prev: document.activeElement };
   wrap.onclick = (e) => { if (e.target === wrap) return closePrintSheet(); const b = e.target.closest("[data-ps]"); if (b && !b.disabled) printSheetAct(b); };
-  wrap.onkeydown = (e) => {
-    if (e.key === "Escape" && !e.target.closest(".ueditor")) { e.preventDefault(); e.stopPropagation(); closePrintSheet(); }
-    if (e.key === "Enter" && e.target.matches("[data-pproj]")) printSheetAct(e.target);
-  };
+  wrap.onkeydown = (e) => { if (e.key === "Enter" && e.target.matches("[data-pproj]")) printSheetAct(e.target); };
+  // Escape on the document: redrawing the sheet (rename, save) takes the focus out of it
+  printSheet.key = (e) => { if (e.key === "Escape" && !e.target.closest?.(".ueditor") && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); closePrintSheet(); } };
+  document.addEventListener("keydown", printSheet.key, true);
   drawPrintSheet();
   requestAnimationFrame(() => wrap.classList.add("in"));
   wrap.querySelector(".sheetx")?.focus();
 }
 function closePrintSheet() {
   const ps = printSheet; if (!ps) return; printSheet = null;
+  document.removeEventListener("keydown", ps.key, true);
   ps.el.classList.remove("in"); setTimeout(() => ps.el.remove(), 180);
   if (ps.prev?.isConnected) ps.prev.focus?.();
 }
@@ -6217,7 +6229,7 @@ function drawOffsite() {
   const body = () => ({ type: $("#ofType").value, host: $("#ofHost").value, share: $("#ofShare").value, path: $("#ofPath").value,
     user: $("#ofUser").value, password: $("#ofPass").value, keep: $("#ofKeep").value, on,
     encrypt: $("#ofLock").checked, enc_password: $("#ofLockPw").value });
-  const store = async (msg = L("Saved")) => { try { offData = await api("/api/offsite", { method: "PUT", body: body() }); drawOffsite(); drawOptSums(); toast(msg); } catch (e) { toast(tr(e.message)); } };
+  const store = async (msg = L("Saved")) => { try { offData = await api("/api/offsite", { method: "PUT", body: body() }); drawOffsite(); drawOptSums(); toast(msg); } catch (e) { toast(tr(e.message)); on = !!o.on; ofSw.checked = on; } };
   const ofSw = box.querySelector("[data-ofon]");
   ofSw.onchange = async () => {
     const want = ofSw.checked; if (want === on) return;
@@ -6225,8 +6237,10 @@ function drawOffsite() {
     if (want) { on = true; return store(); }     // a saved setup goes back on right away
     const r = await askKeepData(L("Network backup"), L("Server, user and password of the network backup are still saved."));
     if (r === "keep") { on = false; return store(); }
-    if (r === "delete") { offData = await api("/api/offsite", { method: "DELETE" }); drawOffsite(); drawOptSums(); toast(L("Data deleted")); }
-    else ofSw.checked = true;   // cancelled
+    if (r === "delete") {
+      try { offData = await api("/api/offsite", { method: "DELETE" }); toast(L("Data deleted")); } catch (e) { toast(tr(e.message)); }
+      drawOffsite(); drawOptSums();
+    } else ofSw.checked = true;   // cancelled
   };
   $("#ofSave").onclick = () => store();
   const run = $("#ofRun");
