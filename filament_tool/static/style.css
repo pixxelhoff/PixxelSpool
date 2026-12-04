@@ -53,7 +53,7 @@ main > * { min-width: 0; }
 @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
 .side { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px;
   /* beta.2: the left column scrolls on its own (mouse over it), the storage on the right with the page */
-  max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
   margin: -6px; padding: 6px; }
 aside { background: var(--card); border: 1px solid var(--line);
         border-radius: 12px; padding: 18px; }
@@ -2763,3 +2763,27 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .tdygrp h4 + .tdyrow { border-top: 0; }
 .tdyrow > span:first-child { flex: 1; min-width: 0; }
 .optrow > span:first-child:has(.ohint) ~ select { flex: none; width: auto; max-width: 50%; }
+
+/* the open printer card in the new design: same tiles as the folded card, temperatures as small tiles, folds as lists */
+.printer .pjobnew { margin-top: 12px; }
+.pjobnew .pjobhead { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; min-width: 0; }
+.pjobnew .pjobhead .jobname { font-size: 15px; }
+.pjobnew .pjobhead .sub { font-size: 12px; }
+.pjobnew .dtiles { margin-bottom: 10px; }
+.printer .ptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
+.printer .ptiles .dtile { padding: 8px 10px; border-radius: 12px; }
+.printer .ptiles .dtile > b { font-size: 16px; white-space: nowrap; }
+.printer .ptiles .dtile > b small { font-size: 12px; font-weight: 500; color: var(--quiet); }
+.printer .ptiles .dtile .dlab { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ams.pext.pextnew { border-top: 0 !important; padding-top: 0 !important; margin-top: 0; }
+.printer details.dfold { margin: 0 0 10px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.printer details.dfold > summary { list-style: none; display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 12px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.printer details.dfold > summary::-webkit-details-marker { display: none; }
+.printer details.dfold > summary .sub { font-weight: 400; font-size: 13px; }
+.printer details.dfold > summary::after { content: "›"; margin-left: auto; color: var(--quiet); font-size: 18px; line-height: 1; align-self: center; transition: transform .2s ease; }
+.printer details.dfold[open] > summary::after { transform: rotate(90deg); }
+.printer details.dfold > summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.printer details.dfold > ul { margin: 0; padding: 0 12px 4px; border-top: .5px solid var(--line); }
+.printer details.dfold > ul > li:first-child { border-top: 0; }
+.printer details.dfold.rack > ul > li { border-bottom: 0; border-top: .5px solid var(--line); }
+@media (max-width: 380px) { .printer .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

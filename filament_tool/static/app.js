@@ -573,8 +573,12 @@ function tabMin(on) {
 }
 { let lastY = scrollY, acc = 0;
   addEventListener("scroll", () => {
-    const y = scrollY, d = y - lastY; lastY = y;
+    // iPhone: at the end of the page it overshoots and springs back (and the toolbar changes the height); that
+    // spring is no scrolling up, so only the clamped position counts and the last bit at the bottom is ignored
+    const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const y = Math.min(Math.max(scrollY, 0), max), d = y - lastY; lastY = y;
     if (!tabbarOn()) return;
+    if (y > 60 && y >= max - 80 && d < 0) return;
     if (y < 60) { acc = 0; return tabMin(false); }
     acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;   // a little way in one direction, not every twitch
     if (acc > 24) tabMin(true); else if (acc < -24) tabMin(false);
@@ -4973,7 +4977,18 @@ function pfull(p) {
       <span class="rh">${n.hours != null ? n.hours + " h" : "–"}</span></li>`;
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${L("Hotend-Rack")} <span class="sub">${L("{0} of {1} used", p.rack.filter((n) => !n.empty).length, p.rack.length)}</span></summary>
       <ul>${(p.mounted || []).map(noz).join("")}${p.rack.map(noz).join("")}</ul></details>` : "";
-  return `${active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old) ? `<div class="pjob"><div class="optrow"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b><b>${p.progress != null ? Math.round(p.progress) + " %" : ""}</b></div>
+  const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
+  if (newDetail()) {
+    // the new design: the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
+    const meta = active ? [p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", tr(p.speed)].filter(Boolean).join(" · ")
+      : L(p.state === "finish" ? "Print finished" : "Print cancelled");
+    const tv = (t) => `${Math.round(t.cur)}°${t.tar ? `<small>/${Math.round(t.tar)}°</small>` : ""}`;
+    const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t))), p.air ? detTile(L("Air"), esc(tr(p.air))) : ""].filter(Boolean);
+    return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b>${meta ? `<span class="sub">${esc(meta)}</span>` : ""}</div>
+      ${active ? jobTiles(p) : ""}</div>` : ""}
+      ${msgs}${pcheck(p.id)}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${pext(p)}${rack.replace('<details class="rack"', '<details class="rack dfold"')}`;
+  }
+  return `${showJob ? `<div class="pjob"><div class="optrow"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b><b>${p.progress != null ? Math.round(p.progress) + " %" : ""}</b></div>
       <div class="bar"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></div>
       <div class="sub">${active ? [p.remaining_min != null ? etaHtml(p.remaining_min) : "", p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", tr(p.speed)].filter(Boolean).join(" · ") : L(p.state === "finish" ? "Print finished" : "Print cancelled")}</div></div>` : ""}
     ${msgs}${pcheck(p.id)}<div class="ptemps">${temps}${air}</div>${pext(p)}${rack}`;
@@ -4982,28 +4997,27 @@ function pext(p) {
   const ext = (overview?.ams || []).filter((t) => isExt(t) && t.printer === p.id);
   // #119: folds like the hotend rack; most with an AMS never use the external holder (open by default only when a spool is assigned)
   const used = ext.filter((t) => t.spool).length, open = extOpen === "" ? used > 0 : extOpen === "1";
-  return ext.length ? `<div class="ams open pext"><details class="pextd" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
+  return ext.length ? `<div class="ams open pext${newDetail() ? " pextnew" : ""}"><details class="pextd${newDetail() ? " dfold" : ""}" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
+}
+// the new design: progress and finishing time as two tiles (folded card and open card alike)
+function jobTiles(p) {
+  const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
+  let end = "–", foot = "";
+  if (m != null) {
+    const d = new Date(Date.now() + m * 60000), tom = new Date(); tom.setDate(tom.getDate() + 1);
+    end = fmtTime(d);
+    const day = d.toDateString() === new Date().toDateString() ? "" : d.toDateString() === tom.toDateString() ? L("tomorrow") : fmtDay(d);
+    foot = [day, L("{0} left", fmtMin(m))].filter(Boolean).map(esc).join(" · ");
+  }
+  return detTiles(detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
+    detTile(L("Ends"), end, { foot }));
 }
 function pmini(p) {
   if (!p.connected) return `<div class="sub">${esc(tr(p.status === "off" ? (p.detail || "off") : p.status === "error" ? "Error" : "not connected"))}</div>`;
   if (!PACTIVE.includes(p.state)) return "";
   const j = (overview?.jobs || []).find((x) => x.printer === p.id && x.active);
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
-  if (newDetail()) {
-    // the new design: progress and finishing time as two tiles, as in the spool card
-    const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
-    let end = "–", foot = "";
-    if (m != null) {
-      const d = new Date(Date.now() + m * 60000), tom = new Date(); tom.setDate(tom.getDate() + 1);
-      end = fmtTime(d);
-      const day = d.toDateString() === new Date().toDateString() ? "" : d.toDateString() === tom.toDateString() ? L("tomorrow") : fmtDay(d);
-      foot = [day, L("{0} left", fmtMin(m))].filter(Boolean).map(esc).join(" · ");
-    }
-    return `<div class="pmini pminitiles">${detTiles(
-      detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
-      detTile(L("Ends"), end, { foot }))}
-      ${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
-  }
+  if (newDetail()) return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
   return `<div class="pmini ${bad ? "warn" : ""}"><div class="bar"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></div>
     <span class="sub">${p.progress != null ? Math.round(p.progress) + " %" : ""}${p.remaining_min != null ? " · " + etaHtml(p.remaining_min) : ""}${bad ? " · ⚠︎ " + L("Filament running low") : ""}</span></div>`;
 }
