@@ -453,25 +453,75 @@ function syncTabbar() {
     const s = document.querySelector(`#nav [data-view="${b.dataset.view}"]`);
     if (s) { b.hidden = s.hidden; b.querySelector("span").textContent = s.querySelector("span").textContent; }
   }
-  $("#tabbar .tabcap")?.style.setProperty("--tabn", document.querySelectorAll("#tabbar .tabcap > button:not([hidden])").length || 1);
+  $("#tabbar .tabcap")?.style.setProperty("--tabn", document.querySelectorAll("#tabbar .tabcap:not(.lenscopy) > button:not([hidden])").length || 1);
   const m = $("#tabmore"); if (m) { m.querySelector("span").textContent = L("More"); m.setAttribute("aria-label", L("More")); m.classList.toggle("on", !TABBAR.includes(view)); }
   if (!TABBAR.includes(view)) tabMin(false);
   requestAnimationFrame(() => moveBarKnob(true));
 }
+// Liquid Glass lens (as the iOS 26 tab bar): while the selection moves it lifts into a clear glass lens above the
+// tabs. The lens holds a copy of the row that its own scale magnifies, a blur hides the real tabs behind it, a
+// coloured fringe and a bright rim stand in for the refraction (SVG refraction in backdrop-filter is Chrome only,
+// Safari ignores it). On the way the drop stretches like gel, at the target it sinks back into the plain highlight.
+const LENS_UP = 1.22;
+const lensMotion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function lensCopy(knob, host) {
+  let c = knob.querySelector(":scope > .lenscopy");
+  if (!c) { c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.inert = true; knob.append(c); }
+  c.className = [...host.classList].filter((x) => x !== "slide").join(" ") + " lenscopy";   // the host's layout (tabs / tabcap)
+  c.replaceChildren(...[...host.children].filter((n) => n.tagName === "BUTTON").map((n) => {
+    const b = n.cloneNode(true); b.removeAttribute("id"); b.removeAttribute("data-view"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); b.tabIndex = -1; return b; }));
+  Object.assign(c.style, { width: host.clientWidth + "px", height: host.clientHeight + "px" });
+  return c;
+}
+// keep the copy under the lens where the real tabs are (the lens moves, the copy moves the other way)
+function lensFollow(knob, c) {
+  const cs = getComputedStyle(knob);
+  c.style.transform = `translate(${-parseFloat(cs.left) || 0}px, ${-parseFloat(cs.top) || 0}px)`;
+}
+function lensRide(knob, host, anim) {
+  const c = lensCopy(knob, host), id = (knob._ride = (knob._ride || 0) + 1);
+  knob.classList.add("lift");
+  const tick = () => { if (knob._ride !== id) return; lensFollow(knob, c); requestAnimationFrame(tick); };
+  tick();
+  anim.finished.catch(() => {}).then(() => { if (knob._ride === id) { knob._ride++; knob.classList.remove("lift"); setTimeout(() => { if (!knob.classList.contains("lift")) c.remove(); }, 200); } });
+}
+// keyframes: lift in place, glide over with a stretch along the way, overshoot a little, sink back.
+// rects with left/width (and top/height for the top bar and the rail); the stretch goes along the longer move
+function lensFrames(from, to, lifted = false) {
+  const keys = Object.keys(to), vert = "top" in to && Math.abs(to.top - from.top) > Math.abs(to.left - from.left);
+  const at = (t, grow) => {
+    const f = {};
+    for (const [pos, size] of [["left", "width"], ["top", "height"]]) {
+      if (!(pos in to)) continue;
+      const g = (pos === "top") === vert ? grow : 1, c0 = from[pos] + from[size] / 2, c1 = to[pos] + to[size] / 2;
+      const w = (from[size] + (to[size] - from[size]) * Math.min(t, 1)) * g, c = c0 + (c1 - c0) * t;
+      f[pos] = c - w / 2 + "px"; f[size] = w + "px";
+    }
+    return f;
+  };
+  const sc = (x, y = x) => `scale(${vert ? y : x}, ${vert ? x : y})`;
+  return [
+    { ...at(0, 1), transform: lifted ? sc(LENS_UP) : "scale(1)" },
+    { ...at(0.05, 1), transform: sc(LENS_UP), offset: 0.16, easing: "cubic-bezier(.4,0,.6,1)" },
+    { ...at(0.7, 1.28), transform: sc(LENS_UP - 0.04, LENS_UP - 0.12), offset: 0.55, easing: "cubic-bezier(.3,0,.4,1)" },
+    { ...at(1.03, 1.04), transform: sc(LENS_UP - 0.06), offset: 0.8, easing: "cubic-bezier(.3,1.4,.5,1)" },
+    { ...at(1, 1), transform: "scale(1)" },
+  ].map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => keys.includes(k) || k === "transform" || k === "offset" || k === "easing")));
+}
 // the lens behind the active tab of the capsule: slides over like a drop of water
 let barKnobAt = null;
 function moveBarKnob(animate = false) {
-  const cap = $("#tabbar .tabcap"), k = cap?.querySelector(".tabknob2"), b = cap?.querySelector("button.on:not([hidden])");
+  const cap = $("#tabbar .tabcap"), k = cap?.querySelector(".tabknob2"), b = cap?.querySelector(":scope > button.on:not([hidden])");
   if (!k) return;
   k.classList.toggle("none", !b);
   if (!b) { barKnobAt = null; return; }
   if (!b.offsetWidth) return;   // the bar is not shown (wide screen)
   const to = { left: b.offsetLeft, width: b.offsetWidth };
-  if (animate && barKnobAt && (barKnobAt.left !== to.left || barKnobAt.width !== to.width) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const from = barKnobAt, l = Math.min(from.left, to.left), w = Math.max(from.left + from.width, to.left + to.width) - l;
-    k.animate([{ left: from.left + "px", width: from.width + "px", transform: "scale(1)" },
-      { left: l + "px", width: w + "px", transform: "scale(1.06, .9)", offset: 0.45 },
-      { left: to.left + "px", width: to.width + "px", transform: "scale(1)" }], { duration: 520, easing: "cubic-bezier(.3,1.3,.5,1)" });
+  const lifted = k.classList.contains("drag");
+  k.classList.remove("drag");
+  if (animate && barKnobAt && (lifted || barKnobAt.left !== to.left || barKnobAt.width !== to.width) && lensMotion()) {
+    k.getAnimations().forEach((a) => a.cancel());
+    lensRide(k, cap, k.animate(lensFrames(barKnobAt, to, lifted), { duration: 640 }));
   }
   Object.assign(k.style, { left: to.left + "px", width: to.width + "px" });
   barKnobAt = to;
@@ -481,7 +531,7 @@ function tabMin(on) {
   const b = document.body.classList;
   if (on && (!TABBAR.includes(view) || b.contains("navopen"))) on = false;
   if (b.contains("tabmin") === on) return;
-  const cap = $("#tabbar .tabcap"), t = cap?.querySelector("button.on:not([hidden])");
+  const cap = $("#tabbar .tabcap"), t = cap?.querySelector(":scope > button.on:not([hidden])");
   // how far the active tab glides to sit in the middle of the small capsule (62px, 1px border)
   if (on && t) cap.style.setProperty("--tabminx", -(t.offsetLeft + t.offsetWidth / 2 + 1 - 31) + "px");
   b.toggle("tabmin", on);
@@ -499,6 +549,36 @@ function tabMin(on) {
   if (window.ResizeObserver) new ResizeObserver(() => moveBarKnob(false)).observe($("#tabbar .tabcap"));
 }
 document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
+// press and drag along the capsule: the lens lifts under the finger and follows it, letting go picks the tab below
+{ const cap = $("#tabbar .tabcap"), k = cap.querySelector(".tabknob2");
+  let d = null, eat = false;
+  const end = (e, pick) => {
+    if (!d) return; const was = d; d = null;
+    if (!was.live) return;
+    eat = true; setTimeout(() => (eat = false), 400);   // the click that follows the drag selects nothing
+    const tab = pick && [...cap.querySelectorAll(":scope > button:not([hidden])")].find((b) => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
+    if (tab && tab.dataset.view !== view) showView(tab.dataset.view); else moveBarKnob(true);
+  };
+  cap.addEventListener("pointerdown", (e) => {
+    if (e.button || document.body.classList.contains("tabmin") || !lensMotion() || !cap.querySelector(":scope > button.on:not([hidden])")) return;
+    d = { x0: e.clientX, id: e.pointerId, live: false };
+  });
+  cap.addEventListener("pointermove", (e) => {
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.live) {
+      if (Math.abs(e.clientX - d.x0) < 8) return;
+      d.live = true; try { cap.setPointerCapture(e.pointerId); } catch (err) {}
+      k.getAnimations().forEach((a) => a.cancel()); k._ride = (k._ride || 0) + 1;
+      d.copy = lensCopy(k, cap); k.classList.add("lift", "drag");
+    }
+    const r = cap.getBoundingClientRect(), w = k.offsetWidth;
+    const left = Math.max(4, Math.min(cap.clientWidth - 4 - w, e.clientX - r.left - cap.clientLeft - w / 2));
+    k.style.left = left + "px"; barKnobAt = { left, width: w }; lensFollow(k, d.copy);
+  });
+  cap.addEventListener("pointerup", (e) => end(e, true));
+  cap.addEventListener("pointercancel", (e) => end(e, false));
+  cap.addEventListener("click", (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
 function openNav() { tabMin(false); document.body.classList.add("navopen"); $("#navdim").hidden = false; $("#tabmore")?.setAttribute("aria-expanded", "true"); }
 function closeNav() { document.body.classList.remove("navopen"); $("#navdim").hidden = true; $("#tabmore")?.setAttribute("aria-expanded", "false"); }
 $("#burger").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
@@ -509,20 +589,16 @@ const tabKnob = Object.assign(document.createElement("span"), { className: "tabk
 $("#nav").prepend(tabKnob);
 let knobAt = null;
 function moveTabKnob(animate = false) {
-  const nav = $("#nav"), b = nav.querySelector("button.on"), body = document.body;
+  const nav = $("#nav"), b = nav.querySelector(":scope > button.on"), body = document.body;
   const drawer = matchMedia("(max-width: 700px)").matches && !body.classList.contains("rail") && !body.classList.contains("toptabs");
   if (!b || drawer || !b.offsetWidth) { nav.classList.remove("slide"); knobAt = null; return; }
   nav.classList.add("slide");   // positioned first, so the offsets are measured inside the nav
   const to = { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight };
   const still = !animate || !knobAt || matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!still) {
-    // liquid: the drop stretches over both tabs on the way, then settles with a little overshoot
-    const from = knobAt, mid = { left: Math.min(from.left, to.left), top: Math.min(from.top, to.top),
-      width: Math.max(from.left + from.width, to.left + to.width) - Math.min(from.left, to.left),
-      height: Math.max(from.top + from.height, to.top + to.height) - Math.min(from.top, to.top) };
-    const px = (r, sq) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", transform: `scale(${sq})` });
-    tabKnob.animate([px(from, 1), { ...px(mid, 0.94), offset: 0.45 }, px(to, 1)],
-      { duration: 480, easing: "cubic-bezier(.3,1.25,.5,1)" });
+    // liquid glass: the highlight lifts into a lens, glides over (stretching like gel) and sinks back
+    tabKnob.getAnimations().forEach((a) => a.cancel());
+    lensRide(tabKnob, nav, tabKnob.animate(lensFrames(knobAt, to), { duration: 640 }));
   }
   Object.assign(tabKnob.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   knobAt = to;
