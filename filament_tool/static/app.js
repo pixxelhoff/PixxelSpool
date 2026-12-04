@@ -372,13 +372,20 @@ const detRow = (label, value, { attr = "", mark = "", fit = false, cls = "" } = 
 const detList = (rows, cls = "") => { rows = rows.filter(Boolean); return rows.length ? `<dl class="dlist${cls ? " " + cls : ""}">${rows.join("")}</dl>` : ""; };
 // a tappable row reacts to Enter and Space like a button
 document.addEventListener("keydown", (e) => {
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".drow.tap")) { e.preventDefault(); e.target.click(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".drow.tap, [data-age]")) { e.preventDefault(); e.target.click(); }
 });
+// dates in the card: either the date or "… days ago"; a tap on one switches all of them (remembered on this device)
+const ageAgo = () => pref("dateMode", "date") === "ago";
+function ageVal(v) {
+  const d = parseDay(v); if (!d) return "–";
+  const date = fmtDay(d), ago = T("ago", daysSince(d)), [shown, other] = ageAgo() ? [ago, date] : [date, ago];
+  return `<span class="dage" data-age role="button" tabindex="0" title="${esc(other)}" aria-label="${esc(`${shown} (${other})`)}">${esc(shown)}</span>`;
+}
 const ageRows = (s) => [
-  detRow(T("produced"), ageLine(s.production), { fit: true }),
-  detRow(T("received"), ageLine(s.received_at), { fit: true, mark: "pen", attr: 'data-edit="received_at"' }),
-  detRow(T("opened"), s.opened_at ? ageLine(s.opened_at) : T("notOpened"), { fit: true, mark: "pen", attr: 'data-edit="opened_at"' }),
-  s.last_used ? detRow(L("Last used"), ageLine(s.last_used), { fit: true }) : "",
+  detRow(T("produced"), ageVal(s.production), { fit: true }),
+  detRow(T("received"), ageVal(s.received_at) + penBtn('data-edit="received_at"'), { fit: true }),
+  detRow(T("opened"), (s.opened_at ? ageVal(s.opened_at) : T("notOpened")) + penBtn('data-edit="opened_at"'), { fit: true }),
+  s.last_used ? detRow(L("Last used"), ageVal(s.last_used), { fit: true }) : "",
 ];
 function ageBlock(s) {
   return `<dl><dt>${T("produced")}</dt><dd class="fit">${ageLine(s.production)}</dd>
@@ -2335,7 +2342,7 @@ function factRows(s) {
   const reach = s.status !== "empty" ? reachText(s.product_id) : "";
   return [
     reach ? detRow(L("Lasts"), `<span>${esc(reach)} <span class="sub" title="${esc(L("All spools of this color, at your usage of the last {0} days", insights.usage.rate_days))}">(${esc(L("this color"))})</span></span>`) : "",
-    s.measured_at && r.wnet != null ? detRow(L("Weighed"), `${r.wnet} g · ${esc(dateShort(s.measured_at))}`) : "",
+    s.measured_at && r.wnet != null ? detRow(L("Weighed"), `<span>${r.wnet} g · ${ageVal(s.measured_at)}</span>`) : "",
     detRow(L("Price"), price != null ? money(price) + (s.price == null ? ` <span class="sub">(${L("estimate")})</span>` : "") : `<span class="sub">${L("not set")}</span>`, { fit: true, mark: "pen", attr: 'data-act="price"' }),
     detRow(L("Minimum stock"), minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`, { fit: true, mark: "pen", attr: 'data-act="minstock"' }),
   ];
@@ -2498,6 +2505,11 @@ function renderSpoolClassic(el, p) {
 }
 function bindSpool(el, p) {
   const s = p.spool;
+  el.querySelectorAll("[data-age]").forEach((a) => (a.onclick = (ev) => {
+    ev.stopPropagation(); setPref("dateMode", ageAgo() ? "date" : "ago");
+    const y = el.scrollTop, i = [...el.querySelectorAll("[data-age]")].indexOf(a);   // same place, same date focused
+    render(); el.scrollTop = y; el.querySelectorAll("[data-age]")[i]?.focus({ preventScroll: true });
+  }));
   el.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => spoolAction(s, b.dataset.act)));
   if ($("#refill")) $("#refill").onchange = async (e) => {
     const on = e.target.checked, body = { is_refill: on ? 1 : 0 };

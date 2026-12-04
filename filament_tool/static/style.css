@@ -2594,3 +2594,8 @@ aside#panel details.serial { margin: -4px 0 4px; }
 .dlist details.dserial > summary .chev { transition: transform .15s; }
 .dlist details.dserial[open] > summary .chev { transform: rotate(90deg); }
 .dlist details.dserial > code { display: block; padding: 0 12px 10px; text-align: right; font-size: 13px; overflow-wrap: anywhere; color: var(--ink); }
+/* a date in the card: tap = date <-> "… days ago" for all dates */
+.dlist .dage { cursor: pointer; border-radius: 4px; }
+.dlist .dage:hover { color: var(--accent); }
+.dlist .dage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dlist .drow > dd .penbtn { margin-left: 6px; }
