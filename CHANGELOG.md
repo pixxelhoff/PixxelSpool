@@ -24,7 +24,7 @@ A new look: Liquid Glass all over the app, a new detail view for spools, colors 
 - Options › App: "Show how long a color lasts" can be turned off.
 
 ### Changed
-- Folds glide open and closed; the ••• menus and the status and bell menus spring out of their button.
+- Folds open and close smoothly: the content fades in and out (no stutter in Safari or the Mac app); the ••• menus and the status and bell menus spring out of their button.
 - Printer card: opened in the new design with the camera always shown, folded as tiles; temperatures two per row.
 - Storage: "Today" as glass chips with icons (on phones one list); larger heads for storage, reserve and history; reserve shelves and the history (per day) as grouped lists.
 - Questions as a glass alert.

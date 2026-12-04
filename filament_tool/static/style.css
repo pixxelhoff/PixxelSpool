@@ -841,7 +841,7 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 }
 
 /* collapsible camera image */
-.printer .pcamtoggle { display: flex; width: 100%; margin: 8px 0 0; padding: 6px 0; background: none; border: 0; border-top: 1px solid var(--line);
+.printer .pcamtoggle { display: flex; width: 100%; margin: 8px 0 0; padding: 6px 0; background: none; border: 0;
   border-radius: 0; color: var(--quiet); font: inherit; font-size: 13px; text-align: left; }
 .printer .pcamtoggle[hidden] { display: none; }
 .printer .pcamtoggle .camlab { display: inline-flex; align-items: center; gap: 7px; }
@@ -1314,7 +1314,7 @@ ul.conns .dot.ok { background: var(--good); } ul.conns .dot.bad { background: va
 #navstatus summary .capbar { width: 60px; }
 /* camera fold row: a plain row like the other folds, never the glass button look */
 .printer .pcamtoggle, .printer .pcamtoggle:hover, .printer .pcamtoggle:active { background: none !important; box-shadow: none !important;
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-left: 0 !important; border-right: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-top: 0 !important; border-left: 0 !important; border-right: 0 !important;
   border-bottom: 0 !important; border-radius: 0 !important; min-height: 0; padding: 10px 0 4px; font-size: 14px; color: var(--quiet); }
 .printer .pcam { border-radius: 14px; }
 /* printer light: round glass button with our stroke bulb; yellow while on */

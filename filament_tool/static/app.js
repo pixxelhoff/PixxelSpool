@@ -3314,15 +3314,18 @@ async function askMinStock(pid, name) {
 }
 // folds glide open and shut instead of jumping: the box's height follows, the new content fades in.
 // While it shrinks the content stays; a fold tapped again mid-way first jumps to the end of the last glide.
-function slideHeight(el, h0, h1, done) {
+// beta.1: no height animation any more. Animating the height moves every glass card below the fold on each
+// frame, and WebKit (the Mac app, Safari) has to blur them again each time: the fold stuttered. Now the box
+// takes its new size at once; opening fades the new content in (fadeInParts), closing first fades the
+// content out (parts) and then collapses.
+function slideHeight(el, h0, h1, done, parts = []) {
   el._foldEnd?.();
-  if (Math.abs(h1 - h0) < 2 || CALM.matches || !el.isConnected) { done?.(); return; }
-  const grow = h1 > h0;
-  el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
-  const a = el.animate([{ height: h0 + "px" }, { height: h1 + "px" }],
-    { duration: grow ? 360 : 240, easing: grow ? "cubic-bezier(.22,.9,.3,1)" : "cubic-bezier(.4,0,.6,1)" });
-  const end = () => { if (el._foldEnd !== end) return; el._foldEnd = null; a.cancel(); el.style.overflow = el.style.boxSizing = ""; done?.(); };
-  el._foldEnd = end; a.onfinish = end;
+  const list = parts.filter((x) => x?.animate);
+  if (h1 >= h0 - 2 || CALM.matches || !el.isConnected || !list.length) { done?.(); return; }
+  const anims = list.map((x) => x.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }],
+    { duration: 140, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
+  const end = () => { if (el._foldEnd !== end) return; el._foldEnd = null; done?.(); anims.forEach((x) => x.cancel()); };
+  el._foldEnd = end; anims[0].onfinish = end;
 }
 function fadeInParts(parts) {
   if (CALM.matches) return;
@@ -3339,8 +3342,9 @@ function foldTo(box, open, cls = "open") {
   box.classList.toggle(cls, open);
   const h1 = box.getBoundingClientRect().height;
   if (!open) box.classList.add(cls);
-  slideHeight(box, h0, h1, () => { if (!open) box.classList.remove(cls); });
-  if (open) fadeInParts([...box.querySelectorAll(":scope > .foldbody, :scope > ul, :scope > #log")]);
+  const parts = [...box.querySelectorAll(":scope > .foldbody, :scope > ul, :scope > #log")];
+  slideHeight(box, h0, h1, () => { if (!open) box.classList.remove(cls); }, parts);
+  if (open) fadeInParts(parts);
 }
 // <details> the same way (hotend rack, external spools, serial number, help texts …)
 document.addEventListener("click", (e) => {
@@ -3354,8 +3358,9 @@ document.addEventListener("click", (e) => {
   d.open = open;
   const h1 = d.getBoundingClientRect().height;
   if (!open) d.open = true;
-  slideHeight(d, h0, h1, () => { if (!open) d.open = false; });
-  if (open) fadeInParts([...d.children].filter((x) => x !== sm));
+  const parts = [...d.children].filter((x) => x !== sm);
+  slideHeight(d, h0, h1, () => { if (!open) d.open = false; }, parts);
+  if (open) fadeInParts(parts);
 });
 function foldHead(id, title, sum, open) {
   return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
@@ -5060,7 +5065,7 @@ function camToggle() {
     if (cam.open && !box.hidden) {   // shrinks with the picture still in it, then the stream stops
       box.hidden = true; const h1 = slot.getBoundingClientRect().height; box.hidden = false;
       b.classList.remove("open");
-      return slideHeight(slot, h0, h1, () => { cam.open = false; syncCam(); });
+      return slideHeight(slot, h0, h1, () => { cam.open = false; syncCam(); }, [box]);
     }
     cam.open = true; syncCam();
     slideHeight(slot, h0, slot.getBoundingClientRect().height); fadeInParts([box]);
@@ -5244,7 +5249,7 @@ function drawPrinter() {
     if (multi) { pOpen = pOpen === id ? "" : id; setPref("pOpen", pOpen); }
     else { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
     if (opening) cam.open = true;   // an unfolded card always shows the camera
-    // the cards glide to their new height, the unfolded one fades its content in
+    // the cards take their new height, the unfolded one fades its content in
     const before = new Map([...el.querySelectorAll(".pcard")].map((c) => [c.dataset.pid, c.getBoundingClientRect().height]));
     drawPrinter();
     el.querySelectorAll(".pcard").forEach((c) => {

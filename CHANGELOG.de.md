@@ -24,7 +24,7 @@ Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rol
 - Optionen › App: „Anzeigen, wie lange eine Farbe reicht“ lässt sich abschalten.
 
 ### Geändert
-- Aufklappen und Zuklappen gleitet; die •••-Menüs sowie Status- und Glocken-Menü springen aus ihrem Knopf.
+- Aufklappen und Zuklappen ist weich: der Inhalt blendet ein und aus (kein Stocken in Safari oder der Mac-App); die •••-Menüs sowie Status- und Glocken-Menü springen aus ihrem Knopf.
 - Drucker-Karte: aufgeklappt im neuen Design mit immer sichtbarer Kamera, zugeklappt als Kacheln; Temperaturen zwei pro Zeile.
 - Lager: „Heute“ als Glas-Chips mit Icons (auf dem Handy als eine Liste); größere Überschriften für Lager, Reserve und Verlauf; Reserve-Regale und Verlauf (pro Tag) als gruppierte Listen.
 - Fragen als Glas-Dialog.
