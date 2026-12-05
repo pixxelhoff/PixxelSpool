@@ -17,7 +17,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Currency:** choose €, $, £, CHF or any symbol, on the last page of the setup wizard and under Options › Language and format. The prices of the Bambu Lab shop are euros: with another currency they are not shown or used, only your own prices count.
 
 ### Changed
-- Phone: the search no longer takes a row of its own. It rests as a round magnifier next to the bell and opens over the header when you tap it, so the header is one row shorter.
+- Phone: the search no longer takes a row of its own. It rests as a round magnifier next to the bell and opens over the header when you tap it (the × closes it again), so the header is one row shorter.
 - Shopping list: colors that are out of stock move to the end of the list; a row glides smoothly to its new place when its state changes.
 - The color tiles under Colors move a little while you scroll, like the storage tiles.
 - Running orders are easier to read: a state label (ordered, shipped, arrived) next to the title, the spools grouped by line as small tiles with the price once per line, the parcel with carrier and tracking number in one line, and one scan button when a single parcel holds everything. Shop, refill, state and quantity still come with “Edit”.

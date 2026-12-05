@@ -3149,6 +3149,8 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
   body:not(.rail):not(.railicons):not(.toptabs) header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico { color: var(--ink); }
   body:not(.rail):not(.railicons):not(.toptabs) header .search input::-webkit-search-cancel-button { display: none; }
   body:not(.rail):not(.railicons):not(.toptabs) header .search #results { left: auto; right: -48px; top: 46px; width: calc(var(--swo) + 48px); }
+  /* the × closes the open field also while it is still empty (on the computer a click beside it does that) */
+  body:not(.rail):not(.railicons):not(.toptabs) header .search:focus-within .qclear[hidden] { display: grid !important; }
   /* while open the field lies over logo and name: they fade out instead of peeking out at its rounded end */
   body:not(.rail):not(.railicons):not(.toptabs) header :is(.logo, h1) { transition: opacity .2s; }
   body:not(.rail):not(.railicons):not(.toptabs) header:has(.search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden])))) :is(.logo, h1) { opacity: 0; }

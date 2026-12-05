@@ -17,7 +17,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Währung:** €, $, £, CHF oder ein eigenes Symbol, auf der letzten Seite des Einrichtungsassistenten und unter Optionen › Sprache und Format. Die Preise des Bambu-Lab-Shops sind Euro: Bei einer anderen Währung werden sie weder angezeigt noch verwendet, es zählen nur deine eigenen Preise.
 
 ### Geändert
-- Handy: Die Suche hat keine eigene Zeile mehr. Sie sitzt als runde Lupe neben der Glocke und klappt beim Antippen über die Kopfzeile auf; die Kopfzeile ist dadurch eine Zeile kürzer.
+- Handy: Die Suche hat keine eigene Zeile mehr. Sie sitzt als runde Lupe neben der Glocke und klappt beim Antippen über die Kopfzeile auf (das × schließt sie wieder); die Kopfzeile ist dadurch eine Zeile kürzer.
 - Einkaufsliste: Nicht lieferbare Farben stehen am Ende der Liste; ändert sich der Status, gleitet die Zeile sanft an ihren neuen Platz.
 - Die Farbkacheln unter Farben bewegen sich beim Scrollen leicht mit, wie die Kacheln im Lager.
 - Laufende Bestellungen sind übersichtlicher: ein Status-Etikett (bestellt, versendet, angekommen) neben dem Titel, die Rollen nach Linie gruppiert als kleine Kacheln mit dem Preis einmal pro Linie, das Paket mit Versender und Sendungsnummer in einer Zeile und nur ein Scan-Knopf, wenn ein Paket alles enthält. Shop, Nachfüller, Status und Anzahl kommen weiterhin mit „Bearbeiten“.
