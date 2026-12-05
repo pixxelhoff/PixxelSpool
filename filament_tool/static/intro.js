@@ -260,7 +260,7 @@ async function chSort() {
   await tween(cam, { s: 1, tx: 0, ty: 0 }, 1400, { e: E.io });
   const rd = reader(128, 229);
   rd.g.setAttribute("opacity", 0);
-  await say(L("Hold each spool to the reader for a moment. <b>PixxelSpool sorts it in smartly.</b>"));
+  await say(L("Hold each spool to the reader. <b>PixxelSpool sorts it in smartly.</b>"));
   await fade(rd.g, 1, 400);
   for (let k = order.length - 1; k >= 0; k--) {
     const idx = order[k], s = sps[idx], [r, c] = TARGET[idx], f = k >= order.length - 2 ? 1 : 0.38;   // from the third spool on it goes faster
@@ -310,8 +310,6 @@ async function chAms() {
   txt("AMS", { x: 12, y: 66, "font-size": 6.5, "font-weight": 700, fill: "#9a9aa0", "letter-spacing": ".08em" }, ams);
   const AMSX = [18 + 24, 18 + 60, 18 + 96, 18 + 132], AMSY = 40 + 30;
   [0, 1, 2].forEach((k) => spool([5, 7, 8][k], AMSX[[0, 2, 3][k]], AMSY, { parent: sv, flat: 1, rot: 90 }));
-  const rd = reader(96, 229);
-  el("line", { class: "pi-lineS", x1: 12, x2: 186, y1: 228.8, y2: 228.8, "stroke-width": 1.2, "stroke-linecap": "round" });
   await say(L("When a spool goes into the AMS, <b>PixxelSpool checks it out automatically.</b>"));
   await wait(700);
   // red spool at S-2-3 leaves its tile and goes into AMS slot 2
@@ -327,11 +325,11 @@ async function chAms() {
   await tween(s, { x: AMSX[1], y: AMSY, flat: 1, rot: 90 }, 900, { arc: 50 });
   await fade(badge, 1, 300);
   await wait(1600);
-  await say(L("Coming back from the AMS? <b>One scan and PixxelSpool shows you its slot.</b>"));
+  // no scan needed: PixxelSpool sees the spool leave the AMS and lights up its slot
+  await say(L("Out of the AMS again? <b>PixxelSpool notices and shows you its slot right away.</b>"));
   await wait(500);
-  await tween(s, { x: rd.x, y: rd.y - 6 - DISC / 2 - .5, flat: 1, rot: 0 }, 800, { arc: 20 });
-  const pulse = scanPulse(rd); await wait(260);
-  const g = await glowAt(t.x, t.y, TW, TH - 2); await pulse;
+  await tween(s, { x: AMSX[1], y: AMSY + 40, rot: 0 }, 500, { e: E.spring });
+  const g = await glowAt(t.x, t.y, TW, TH - 2);
   go(fade(badge, 0, 200));
   await tween(s, { x: t.x + TW / 2, y: t.y + TH / 2 - 2, flat: 0 }, 750, { arc: 30 });
   go(fade(g, 0, 300)); go(fade(empty.g, 0, 200));

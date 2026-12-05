@@ -133,8 +133,10 @@ SYS_CALM.addEventListener?.("change", applyCalm);
 // letters in slot codes: reserve prefix, back row, front row (German Ü/H/V, English RE/B/F, Spanish RE/T/D)
 const LET = () => SET().slot_letters || { res: "Ü", back: "H", front: "V" };
 const LET_SETS = { de: { res: "Ü", back: "H", front: "V" }, en: { res: "RE", back: "B", front: "F" }, es: { res: "RE", back: "T", front: "D" } };
-const letKey = () => Object.keys(LET_SETS).find((k) => LET_SETS[k].res === LET().res && LET_SETS[k].back === LET().back) || "de";
-const letSample = (k) => `${LET_SETS[k].res}-S1 · S-1-3${LET_SETS[k].back}`;
+// each letter can be picked on its own under Options › Set up storage (same list as settings.SLOT_CHOICES)
+const LET_CHOICES = { res: ["Ü", "R", "RE", "RS"], back: ["H", "B", "T", "R"], front: ["V", "F", "D"] };
+const letSample = (l) => `${l.res}-S1 · S-1-3${l.back}`;
+const letGerman = () => LET().res === "Ü" && LET().back === "H";
 // currency: € $ £ CHF as buttons, any other symbol in a field. Catalog prices (Bambu Lab shop) are euros: with
 // another currency they are not shown and not used, only the user's own prices count
 const CURS = ["€", "$", "£", "CHF"];
@@ -166,13 +168,35 @@ async function saveCurrency(c) {
   try { overview.settings = await api("/api/settings", { method: "PUT", body: { currency: c } }); await refresh(); }
   catch (e) { toast(tr(e.message)); }
 }
-// switch the letters of all slot codes (spools and history move along; printed labels keep the old codes)
-async function switchLetters(k, asked = false) {
-  if (k === letKey()) return true;
-  if (!asked && !await ask(L("All slot codes get the new letters, e.g. {0}. Spools and history move along, a backup is made first. Labels you have printed still show the old codes: print them again afterwards.", letSample(k)),
+// change the letters of the slot codes (spools and history move along; printed labels keep the old codes).
+// Asks first only when existing codes change: reserves with a new prefix, back rows with a new letter
+async function setLetters(n, asked = false) {
+  const o = LET();
+  if (n.res === o.res && n.back === o.back && n.front === o.front) return true;
+  const moves = !!SET().setup_done && ((n.res !== o.res && (SET().reserves || []).length > 0) || (n.back !== o.back && CABS().some((c) => c.depth === 2)));
+  if (moves && !asked && !await ask(L("All slot codes get the new letters, e.g. {0}. Spools and history move along, a backup is made first. Labels you have printed still show the old codes: print them again afterwards.", letSample(n)),
     { title: L("Change slot codes?"), ok: L("Change") })) return false;
-  try { const r = await api("/api/slot_letters", { method: "POST", body: { set: k } }); await refresh(); toast(L("Slot codes changed ({0})", r.renamed)); return true; }
-  catch (e) { toast(tr(e.message)); return false; }
+  try {
+    const r = await api("/api/slot_letters", { method: "POST", body: { letters: { res: n.res, back: n.back, front: n.front } } });
+    await refresh(); drawCabEditor(); drawResEditor();
+    toast(moves ? L("Slot codes changed ({0})", r.renamed) : L("Saved")); return true;
+  } catch (e) { toast(tr(e.message)); return false; }
+}
+// the letters row under Set up storage: one dropdown per letter
+function drawLetEdit() {
+  const box = $("#letedit"); if (!box || box.contains(document.activeElement)) return;
+  const l = LET(), codes = (cabDraft || CABS()).map((c) => String(c.code || "").toUpperCase());
+  const off = (k, v) => (k === "res" && codes.includes(v)) || (k === "back" && v === l.front) || (k === "front" && v === l.back);
+  const sel = (k, label) => `<label><span>${label}</span><select data-let="${k}">${LET_CHOICES[k].map((v) =>
+    `<option value="${esc(v)}"${v === l[k] ? " selected" : ""}${v !== l[k] && off(k, v) ? " disabled" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
+  box.innerHTML = `<h4>${L("Letters in slot codes")}</h4>
+    <p class="sub">${esc(L("For the reserves and, with two rows per level, the back row. E.g. {0}", letSample(l)))}</p>
+    <div class="letsel">${sel("res", L("Reserve"))}${sel("back", L("Back row"))}${sel("front", L("Front row"))}</div>`;
+  box.querySelectorAll("[data-let]").forEach((s) => (s.onchange = async () => {
+    const k = s.dataset.let;
+    if (!await setLetters({ ...LET(), [k]: s.value })) s.value = LET()[k];
+    s.blur(); drawLetEdit();
+  }));
 }
 // once for people who used PixxelSpool in English or Spanish before: slot codes without German letters, and the currency
 async function localTip() {
@@ -180,9 +204,9 @@ async function localTip() {
   if (done.includes("local1") || !["en", "es"].includes(LANG) || wiz.open) return;
   try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "local1"] } }); } catch (e) { return; }
   // the letters only matter when there are reserves or back rows
-  const letters = letKey() === "de" && ((SET().reserves || []).length || CABS().some((c) => c.depth === 2));
+  const letters = letGerman() && ((SET().reserves || []).length || CABS().some((c) => c.depth === 2));
   const p = ask(`${letters ? `<h4>${esc(L("Slot codes"))}</h4>
-      <p class="sub">${esc(L("Your slot codes use German letters: Ü for the reserve, H and V for the back and front row. They can use letters of your language instead:"))} <b>${esc(letSample(LANG))}</b>.
+      <p class="sub">${esc(L("Your slot codes use German letters: Ü for the reserve, H and V for the back and front row. They can use letters of your language instead:"))} <b>${esc(letSample(LET_SETS[LANG]))}</b>.
       ${esc(L("Spools and history move along. Labels you have printed still show the old codes: print them again afterwards."))}</p>
       <label class="tgl"><input type="checkbox" role="switch" id="tipLet" checked><span class="tglui" aria-hidden="true"></span>${esc(L("Use the new letters"))}</label>` : ""}
     <h4>${esc(L("Currency"))}</h4>
@@ -195,7 +219,7 @@ async function localTip() {
   box.addEventListener("click", () => (cur = curVal(box) || cur)); box.querySelector(".curother").addEventListener("input", (e) => (cur = e.target.value.trim() || cur));
   tl?.addEventListener("change", () => (useLet = tl.checked));
   if (!await p) return;
-  if (useLet) await switchLetters(LANG, true);
+  if (useLet) await setLetters(LET_SETS[LANG], true);
   await saveCurrency(cur);
 }
 const CABS = () => SET().cabinets || [];
@@ -3941,7 +3965,7 @@ function fillSettings() {
   document.querySelectorAll("[data-tf]").forEach((b) => b.classList.toggle("on", b.dataset.tf === String(st.time_fmt || "auto")));
   if (!$("#curset").contains(document.activeElement)) { $("#curset").innerHTML = curPick(CUR()); curBind($("#curset"), async (c) => { await saveCurrency(c); toast(L("Saved")); }); }
   document.querySelectorAll(".cursym").forEach((e) => (e.textContent = CUR()));
-  $("#letset").value = letKey(); $("#letex").textContent = L("e.g. {0}", letSample(letKey()));
+  drawLetEdit();
   $("#haon").checked = st.ha_on !== false;
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) { /* wizard not set up yet */ }
   $("#haFields").hidden = st.ha_on === false && !wizOpen;   // switched off: no input fields (the wizard has no switch)
@@ -6653,7 +6677,6 @@ document.querySelectorAll("[data-rmode]").forEach((b) => (b.onclick = () => save
 $("#setScanPause").onchange = () => { const v = parseFloat(String($("#setScanPause").value).replace(",", ".")); if (!isNaN(v)) saveSettings({ scan_pause_ms: Math.round(v * 1000) }); };
 $("#setLogRows").onchange = async () => { await saveSettings({ log_rows: $("#setLogRows").value }); drawLog(); };
 $("#datefmt").onchange = async () => { await saveSettings({ date_fmt: $("#datefmt").value }); render(); drawPrinter?.(); };
-$("#letset").onchange = async () => { await switchLetters($("#letset").value); fillSettings(); };
 document.querySelectorAll("[data-tf]").forEach((b) => (b.onclick = async () => { await saveSettings({ time_fmt: b.dataset.tf }); render(); drawPrinter(); }));
 document.querySelectorAll("[data-cam]").forEach((b) => (b.onclick = async () => {
   const m = b.dataset.cam;
@@ -6692,7 +6715,7 @@ const WIZICON = {   // stroke icons for the step headers
 };
 const wizHead = (ico, title, text) => `<div class="wizicon"><svg viewBox="0 0 24 24" aria-hidden="true">${WIZICON[ico]}</svg></div>
   <h2>${title}</h2><p class="sub">${text}</p>`;   // title, text already translated
-// the currency on the welcome page: picked on this visit, else what is saved (set up before), else a guess
+// the currency on the last page: picked on this visit, else what is saved (set up before), else a guess
 function wizCur() {
   try { const c = sessionStorage.getItem("wizCur"); if (c) return c; } catch (e) {}
   return SET().setup_done || SET().currency !== "€" ? CUR() : curGuess();
@@ -6700,17 +6723,13 @@ function wizCur() {
 const WIZ = [
   { title: "Welcome", enter: () => {
       $("#wizbody").querySelectorAll("[data-wlang]").forEach((b) => (b.onclick = () => setLang(b.dataset.wlang)));
-      curBind($("#wizbody .wizcur"), (c) => { try { sessionStorage.setItem("wizCur", c); } catch (e) {} });
       $("#wizbody").querySelector("[data-wrestore]").onclick = () => $("#bkrestore").click();
     },
-    // the currency is stored when the welcome page is left (a language change reloads the page in between)
-    leave: () => saveCurrency(wizCur()),
     next: "Let's go",
     html: () => `<div class="wizwelcome"><img class="hero" src="/static/icon-512.png?v=5" alt="">
       <h1>${L("Welcome to PixxelSpool")}</h1><div class="wizby">by pixxelhoff</div>
       <div class="seg on-always wizlang">${[["de", "Deutsch"], ["en", "English"], ["es", "Español"]].map(([k, n]) =>
         `<button data-wlang="${k}" class="${k === LANG ? "on" : ""}">${n}</button>`).join("")}</div>
-      <div class="wizcur"><span class="sub">${L("Currency")}</span>${curPick(wizCur())}</div>
       <p class="sub legal">${L("PixxelSpool is an independent hobby project and is not affiliated with Bambu Lab. “Bambu Lab” and “AMS” are trademarks of their owners. More under Options › Legal notice.")}</p>
       <button class="linkbtn wizrestore" data-wrestore>${L("Restore from a backup")}</button></div>` },
   // animated tour of the principle (intro.js); stopped when the step is left or redrawn
@@ -6756,8 +6775,11 @@ const WIZ = [
         ${row(true, L("Storage"), (s.cabinets || []).map((c) => esc(c.name)).join(", "))}
         ${row(overview?.bambu?.status === "connected", L("Printer"), L(overview?.bambu?.status === "connected" ? "connected" : "not connected"))}
         ${row(overview?.ha?.status === "connected", "Home Assistant", L(overview?.ha?.status === "connected" ? "connected" : "not connected"))}
-        </ul></div>`; },
-    finish: async () => { await api("/api/setup/done", { method: "POST" }); } },
+        </ul>
+        <div class="wizcur"><span class="sub">${L("Currency")}</span>${curPick(wizCur())}</div></div>`; },
+    enter: () => curBind($("#wizbody .wizcur"), (c) => { try { sessionStorage.setItem("wizCur", c); } catch (e) {} }),
+    // the currency is stored with the last step
+    finish: async () => { await saveCurrency(wizCur()); await api("/api/setup/done", { method: "POST" }); } },
 ];
 function wizBorrow(sel) {
   const el = $(sel);

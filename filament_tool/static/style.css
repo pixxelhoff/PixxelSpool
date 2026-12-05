@@ -2982,8 +2982,13 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .curpick .curother.off { display: none; }
 #curset .curpick .curother.off { display: block; visibility: hidden; }
 .curpick .curother { width: 5.5em; text-align: center; }
-.wizwelcome .wizcur { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px auto 0; flex-wrap: wrap; }
-.wizwelcome .wizcur .seg { background: var(--wiz-chip); border-radius: 11px; }
+.wizdone .wizcur { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px auto 0; flex-wrap: wrap; }
+.wizdone .wizcur .seg { background: var(--wiz-chip); border-radius: 11px; }
+#letedit { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+#letedit h4 { margin: 0 0 4px; }
+.letsel { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
+.letsel label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.letsel select { width: auto; min-width: 4.5em; }
 .dlg.localdlg h4 { margin: 14px 0 4px; font-size: 15px; }
 .dlg.localdlg h4:first-of-type { margin-top: 4px; }
 .dlg.localdlg .tgl { margin: 2px 0 6px; }

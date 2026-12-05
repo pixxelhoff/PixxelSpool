@@ -103,6 +103,20 @@ UNITS = ("rod", "level")
 SLOT_LETTERS = {"de": {"res": "Ü", "back": "H", "front": "V"},
                 "en": {"res": "RE", "back": "B", "front": "F"},
                 "es": {"res": "RE", "back": "T", "front": "D"}}
+# each letter can also be picked on its own (Options › Set up storage); the front letter only names the front row
+SLOT_CHOICES = {"res": ("Ü", "R", "RE", "RS"), "back": ("H", "B", "T", "R"), "front": ("V", "F", "D")}
+
+
+def clean_slot_letters(raw) -> dict:
+    """Validate letters picked in the UI. Raises ValueError with a user-facing message."""
+    if not isinstance(raw, dict):
+        raise ValueError("Unknown letters")
+    out = {k: str(raw.get(k) or "").strip().upper() for k in SLOT_CHOICES}
+    if any(out[k] not in SLOT_CHOICES[k] for k in SLOT_CHOICES):
+        raise ValueError("Unknown letters")
+    if out["back"] == out["front"]:
+        raise ValueError("The back and front row need different letters")
+    return out
 
 
 def slot_letters(cfg: Optional[dict] = None) -> dict:

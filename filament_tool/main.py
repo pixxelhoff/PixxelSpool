@@ -2469,9 +2469,15 @@ def layout_get():
 
 @app.post("/api/slot_letters")
 def slot_letters_set(payload: dict = Body(...)):
-    """Switch the letters of the slot codes (Ü/H/V, RE/B/F, RE/T/D): every slot is renamed, the spools and the history
+    """Switch the letters of the slot codes (a set like Ü/H/V, RE/B/F, RE/T/D or single letters): every slot is renamed, the spools and the history
     move along. A backup is made first. Printed labels show the old codes afterwards."""
-    new = settings.SLOT_LETTERS.get(str(payload.get("set") or ""))
+    if "letters" in payload:        # each letter picked on its own
+        try:
+            new = settings.clean_slot_letters(payload["letters"])
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
+    else:
+        new = settings.SLOT_LETTERS.get(str(payload.get("set") or ""))
     if not new:
         raise logic.InventoryError("Unknown letters")
     old = settings.slot_letters()
