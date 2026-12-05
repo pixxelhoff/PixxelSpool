@@ -738,8 +738,10 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 .bblist { list-style: none; margin: 8px 0; padding: 0; }
 .bblist li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .bblist li .grow { flex: 1 1 180px; min-width: 0; }
-.bblist .bbpic { width: 44px; height: 44px; padding: 2px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--ink); }
-.bblist .bbpic .printerpic { width: 100%; height: 100%; }
+.bblist .bbpic { width: 48px; height: 48px; padding: 5px; flex: none; display: grid; place-items: center; border-radius: 13px; color: var(--ink);
+  overflow: hidden; background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge), inset 0 1px 0 var(--lg-hi); }
+.bblist .bbpic .printerpic { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.bblist .bbpic img.printerpic { border-radius: 4px; }
 img.printerpic { object-fit: contain; border-radius: 6px; }
 .bbform { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 .printer .pill { display: inline-block; margin-top: 4px; }

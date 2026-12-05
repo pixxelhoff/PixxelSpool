@@ -6805,7 +6805,7 @@ const wiz = { open: false, i: 0, dir: 1, homes: new Map(), introStop: null };
 const WIZICON = {   // stroke icons for the step headers
   reader: '<path d="M6 8.5a5 5 0 0 1 0 7M9.5 6a8.5 8.5 0 0 1 0 12M13 3.5a12 12 0 0 1 0 17"/>',
   storage: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>',
-  printer: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 15h10M9 7h6"/>',
+  printer: '<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><rect x="7" y="6" width="10" height="9.5" rx="1.2"/><path d="M7 9.5h10M12 9.5v2.3M9 18.5h6"/>',
   ha: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M12 12a2.5 2.5 0 0 0 0 5"/>',
   privacy: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
 };
