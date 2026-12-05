@@ -97,6 +97,17 @@
       </div>
       <div class="actions"><button class="primary" id="manAdd">Add</button></div>
     </div>
+    <div class="tool" id="spoolmantool">
+      <h3><span class="beta" title="Experimental">β</span>Import from Spoolman</h3>
+      <p class="sub">Moving over from Spoolman? PixxelSpool reads your spools there (nothing is changed in Spoolman) and first shows a preview. Only what you confirm is taken over, and a backup is made before.</p>
+      <p class="sub">Experimental: so far only tested with sample data. If something doesn't fit, please tell us.</p>
+      <div class="optgrid manual">
+        <span class="sub">Spoolman address</span><span class="inline smurl"><input id="smUrl" placeholder="e.g. http://192.168.1.20:7912" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary small" id="smLoad">Load</button></span>
+        <span class="sub">or export file</span><span class="inline"><label class="btn small filebtn">Choose file<input type="file" id="smFile" accept=".json,.csv,application/json,text/csv" hidden></label></span>
+      </div>
+      <details class="tmfinfo"><summary>Where do I get the export file? ⓘ</summary><p>Open this address in the browser (with your Spoolman address) and save the page as a file:</p><p><code translate="no">http://192.168.1.20:7912/api/v1/export/spools?fmt=json&amp;allow_archived=true</code></p><p>A CSV export (fmt=csv) works too.</p></details>
+      <div id="smout"></div>
+    </div>
     <div class="tool" id="batchtool">
       <h3 data-t="batchTitle"></h3>
       <p class="sub" data-t="batchIntro"></p>

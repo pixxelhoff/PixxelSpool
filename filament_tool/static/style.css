@@ -3157,3 +3157,15 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
   body:not(.rail):not(.railicons):not(.toptabs) header :is(.logo, h1) { transition: opacity .2s; }
   body:not(.rail):not(.railicons):not(.toptabs) header:has(.search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden])))) :is(.logo, h1) { opacity: 0; }
 }
+
+/* import from Spoolman */
+.smurl { display: flex; gap: 6px; flex-wrap: wrap; }
+.smurl input { flex: 1; min-width: 180px; }
+.smlist > li > span:first-child { flex: none; }
+.smlist .swatch { display: inline-block; width: 22px; height: 22px; flex: none; }
+.smlist select { display: block; margin-top: 4px; max-width: 100%; }
+.smlist li.sm-exists, .smlist li.sm-skip { opacity: .55; }
+@media (max-width: 700px) {
+  #spoolmantool .optgrid.manual { grid-template-columns: 1fr; }
+  .smurl input { min-width: 0; }
+}

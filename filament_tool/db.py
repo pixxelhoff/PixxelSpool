@@ -528,6 +528,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
                       ("ams_prev", "TEXT")]:                            # status before that assignment (for "undo")
         if name not in scols:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
+    if "import_ref" not in scols:        # 1.1: where an imported spool came from ("spoolman:<id>"), so a second import skips it
+        conn.execute("ALTER TABLE spools ADD COLUMN import_ref TEXT")
     if "bought_refill" not in scols:     # beta.2: bought as a refill (stays when the refill later sits on a spool), for prices
         conn.execute("ALTER TABLE spools ADD COLUMN bought_refill INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE spools SET bought_refill = is_refill")

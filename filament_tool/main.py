@@ -929,6 +929,42 @@ def brands_color_delete(product_id: int):
     return {"ok": True}
 
 
+# ------------------------------------------------------------------ import from Spoolman (read only there)
+
+@app.post("/api/spoolman/fetch")
+def spoolman_fetch(payload: dict = Body(...)):
+    from . import spoolman
+    data, base, version = spoolman.fetch(str(payload.get("url") or ""))
+    token = spoolman.load(data, base + (f" · Spoolman {version}" if version else ""))
+    with db.session() as conn:
+        return spoolman.preview(conn, token)
+
+
+@app.post("/api/spoolman/file")
+async def spoolman_file(request: Request):
+    from . import spoolman
+    data = spoolman.parse_file(await request.body())
+    token = spoolman.load(data, "file")
+    with db.session() as conn:
+        return spoolman.preview(conn, token)
+
+
+@app.post("/api/spoolman/commit")
+def spoolman_commit(payload: dict = Body(...)):
+    from . import spoolman
+    choices = payload.get("choices") if isinstance(payload.get("choices"), dict) else {}
+    labels = payload.get("labels") if isinstance(payload.get("labels"), dict) else {}
+    if not any(str(v) != "skip" for v in choices.values()):
+        raise logic.InventoryError("Nothing selected")
+    db.backup("before-import", series=False)
+    with db.session() as conn:
+        res = spoolman.commit(conn, str(payload.get("token") or ""), choices,
+                              "reserve" if payload.get("where") == "reserve" else "auto",
+                              {k: str(v)[:30] for k, v in labels.items() if k in ("location", "lot")})
+    broadcast({"type": "changed"})
+    return res
+
+
 @app.get("/api/prices")
 def prices_get():
     with db.session() as conn:

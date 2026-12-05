@@ -10,6 +10,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unreleased]
 
+### Hinzugefügt
+- **Aus Spoolman übernehmen (experimentell):** Optionen › Lager › Aus Spoolman übernehmen. Liest deine Rollen aus einem laufenden Spoolman (Adresse) oder aus dessen JSON-/CSV-Export – in Spoolman wird nichts geändert. Eine Vorschau zeigt für jede Bambu-Lab-Rolle die passende Katalogfarbe und für andere Marken eine eigene Farbe; übernommen wird nur, was du bestätigst, vorher wird gesichert. Schon übernommene Rollen erkennt ein zweiter Import. Bisher nur mit Beispieldaten getestet – Rückmeldungen willkommen.
+
 ### Behoben
 - Optionen-Liste und linke Spalte: Beim Scrollen bleiben sie unter der Titelleiste, statt darunter zu rutschen (auf Bildschirmen, auf denen die Titelleiste zweizeilig ist).
 - Einrichtungsassistent: Zweimal schnell auf Weiter tippen stapelt keine Rückfragen mehr.

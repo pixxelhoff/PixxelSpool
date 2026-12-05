@@ -10,6 +10,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- **Import from Spoolman (experimental):** Options › Storage › Import from Spoolman. Reads your spools from a running Spoolman (address) or from its JSON/CSV export – nothing is changed in Spoolman. A preview shows the matching catalog color for each Bambu Lab spool and an own color for other brands; only what you confirm is taken over, after a backup. Imported spools are recognized on a second import. So far only tested with sample data – feedback welcome.
+
 ### Fixed
 - Options and the left column: while scrolling they stay below the header instead of sliding under it (on screens where the header has two rows).
 - Setup assistant: tapping Next twice quickly no longer stacks several confirmation questions.
