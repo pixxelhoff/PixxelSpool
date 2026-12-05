@@ -1338,12 +1338,13 @@ body.railicons #nav.slide > .tabknob { border-radius: 20px; }
 .climsvg .cmax { opacity: .55; }
 /* sliding knob in segmented switches and the options list */
 .segknob { display: none; }
-.seg.slide, #optnav.slide { position: relative; }
-.seg.slide > .segknob, #optnav.slide > .segknob { display: block; position: absolute; z-index: 0; pointer-events: none; }
-.seg.slide > .segknob { border-radius: 99px; background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+.seg.slide, #optnav.slide, .seg-chips.slide, .rangeseg.slide { position: relative; }
+.seg.slide > .segknob, #optnav.slide > .segknob, .seg-chips.slide > .segknob, .rangeseg.slide > .segknob { display: block; position: absolute; z-index: 0; pointer-events: none; }
+.seg.slide > .segknob, .seg-chips.slide > .segknob { border-radius: 99px; background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+.rangeseg.slide > .segknob { border-radius: 99px; background: var(--lg-strong); border: .5px solid var(--lg-edge); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
 #optnav.slide > .segknob { border-radius: 8px; background: var(--card); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--line); }
-.seg.slide > button, #optnav.slide > button { position: relative; z-index: 1; }
-.seg.slide > button.on, #optnav.slide > button.on { background: transparent !important; box-shadow: none !important; }
+.seg.slide > button, #optnav.slide > button, .seg-chips.slide > button, .rangeseg.slide > button { position: relative; z-index: 1; }
+.seg.slide > button.on, #optnav.slide > button.on, .seg-chips.slide > button.on { background: transparent !important; box-shadow: none !important; }
 /* capsule buttons: no inner top highlight. On a rounded capsule the 1px inset line showed as a thin bright
    crescent along the top edge (looked like a misaligned second border), worst on blue and dark buttons */
 button, a.btn, label.btn { box-shadow: 0 1px 3px var(--lg-shade); }
@@ -1958,17 +1959,42 @@ body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot 
 .rcode { font: 700 22px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-align: center; padding: 14px; margin: 10px 0;
   border-radius: 14px; background: var(--empty); user-select: all; }
 
-/* donation note */
-.donate .goals { margin: 4px 0 14px; padding: 0; list-style: none; counter-reset: goal; display: grid; gap: 10px; }
-.donate .goals li { counter-increment: goal; position: relative; padding: 10px 12px 10px 44px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; }
-.donate .goals li::before { content: counter(goal); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--line); color: var(--ink); }
-.donate .goals li.first { border-color: var(--accent); }
-.donate .goals li.first::before { background: var(--accent); color: #fff; }
-.donate .goals .sub { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.4; }
-.donate .goalnow { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--accent); color: #fff; vertical-align: 1px; }
-.donate .links { margin: 0 0 12px; }
-.donate .donatenote { font-size: 13px; }
+/* donation note: the app icon with a heart on top, the goals as a path, the donation buttons below */
+.dlg.askdlg.donatedlg { width: min(440px, 100%); padding-top: 22px; }
+.donate .dnhero { text-align: center; margin-bottom: 12px; }
+.donate .dnlogo { position: relative; width: 60px; height: 60px; margin: 0 auto 12px; }
+.donate .dnlogo img { width: 100%; height: 100%; border-radius: 15px; box-shadow: 0 10px 26px rgba(216,27,120,.35), 0 2px 6px rgba(0,0,0,.18); }
+.donate .dnheart { position: absolute; right: -7px; bottom: -7px; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #ff5c7a, #d81b78); color: #fff; box-shadow: 0 0 0 3px var(--lg-strong), 0 4px 10px rgba(216,27,120,.4);
+  animation: dnbeat 2.4s ease-in-out infinite; }
+.donate .dnheart .icon { width: 14px; height: 14px; fill: currentColor; stroke: none; }
+@keyframes dnbeat { 0%, 70%, 100% { transform: none; } 78% { transform: scale(1.16); } 86% { transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .donate .dnheart { animation: none; } }
+.donate .dnhero h3 { font-size: 20px; letter-spacing: -.02em; margin: 0 0 4px; }
+.donate .dnhero p { color: var(--quiet); font-size: 14px; line-height: 1.4; margin: 0 auto; max-width: 320px; }
+.donate .dnlead { font-size: 14.5px; line-height: 1.4; margin: 0 0 12px; }
+.donate .dngoals { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; position: relative; }
+.donate .dngoals::before { content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px; width: 2px; border-radius: 2px;
+  background: linear-gradient(var(--accent), var(--line)); opacity: .55; }
+.donate .dngoals li { position: relative; display: flex; gap: 11px; align-items: flex-start; padding: 10px 12px 10px 8px; border-radius: 16px;
+  background: var(--lg-fill); border: 1px solid var(--lg-edge); box-shadow: inset 0 1px 0 var(--lg-hi); }
+.donate .dngoals li.now { border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--lg-fill)), var(--lg-fill) 70%); }
+.donate .dnico { flex: none; width: 28px; height: 28px; margin-left: 0; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1;
+  background: var(--lg-strong); border: 1px solid var(--lg-edge); color: var(--quiet); }
+.donate .dnico .icon { width: 15px; height: 15px; }
+.donate li.now .dnico { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
+.donate .dnname { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 15px; margin-top: 3px; }
+.donate .dngoals .sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; }
+.donate .goalnow { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 650; background: var(--accent); color: #fff; }
+.donate .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 10px; }
+.donate .links .btn { justify-content: center; gap: 7px; padding: 12px 14px; font-size: 15.5px; font-weight: 600; border-radius: 99px; }
+.donate .links .btn .icon { width: 18px; height: 18px; }
+.donate .links .btn.primary .icon { fill: currentColor; stroke: none; }
+.donate .donatenote { font-size: 12.5px; text-align: center; margin: 2px 0 0; }
+.dlg.askdlg.donatedlg .actions { justify-content: center; }
+.dlg.askdlg.donatedlg .actions .grow { display: none; }
+.dlg.askdlg.donatedlg [data-dok] { background: transparent; border-color: transparent; box-shadow: none; color: var(--quiet); font-weight: 500; }
 
 /* color chip in the "choose color" dialog for an AMS spool the catalog doesn't know */
 .amscol { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -2px;
@@ -2340,14 +2366,18 @@ body.hasdeliv main, body.hasdeliv #catalog { padding-bottom: 120px; }
 .cathead .cattop h2 { margin: 0; }
 .cathead .catsearch { flex: 0 1 280px; min-width: 180px; }
 .cathead .catsearch input { width: 100%; border-radius: 99px; padding: 8px 14px; border: 1px solid var(--line); background: var(--lg-track, var(--card)); color: var(--ink); font: inherit; }
-.seg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.seg-chips button { min-height: 34px; padding: 6px 14px; border-radius: 99px; font-size: 14px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
-.seg-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+/* beta.2: chip rows (statistics tabs, catalog filter) as a glass track; the drop of glass glides to the chosen one */
+.seg-chips { display: flex; flex-wrap: nowrap; gap: 2px; margin-bottom: 8px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 99px;
+  background: var(--lg-track); border: 1px solid var(--lg-edge); overflow-x: auto; scrollbar-width: none; }
+.seg-chips::-webkit-scrollbar { display: none; }
+.seg-chips button { flex: none; min-height: 34px; margin: 0; padding: 6px 15px; border-radius: 99px; font-size: 14px; font-weight: 500; border: 0; background: transparent; box-shadow: none; color: var(--muted); white-space: nowrap; }
+.seg-chips button:hover { background: transparent; color: var(--ink); }
+.seg-chips button.on { background: var(--lg-knob); color: var(--ink); font-weight: 600; box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
 .catmore { align-items: center; }
 .catmore select { width: auto; min-height: 36px; border-radius: 99px; padding: 6px 30px 6px 14px; }
 .catfoot { margin: 18px 0 8px; text-align: center; }
 .catempty { padding: 24px 0; text-align: center; }
-@media (max-width: 600px) { .cathead .catsearch { flex: 1 1 100%; } .seg-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .seg-chips button { flex: none; } }
+@media (max-width: 600px) { .cathead .catsearch { flex: 1 1 100%; } .seg-chips button { padding: 6px 13px; } }
 /* #82: statistics tabs */
 #statsview .stattabs { margin: 0 0 14px; }
 #statsview .svoff { display: none !important; }
@@ -2742,9 +2772,9 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
 /* Liquid Glass lens while the selection moves (top bar, rail and the phone tab bar; see lensRide in app.js):
    the highlight lifts above the tabs as clear glass. Inside it a copy of the row, magnified by the lens' own scale;
    behind it a blur hides the real tabs; a bright rim, a light streak and a slight colour fringe for the refraction */
-.tabknob, .tabknob2 { overflow: hidden; }
+.tabknob, .tabknob2, .segknob { overflow: hidden; }
 .lensdefs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.tabknob > .lensbox, .tabknob2 > .lensbox { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .26s; }
+.tabknob > .lensbox, .tabknob2 > .lensbox, .segknob > .lensbox { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .26s; }
 /* after landing the glass melts back into the plain highlight instead of switching in one frame */
 #nav.slide > .tabknob { transition: background .26s, box-shadow .26s, -webkit-backdrop-filter .26s, backdrop-filter .26s; }
 .lensbox > div { position: absolute; inset: 0; border-radius: inherit; isolation: isolate; }
@@ -2758,14 +2788,16 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
   filter: var(--lens-r); mix-blend-mode: var(--lens-mix); }
 .lensmove > .lenscopy.ch-g { filter: var(--lens-g); }
 .lensmove > .lenscopy.ch-b { filter: var(--lens-b); }
+/* the copied buttons are only the labels: the drop itself is the highlight (a copied pill showed as a second knob inside it) */
+.lenscopy > button { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
 /* the channels add up to the original colours: added ("screen") on the dark glass, multiplied on the light one */
 :root { --lens-r: url(#lcm-r); --lens-g: url(#lcm-g); --lens-b: url(#lcm-b); --lens-mix: multiply; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lens-r: url(#lch-r); --lens-g: url(#lch-g); --lens-b: url(#lch-b); --lens-mix: screen; } }
 :root[data-theme="dark"] { --lens-r: url(#lch-r); --lens-g: url(#lch-g); --lens-b: url(#lch-b); --lens-mix: screen; }
-.tabknob::after, .tabknob2::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .12s;
+.tabknob::after, .tabknob2::after, .segknob::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .12s;
   background: radial-gradient(80% 50% at 35% 0%, rgba(255,255,255,.2), transparent 60%),
               radial-gradient(closest-side, transparent 80%, rgba(255,255,255,.12) 100%); }
-#nav.slide > .tabknob.lift, #tabbar .tabknob2.lift { z-index: 2; opacity: 1;
+#nav.slide > .tabknob.lift, #tabbar .tabknob2.lift, .slide > .segknob.lift { z-index: 2; opacity: 1;
   background: color-mix(in srgb, var(--lg-fill) 85%, var(--lg-hi) 15%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06); backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
   box-shadow: inset 0 1.5px .5px rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.32), inset 0 0 0 .5px rgba(255,255,255,.35),
@@ -2776,7 +2808,7 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
 /* dragging along the phone bar: the lens stays lifted under the finger */
 #tabbar .tabcap { touch-action: none; }
 #tabbar .tabknob2.drag { transform: scale(1.28); transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .15s, box-shadow .15s; }
-@media (prefers-reduced-motion: reduce) { .tabknob.lift, .tabknob2.lift { transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tabknob.lift, .tabknob2.lift, .segknob.lift { transform: none !important; } }
 
 /* Status and notification menus: they spring out of their button like a drop of glass (and shrink back into it)
    instead of just appearing; the content follows a moment later, from slightly blurred to sharp */
@@ -2880,11 +2912,9 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .dlg.listdlg > #project .projsearch { margin-top: 4px; }
 .dlg.listdlg .projsearch .sico { top: 19px; }   /* the hits sit under the field: centre on the field, not on the whole box */
 .dlg.listdlg .projsearch #projres { position: static; margin-top: 8px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--card) 70%, transparent); }   /* in the window the hits push the list down instead of hanging out of it */
-/* 1.1: the statistics range as a glass segmented control; the thumb glides under the chosen range */
+/* 1.1: the statistics range as a glass segmented control; the drop glides to the chosen range (.segknob) */
 .rangeseg { position: relative; display: flex; padding: 3px; border-radius: 99px; background: var(--lg-track, color-mix(in srgb, var(--ink) 8%, transparent));
   border: 1px solid var(--lg-edge); align-self: flex-start; max-width: 100%; }
-.rangeseg .segthumb { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 99px; background: var(--lg-strong); border: .5px solid var(--lg-edge);
-  box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); transition: transform .38s cubic-bezier(.3,1.25,.5,1), width .38s cubic-bezier(.3,1.25,.5,1); pointer-events: none; }
 .rangeseg button { position: relative; flex: 1 1 auto; min-height: 32px; margin: 0; padding: 0 13px; border: 0; border-radius: 99px; background: none; box-shadow: none;
   font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; justify-content: center; }
 .rangeseg button:hover { background: none; color: var(--ink); }

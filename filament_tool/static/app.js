@@ -674,7 +674,14 @@ if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(knobT); knobT
 document.fonts?.ready.then(() => moveTabKnob(false));
 addEventListener("load", () => setTimeout(() => moveTabKnob(false), 300));
 // the same sliding knob for every segmented switch (24 h / 7 Tage, theme, language, ...) and the options list
-const KNOB_GROUPS = ".seg, #optnav", knobMem = new Map();
+// a chip row that scrolls sideways (phone): the chosen chip is pulled into view, without moving the page
+function chipInView(g) {
+  const on = g?.querySelector(":scope > button.on"); if (!on || g.scrollWidth <= g.clientWidth) return;
+  const l = on.offsetLeft - 24, r = on.offsetLeft + on.offsetWidth + 24 - g.clientWidth;
+  if (l < g.scrollLeft) g.scrollTo({ left: Math.max(0, l), behavior: lensMotion() ? "smooth" : "auto" });
+  else if (r > g.scrollLeft) g.scrollTo({ left: r, behavior: lensMotion() ? "smooth" : "auto" });
+}
+const KNOB_GROUPS = ".seg, #optnav, .seg-chips, .rangeseg", knobMem = new Map();
 function knobRect(b) { return { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight }; }
 function slideKnob(k, from, to) {   // liquid move: stretch over both positions, then settle
   if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -705,7 +712,9 @@ function placeSegKnob(g, b, animate) {
   g.classList.add("slide");   // positioned first: the offsets below must be measured inside the switch itself
   const to = knobRect(b);
   const moved = animate && k._at && (k._at.left !== to.left || k._at.top !== to.top);
-  if (animate) slideKnob(k, k._at, to);
+  // the glass switches: the knob lifts into a drop of glass and glides over (as in the tab bar); the options list slides
+  if (moved && g.id !== "optnav" && lensMotion()) { k.getAnimations().forEach((a) => a.cancel()); lensRide(k, g, k.animate(lensFrames(k._at, to), { duration: 440 })); }
+  else if (animate) slideKnob(k, k._at, to);
   Object.assign(k.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   if (key) knobMem.set(key, moved ? { at: to, from: k._at, t: performance.now() } : { ...(knobMem.get(key) || {}), at: to });
   k._at = to;
@@ -744,6 +753,7 @@ function drawCatalog() {
   const ms = $("#catmat"), mh = `<option value="">${esc(L("All materials"))}</option>` + mats.map((m) => `<option value="${esc(m)}"${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("");
   if (ms._html !== mh) { ms._html = mh; ms.innerHTML = mh; }
   document.querySelectorAll("#catstate [data-cst]").forEach((b) => { b.classList.toggle("on", b.dataset.cst === cst); b.setAttribute("aria-checked", b.dataset.cst === cst); });
+  chipInView($("#catstate"));
   const hit = (p, l) => {
     const st = catState(p.id);
     if (cst === "stock" && !p.owned) return false;
@@ -1127,32 +1137,37 @@ const DONATE = window.PS_DONATE || {};
 function donateBody(once) {
   const links = [DONATE.github && `<a class="btn primary" href="https://github.com/sponsors/${encodeURIComponent(DONATE.github)}" target="_blank" rel="noopener">${icon("heart")}${L("GitHub Sponsors")}</a>`,
     DONATE.kofi && `<a class="btn" href="https://ko-fi.com/${encodeURIComponent(DONATE.kofi)}" target="_blank" rel="noopener">${icon("cup")}Ko-fi</a>`].filter(Boolean);
+  const goal = (ico, name, text, now) => `<li class="${now ? "now" : ""}"><span class="dnico">${icon(ico)}</span>
+    <div><div class="dnname"><b>${name}</b>${now ? `<span class="goalnow">${L("first goal")}</span>` : ""}</div><span class="sub">${text}</span></div></li>`;
   return `<div class="donate">
-    <p>${L("PixxelSpool is free and stays free. I build it in my spare time as a hobby project.")}</p>
-    <p>${L("If it makes your life with filament easier, I would be glad about a small donation. Every cent goes completely into the project, for these goals:")}</p>
-    <ol class="goals">
-      <li class="first"><b>${L("Apple developer license")}</b> <span class="goalnow">${L("first goal")}</span>
-        <span class="sub">${L("99 € a year, so the Mac app opens without a security warning and apps for iPhone and iPad (iOS and iPadOS) become possible.")}</span></li>
-      <li><b>${L("Bambu Lab A1 mini")}</b>
-        <span class="sub">${L("About 200–250 €. A second printer with AMS lite, to test PixxelSpool on it and make it work well there.")}</span></li>
-      <li><b>${L("A printer from another brand")}</b>
-        <span class="sub">${L("About 300–400 €. To test PixxelSpool with a printer that is not from Bambu Lab and make it work there too.")}</span></li>
+    <div class="dnhero"><div class="dnlogo"><img src="/static/icon-180.png" alt=""><span class="dnheart">${icon("heart")}</span></div>
+      <h3>${L("Support PixxelSpool")}</h3>
+      <p>${L("PixxelSpool is free and stays free. I build it in my spare time as a hobby project.")}</p></div>
+    <p class="dnlead">${L("If it makes your life with filament easier, I would be glad about a small donation. Every cent goes completely into the project, for these goals:")}</p>
+    <ol class="dngoals">
+      ${goal("lock", L("Apple developer license"), L("99 € a year, so the Mac app opens without a security warning and apps for iPhone and iPad (iOS and iPadOS) become possible."), true)}
+      ${goal("printer", L("Bambu Lab A1 mini"), L("About 200–250 €. A second printer with AMS lite, to test PixxelSpool on it and make it work well there."))}
+      ${goal("globe", L("A printer from another brand"), L("About 300–400 €. To test PixxelSpool with a printer that is not from Bambu Lab and make it work there too."))}
     </ol>
     ${links.length ? `<div class="links">${links.join("")}</div>` : ""}
-    ${once ? `<p class="sub donatenote">${L("Thank you for using PixxelSpool! This note appears only once. You can find it any time under Options › About.")}</p>` : ""}
+    ${once ? `<p class="sub donatenote">${L("Thank you for using PixxelSpool! You can find this note any time under Options › About.")}</p>` : ""}
   </div>`;
 }
-const showDonate = (once = false) => ask(donateBody(once), { block: true, title: L("Support PixxelSpool"), noCancel: true, ok: once ? L("Not now") : L("Close") });
+const showDonate = (once = false) => {
+  const r = ask(donateBody(once), { block: true, cls: "donatedlg", noCancel: true, ok: once ? L("Not now") : L("Close") });
+  requestAnimationFrame(() => document.querySelector(".donatedlg")?.scrollTo(0, 0));   // the focused button below must not scroll the head away
+  return r;
+};
 // counts minutes while the app is open and visible; stops for good once the note was shown (on any device)
 const useTimer = setInterval(async () => {
   const st = overview?.settings;
   if (!st) return;
-  if (st.donate_shown) return clearInterval(useTimer);
+  if (st.donate_done) return clearInterval(useTimer);
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) {}
   if (document.visibilityState !== "visible" || !st.setup_done || wizOpen || document.body.classList.contains("locked")) return;
   try {
     const r = await api("/api/usage", { method: "POST", body: { minutes: 1, ready: !document.querySelector(".dlgwrap") } });
-    if (r.done) { st.donate_shown = true; clearInterval(useTimer); }
+    if (r.done) { st.donate_done = true; clearInterval(useTimer); }
     if (r.show) showDonate(true);
   } catch (e) { /* offline: try again next minute */ }
 }, 60000);
@@ -5806,33 +5821,25 @@ function rangeQuery() {
   const to = r.p === "custom" ? r.to || "" : "";
   return from || to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : "";
 }
-// the thumb under the chosen range: at "from" ([left, width]) without a glide, else at the chosen button
-function rangeThumb(from, glide = false) {
-  const th = $("#statrange .segthumb"), on = $("#statrange .rangeseg button.on"); if (!th) return;
-  const [x, w] = from || (on ? [on.offsetLeft, on.offsetWidth] : [0, 0]);
-  th.style.transition = glide && !CALM.matches ? "" : "none";
-  th.style.transform = `translateX(${x}px)`; th.style.width = `${w}px`; th.style.opacity = w ? "" : "0";
-}
-// the bar was hidden (overview tab) or changed its width: put the thumb back without a glide
-let rangeW = -1;   // only a change of width (not the date row appearing) moves the thumb
-if (window.ResizeObserver && $("#statrange")) new ResizeObserver(() => { const w = $("#statrange").offsetWidth; if (w !== rangeW) { rangeW = w; rangeThumb(); } }).observe($("#statrange"));
 function drawRange() {
   const el = $("#statrange"); if (!el) return;
-  // 1.1: a glass segmented control with short labels (the long one as tooltip), the thumb glides to the chosen range
+  // 1.1: a glass segmented control with short labels (the long one as tooltip); the drop glides to the chosen range.
+  // The buttons stay (a redraw would end the glide), only the date row is drawn again
   const opts = [["month", L("Month"), L("This month")], ["3m", L("3 mo."), L("3 months")], ["12m", L("12 mo."), L("12 months")], ["year", L("Year"), L("This year")], ["all", L("All"), L("All")], ["custom", icon("calendar"), L("Period…")]];
   const r = statRange, today = isoDay(new Date());
-  const was = el.querySelector(".rangeseg button.on");
-  const from = was ? [was.offsetLeft, was.offsetWidth] : null;
-  setHtml(el, `<div class="rangeseg" role="radiogroup" aria-label="${esc(L("Period"))}"><i class="segthumb"></i>${opts.map(([k, t, full]) => `<button role="radio" aria-checked="${r.p === k}" class="${r.p === k ? "on" : ""}" data-rg="${k}" title="${esc(full)}"${k === "custom" ? ` aria-label="${esc(full)}"` : ""}>${k === "custom" ? t : esc(t)}</button>`).join("")}</div>
-    ${r.p === "custom" ? `<div class="rangecustom"><label>${L("from")} <input type="date" id="rgfrom" value="${esc(r.from || "")}" max="${today}"></label>
-      <label>${L("to")} <input type="date" id="rgto" value="${esc(r.to || today)}" max="${today}"></label><button class="small primary" id="rgok">${L("Apply")}</button></div>` : ""}`);
-  if (from && !CALM.matches) { rangeThumb(from); el.querySelector(".segthumb").offsetWidth; }
-  rangeThumb(null, !!from);
-  el.querySelectorAll("[data-rg]").forEach((b) => (b.onclick = () => {
-    statRange = { ...statRange, p: b.dataset.rg };
-    if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(); d.setMonth(d.getMonth() - 1); statRange.from = isoDay(d); statRange.to = today; }
-    setPref("statRange", JSON.stringify(statRange)); drawRange(); loadStatsView();
-  }));
+  if (!el.querySelector(".rangeseg")) {
+    setHtml(el, `<div class="rangeseg" role="radiogroup" aria-label="${esc(L("Period"))}">${opts.map(([k, t, full]) => `<button role="radio" data-rg="${k}" title="${esc(full)}"${k === "custom" ? ` aria-label="${esc(full)}"` : ""}>${k === "custom" ? t : esc(t)}</button>`).join("")}</div><div class="rangecustom" hidden></div>`);
+    el.querySelectorAll("[data-rg]").forEach((b) => (b.onclick = () => {
+      statRange = { ...statRange, p: b.dataset.rg };
+      if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(); d.setMonth(d.getMonth() - 1); statRange.from = isoDay(d); statRange.to = isoDay(new Date()); }
+      setPref("statRange", JSON.stringify(statRange)); drawRange(); loadStatsView();
+    }));
+  }
+  el.querySelectorAll("[data-rg]").forEach((b) => { b.classList.toggle("on", r.p === b.dataset.rg); b.setAttribute("aria-checked", r.p === b.dataset.rg); });
+  const cu = el.querySelector(".rangecustom");
+  cu.hidden = r.p !== "custom";
+  setHtml(cu, r.p === "custom" ? `<label>${L("from")} <input type="date" id="rgfrom" value="${esc(r.from || "")}" max="${today}"></label>
+      <label>${L("to")} <input type="date" id="rgto" value="${esc(r.to || today)}" max="${today}"></label><button class="small primary" id="rgok">${L("Apply")}</button>` : "");
   if ($("#rgok")) $("#rgok").onclick = () => { statRange = { p: "custom", from: $("#rgfrom").value, to: $("#rgto").value }; setPref("statRange", JSON.stringify(statRange)); loadStatsView(); };
 }
 // #82: statistics in tabs (remembered on this device)

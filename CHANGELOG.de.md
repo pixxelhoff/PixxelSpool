@@ -54,6 +54,7 @@ Sicherheits- und Fehlerkorrekturen. Installationen mit automatischen Sicherheits
 ### Geändert
 - Eine neue Adresse für Drucker, Home Assistant oder Netzwerk-Sicherung fragt den Zugangscode, Token oder das Kennwort erneut ab.
 - Neue, modernere Töne für eine gelesene Rolle, Fehler und Hinweise; ein Hinweis klingt jetzt deutlich anders als ein Scan.
+- Die Statistik-Reiter, der Zeitraum und der Katalog-Filter sind jetzt Glas-Schalter: Die Auswahl gleitet wie ein Glastropfen hinüber, wie in der Tab-Leiste.
 
 ### Behoben
 - •••- und Ansicht-Menüs: Ein Skriptfehler stoppte ihre Animation und konnte ein Menü offen lassen; sie springen wieder auf und zu.

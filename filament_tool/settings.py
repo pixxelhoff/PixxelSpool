@@ -64,8 +64,8 @@ DEFAULTS = {
     "parcels": [],            # #71: parcels of an order: [{"id", "order", "carrier", "tracking", "date"}]; shop_list entries point to one
     "min_stock": {},          # minimum number of spools per color: {"product id": n}; below it the color goes on the shopping list
     "shop_prices": "",        # date of the Bambu shop prices filled in as standard prices ("" = not yet)
-    "use_minutes": 0,         # minutes the app was open and visible (counted until the donation note was shown)
-    "donate_shown": False,    # one-time donation note already shown (never again after that)
+    "donate_use_min": 0,      # minutes the app was open and visible (counted until the donation note was shown)
+    "donate_done": False,     # donation note shown (keys renamed in 1.1.0-beta.2, so it comes once more)
 }
 DONATE_AFTER_MIN = 120        # the donation note appears once after two hours of use
 _lock = threading.Lock()
@@ -363,10 +363,10 @@ def count_use(minutes, ready: bool) -> dict:
     """Add minutes of use. Once two hours are reached and the browser is ready (no dialog open), the donation note is due, exactly once."""
     with _lock:
         cur = load()
-        if cur.get("donate_shown"):
+        if cur.get("donate_done"):
             return {"done": True, "show": False}
-        cur["use_minutes"] = _clamp(cur.get("use_minutes"), 0, 10 ** 6, 0) + _clamp(minutes, 0, 5, 0)
-        show = bool(ready) and cur["use_minutes"] >= DONATE_AFTER_MIN
-        cur["donate_shown"] = show
+        cur["donate_use_min"] = _clamp(cur.get("donate_use_min"), 0, 10 ** 6, 0) + _clamp(minutes, 0, 5, 0)
+        show = bool(ready) and cur["donate_use_min"] >= DONATE_AFTER_MIN
+        cur["donate_done"] = show
         PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
         return {"done": show, "show": show}

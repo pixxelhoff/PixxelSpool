@@ -54,6 +54,7 @@ Security and bug fixes. Installations with automatic security updates get it by 
 ### Changed
 - A new address for the printer, Home Assistant or the network backup asks for its access code, token or password again.
 - New, more modern sounds for a read spool, errors and notes; a note now sounds clearly different from a scan.
+- The statistics tabs, the period and the catalog filter are glass switches now: the selection glides over like a drop of glass, as in the tab bar.
 
 ### Fixed
 - ••• and View menus: a script error stopped their animation and could leave a menu open; they spring open and close again.

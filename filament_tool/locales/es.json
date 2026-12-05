@@ -1432,7 +1432,7 @@
  "Test": "Prueba",
  "Test connection and save": "Comprobar conexión y guardar",
  "Test message sent": "Mensaje de prueba enviado",
- "Thank you for using PixxelSpool! This note appears only once. You can find it any time under Options › About.": "¡Gracias por usar PixxelSpool! Este aviso aparece solo una vez. Lo encontrarás siempre en Opciones › Acerca de.",
+ "Thank you for using PixxelSpool! You can find this note any time under Options › About.": "¡Gracias por usar PixxelSpool! Encontrarás esta nota en cualquier momento en Opciones › Acerca de.",
  "The .local name keeps working when the router gives PixxelSpool a new IP address.": "El nombre .local sigue funcionando aunque el router le dé a PixxelSpool una nueva dirección IP.",
  "The 3D model is missing from the file (3D/3dmodel.model).": "Falta el modelo 3D en el archivo (3D/3dmodel.model).",
  "The AMS has read a Bambu Lab spool in <b>{0}</b>: {1}.": "El AMS ha leído una bobina de Bambu Lab en <b>{0}</b>: {1}.",
