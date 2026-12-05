@@ -1535,6 +1535,12 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .tgl input:checked + .tglui { background: var(--good); box-shadow: none; }
 .tgl input:checked + .tglui::after { transform: translateX(16px); }
 .tgl input:focus-visible + .tglui { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a switch drawn anew right after a tap starts where the old one was (see tglLast in app.js) */
+.tgl .tglui.was-off, .tgl .tglui.was-on, .tgl .tglui.was-off::after, .tgl .tglui.was-on::after { transition: none !important; }
+.tgl .tglui.was-off { background: var(--lg-track, var(--line)) !important; box-shadow: inset 0 0 0 1px var(--line) !important; }
+.tgl .tglui.was-off::after { transform: none !important; }
+.tgl .tglui.was-on { background: var(--good) !important; box-shadow: none !important; }
+.tgl .tglui.was-on::after { transform: translateX(16px) !important; }
 /* weighing form in the spool panel: field, unit and buttons wrap instead of running out of the box */
 .weigh .inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .weigh #wgross { width: 110px; flex: none; -moz-appearance: textfield; }
@@ -2328,6 +2334,10 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
   border-radius: 20px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 12px 34px rgba(0, 0, 0, .38); overflow: hidden; }
 .delivbar .dbhead { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; user-select: none; }
+.delivbar.in { animation: dbIn .42s cubic-bezier(.2, 1.2, .4, 1) both; }
+.delivbar.out { animation: dbOut .26s ease-in both; pointer-events: none; }
+@keyframes dbIn { from { opacity: 0; translate: 0 28px; scale: .96; } }
+@keyframes dbOut { to { opacity: 0; translate: 0 28px; scale: .96; } }
 .delivbar .dbcount { position: relative; flex: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--quiet); }
 .delivbar .dbcount b { font-size: 16px; color: var(--ink); }
 .delivbar .dbring { position: absolute; inset: 0; transform: rotate(-90deg); }

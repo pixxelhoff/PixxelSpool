@@ -1436,6 +1436,27 @@ async function loadBell(toastNew = false) {
   drawBell();
 }
 const CALM = { get matches() { return calmOn(); } };
+// Many switches sit in parts that are drawn anew right after a tap (delivery bar, storage editor, lists): the new
+// switch would stand at its end at once. It starts where the old one was and slides over.
+let tglLast = null;
+const tglKey = (i) => i.id || [...i.attributes].filter((a) => a.name.startsWith("data-")).map((a) => a.name + "=" + a.value).join(" ");
+document.addEventListener("change", (e) => {
+  const i = e.target;
+  if (i.matches?.(".tgl input")) tglLast = { k: tglKey(i), on: i.checked, el: i, t: performance.now() };
+}, true);
+new MutationObserver((muts) => {
+  if (!tglLast || performance.now() - tglLast.t > 800) return;
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    for (const i of n.matches(".tgl input") ? [n] : n.querySelectorAll(".tgl input")) {
+      if (i === tglLast.el || i.checked !== tglLast.on || tglKey(i) !== tglLast.k) continue;
+      const ui = i.nextElementSibling; if (!ui?.classList.contains("tglui")) continue;
+      ui.classList.add(i.checked ? "was-off" : "was-on"); void ui.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => ui.classList.remove("was-off", "was-on")));
+      tglLast = null; return;
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
 // slide a notification out to the side, then close the gap it leaves
 function noteOut(li, delay = 0, dir = 1) {
   $("#bell .bellbody")._html = "";   // the list changes by hand: the next draw must not be skipped
@@ -3650,8 +3671,13 @@ function startDelivery(order, parcel, pname) {
 }
 function drawDelivery() {
   let bar = $("#delivbar");
-  if (!deliv) { if (bar) bar.remove(); document.body.classList.remove("hasdeliv", "delivwait"); return; }
-  if (!bar) { bar = document.createElement("div"); bar.id = "delivbar"; bar.className = "delivbar"; document.body.append(bar); }
+  // it slides in when it opens and out when it closes
+  if (!deliv) {
+    document.body.classList.remove("hasdeliv", "delivwait");
+    if (bar && !bar.classList.contains("out")) { bar.id = ""; bar.classList.add("out"); setTimeout(() => bar.remove(), 280); }
+    return;
+  }
+  if (!bar) { bar = document.createElement("div"); bar.id = "delivbar"; bar.className = "delivbar in"; document.body.append(bar); setTimeout(() => bar.classList.remove("in"), 450); }
   document.body.classList.add("hasdeliv");
   const left = (it) => (insights?.shopping?.noted || []).filter((x) => x.id === it.id && x.state === "ordered" && (x.order || "") === deliv.order).reduce((a, x) => a + (x.qty || 1), 0);
   const rows = deliv.items.map((it) => ({ ...it, got: Math.max(0, Math.min(it.want, it.want - left(it))) }));

@@ -29,6 +29,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Slot codes in English and Spanish: new installations use **RE** for reserves (RE-S1) and **B**/**F** (English) or **T**/**D** (Spanish) for the back and front row, instead of the German Ü, H and V. Existing installations keep their codes; in English or Spanish they are offered the switch once (together with the currency), and each letter can be picked on its own any time under Options › Set up storage (e.g. R instead of Ü for the reserve). Spools and history move along, printed labels then need reprinting.
 
 ### Fixed
+- Switches that are drawn anew right after a tap (delivery bar, storage editor, remote access and others) slide over instead of jumping. The delivery scan bar slides in when it opens and out when it closes.
 - Setup wizard, storage step: you can add reserves there now, and no reserve is created that you did not add.
 - Storage preview: a large storage scrolls with the mouse wheel or trackpad again, also over the slots.
 
