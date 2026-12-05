@@ -2631,7 +2631,7 @@ function menuShow(m, on) {
   m._anim?.cancel(); m._anim = null;
   b?.setAttribute("aria-expanded", on);
   if (on) { m.dataset.on = "1"; m.hidden = false; placeMenu(m); } else delete m.dataset.on;
-  if (m.hidden || !m.isConnected || REDUCED_MOTION.matches) { m.hidden = !on; return; }
+  if (m.hidden || !m.isConnected || CALM.matches) { m.hidden = !on; return; }
   const r = m.getBoundingClientRect(), hb = b.getBoundingClientRect();
   m.style.transformOrigin = `${Math.max(0, Math.min(r.width, hb.left + hb.width / 2 - r.left))}px ${m.classList.contains("up") ? r.height : 0}px`;
   const shut = { opacity: 0, transform: "translateY(" + (m.classList.contains("up") ? 6 : -6) + "px) scale(.45)" }, open = { opacity: 1, transform: "none" };
