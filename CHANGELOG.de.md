@@ -42,6 +42,26 @@ Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rol
 - Status: keine zusätzliche Zeile unter der Lager-Leiste.
 - Handy: In der Listen-Ansicht gibt es wieder „Ansicht“, um zurück zum Raster zu wechseln.
 
+## [1.1.0-beta.2] – 2026-12-05
+
+Sicherheits- und Fehlerkorrekturen. Installationen mit automatischen Sicherheitsupdates bekommen sie von selbst.
+
+### Sicherheit
+- Mehrere Sicherheitsverbesserungen. Update wird empfohlen.
+- Ohne App-Kennwort öffnet sich PixxelSpool nur noch unter lokalen Adressen (seiner IP-Adresse, `pixxelspool.local`, Tailscale und ähnlichen). Wenn du es unter einer eigenen Domain öffnest, setze ein App-Kennwort (Optionen › System); in Docker kannst du den Namen auch in `PIXXELSPOOL_HOSTS` eintragen.
+- Tipp: Ein Kennwort setzen (Optionen › System), wenn andere dein Netzwerk nutzen oder du Fernzugriff verwendest.
+
+### Geändert
+- Eine neue Adresse für Drucker, Home Assistant oder Netzwerk-Sicherung fragt den Zugangscode, Token oder das Kennwort erneut ab.
+- Neue, modernere Töne für eine gelesene Rolle, Fehler und Hinweise; ein Hinweis klingt jetzt deutlich anders als ein Scan.
+
+### Behoben
+- •••- und Ansicht-Menüs: Ein Skriptfehler stoppte ihre Animation und konnte ein Menü offen lassen; sie springen wieder auf und zu.
+- Beim Öffnen der App piept es nicht mehr für Warnungen, die schon da waren (Filament wird knapp, Feuchte zu hoch); der Hinweis erscheint weiterhin.
+- Lager: Fächer mit einer Rolle im AMS übernahmen das Aussehen der AMS-Karte (großes Polster, Glas), am Handy brach die Nummer um.
+- Handys: Das AMS-Abzeichen im Fach verdeckte den Farbnamen; jetzt ist es ein kleiner Punkt.
+- Anfragen mit fehlenden oder falschen Feldern bekommen eine klare Fehlermeldung statt „Internal Server Error“.
+
 ## [1.0.0-beta.18] – 2026-12-04
 
 Reserven als eigene Einträge, ein Platz-Hinweis beim Bestellen und ein ruhigerer Status.

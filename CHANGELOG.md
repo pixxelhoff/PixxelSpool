@@ -42,6 +42,26 @@ A new look: Liquid Glass all over the app, a new detail view for spools, colors 
 - Status: no extra line below the storage bar.
 - Phones: the list view has "View" again, to switch back to the grid.
 
+## [1.1.0-beta.2] – 2026-12-05
+
+Security and bug fixes. Installations with automatic security updates get it by themselves.
+
+### Security
+- Several security improvements. Updating is recommended.
+- Without an app password PixxelSpool now only opens under local addresses (its IP address, `pixxelspool.local`, Tailscale and the like). If you open it under your own domain, set an app password (Options › System); in Docker you can also add the name to `PIXXELSPOOL_HOSTS`.
+- Tip: set a password (Options › System) when other people use your network or you use remote access.
+
+### Changed
+- A new address for the printer, Home Assistant or the network backup asks for its access code, token or password again.
+- New, more modern sounds for a read spool, errors and notes; a note now sounds clearly different from a scan.
+
+### Fixed
+- ••• and View menus: a script error stopped their animation and could leave a menu open; they spring open and close again.
+- Opening the app no longer beeps for warnings that were already there (filament running low, humidity too high); the note still shows.
+- Storage: slots with a spool in the AMS took over the look of the AMS card (large padding, glass), and on phones the number wrapped.
+- Phones: the AMS badge in a slot covered the color name; it is now a small dot.
+- Requests with missing or wrong fields get a clear error instead of "Internal Server Error".
+
 ## [1.0.0-beta.18] – 2026-12-04
 
 Reserves as entries of their own, a room note when ordering and a calmer status.

@@ -13,6 +13,7 @@ services:
     environment:
       - TZ=Europe/Berlin
       # - PIXXELSPOOL_PORT=8000
+      # - PIXXELSPOOL_HOSTS=spool.example.com   # own host names, accepted without an app password
     volumes:
       - ./data:/data               # database, settings, backups: keep this folder
     # NFC reader (optional): pass in what you use and remove the "#"
