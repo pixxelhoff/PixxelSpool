@@ -20,6 +20,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Die klassische Detailansicht ist entfernt: Rollen, Farben und Drucke öffnen sich immer im neuen Design (der Schalter in Optionen › Darstellung entfällt).
 - Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe.
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.
+- NFC-Leser: Die Statuszeile nennt nur noch den Leser, ohne den Anschluss, an dem er steckt.
 
 ### Behoben
 - Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.

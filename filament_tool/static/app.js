@@ -6457,7 +6457,8 @@ function drawReaderTool() {
   const st = L({ ready: "✓ ready", disconnected: "not found", missing: "not available", starting: "starting …", simulated: "Simulation" }[r.status] || r.status || "–");
   const kind = r.kind === "usb" ? L("USB reader") : r.kind === "pn532" ? "PN532" : "";
   // the detail usually names the reader already ("PN532 v1.6 (I2C)"): then the kind is not repeated
-  const det = r.detail ? tr(r.detail) : "", what = det && kind && det.toLowerCase().includes(kind.toLowerCase()) ? det : [kind, det].filter(Boolean).join(" · ");
+  // the port ("(USB, /dev/cu.usbserial-110)") means nothing to the user: only the reader and its firmware
+  const det = r.detail ? tr(r.detail).replace(/\s*\((?:USB|UART)\b[^)]*\)/g, "") : "", what = det && kind && det.toLowerCase().includes(kind.toLowerCase()) ? det : [kind, det].filter(Boolean).join(" · ");
   $("#readerinfo").textContent = L("Selected: {0}. Status: {1}", RMODE[mode], st) + (what ? " · " + what : "");
   if (r.status === "ready" && r.detail) {          // found reader: green if tested with PixxelSpool, yellow if not yet
     const ok = TESTED_READERS.test(r.detail);

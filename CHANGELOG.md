@@ -20,6 +20,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - The classic detail view is gone: spools, colors and prints always open in the new design (the switch in Options › Appearance is removed).
 - The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls.
 - Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
+- NFC reader: the status line names the reader only, without the port it is plugged into.
 
 ### Fixed
 - Setup wizard, storage step: you can add reserves there now, and no reserve is created that you did not add.
