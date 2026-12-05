@@ -817,10 +817,10 @@ const minCount = (p) => `<span class="minc${isBelow(p) ? " low" : ""}" title="${
 // tapping a color: a card with stock and minimum (changed right there), your spools (tap = show in storage), shop and list
 let catSheet = null;
 function drawCatSheet() {
-  catSheet?.el.querySelector(".dlg")?.classList.toggle("detsheet", newDetail());
-  return newDetail() ? drawCatSheetNew() : drawCatSheetClassic();
+  catSheet?.el.querySelector(".dlg")?.classList.add("detsheet");
+  return drawCatSheetNew();
 }
-// the new color card: head, "+N to the shopping list" (or the list entry), stock and minimum as tiles, your spools as a list
+// the color card: head, "+N to the shopping list" (or the list entry), stock and minimum as tiles, your spools as a list
 function drawCatSheetNew() {
   const c = catSheet; if (!c || c.info) return;
   const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || c.p; c.p = p;
@@ -843,30 +843,6 @@ function drawCatSheetNew() {
         `${spoolPct(s) != null ? `${spoolPct(s)} %` : ""}${s.is_refill ? `<span class="sub">${T("refill")}</span>` : ""}`, { mark: "chev", attr: `data-cs="show" data-id="${s.id}" title="${esc(L("Show in storage"))}"` })))
       : `<p class="sub">${L(p.owned ? "In use or in the AMS." : "Not in your storage.")}</p>`}
     ${detList([li?.uvp != null ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow])}
-    <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`;
-}
-function drawCatSheetClassic() {
-  const c = catSheet; if (!c || c.info) return;
-  const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || c.p; c.p = p;
-  const sps = spoolsOf(p.id), want = wantOf(p), own = minStock(p.id), below = isBelow(p);
-  const nt = openOf(p.id), need = needOf(p), ordN = orderedOf(p.id);
-  const where = (s) => s.ams_slot ? esc(amsWhere(s)) : `${esc(s.slot_id ?? "–")}${s.in_cabinet ? "" : " · " + L("reserve")}`;
-  c.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
-    <div class="cshead">${sw(p, "big")}<div><b>${esc(cname(p))}</b><span class="sub">${esc(p.line)} · ${esc(p.bambu_no ?? "")}</span></div></div>
-    ${p.discontinued ? `<p class="sub discmark">${L("Bambu Lab no longer sells this color.")}</p>` : p.sold_as ? `<p class="sub soldnote">${soldIcon(p)} ${esc(soldText(p))}</p>` : ""}
-    <div class="csstats">
-      <div class="csstat${below ? " low" : ""}"><span class="sub">${L("In stock")}</span><b>${p.owned}${want ? ` <small>/ ${want}</small>` : ""}</b></div>
-      <div class="csstat"><span class="sub">${L("Minimum stock")}</span><span class="qty"><button class="small" data-cs="min-" ${want ? "" : "disabled"} aria-label="${esc(L("One less"))}">−</button><b>${want || "–"}</b><button class="small" data-cs="min+" aria-label="${esc(L("One more"))}">+</button></span>
-        ${want && !own ? `<span class="sub cshint">${L("default for all colors")}</span>` : ""}</div>
-    </div>
-    ${sps.length ? `<ul class="shop csspools">${sps.map((s) => `<li data-cs="show" data-id="${s.id}" tabindex="0" title="${esc(L("Show in storage"))}">${sw(s)}<span class="grow"><b>${where(s)}</b><span class="sub">${s.remain_pct != null ? ` · ${shownPct(s)} %` : ""}${s.is_refill ? " · " + T("refill") : ""}</span></span><span class="chev">›</span></li>`).join("")}</ul>`
-      : `<p class="sub">${L(p.owned ? "In use or in the AMS." : "Not in your storage.")}</p>`}
-    ${ordN ? `<p class="sub csord">${esc(Lp(ordN, "{0} spool ordered, on the way", "{0} spools ordered, on the way"))}</p>` : ""}
-    ${nt ? `<div class="csnoted"><span class="grow">${L("On your shopping list")}</span>
-      ${refillBtn(nt, 'data-cs="refill"')}${stateSel(nt, "data-csstate")}
-      <span class="qty"><button class="small" data-cs="q-" aria-label="${esc(nt.qty > 1 ? L("One less") : L("Remove from shopping list"))}">${nt.qty > 1 ? "−" : "×"}</button><b>${nt.qty}</b><button class="small" data-cs="q+" aria-label="${esc(L("One more"))}">+</button></span></div>` : ""}
-    <div class="actions">${p.discontinued ? "" : `<a class="btn" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}<span class="grow"></span>
-      ${nt || p.discontinued ? `<button data-cs="close">${L("Close")}</button>` : `<button class="primary" data-cs="add">${esc(L("+{0} to the shopping list", need))}</button>`}</div>
     <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`;
 }
 async function catSheetAct(b) {
@@ -2682,16 +2658,15 @@ function placeMenu(m) {
   if (Math.round(left) !== Math.round(r.left)) { m.style.left = `${left - host.left}px`; m.style.right = "auto"; }
   if (r.bottom > box.bottom - 4 && host.top - box.top > r.height + 10) m.classList.add("up");
 }
-// beta.19: the new detail view (one layout for spools, colors and prints) or the classic one, chosen per device
 // a row with a single switch: a tap on its text flips the switch too (the switch alone is a small target)
 document.addEventListener("click", (e) => {
   const row = e.target.closest?.(".optrow"); if (!row || e.target.closest("button, a, input, select, textarea, label, summary")) return;
   const ctl = row.querySelectorAll("button, a, input, select, textarea"), sw = row.querySelector(":scope > .tgl > input[type=checkbox]");
   if (sw && ctl.length === 1 && !sw.disabled) sw.click();
 });
-function newDetail() { return pref("detailView", "new") !== "classic"; }
-function renderSpool(el, p) { return newDetail() ? renderSpoolNew(el, p) : renderSpoolClassic(el, p); }
-function renderSpoolNew(el, p) {
+// one layout for spools, colors and prints (the classic view of beta.19 is gone since 1.1)
+try { localStorage.removeItem("detailView"); } catch (e) { /* private mode */ }
+function renderSpool(el, p) {
   const s = p.spool, empty = s.status === "empty", used = usedUp(s), r = restOf(s);
   const badges = [
     s.status === "in_use" && !s.ams_slot ? `<span class="badge warn">${STATUS.in_use}</span>` : "",
@@ -2746,59 +2721,6 @@ function renderSpoolNew(el, p) {
     ${detList(factRows(s))}${priceEditBox(s)}
     ${s.opened_at && !s.is_refill ? "" : `<div class="dlist"><div class="drow tglrow">${refillSwitch(s.is_refill)}</div></div>`}
     ${detList(infoRows(s, p.tag))}`;
-  highlight(s.slot_id, true, s.id);
-  bindSpool(el, p);
-}
-function renderSpoolClassic(el, p) {
-  const s = p.spool;
-  const where = s.status === "empty" ? T("empty") : s.slot_id ?? "–";
-  const badges = [
-    `<span class="badge ${s.status === "in_use" ? "warn" : ""}">${STATUS[s.status]}</span>`,
-    s.in_cabinet ? `<span class="badge">${T("cabinet")}</span>` : s.slot_id ? `<span class="badge">${T("overflow")}</span>` : "",
-    s.is_refill ? `<span class="badge">${T("refill")}</span>` : "",
-    s.tray_uid ? "" : `<span class="badge warn">${T("unscanned")}</span>`,
-    s.ams_slot ? `<span class="badge info">${esc(amsBadge(s))}</span>` : "",
-    s.needs_return && !usedUp(s) ? `<span class="badge warn">${T("toReturn")}</span>` : "",
-    p.note ? `<span class="badge info">${esc(T(p.note))}</span>` : "",
-  ].join("");
-  const acts = [];
-
-  // #85: the AMS says it is empty -> checking it out is the main step, putting it back stays possible
-  if (usedUp(s)) acts.push(`<button class="primary danger" data-act="empty">${L("Empty – remove")}</button>`, `<button data-act="return">${T("ret")}</button>`);
-  else if (s.status === "in_use") acts.push(`<button class="primary" data-act="return">${T("ret")}</button>`);
-  if (s.status === "empty") acts.push(`<button class="primary" data-act="return">${T("restore")}</button>`);
-  acts.push(`<button data-act="move">${T("move")}</button>`);
-  // less frequent steps go into a "…" menu (as in iOS), the main steps stay buttons
-  const more = [];
-  more.push(`<button data-act="card">${L("Share profile card")}</button>`);
-  if (s.status !== "empty") more.push(`<a class="btn" href="/labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
-  const sib = !s.in_cabinet && s.status !== "empty" && overview?.slots.flatMap((x) => x.spools)
-    .find((o) => o.product_id === s.product_id && o.in_cabinet && o.id !== s.id);
-  if (s.status !== "empty" && s.in_cabinet) more.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
-  if (s.status !== "empty" && !s.in_cabinet && s.slot_id) acts.push(`<button data-act="live" title="${sib ? L("Swaps with the spool on {0}", esc(sib.slot_id)) : L("Gets a free fixed slot")}">${L("To live stock")}${sib ? `<small>${L("swap with {0}", esc(sib.slot_id))}</small>` : ""}</button>`);
-  // a refill that was never opened and is not in the AMS cannot be used up
-  if (s.status !== "empty" && !usedUp(s) && !(s.is_refill && !s.ams_slot && !s.opened_at)) acts.push(`<button class="danger" data-act="empty">${T("markEmpty")}</button>`);
-  if (s.status !== "empty" && !s.is_refill) more.push(`<button data-act="weigh" title="${L("Weigh the spool to find out what's left")}">${L("Weigh")}</button>`);
-  if (!s.tray_uid && s.status !== "empty") more.push(`<button data-act="linktag" title="${L("Stick an NFC sticker on the spool and link it here")}">${L("Add tag")}</button>`);
-  // quiet extras in one row with the refill switch
-  const links = [];
-  if (s.ams_bound && s.ams_slot) links.push(`<button class="linkbtn" data-act="unassign" title="${esc(L("Assigned to the wrong AMS slot? This undoes it."))}">${L("Undo AMS assignment")}</button>`);
-  if (String(s.tray_uid || "").startsWith("NFC-")) links.push(`<button class="linkbtn" data-act="unlinktag">${L("Remove sticker tag")}</button>`);
-  if (s.status === "stored") links.push(`<button class="linkbtn" data-act="take" title="${L("Only needed if the spool doesn't go into the AMS")}">${L("Take out without AMS")}</button>`);
-  const other = LANG === "de" ? s.name_en : s.name_de;
-  el.innerHTML = `<div class="head"><button class="swbtn" data-swzoom aria-label="${esc(L("Show colour large"))}">${sw(s, "lg")}</button><div><h3>${title(s)}</h3>
-    <div class="sub">${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}</div></div></div>
-    <div class="where" title="${esc(T("slot"))}">${esc(where)}</div>${badges}
-    <div class="actions">${acts.join("")}${more.length ? `<span class="moremenu"><button type="button" class="morebtn" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>${more.join("")}</div></span>` : ""}</div>
-    <div class="spoolopts">${s.opened_at && !s.is_refill ? "" : refillSwitch(s.is_refill)}${links.join("")}</div>
-    ${usedUp(s) ? `<div class="msg">${L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
-      : s.status !== "empty" && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${T("lowRemain")}</div>` : ""}
-    ${(insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days – drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
-    ${hiddenNote(s)}
-    ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}
-    ${ageBlock(s)}${spoolFacts(s)}
-    <div class="spoolfoot"><div class="grow">${tagDetails(p.tag) || (s.tray_uid ? `<dl><dt>${T("weight")}</dt><dd>${s.weight_g || s.net_g ? esc(s.weight_g || s.net_g) + " g" : "–"}</dd></dl>${serialFold(s.tray_uid)}` : "")}</div>
-      <button class="delspool" data-act="delete" aria-label="${esc(L("Delete spool"))}" title="${esc(L("Delete spool"))} – ${esc(L("Removes the spool for good, without counting an empty spool"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg></button></div>`;
   highlight(s.slot_id, true, s.id);
   bindSpool(el, p);
 }
@@ -3901,13 +3823,6 @@ RAIL_AUTO.forEach((m) => m.addEventListener?.("change", applyRail));
 let railT; addEventListener("resize", () => { clearTimeout(railT); railT = setTimeout(applyRail, 150); });
 document.querySelectorAll("[data-rail-opt]").forEach((b) => (b.onclick = () => { setPref("navrail", b.dataset.railOpt); applyRail(); }));
 applyRail();
-function applyDetail() { document.querySelectorAll("[data-det-opt]").forEach((b) => b.classList.toggle("on", b.dataset.detOpt === (newDetail() ? "new" : "classic"))); }
-document.querySelectorAll("[data-det-opt]").forEach((b) => (b.onclick = () => {
-  setPref("detailView", b.dataset.detOpt); applyDetail();
-  if (panel) render();
-  if (catSheet && !catSheet.info) openCatSheet(catSheet.pid, catSheet.p);
-}));
-applyDetail();
 $("#filmbtn") && ($("#filmbtn").onclick = () => openDesignFilm({ version: pref("seenVersion", ""), poster: false }));
 function fillSettings() {
   const st = SET(), set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
@@ -5044,19 +4959,6 @@ function pcheck(pid) {
       ${sp ? sw(sp) : ""}<span class="grow">${esc(r.slot.replace("AMS 1 · ", ""))} · ${ST[r.state][1]} <span class="sub">(${Math.round(r.need_g)} g${r.have_g != null ? " " + L("of approx. {0} g", r.have_g) : ""})</span>${backup}${spare}</span></li>`;
   }).join("")}</ul>`;
 }
-// remaining time or finishing time; a tap switches between them (remembered per device)
-let etaClock = pref("etaClock", "0") === "1";
-function etaHtml(min) {
-  if (!etaClock) return `<button class="eta" data-eta title="${esc(L("Show finishing time"))}">${L("{0} left", fmtMin(min))}</button>`;
-  const end = new Date(Date.now() + min * 60000), today = new Date(), tom = new Date(); tom.setDate(today.getDate() + 1);
-  const t = fmtTime(end), lab = end.toDateString() === today.toDateString() ? L("done at {0}", t)
-    : end.toDateString() === tom.toDateString() ? L("done tomorrow at {0}", t) : L("done on {0} at {1}", fmtDay(end), t);
-  return `<button class="eta" data-eta title="${esc(L("Show remaining time"))}">${lab}</button>`;
-}
-document.addEventListener("click", (e) => {
-  if (!e.target.closest("[data-eta]")) return;
-  e.stopPropagation(); etaClock = !etaClock; setPref("etaClock", etaClock ? "1" : "0"); drawPrinter();
-}, true);
 function fmtMin(m) { return m == null ? "" : m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; }
 // camera image: its own element so the 10-second redraw does not interrupt the stream
 const cam = { want: false, t: null, since: 0, open: true, pid: "", big: false, box: null };   // shown whenever the printer card is unfolded; folding the card brings it back
@@ -5160,9 +5062,6 @@ const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.in
 function pcls(p) { return p.state === "failed" || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" ? "ok" : ""; }
 function pfull(p) {
   const active = PACTIVE.includes(p.state);
-  const temps = (p.temps || []).filter((t) => t.cur != null).map((t) =>
-    `<span><span class="sub">${esc(tr(t.label))}</span><span>${Math.round(t.cur)}°${t.tar ? `<span class="sub">/${Math.round(t.tar)}°</span>` : ""}</span></span>`).join("");
-  const air = p.air ? `<span><span class="sub">${L("Air")}</span><span>${esc(tr(p.air))}</span></span>` : "";
   const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
     Camera: L("Camera"), "AMS lite": "AMS lite", "AMS HT": "AMS HT", "Hotend rack": L("Hotend rack"), "Air filter": L("Air filter") };
   const area = (m) => m.area ? ` (${esc(areas[m.area] || m.area)})` : "";
@@ -5179,26 +5078,20 @@ function pfull(p) {
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${L("Hotend-Rack")} <span class="sub">${L("{0} of {1} used", p.rack.filter((n) => !n.empty).length, p.rack.length)}</span></summary>
       <ul>${(p.mounted || []).map(noz).join("")}${p.rack.map(noz).join("")}</ul></details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
-  if (newDetail()) {
-    // the new design: the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
-    const meta = active ? [p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", tr(p.speed)].filter(Boolean).join(" · ")
-      : L(p.state === "finish" ? "Print finished" : "Print cancelled");
-    const tv = (t) => `${Math.round(t.cur)}°${t.tar ? `<small>/${Math.round(t.tar)}°</small>` : ""}`;
-    const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t))), p.air ? detTile(L("Air"), esc(tr(p.air))) : ""].filter(Boolean);
-    return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b>${meta ? `<span class="sub">${esc(meta)}</span>` : ""}</div>
-      ${active ? jobTiles(p) : ""}</div>` : ""}
-      ${msgs}${pcheck(p.id)}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${pext(p)}${rack.replace('<details class="rack"', '<details class="rack dfold"')}`;
-  }
-  return `${showJob ? `<div class="pjob"><div class="optrow"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b><b>${p.progress != null ? Math.round(p.progress) + " %" : ""}</b></div>
-      <div class="bar"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></div>
-      <div class="sub">${active ? [p.remaining_min != null ? etaHtml(p.remaining_min) : "", p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", tr(p.speed)].filter(Boolean).join(" · ") : L(p.state === "finish" ? "Print finished" : "Print cancelled")}</div></div>` : ""}
-    ${msgs}${pcheck(p.id)}<div class="ptemps">${temps}${air}</div>${pext(p)}${rack}`;
+  // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
+  const meta = active ? [p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", tr(p.speed)].filter(Boolean).join(" · ")
+    : L(p.state === "finish" ? "Print finished" : "Print cancelled");
+  const tv = (t) => `${Math.round(t.cur)}°${t.tar ? `<small>/${Math.round(t.tar)}°</small>` : ""}`;
+  const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t))), p.air ? detTile(L("Air"), esc(tr(p.air))) : ""].filter(Boolean);
+  return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead"><b class="grow jobname${jobNameFull ? " full" : ""}" title="${esc(p.name || "")}" data-full="${esc(p.name || L("Print job"))}">${esc(p.name || L("Print job"))}</b>${meta ? `<span class="sub">${esc(meta)}</span>` : ""}</div>
+    ${active ? jobTiles(p) : ""}</div>` : ""}
+    ${msgs}${pcheck(p.id)}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${pext(p)}${rack.replace('<details class="rack"', '<details class="rack dfold"')}`;
 }
 function pext(p) {
   const ext = (overview?.ams || []).filter((t) => isExt(t) && t.printer === p.id);
   // #119: folds like the hotend rack; most with an AMS never use the external holder (open by default only when a spool is assigned)
   const used = ext.filter((t) => t.spool).length, open = extOpen === "" ? used > 0 : extOpen === "1";
-  return ext.length ? `<div class="ams open pext${newDetail() ? " pextnew" : ""}"><details class="pextd${newDetail() ? " dfold" : ""}" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
+  return ext.length ? `<div class="ams open pext pextnew"><details class="pextd dfold" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
 }
 // the new design: progress and finishing time as two tiles (folded card and open card alike)
 function jobTiles(p) {
@@ -5218,9 +5111,7 @@ function pmini(p) {
   if (!PACTIVE.includes(p.state)) return "";
   const j = (overview?.jobs || []).find((x) => x.printer === p.id && x.active);
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
-  if (newDetail()) return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
-  return `<div class="pmini ${bad ? "warn" : ""}"><div class="bar"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></div>
-    <span class="sub">${p.progress != null ? Math.round(p.progress) + " %" : ""}${p.remaining_min != null ? " · " + etaHtml(p.remaining_min) : ""}${bad ? " · ⚠︎ " + L("Filament running low") : ""}</span></div>`;
+  return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
 }
 // #169: the printer's own picture (Options › Printer) or the drawn standard printer
 const printerPic = (p) => p?.image ? `<img class="printerpic own" src="/api/printer/${encodeURIComponent(p.id)}/image?v=${p.image}" alt="" aria-hidden="true">` : PRINTER_SVG;
@@ -5790,8 +5681,6 @@ function drawStatsView() {
     if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault(); monthPrints(b.dataset.month);
   }));
-  box.querySelectorAll("ul.prints [data-pdel]").forEach((b) => (b.onclick = () => delPrint(b.closest("li"))));
-  box.querySelectorAll("ul.prints [data-pren]").forEach((b) => (b.onclick = () => renamePrint(b.closest("li"))));
   bindPrintRows(box);
   if ($("#phline")) { $("#phline").onchange = () => { phSel = +$("#phline").value; drawPriceChart(); }; drawPriceChart(); }
   box.querySelectorAll("[data-goord]").forEach((b) => (b.onclick = () => {
@@ -5901,35 +5790,14 @@ function drawPriceChart() {
 }
 // one recorded print; a click opens the filaments it used with grams and cost (detail rows from stats.py)
 const printLi = (p, withPrinter) => `<li data-print="${p.id}" class="prow" tabindex="0" aria-expanded="false"><span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${withPrinter && p.printer ? " · " + esc(p.printer) : ""}${p.state === "failed" ? " · " + L("cancelled") : ""}${p.project ? ` · <span class="pprojtag">${esc(p.project)}</span>` : ""}</span></span>`
-  + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${newDetail() ? CHEV : prenBtn() + pdelBtn()}</li>`;   // 1.1: the card has rename and remove
-function printDetail(p) {
-  const rows = (p.detail || []).filter((x) => x.grams > 0);
-  const names = [...new Set((statsData?.projects || []).map((x) => x.name))];
-  const proj = `<div class="pproj"><span class="sub">${L("Project")}</span><input data-pproj="${p.id}" list="projnames" value="${esc(p.project || "")}" placeholder="${esc(L("e.g. Gift for Alex"))}" maxlength="80" autocomplete="off">
-    <datalist id="projnames">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><button class="small" data-pprojsave="${p.id}">${L("Save")}</button></div>`;
-  const fix = `<button class="small" data-pusage="${p.id}">${rows.length ? L("Change amounts") : L("Add amounts")}</button>`;
-  if (!rows.length) return `<li class="pdet"><p class="sub">${esc(L("No amounts were read from the print file, so usage and cost are unknown."))} ${fix}</p>${proj}</li>`;
-  return `<li class="pdet">${proj}${p.note === "hand" ? `<p class="sub">${L("Amounts entered by hand.")} ${fix}</p>` : ""}<ul>${rows.map((x) => `<li>${x.line ? sw(x) : sw("transparent", "none")}<span class="grow">${x.line ? `${esc(x.line)} ${esc(cname(x))}` : esc(L("Unknown spool"))}${x.slot ? `<span class="sub">${esc(tr(x.slot))}</span>` : ""}</span>`
-    + `<b>${gkg(x.grams)}</b><span class="pcost">${x.cost != null ? money(x.cost) : `<span class="sub" title="${esc(L("No price set for this spool"))}">${L("no price")}</span>`}</span></li>`).join("")}</ul></li>`;
-}
+  + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${CHEV}</li>`;   // the card has rename and remove
 function bindPrintRows(box, list) {
   box.querySelectorAll("ul.prints li.prow").forEach((li) => (li.onclick = li.onkeydown = (e) => {
     if (e.target.closest("button")) return;
     if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     const p = (list || statsData?.prints || []).find((x) => x.id === +li.dataset.print); if (!p) return;
-    if (newDetail()) return openPrintSheet(p, list, li);
-    const nx = li.nextElementSibling;
-    if (nx?.classList.contains("pdet")) { nx.remove(); li.setAttribute("aria-expanded", "false"); return; }
-    li.insertAdjacentHTML("afterend", printDetail(p)); li.setAttribute("aria-expanded", "true");
-    const inp = li.nextElementSibling.querySelector("[data-pproj]"), btn = li.nextElementSibling.querySelector("[data-pprojsave]");
-    const save = async () => {
-      try { await api(`/api/prints/${p.id}`, { method: "PATCH", body: { project: inp.value.trim() } }); } catch (err) { toast(tr(err.message)); return; }
-      p.project = inp.value.trim() || null; toast(L("Saved")); loadStatsView();
-    };
-    btn.onclick = save; inp.onkeydown = (ev) => { if (ev.key === "Enter") save(); };
-    const fx = li.nextElementSibling.querySelector("[data-pusage]");
-    if (fx) fx.onclick = () => usageEditor(li.nextElementSibling, p, list);
+    openPrintSheet(p, list, li);
   }));
 }
 // the new print card: head with the printer, "Add amounts" / "Change amounts", usage and cost as tiles,
@@ -6008,7 +5876,6 @@ async function printSheetAct(b) {
   }
   if (a === "delete") {
     if (!await removePrint(p)) return;
-    if (ps.li?.nextElementSibling?.classList.contains("pdet")) ps.li.nextElementSibling.remove();
     ps.li?.remove(); const i = ps.list?.indexOf(p); if (i >= 0) ps.list.splice(i, 1);
     closePrintSheet(); loadStatsView();
     return;
@@ -6067,7 +5934,6 @@ function usageEditor(det, p, list, done) {
   };
 }
 // rename a recorded print: the job name from the printer does not always fit
-const prenBtn = () => `<button class="pdel pren" data-pren title="${esc(L("Rename"))}" aria-label="${esc(L("Rename"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`;
 // asks for the new name and stores it; true if it changed
 async function savePrintName(p) {
   const name = await ask(L("New name for this print:"), { title: L("Rename print"), ok: L("Save"), input: { value: p.name || "", placeholder: L("Print job") } });
@@ -6075,14 +5941,7 @@ async function savePrintName(p) {
   try { await api(`/api/prints/${p.id}`, { method: "PATCH", body: { name: name.trim() } }); } catch (e) { toast(tr(e.message)); return false; }
   p.name = name.trim(); return true;
 }
-async function renamePrint(li, list) {
-  const p = (list || statsData?.prints || []).find((x) => x.id === +li.dataset.print); if (!p) return;
-  if (!await savePrintName(p)) return;
-  const t = li.querySelector(".grow"); if (t?.firstChild) t.firstChild.textContent = p.name || L("Print job");
-  if (!list) loadStatsView();
-}
 // remove a single recorded print from the statistics (a wrong value, a test print ...)
-const pdelBtn = () => `<button class="pdel" data-pdel title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
 // asks first, then removes the print from the statistics; true if it is gone
 async function removePrint(p) {
   if (!await askConfirm(L("Remove “{0}” ({1}, {2}) from the statistics? Usage and cost of this print no longer count. Your spools stay as they are.",
@@ -6090,15 +5949,7 @@ async function removePrint(p) {
   try { await api(`/api/prints/${p.id}`, { method: "DELETE" }); } catch (e) { toast(e.message); return false; }
   toast(L("Print removed from the statistics")); return true;
 }
-async function delPrint(li, list) {
-  const p = (list || statsData?.prints || []).find((x) => x.id === +li.dataset.print); if (!p) return;
-  if (!await removePrint(p)) return false;
-  if (li.nextElementSibling?.classList.contains("pdet")) li.nextElementSibling.remove();
-  li.remove();
-  loadStatsView();
-  return true;
-}
-// all prints of one month (tap on a bar), each with its own delete button
+// all prints of one month (tap on a bar); a tap on one opens its card (rename, remove)
 async function monthPrints(month) {
   let list; try { list = await api(`/api/prints?month=${month}`); } catch (e) { toast(e.message); return; }
   const d = new Date(+month.slice(0, 4), +month.slice(5) - 1, 1);
@@ -6108,12 +5959,7 @@ async function monthPrints(month) {
   wrap.innerHTML = `<div class="dlg monthdlg" role="dialog" aria-modal="true"><h3>${esc(d.toLocaleDateString(LOCALE, { month: "long", year: "numeric" }))}</h3>
     <ul class="shop prints">${rows()}</ul><div class="actions"><span class="grow"></span><button class="primary" data-dok>${esc(L("Close"))}</button></div></div>`;
   const close = () => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
-  const bind = () => { wrap.querySelectorAll("[data-pdel]").forEach((b) => (b.onclick = async () => {
-    const li = b.closest("li"), id = +li.dataset.print;
-    if (await delPrint(li, list)) { list = list.filter((x) => x.id !== id); if (!list.length) wrap.querySelector("ul").innerHTML = rows(); }
-  }));
-    wrap.querySelectorAll("[data-pren]").forEach((b) => (b.onclick = async () => { await renamePrint(b.closest("li"), list); loadStatsView(); }));
-    bindPrintRows(wrap, list); };
+  const bind = () => bindPrintRows(wrap, list);
   wrap.onclick = (e) => { if (e.target === wrap || e.target.closest("[data-dok]")) close(); };
   wrap.onkeydown = (e) => { if (e.key === "Escape") close(); };
   document.body.append(wrap); bind();
