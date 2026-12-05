@@ -4017,6 +4017,42 @@ async function saveSettings(patch) {
   catch (e) { toast(e.message); fillSettings(); }   // switches that flipped before the save show the stored value again
 }
 // ------------------------------------------------------------ cabinet layout editor
+// pieces of the editor cards: delete icon, +/- stepper, two-way segment, switch row, slot code chips
+const CE_TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10.2 10.8v5.2M13.8 10.8v5.2"/></svg>';
+const ceDel = (attr, off) => `<button type="button" class="ceicon" ${attr}${off ? " disabled" : ""} title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}">${CE_TRASH}</button>`;
+const ceStep = (attr, v, min, max, ph = "") => `<span class="cestep"><button type="button" data-step="-1" aria-label="${esc(L("Decrease"))}">−</button>` +
+  `<input ${attr} type="number" min="${min}" max="${max}" inputmode="numeric" value="${v ?? ""}" placeholder="${esc(ph)}"><button type="button" data-step="1" aria-label="${esc(L("Increase"))}">+</button></span>`;
+const ceSeg = (f, cur, opts) => `<div class="seg on-always ceseg" role="group">${opts.map(([v, t, tip]) =>
+  `<button type="button" data-seg="${f}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}"${tip ? ` title="${esc(tip)}"` : ""}>${t}</button>`).join("")}</div>`;
+const ceRow = (attr, on, title, hint) => `<label class="tgl cerow"><span class="cerowt">${title}${hint ? `<small>${hint}</small>` : ""}</span>` +
+  `<input type="checkbox" role="switch" ${attr} ${on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`;
+const ceCodes = (parts) => parts.map((x) => x === "…" ? `<span class="cedots">…</span>` : `<code>${esc(x)}</code>`).join("");
+// the +/- buttons change the field and then act like typing into it
+function ceSteppers(box) {
+  box.querySelectorAll(".cestep [data-step]").forEach((b) => (b.onclick = () => {
+    const i = b.parentNode.querySelector("input"), v = Math.min(+i.max, Math.max(+i.min, (+i.value || 0) + +b.dataset.step));
+    if (String(v) === i.value) return;
+    i.value = v; i.dispatchEvent(new Event("change"));
+  }));
+}
+// a small sketch of the storage in the card's head: rods or levels with the occupied slots
+function cabThumb(c) {
+  const R = Math.max(1, Math.min(+c.rows || 3, 8)), P = Math.max(1, Math.min(+c.per_row || 5, 12)), W = 60, H = 46, lvl = c.unit === "level";
+  const occ = new Set((overview?.slots || []).filter((s) => c.key && s.cabinet === c.key && s.kind === "cabinet" && s.pos < SLOT_BACK && s.spools.length).map((s) => `${s.row}-${s.pos}`));
+  const rh = (H - 8) / R, pw = (W - 10) / P;
+  let out = "";
+  for (let r = 1; r <= R; r++) {
+    const top = 4 + (r - 1) * rh, y = lvl ? top + rh - 1 : top + rh / 2;
+    if (c.lower_from && r === +c.lower_from) out += `<line class="thd" x1="3" x2="${W - 3}" y1="${top}" y2="${top}"/>`;
+    out += `<line class="thl" x1="4" x2="${W - 4}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    for (let p = 1; p <= P; p++) {
+      const w = lvl ? pw * .72 : Math.max(1.6, pw * .34), h = lvl ? rh * .62 : rh * .7, x = 5 + (p - 1) * pw + (pw - w) / 2;
+      out += `<rect class="ths${occ.has(`${r}-${p}`) ? " on" : ""}" x="${x.toFixed(1)}" y="${(lvl ? y - h - .6 : y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(w, h) / 2.6}"/>`;
+    }
+  }
+  return `<span class="cethumb${c.dry ? " dry" : ""}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${out}</svg></span>`;
+}
+const RES_THUMB = '<span class="cethumb resthumb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v10.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 18.7z"/><path d="M3 5.2h18v3.3H3z"/><path d="M9.5 12h5"/></svg></span>';
 let cabDraft = null;   // working copy while there are unapplied changes
 let resDraft = null;   // #174: the same for the reserves without storage unit
 function resEdits() { return resDraft || JSON.parse(JSON.stringify(SET().reserves || [])); }
@@ -4030,16 +4066,17 @@ function drawResEditor() {
   box.innerHTML = `<h4>${L("Reserves")}</h4>
     <p class="sub">${L("For spare spools of colors that already have a slot. A reserve belongs to a storage (e.g. a spare compartment in the cabinet) or has a place of its own (e.g. a box in the basement).")}</p>` +
     list.map((r, i) => `<div class="cabedit resedit" data-ri="${i}">
-      <div class="cehead"><b>${esc(r.name || L("New reserve"))}</b><span class="sub">${esc(r.cab && cabs.find((c) => c.key === r.cab) ? L("in {0}", cabs.find((c) => c.key === r.cab).name) : L("place of its own"))} · ${esc(Lp(+r.areas || 1, "{0} reserve area", "{0} reserve areas"))}${occ(r.key) ? " · " + esc(Lp(occ(r.key), "{0} spool", "{0} spools")) : ""}</span>
-        <button class="small danger" data-rdel="${i}">${L("Delete")}</button></div>
+      <div class="cehead">${RES_THUMB}<span class="cetitle"><b>${esc(r.name || L("New reserve"))}</b><span class="sub">${esc(r.cab && cabs.find((c) => c.key === r.cab) ? L("in {0}", cabs.find((c) => c.key === r.cab).name) : L("place of its own"))} · ${esc(Lp(+r.areas || 1, "{0} reserve area", "{0} reserve areas"))}${occ(r.key) ? " · " + esc(Lp(occ(r.key), "{0} spool", "{0} spools")) : ""}</span></span>
+        ${ceDel(`data-rdel="${i}"`)}</div>
       <div class="cegrid">
         <label>${L("Name")}<input data-rf="name" value="${esc(r.name || "")}" maxlength="24" placeholder="${L("e.g. Box in the basement")}"></label>
         <label>${L("Code for slot codes")}<input data-rf="code" value="${esc(r.code || "")}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. K")}"></label>
         <label>${L("Belongs to")}<select data-rf="cab"><option value="">${L("Own place")}</option>${cabs.map((c) => `<option value="${esc(c.key)}" ${r.cab === c.key ? "selected" : ""}>${esc(c.name || c.code)}</option>`).join("")}</select></label>
-        <label>${L("Reserve areas")}<input data-rf="areas" type="number" min="1" max="9" inputmode="numeric" value="${r.areas || 1}"></label>
+        <label>${L("Reserve areas")}${ceStep('data-rf="areas"', r.areas || 1, 1, 9)}</label>
       </div>
-      <div class="ceswitches"><label class="tgl"><input type="checkbox" role="switch" data-rf="dry" ${r.dry ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Dry zone")}</label></div>
-      <div class="ceprev">${L("Slot codes:")} ${esc(LET().res)}-${esc(r.code || "?")}1${(+r.areas || 1) > 1 ? ` … ${esc(LET().res)}-${esc(r.code || "?")}${+r.areas}` : ""}</div></div>`).join("");
+      <div class="celist">${ceRow('data-rf="dry"', r.dry, L("Dry zone"), L("Kept especially dry: PETG, TPU, ABS and the like go here first."))}</div>
+      <div class="ceprev"><span class="cecodes"><span class="sub">${L("Slot codes")}</span>${ceCodes([`${LET().res}-${r.code || "?"}1`, ...((+r.areas || 1) > 1 ? ["…", `${LET().res}-${r.code || "?"}${+r.areas}`] : [])])}</span></div></div>`).join("");
+  ceSteppers(box);
   box.querySelectorAll("[data-rf]").forEach((el) => (el.onchange = () => {
     const d = resEdits(), i = +el.closest("[data-ri]").dataset.ri, f = el.dataset.rf;
     d[i][f] = el.type === "checkbox" ? el.checked : f === "areas" ? +el.value || 1 : f === "code" ? el.value.toUpperCase().trim() : el.value;
@@ -4096,33 +4133,41 @@ function drawCabEditor() {
     const sample = `${c.code || "?"}-${rowLab(c, 1)}-${c.per_row >= 10 ? "01" : "1"}`;
     const occ = c.key ? occupiedIn(c.key) : 0, res = resIn(c.key);
     const lvl = c.unit === "level";
+    const last = `${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`;
     return `<div class="cabedit" data-i="${i}">
-      <div class="cehead"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && res.length ? " + " + Lp(res.length, "{0} reserve", "{0} reserves") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span>
-        <button class="small danger" data-cedel="${i}" ${list.length < 2 ? "disabled" : ""}>${L("Delete")}</button></div>
+      <div class="cehead">${cabThumb(c)}<span class="cetitle"><b>${esc(c.name || L("New storage"))}</b><span class="sub">${cabFilled(c) ? L("{0} slots", c.rows * c.per_row * (c.depth === 2 ? 2 : 1)) : ""}${cabFilled(c) && res.length ? " + " + Lp(res.length, "{0} reserve", "{0} reserves") : ""}${occ ? " · " + L("{0} used", occ) : ""}</span></span>
+        ${ceDel(`data-cedel="${i}"`, list.length < 2)}</div>
       <div class="cegrid">
         <label>${L("Name")}<input data-f="name" value="${esc(c.name)}" maxlength="24" placeholder="${L("e.g. Cabinet")}"></label>
         <label>${L("Code for slot codes")}<input data-f="code" value="${esc(c.code)}" maxlength="3" autocapitalize="characters" placeholder="${L("e.g. S")}"></label>
         <label>${L("Purpose / label")}<input data-f="label" value="${esc(c.label || "")}" maxlength="24" placeholder="${L("e.g. PLA")}"></label>
       </div>
       <div class="cesec">${L("Structure")}</div>
-      <div class="cegrid">
-        <label>${L("Divided into")}<select data-f="unit">${[["rod", "Rod"], ["level", "Level"]].map(([u, name]) => `<option value="${u}" ${c.unit === u ? "selected" : ""}>${L(name)}</option>`).join("")}</select></label>
-        <label>${L(lvl ? "Number of levels" : "Number of rods")}<input data-f="rows" type="number" min="1" max="26" inputmode="numeric" value="${c.rows}" placeholder="${L("e.g. {0}", 3)}"></label>
-        <label>${L(lvl ? "Slots per level" : "Slots per rod")}<input data-f="per_row" type="number" min="1" max="40" inputmode="numeric" value="${c.per_row}" placeholder="${L("e.g. {0}", 6)}"></label>
-        <label>${L(lvl ? "Rows per level" : "Rows per rod")}<select data-f="depth"><option value="1" ${c.depth !== 2 ? "selected" : ""}>${L("1 row")}</option><option value="2" ${c.depth === 2 ? "selected" : ""}>${L("2 rows (front and back)")}</option></select></label>
-        <label>${L("Numbering")}<select data-f="numbering"><option value="num" ${c.numbering !== "alpha" ? "selected" : ""}>1, 2, 3 …</option><option value="alpha" ${c.numbering === "alpha" ? "selected" : ""}>A, B, C …</option></select></label>
+      <div class="cegrid ceshape">
+        <label>${L("Divided into")}${ceSeg("unit", c.unit || "rod", [["rod", L("Rod")], ["level", L("Level")]])}</label>
+        <label>${L(lvl ? "Number of levels" : "Number of rods")}${ceStep('data-f="rows"', c.rows, 1, 26, L("e.g. {0}", 3))}</label>
+        <label>${L(lvl ? "Slots per level" : "Slots per rod")}${ceStep('data-f="per_row"', c.per_row, 1, 40, L("e.g. {0}", 6))}</label>
+        <label>${L(lvl ? "Rows per level" : "Rows per rod")}${ceSeg("depth", c.depth === 2 ? 2 : 1, [[1, L("1 row")], [2, L("2 rows"), L("2 rows (front and back)")]])}</label>
+        <label>${L("Numbering")}${ceSeg("numbering", c.numbering === "alpha" ? "alpha" : "num", [["num", "1, 2, 3"], ["alpha", "A, B, C"]])}</label>
         <label>${L(lvl ? "Divider above level" : "Divider above rod")}<select data-f="lower_from"><option value="0">${L("no divider")}</option>${Array.from({ length: Math.max(0, c.rows - 1) }, (_, k) => k + 2).map((r) => `<option value="${r}" ${c.lower_from === r ? "selected" : ""}>${rowLab(c, r)}</option>`).join("")}</select></label>
       </div>
-      <div class="ceswitches">
-        <span class="cesw"><label class="tgl"><input type="checkbox" role="switch" data-f="dry" ${c.dry ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
-        ${c.lower_from ? `<span class="cesw"><label class="tgl"><input type="checkbox" role="switch" data-f="lower_beside" ${c.lower_beside ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Show the lower part on the right")}</label><span class="sub">${L("Only when the screen is wide enough.")}</span></span>` : ""}
-      </div>
-      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}><span>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample + LET().back)}` : ""}${res.length ? ` · ${L("Reserve")} ${res.map((r) => esc(LET().res) + "-" + esc(r.code || "?") + "1").join(", ")}` : ""}</span><button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
+      <div class="celist">${ceRow('data-f="dry"', c.dry, L("Dry zone"), L("Kept especially dry: PETG, TPU, ABS and the like go here first."))}${c.lower_from ? ceRow('data-f="lower_beside"', c.lower_beside, L("Show the lower part on the right"), L("Only when the screen is wide enough.")) : ""}</div>
+      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}><span class="cecodes"><span class="sub">${L("Slot codes")}</span>${ceCodes([sample, "…", last])}${c.depth === 2 ? `<span class="sub">${L("back")}</span>${ceCodes([sample + LET().back])}` : ""}${res.length ? `<span class="sub">${L("Reserve")}</span>${ceCodes(res.map((r) => `${LET().res}-${r.code || "?"}1`))}` : ""}</span><button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
     </div>`;
   }).join("");
-  $("#cabeditor").querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
-    const d = cabEdits(), i = +el.closest(".cabedit").dataset.i, f = el.dataset.f, before = { ...d[i] };
-    d[i][f] = el.type === "checkbox" ? el.checked : el.type === "number" && el.value === "" ? "" : el.type === "number" || f === "lower_from" || f === "depth" ? +el.value : f === "code" ? el.value.toUpperCase().trim() : el.value;
+  const ed = $("#cabeditor");
+  ceSteppers(ed);
+  ed.querySelectorAll("[data-seg]").forEach((b) => (b.onclick = () => {
+    if (b.classList.contains("on")) return;
+    cabSet(+b.closest(".cabedit").dataset.i, b.dataset.seg, b.dataset.seg === "depth" ? +b.dataset.v : b.dataset.v);
+  }));
+  ed.querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
+    const f = el.dataset.f;
+    cabSet(+el.closest(".cabedit").dataset.i, f, el.type === "checkbox" ? el.checked : el.type === "number" && el.value === "" ? "" : el.type === "number" || f === "lower_from" || f === "depth" ? +el.value : f === "code" ? el.value.toUpperCase().trim() : el.value);
+  }));
+  function cabSet(i, f, v) {
+    const d = cabEdits(), before = { ...d[i] };
+    d[i][f] = v;
     // its reserves follow a new code or name while they still carry the old one (e.g. in the setup assistant)
     if ((f === "code" || f === "name") && before.key && resIn(before.key).length) {
       const r = resEdits();
@@ -4133,10 +4178,7 @@ function drawCabEditor() {
       resDraft = r;
     }
     cabDraft = d; drawCabEditor(); notApplied();
-  }));
-  $("#cabeditor").querySelectorAll("[data-dryhelp]").forEach((b) => (b.onclick = () => ask(`<p>${esc(L("Mark a storage as dry zone if it is kept especially dry, e.g. a closed box with desiccant."))}</p>
-    <p>${esc(L("PixxelSpool then suggests it for materials that absorb moisture quickly, such as PETG, TPU, ABS, ASA and PA. PLA goes to the other storages."))}</p>`,
-    { block: true, noCancel: true, title: L("Dry zone"), ok: L("Got it") })));
+  }
   $("#cabeditor").querySelectorAll("[data-ceshow]").forEach((b) => (b.onclick = () => cabPreview(cabEdits()[+b.dataset.ceshow])));
   $("#cabeditor").querySelectorAll("[data-cedel]").forEach((b) => (b.onclick = () => {
     const d = cabEdits(), c = d[+b.dataset.cedel];
