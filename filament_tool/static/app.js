@@ -2895,18 +2895,20 @@ function showSpool(spool, tag = null, msg = "", note = "") { panel = { kind: "sp
 
 const lastTyped = {};   // last price typed per line (for several spools of one delivery in a row)
 function renderNew(el, p) {
-  const pr = p.product, t = p.tag, slot = p.slot_id;
+  const pr = p.product, t = p.tag;
+  // delivery scan with "all into the reserve" (idea by mohoel): the spare place instead of a free rod
+  const toRes = !!(deliv?.reserve && p.in_cabinet && p.reserve_id), slot = toRes ? p.reserve_id : p.slot_id;
   const ord = (insights?.shopping?.noted || []).filter((x) => x.id === pr.id && x.state === "ordered")
     .sort((a, b) => (a.order || "").localeCompare(b.order || ""))[0];   // #64: price from the order (#69: oldest first)
   el.innerHTML = `<div class="head">${sw(pr.hex || pr.colors ? pr : "#" + t.color_rgba.slice(0, 6), "lg")}<div>
     <h3>${title(pr)}</h3><div class="sub">${T("newSpool")} · ${pr.brand ? esc(pr.brand) : "Bambu " + esc(pr.bambu_no ?? "–")}</div></div></div>
-    <div class="sub">${p.in_cabinet ? T("proposeCab") : T("proposeOverflow")}</div>
+    <div class="sub">${p.in_cabinet && !toRes ? T("proposeCab") : T("proposeOverflow")}</div>
     <div class="where">${esc(slot)}</div>
     <div class="spoolopts">${refillSwitch(!!ord?.refill)}</div>
     <label class="pricein"><span class="sub">${L("Price (optional)")}</span><input id="newprice" inputmode="decimal" data-money value="${esc(ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"> ${esc(SET().currency || "€")}</label>
     ${ord?.price != null ? `<p class="sub">${L("Price from your order (shipping and credits included).")}</p>` : ""}
     <div class="actions"><button class="primary" id="store">${T("storeHere")}</button>
-      <button id="other">${T("otherSlot")}</button></div>
+      ${p.in_cabinet && p.reserve_id && !toRes ? `<button id="toreserve">${L("To reserve")}</button>` : ""}<button id="other">${T("otherSlot")}</button></div>
     ${p.msg ? `<div class="msg err">${esc(p.msg)}</div>` : ""}${tagDetails(t)}`;
   highlight(slot);
   if (p.lastPrice === undefined) api(`/api/prices/last/${pr.id}`).then((r) => { if (panel === p) { p.lastPrice = r.price; const i = $("#newprice"); if (i && r.price != null) i.placeholder = L("last {0}", priceStr(r.price)); } }).catch(() => {});
@@ -2918,10 +2920,11 @@ function renderNew(el, p) {
         body: { tag: t, product_id: pr.id, slot_id: slotId, is_refill: $("#refill")?.checked, price, manual } });
       // delivery scan: remember where each spool went, the bar lists it
       if (deliv) { deliv.where = deliv.where || {}; (deliv.where[pr.id] = deliv.where[pr.id] || []).push(s.slot_id || slotId); setPref("deliv", JSON.stringify(deliv)); }
-      showSpool(s, t); toast(T("storedIn", slotId));
+      showSpool(s, t); toast(T("storedIn", s.slot_id || slotId));
     } catch (e) { panel.msg = e.message; render(); }
   };
   $("#store").onclick = () => doStore(slot);
+  if ($("#toreserve")) $("#toreserve").onclick = () => doStore(p.reserve_id);
   $("#other").onclick = () => { pick = { label: T("pickNew"), onPick: (sid) => doStore(sid, sid !== slot) }; if (view !== "storage") showView("storage"); markPick(); };
 }
 
@@ -3551,19 +3554,22 @@ function drawDelivery() {
       <span class="dbcount">${ring}<b>${got}</b><span>/${all}</span></span>
       <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized – store it, then scan the next one")) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
       <span class="chev">›</span></div>
-    ${wait ? `<div class="dbstore"><span class="dbsw">${sw(wait)}</span><span class="grow"><b>${esc(nameOf(wait))}</b> → <b class="dbslot">${esc(panel.slot_id || "–")}</b></span>
-      <button class="small" data-dbother>${T("otherSlot")}</button><button class="small primary" data-dbstore>${T("storeHere")}</button></div>` : ""}
+    ${wait ? `<div class="dbstore"><span class="dbsw">${sw(wait)}</span><span class="grow"><b>${esc(nameOf(wait))}</b> → <b class="dbslot">${esc((deliv.reserve && panel.in_cabinet && panel.reserve_id) || panel.slot_id || "–")}</b></span>
+      <button class="small" data-dbother>${T("otherSlot")}</button>${panel.in_cabinet && panel.reserve_id && !deliv.reserve ? `<button class="small" data-dbres>${L("To reserve")}</button>` : ""}<button class="small primary" data-dbstore>${T("storeHere")}</button></div>` : ""}
     <div class="dbbody">
       ${lines.length === 1 ? `<p class="sub dbline">${esc(lines[0])}${done ? "" : " · " + esc(L("price and refill come from the order"))}</p>` : ""}
       <div class="dbgrid">${rows.sort((a, b) => (a.got >= a.want) - (b.got >= b.want)).map((r) => `<div class="dbt${r.got >= r.want ? " ok" : ""}${r === wait ? " wait" : r.id === deliv.last ? " last" : ""}${placed(r) ? " placed" : ""}" title="${esc(r.name)}"${placed(r) ? ` data-dbgo="${esc(placed(r).at(-1))}"` : ""}>
         <span class="dbsw">${sw(r)}${r.got >= r.want ? `<i>✓</i>` : r === wait ? `<i>…</i>` : ""}</span><span class="dbn">${esc(lines.length === 1 ? nameOf(r) : r.name)}${r.refill || placed(r) ? `<small>${placed(r) ? `<b class="dbat">→ ${placed(r).map(esc).join(", ")}</b>${r.refill ? " · " : ""}` : ""}${r.refill ? L("Refill") : ""}</small>` : ""}</span>${r.want > 1 ? `<b>${r.got}/${r.want}</b>` : ""}</div>`).join("")}</div>
-      <div class="actions"><span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
+      <div class="actions">${done ? "" : `<label class="tgl" title="${esc(L("Spares: every spool scanned now goes to the reserve instead of a free slot"))}"><input type="checkbox" role="switch" data-dbres-all ${deliv.reserve ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("All into the reserve")}</label>`}<span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
     </div>`);
   bar.querySelector("[data-dbx]").onclick = () => { deliv = null; setPref("deliv", "null"); drawDelivery(); };
   // store right from the bar: the same as the buttons of the new spool on the left (price and refill from there)
   const st = bar.querySelector("[data-dbstore]"), ot = bar.querySelector("[data-dbother]");
   if (st) st.onclick = () => $("#store")?.click();
   if (ot) ot.onclick = () => $("#other")?.click();
+  const rs = bar.querySelector("[data-dbres]"), ra = bar.querySelector("[data-dbres-all]");
+  if (rs) rs.onclick = () => $("#toreserve")?.click();
+  if (ra) ra.onchange = () => { deliv.reserve = ra.checked; setPref("deliv", JSON.stringify(deliv)); if (panel?.kind === "new") render(); drawDelivery(); };
   bar.querySelectorAll("[data-dbgo]").forEach((t) => (t.onclick = () => { if (view !== "storage") showView("storage"); highlight(t.dataset.dbgo); }));
   const h = bar.querySelector("[data-dbmin]");
   h.onclick = () => { deliv.min = !deliv.min; setPref("deliv", JSON.stringify(deliv)); drawDelivery(); };

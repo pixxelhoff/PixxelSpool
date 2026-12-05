@@ -255,8 +255,12 @@ def handle_scan(conn: sqlite3.Connection, tag: dict) -> dict:
         slot, in_cab = propose_slot(conn, product_id)
     except InventoryError as e:     # same color already on a rod and no reserve to put this one on
         return {"kind": "duplicate", "tag": tag, "product": product, "msg": str(e)}
+    try:            # where it would go as a spare (delivery scan: "to reserve")
+        spare = slot if not in_cab else reserve_slot(conn, db.home_cabinet(product.get("line") or ""))
+    except InventoryError:
+        spare = None
     return {"kind": "new", "tag": tag, "product": product,
-            "proposal": {"slot_id": slot, "in_cabinet": in_cab}}
+            "proposal": {"slot_id": slot, "in_cabinet": in_cab, "reserve_id": spare}}
 
 
 def _apply_tag(conn: sqlite3.Connection, spool_id: int, tag: dict) -> None:

@@ -10,6 +10,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unreleased]
 
+### Hinzugefügt
+- **Lieferung in die Reserve scannen:** Eine neu gescannte Rolle kann direkt in die Reserve (**In Reserve** neben **Hier einlagern**, auch in der Lieferleiste). Mit **Alle in die Reserve** in der Lieferleiste landet jede Rolle dieser Lieferung dort. Idee: @mohoel.
+
 ### Geändert
 - Nach der Einrichtung: Erst kommt die Tour über die Oberfläche, danach die Fragen zu Rollen, die das AMS gefunden hat.
 - Einrichtungsassistent: Der Hell/Dunkel-Schalter steht nur noch auf der Begrüßungsseite.

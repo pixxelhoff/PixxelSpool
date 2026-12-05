@@ -10,6 +10,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- **Delivery scan into the reserve:** a newly scanned spool can go straight to the reserve (**To reserve** next to **Store here**, also in the delivery bar). Turn on **All into the reserve** in the delivery bar and every spool you scan for that delivery goes there. Idea: @mohoel.
+
 ### Changed
 - After the setup: the tour of the screen comes first, the questions about spools the AMS found come after it.
 - Setup wizard: the light/dark switch is only shown on the welcome page.
