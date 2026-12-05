@@ -8,6 +8,11 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+### Changed
+- Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
+
 ## [1.1.0-beta.1] – 2026-12-05
 
 A new look: Liquid Glass all over the app, a new detail view for spools, colors and prints.
