@@ -3130,3 +3130,26 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 :root.calm #boot .bootbar > i { width: 100%; opacity: .6; }
 :root.calm body:not(.booting) > #boot .bootbox { transform: none; filter: none; }
 :root.calm .dlg.askdlg { transform: none; }
+/* phone: the search no longer takes a row of its own. It rests as a round magnifier next to the bell (same size and
+   look) and springs open to the left over the logo when tapped (stays open while it has text or shows results). */
+@media (max-width: 700px) {
+  body:not(.rail):not(.railicons):not(.toptabs) header .search { order: 2; flex: 0 0 38px; width: 38px; height: 38px; margin-left: auto;
+    --swo: calc(100vw - 78px); --sw: 38px; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden]))) { --sw: var(--swo); }
+  body:not(.rail):not(.railicons):not(.toptabs) header .bell { order: 3; margin-left: 0; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .bellbtn { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search input { position: absolute; right: 0; top: 0; width: var(--sw); height: 38px;
+    background-color: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 3px var(--lg-shade);
+    transition: width .46s cubic-bezier(.3, 1.2, .5, 1), background-color .2s; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input {
+    padding: 0 !important; color: transparent; cursor: pointer; background-color: transparent; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input::placeholder { color: transparent; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search .sico { left: auto; right: calc(var(--sw) - 29px); color: var(--quiet);
+    transition: right .46s cubic-bezier(.3, 1.2, .5, 1), color .2s; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico { color: var(--ink); }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search input::-webkit-search-cancel-button { display: none; }
+  body:not(.rail):not(.railicons):not(.toptabs) header .search #results { left: auto; right: -48px; top: 46px; width: calc(var(--swo) + 48px); }
+  /* while open the field lies over logo and name: they fade out instead of peeking out at its rounded end */
+  body:not(.rail):not(.railicons):not(.toptabs) header :is(.logo, h1) { transition: opacity .2s; }
+  body:not(.rail):not(.railicons):not(.toptabs) header:has(.search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden])))) :is(.logo, h1) { opacity: 0; }
+}
