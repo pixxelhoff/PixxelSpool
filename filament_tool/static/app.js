@@ -806,23 +806,26 @@ function slideKnob(k, from, to) {   // liquid move: stretch over both positions,
   const px = (r, sq) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", transform: `scale(${sq})` });
   return k.animate([px(from, 1), { ...px(mid, 0.94), offset: 0.45 }, px(to, 1)], { duration: 460, easing: "cubic-bezier(.3,1.25,.5,1)" });
 }
+// only touch the class when it really changes: even a class that is already there counts as a change for the
+// MutationObserver below, which then measured every switch again in every frame (an endless loop that cost smooth scrolling)
+const slideCls = (g, on) => { if (g.classList.contains("slide") !== on) g.classList.toggle("slide", on); };
 function placeSegKnob(g, b, animate) {
   b = b || g.querySelector(":scope > button.on");
   let k = g.querySelector(":scope > .segknob");
-  if (!b || !b.offsetWidth) { g.classList.remove("slide"); if (k) k._at = null; return; }
+  if (!b || !b.offsetWidth) { slideCls(g, false); if (k) k._at = null; return; }
   const key = g.id || (g.classList.contains("climrange") ? "climrange" : "");   // switches that get redrawn
   if (!k) {   // a redrawn switch (e.g. the climate range) continues the slide from where the old one was
     k = Object.assign(document.createElement("span"), { className: "segknob", ariaHidden: "true" }); g.prepend(k);
     const m = key ? knobMem.get(key) : null, ago = m ? performance.now() - m.t : 1e9;
     k._at = m?.at || null;
     if (m?.from && ago < 460) {    // the old switch was mid-slide: finish that slide here
-      g.classList.add("slide"); const to = knobRect(b);
+      slideCls(g, true); const to = knobRect(b);
       Object.assign(k.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
       const a = slideKnob(k, m.from, to); if (a) a.currentTime = ago;
       k._at = to; knobMem.set(key, { ...m, at: to }); return;
     }
   }
-  g.classList.add("slide");   // positioned first: the offsets below must be measured inside the switch itself
+  slideCls(g, true);   // positioned first: the offsets below must be measured inside the switch itself
   const to = knobRect(b);
   const moved = animate && k._at && (k._at.left !== to.left || k._at.top !== to.top);
   // the glass switches and the options list: the knob lifts into a drop of glass and glides over (as in the tab bar)

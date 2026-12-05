@@ -34,6 +34,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Slot codes in English and Spanish: new installations use **RE** for reserves (RE-S1) and **B**/**F** (English) or **T**/**D** (Spanish) for the back and front row, instead of the German Ü, H and V. Existing installations keep their codes; in English or Spanish they are offered the switch once (together with the currency), and each letter can be picked on its own any time under Options › Set up storage (e.g. R instead of Ü for the reserve). Spools and history move along, printed labels then need reprinting.
 
 ### Fixed
+- Smoother scrolling, especially on 120 Hz displays (ProMotion): the colour wash behind the page no longer has to be repainted on every scroll step, cards that scroll along no longer blur their background in every frame, and the switches are no longer measured again in every frame.
 - Printer list (setup wizard and Options › Printer): your own printer picture stays inside its frame instead of sticking out at the bottom, and the printer step shows a printer icon.
 - Switches that are drawn anew right after a tap (delivery bar, storage editor, remote access and others) slide over instead of jumping. The delivery scan bar slides in when it opens and out when it closes.
 - Setup wizard, storage step: you can add reserves there now, and no reserve is created that you did not add.

@@ -1008,10 +1008,13 @@ body.selecting #storage [data-spool] { cursor: copy; }
         --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54;
         --lg-wash1: rgba(255,95,126,.10); --lg-wash2: rgba(76,141,255,.10); --lg-wash3: rgba(255,196,80,.04); }
 
-body { background: radial-gradient(900px 700px at -5% -10%, var(--lg-wash1), transparent 65%),
-                   radial-gradient(1000px 800px at 105% 110%, var(--lg-wash2), transparent 65%),
-                   radial-gradient(700px 500px at 60% 40%, var(--lg-wash3), transparent 70%), var(--bg);
-       background-attachment: fixed; }
+/* the colour wash stands still behind the page: on a fixed layer of its own instead of background-attachment: fixed,
+   which made Safari and the Mac app repaint the whole background on every scroll step (no smooth 120 Hz scrolling) */
+body { background: var(--bg); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(900px 700px at -5% -10%, var(--lg-wash1), transparent 65%),
+              radial-gradient(1000px 800px at 105% 110%, var(--lg-wash2), transparent 65%),
+              radial-gradient(700px 500px at 60% 40%, var(--lg-wash3), transparent 70%); }
 
 /* surfaces */
 aside, .tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit,
@@ -1075,6 +1078,11 @@ select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manua
   .optnav button.on { border: 0; color: var(--ink); background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
 }
 
+/* cards that scroll with the page only have the still colour wash behind them: blurring that smooth gradient changes
+   nothing you can see, but costs the graphics chip a fresh blur of every card in every scroll frame. So only what floats
+   above moving content (header, tab bar, sheets, dialogs, menus, toasts) keeps the frosted glass. */
+.tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit, .statsbody, .pill, .badge,
+body:not(.sheet) aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* slots: solid colors, softer corners */
 .slot { border-radius: 12px; }
 .pill, .badge { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -1083,7 +1091,7 @@ select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manua
 #toast { background: rgba(28,28,26,.72); color: #fff; -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
          box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.25); }
 
-@media print { body { background: #fff; } aside, .tool, header { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; } }
+@media print { body { background: #fff; } body::before { display: none; } aside, .tool, header { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; } }
 
 /* reader list: wiring and setup notes fold out per reader */
 ul.compat details.wiring { margin: 2px 0 4px; }

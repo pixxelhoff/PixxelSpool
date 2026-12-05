@@ -34,6 +34,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Platz-Codes auf Englisch und Spanisch: Neue Installationen nutzen **RE** für Reserven (RE-S1) und **B**/**F** (Englisch) bzw. **T**/**D** (Spanisch) für hintere und vordere Reihe statt der deutschen Ü, H und V. Bestehende Installationen behalten ihre Codes; auf Englisch oder Spanisch wird der Wechsel einmal angeboten (zusammen mit der Währung), und unter Optionen › Lager einrichten lässt sich jeder Buchstabe jederzeit einzeln wählen (z. B. R statt Ü für die Reserve). Rollen und Verlauf ziehen mit, gedruckte Etiketten müssen dann neu gedruckt werden.
 
 ### Behoben
+- Flüssigeres Scrollen, vor allem auf 120-Hz-Displays (ProMotion): Der Farbschimmer hinter der Seite muss nicht mehr bei jedem Scroll-Schritt neu gemalt werden, mitscrollende Karten zeichnen ihren Hintergrund nicht mehr in jedem Bild weich, und die Schalter werden nicht mehr in jedem Bild neu vermessen.
 - Druckerliste (Einrichtungsassistent und Optionen › Drucker): Ein eigenes Druckerbild bleibt in seinem Rahmen, statt unten herauszuragen, und der Drucker-Schritt zeigt ein Drucker-Symbol.
 - Schalter, die direkt nach dem Antippen neu gezeichnet werden (Lieferleiste, Lager-Editor, Fernzugriff und andere), gleiten jetzt statt zu springen. Die Leiste zum Lieferung-Einscannen gleitet beim Öffnen herein und beim Schließen hinaus.
 - Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.
