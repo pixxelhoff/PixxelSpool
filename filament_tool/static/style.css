@@ -2975,7 +2975,12 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
   .today #sortmode[hidden] { display: none; }
 }
 /* 1.1: currency picker (wizard welcome page, Options › Language and format, the one-time note) */
-.curpick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.curpick { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; flex: none; }
+@media (max-width: 520px) { .curpick { flex-wrap: wrap; } }
+/* in the options the field for another symbol keeps its place left of the buttons: choosing "Other" moves nothing */
+#curset .curpick .curother { order: -1; }
+.curpick .curother.off { display: none; }
+#curset .curpick .curother.off { display: block; visibility: hidden; }
 .curpick .curother { width: 5.5em; text-align: center; }
 .wizwelcome .wizcur { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px auto 0; flex-wrap: wrap; }
 .wizwelcome .wizcur .seg { background: var(--wiz-chip); border-radius: 11px; }

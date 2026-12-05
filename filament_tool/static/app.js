@@ -143,14 +143,14 @@ const euroOnly = () => CUR() !== "€";
 function curPick(cur) {
   const other = !CURS.includes(cur);
   return `<div class="curpick"><div class="seg on-always">${CURS.map((c) => `<button type="button" data-cur="${esc(c)}" class="${c === cur ? "on" : ""}">${esc(c)}</button>`).join("")}<button type="button" data-cur="" class="${other ? "on" : ""}">${L("Other")}</button></div>` +
-    `<input class="curother" maxlength="4" value="${other ? esc(cur) : ""}" placeholder="${esc(L("e.g. kr"))}" aria-label="${esc(L("Currency symbol"))}"${other ? "" : " hidden"}></div>`;
+    `<input class="curother${other ? "" : " off"}" maxlength="4" value="${other ? esc(cur) : ""}" placeholder="${esc(L("e.g. kr"))}" aria-label="${esc(L("Currency symbol"))}"></div>`;
 }
 const curVal = (box) => box.querySelector("[data-cur].on")?.dataset.cur || box.querySelector(".curother").value.trim() || "";
 function curBind(box, onChange) {
   const inp = box.querySelector(".curother");
   box.querySelectorAll("[data-cur]").forEach((b) => (b.onclick = () => {
     box.querySelectorAll("[data-cur]").forEach((x) => x.classList.toggle("on", x === b));
-    inp.hidden = !!b.dataset.cur;
+    inp.classList.toggle("off", !!b.dataset.cur);
     if (!b.dataset.cur) { inp.focus(); if (!inp.value.trim()) return; }
     onChange?.(curVal(box));
   }));
