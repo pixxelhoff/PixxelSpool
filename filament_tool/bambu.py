@@ -121,6 +121,9 @@ def save_printer(pid: Optional[str], name: str, ip: str, serial: str, code: Opti
     old = next((p for p in cur if p["id"] == pid), None) if pid else None
     if pid and old is None:
         raise ValueError("Printer not found")
+    if old and not code and (ip or "").strip() != old.get("ip"):
+        # the stored code only goes to the address it was entered for: whoever changes the address types it again
+        raise ValueError("Please enter the access code again for the new address")
     code = code or (old or {}).get("code") or ""
     ip, serial, code = _clean(ip, serial, code)
     if any(p.get("serial") == serial and p["id"] != pid for p in cur):
@@ -703,13 +706,20 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list) -> dict:
             return {}
         cands.sort(reverse=True)
         buf = io.BytesIO()
-        f.retrbinary("RETR " + cands[0][2], buf.write)
+
+        def take(chunk: bytes) -> None:      # a print file is a few MB; anything far bigger is not one (or not the printer)
+            if buf.tell() + len(chunk) > 400 * 1024 * 1024:
+                raise ValueError("Print file too large")
+            buf.write(chunk)
+        f.retrbinary("RETR " + cands[0][2], take)
     finally:
         try:
             f.quit()
         except Exception:
             pass
     z = zipfile.ZipFile(buf)
+    if z.getinfo("Metadata/slice_info.config").file_size > 5 * 1024 * 1024:     # a few KB normally: no zip bomb
+        raise ValueError("Print file not readable")
     root = ET.fromstring(z.read("Metadata/slice_info.config"))
     plates = root.findall("plate")
     pl = next((p for p in plates if any(m.get("key") == "index" and m.get("value") == str(plate) for m in p.findall("metadata"))),

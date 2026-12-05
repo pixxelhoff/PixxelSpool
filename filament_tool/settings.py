@@ -330,7 +330,15 @@ def save(patch: dict) -> dict:
             cur["shop_list"] = clean[:300]
         # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
         if isinstance(patch.get("orders"), list):
-            cur["orders"] = [o for o in patch["orders"] if isinstance(o, dict)][-100:]
+            def _order(o: dict) -> dict:     # numbers stay numbers (the page shows them), the rest stays as written
+                o = dict(o)
+                for k in ("total", "shipping", "credits_used", "credits_earned"):
+                    if k in o and not (isinstance(o[k], (int, float)) and not isinstance(o[k], bool) and abs(o[k]) < 1e7):
+                        o.pop(k)
+                if not isinstance(o.get("items", []), list):
+                    o["items"] = []
+                return o
+            cur["orders"] = [_order(o) for o in patch["orders"] if isinstance(o, dict)][-100:]
         if "credits" in patch:
             cur["credits"] = _clamp(patch.get("credits"), 0, 10 ** 7, 0)
         if isinstance(patch.get("parcels"), list):

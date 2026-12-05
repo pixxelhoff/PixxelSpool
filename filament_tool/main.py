@@ -5,6 +5,7 @@ User-facing texts are English; the browser translates them with filament_tool/lo
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 import os
@@ -65,6 +66,50 @@ async def log_calls(request: Request, call_next):
     return resp
 
 
+# Names under which PixxelSpool is reached at home: IP addresses, names without a dot ("pixxelspool") and names of
+# the local network. Public domains are not, because they can be pointed at the Pi by a foreign web page (DNS
+# rebinding, see below). Own names (reverse proxy, DynDNS) can be added: PIXXELSPOOL_HOSTS="spool.example.com,nas.de"
+_LOCAL_SUFFIXES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".intranet", ".localdomain", ".localhost",
+                   ".fritz.box", ".speedport.ip", ".ts.net", ".test")
+
+
+def _local_host(host: str) -> bool:
+    h = host.strip().lower()
+    if h.startswith("["):                       # [IPv6]:port
+        h = h[1:h.find("]")] if "]" in h else h[1:]
+    elif h.count(":") == 1:                     # name:port (a bare IPv6 address has several colons)
+        h = h.rsplit(":", 1)[0]
+    h = h.rstrip(".")
+    if not h or "." not in h and ":" not in h:
+        return True
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        pass
+    if h.endswith(_LOCAL_SUFFIXES):
+        return True
+    own = [x.strip().lower().lstrip(".") for x in os.environ.get("PIXXELSPOOL_HOSTS", "").split(",") if x.strip()]
+    return any(h == x or h.endswith("." + x) for x in own)
+
+
+@app.middleware("http")
+async def local_names_only(request: Request, call_next):
+    """DNS rebinding: a foreign web page can point its own domain name at the Pi's address and then talk to
+    PixxelSpool as if it were its own site, the browser lets it read the answers. Without an app password that would
+    be everything (data, backups with the printer's access code, factory reset). So without a password only names of
+    the home network are accepted. With a password the foreign name has no login cookie and gets nowhere anyway."""
+    if not auth.enabled() and not _local_host(request.headers.get("host", "")):
+        text = ("PixxelSpool: this address is not accepted without an app password. Open PixxelSpool by its IP "
+                "address or its local name, or set an app password (Options › System), or add the name to "
+                "PIXXELSPOOL_HOSTS.")
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"error": text}, status_code=403)
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(text, status_code=403)
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def same_origin_only(request: Request, call_next):
     """Changes only from PixxelSpool's own pages: a foreign web page open in the same browser must not be able to
@@ -81,6 +126,54 @@ async def same_origin_only(request: Request, call_next):
     return resp
 
 
+# Size of a request body: files only where files are uploaded, everything else is small JSON. Checked by the
+# Content-Length and while reading (a body sent in chunks has none), so nobody can fill the Pi's memory.
+_BODY_MAX = 8 * 1024 * 1024
+_UPLOADS = ((re.compile(r"^/api/3mf(/jobs)?$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 200 * 1024 * 1024),
+            (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024))
+# content types a foreign web page can send without asking the browser first (CORS "simple" requests)
+_SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-urlencoded")
+
+
+class BodyGuard:
+    """Pure ASGI wrapper (it has to see the body before FastAPI reads it into memory). Also: file uploads must say
+    what they are (PixxelSpool's own page always does), so an old browser without Sec-Fetch-Site cannot be made to
+    post a backup from a foreign page either."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+        limit, upload = next(((n, True) for pat, n in _UPLOADS if pat.match(path)), (_BODY_MAX, False))
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        ctype = headers.get("content-type", "").split(";")[0].strip().lower()
+        error = None
+        if upload and (not ctype or ctype in _SIMPLE_TYPES):
+            error = (415, str(logic.InventoryError("Unsupported file upload")))      # (InventoryError: for i18n.py)
+        try:
+            if int(headers.get("content-length") or 0) > limit:
+                error = (413, str(logic.InventoryError("File too large")))
+        except ValueError:
+            error = (400, "Invalid request")
+        if error:
+            resp = JSONResponse({"error": error[1]}, status_code=error[0])
+            return await resp(scope, receive, send)
+        seen = 0
+
+        async def counted():
+            nonlocal seen
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > limit:              # stop reading: the request ends as if the client had gone away
+                    return {"type": "http.disconnect"}
+            return msg
+        return await self.app(scope, counted, send)
+
+
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     """With an app password (Options › System) everything except the page itself, its files and the login needs a
@@ -93,6 +186,9 @@ async def require_login(request: Request, call_next):
         return JSONResponse({"error": "login", "login": True}, status_code=401)
     from fastapi.responses import RedirectResponse
     return RedirectResponse("/")
+
+
+app.add_middleware(BodyGuard)
 
 
 def _login_cookie(request: Request, resp, remember: bool = True):
@@ -462,6 +558,17 @@ def _daily_backups() -> None:
 @app.exception_handler(logic.InventoryError)
 async def inventory_error(_: Request, exc: logic.InventoryError):
     return JSONResponse({"error": str(exc)}, status_code=409)
+
+
+# a request body with a missing field or a wrong type (e.g. {"slot_id": "x"}) is the caller's mistake: answer 400
+# instead of an "Internal Server Error"; the log keeps the details in case it was a bug after all
+@app.exception_handler(KeyError)
+@app.exception_handler(TypeError)
+@app.exception_handler(ValueError)
+@app.exception_handler(AttributeError)
+async def bad_request(request: Request, exc: Exception):
+    _api_log.warning("Bad request %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
+    return JSONResponse({"error": str(logic.InventoryError("Invalid request"))}, status_code=400)   # (InventoryError: so i18n.py finds the text)
 
 
 # donation pages for the app (Options › About and the one-time note). Empty = no button.
@@ -1373,10 +1480,33 @@ def spool(spool_id: int):
         return logic.get_spool(conn, spool_id)
 
 
+_TAG_NUM = {"weight_g": int, "drying_temp_c": int, "drying_time_h": int, "bed_temp_c": int, "hotend_max_c": int,
+            "hotend_min_c": int, "length_m": int, "color_count": int, "diameter_mm": float, "spool_width_mm": float}
+
+
+def _client_tag(t) -> dict:
+    """A tag the page sends back (it got it from a scan): numbers as numbers, ids as hex, texts short and plain.
+    The page shows these fields and they go into the database, so nothing else may come in this way."""
+    if not isinstance(t, dict):
+        raise ValueError()
+    out = dict(t)
+    for k, typ in _TAG_NUM.items():
+        if k in out:
+            v = out[k]
+            out[k] = typ(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e9 else typ(0)
+    for k in ("uid", "tray_uid", "color_rgba", "second_color_rgba"):
+        if out.get(k) is not None and not re.fullmatch(r"[0-9A-Fa-f]{1,64}", str(out[k])):
+            raise ValueError()
+    for k in ("variant_id", "material_id", "filament_type", "detailed_type", "production"):
+        if out.get(k) is not None:
+            out[k] = re.sub(r"[<>\"'&\x00-\x1f]", "", str(out[k]))[:40]
+    return out
+
+
 @app.post("/api/map")
 def map_variant(payload: dict = Body(...)):
     """Map a variant id to a product (or create a new product) and handle the scan again."""
-    tag = payload["tag"]
+    tag = _client_tag(payload["tag"])
     with db.session() as conn:
         product_id = payload.get("product_id")
         if not product_id:
@@ -1395,7 +1525,7 @@ def store(payload: dict = Body(...)):
         price = brands._price(payload.get("price"))
         if price is None:       # #64: no price typed: the price from a recorded order of this color, if there is one
             price = insights.order_price(int(payload["product_id"]))[0]
-        s = logic.store_new(conn, payload["tag"], int(payload["product_id"]),
+        s = logic.store_new(conn, _client_tag(payload["tag"]), int(payload["product_id"]),
                             payload["slot_id"], bool(payload.get("is_refill")), price,
                             bool(payload.get("manual")))
     broadcast({"type": "changed"})

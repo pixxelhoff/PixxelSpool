@@ -55,6 +55,9 @@ def save(data: dict) -> dict:
     except (TypeError, ValueError):
         raise ValueError("Invalid port")
     keep = max(1, min(365, int(data.get("keep") or 14)))
+    if cur.get("password") and not data.get("password") and (host.lower(), typ) != (str(cur.get("host", "")).lower(), cur.get("type")):
+        # the stored password only goes to the server (and the kind of connection) it was entered for
+        raise ValueError("Please enter the password again for the new server")
     new = {
         "type": typ, "host": host, "port": port if 0 < port < 65536 else 0,
         "share": str(data.get("share") or "").strip().strip("/\\"),

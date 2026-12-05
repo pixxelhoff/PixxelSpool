@@ -298,13 +298,15 @@ function textOn(hex) {
   const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#111" : "#fff";
 }
+// only real colour values go into style="" (they come from tags, the printer and the catalog)
+const cssCol = (c) => /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d\s.,%]+\))$/i.test(c = String(c ?? "").trim()) ? c : "transparent";
 function swBg(o) {
   let cols = [];
   try { cols = JSON.parse(o.colors || "[]"); } catch (e) {}
-  if (cols.length > 1) return `background:linear-gradient(135deg, ${cols.join(", ")})`;
-  return o.hex ? `background:${o.hex}` : "";
+  if (Array.isArray(cols) && cols.length > 1) return `background:linear-gradient(135deg, ${cols.map(cssCol).join(", ")})`;
+  return o.hex ? `background:${cssCol(o.hex)}` : "";
 }
-const sw = (o, cls = "") => `<span class="swatch ${cls}${o && typeof o === "object" && o.is_refill ? " refill" : ""}" style="${typeof o === "string" ? `background:${o}` : o ? swBg(o) : ""}"></span>`;
+const sw = (o, cls = "") => `<span class="swatch ${cls}${o && typeof o === "object" && o.is_refill ? " refill" : ""}" style="${typeof o === "string" ? `background:${cssCol(o)}` : o ? swBg(o) : ""}"></span>`;
 const title = (o) => `${esc(o.line)} ${esc(cname(o))}`;
 
 // ------------------------------------------------------------ dates and age
@@ -1763,7 +1765,7 @@ function drawToday() {
   const cl = overview?.ha?.climate || {};
   const humid = on("humid") ? [
     ...CABS().filter((c) => cl[c.key]?.hum != null && cl[c.key].hum >= cl[c.key].max_hum)
-      .map((c) => [`humid:${c.key}`, "warn", L("{0}: {1} % humidity", cabTitle(c.key), fmt1(cl[c.key].hum))]),
+      .map((c) => [`humid:${c.key}`, "warn", esc(L("{0}: {1} % humidity", cabTitle(c.key), fmt1(cl[c.key].hum)))]),
     ...[...new Set((overview.ams || []).filter((t) => !isExt(t) && t.humidity != null).map(unitOf))].map((u) => {
       const ts = (overview.ams || []).filter((t) => !isExt(t) && unitOf(t) === u), h = ts.find((t) => t.humidity != null)?.humidity;
       return h != null && h > amsHumLimit(ts) ? ["humid:ams", "warn", L("{0}: {1} % humidity", tr(u), Math.round(h))] : null;
@@ -1793,7 +1795,7 @@ function drawToday() {
     bulk && ["shop", "cart", bulk],
     on("orders") && ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
     idle && ["idle", "low", Lp(idle, "{0} spool unused for half a year", "{0} spools unused for half a year")],
-    ...(on("reader") ? overview.wreaders?.low || [] : []).map((w) => ["wreader", "low", L("Reader battery low: {0} ({1} %)", w.name, w.battery)]),
+    ...(on("reader") ? overview.wreaders?.low || [] : []).map((w) => ["wreader", "low", esc(L("Reader battery low: {0} ({1} %)", w.name, w.battery))]),
     on("rupdate") && overview.wreaders?.fw_update?.length && ["wreader", "upd", overview.wreaders.fw_update.length === 1
       ? esc(L("Reader update available: {0}", overview.wreaders.fw_update[0]))
       : Lp(overview.wreaders.fw_update.length, "{0} reader update available", "{0} reader updates available")],
@@ -1939,7 +1941,7 @@ sp.ams_slot ? "ams" : "", sp.needs_return ? "toreturn" : "", sp.is_refill ? "ref
   const style = sp.hex ? `${swBg(sp)};color:${textOn(sp.hex)}` : "";
   // a spool on the external holder is marked "Ext." instead of "AMS"
   return `<div class="${cls}" style="${style}" data-slot="${sl.id}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}${sp.ams_slot ? ` data-ams="${/^AMS /.test(sp.ams_slot) ? "AMS" : esc(L("Ext."))}"` : ""}
-    title="${title(sp)} (${sp.bambu_no ?? "–"}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}">
+    title="${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}">
     ${sp.is_refill ? `<span class="hatch"></span>` : ""}<span class="id">${sl.id}</span><span class="no">${esc(sp.bambu_no ?? "")}</span>
     ${matTag(sp.line)}<span class="nm">${esc(cname(sp))}</span></div>`;
 }
@@ -2534,9 +2536,9 @@ function drawHost() {
 function tagDetails(t) {
   if (!t) return "";
   return `<dl><dt>${T("variant")}</dt><dd>${esc(t.variant_id)} / ${esc(t.material_id)}</dd>
-    <dt>${T("weight")}</dt><dd>${t.weight_g} g · ${t.length_m} m</dd>
-    <dt>${T("nozzle")}</dt><dd>${t.hotend_min_c}–${t.hotend_max_c} °C${t.bed_temp_c ? ` · ${T("bed")} ${t.bed_temp_c} °C` : ""}</dd>
-    <dt>${T("drying")}</dt><dd>${t.drying_temp_c} °C, ${t.drying_time_h} h</dd></dl>${serialFold(t.tray_uid)}`;
+    <dt>${T("weight")}</dt><dd>${esc(t.weight_g)} g · ${esc(t.length_m)} m</dd>
+    <dt>${T("nozzle")}</dt><dd>${esc(t.hotend_min_c)}–${esc(t.hotend_max_c)} °C${t.bed_temp_c ? ` · ${T("bed")} ${esc(t.bed_temp_c)} °C` : ""}</dd>
+    <dt>${T("drying")}</dt><dd>${esc(t.drying_temp_c)} °C, ${esc(t.drying_time_h)} h</dd></dl>${serialFold(t.tray_uid)}`;
 }
 function serialFold(uid) {
   return uid ? `<details class="serial"><summary>${T("serial")}</summary><code>${esc(uid)}</code></details>` : "";
@@ -2602,9 +2604,9 @@ function infoRows(s, t) {
   return [
     s.brand ? detRow(L("Brand"), `${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}`) : "",
     t ? detRow(T("variant"), `${esc(t.variant_id)} / ${esc(t.material_id)}`) : "",
-    t ? detRow(T("weight"), `${t.weight_g} g · ${t.length_m} m`) : s.tray_uid && (s.weight_g || s.net_g) ? detRow(T("weight"), `${s.weight_g || s.net_g} g`) : "",
-    t ? detRow(T("nozzle"), `${t.hotend_min_c}–${t.hotend_max_c} °C${t.bed_temp_c ? ` · ${T("bed")} ${t.bed_temp_c} °C` : ""}`) : "",
-    t ? detRow(T("drying"), `${t.drying_temp_c} °C, ${t.drying_time_h} h`) : s.dry_temp ? detRow(L("Drying"), `${s.dry_temp} °C${s.dry_hours ? ", " + s.dry_hours + " h" : ""}`) : "",
+    t ? detRow(T("weight"), `${esc(t.weight_g)} g · ${esc(t.length_m)} m`) : s.tray_uid && (s.weight_g || s.net_g) ? detRow(T("weight"), `${esc(s.weight_g || s.net_g)} g`) : "",
+    t ? detRow(T("nozzle"), `${esc(t.hotend_min_c)}–${esc(t.hotend_max_c)} °C${t.bed_temp_c ? ` · ${T("bed")} ${esc(t.bed_temp_c)} °C` : ""}`) : "",
+    t ? detRow(T("drying"), `${esc(t.drying_temp_c)} °C, ${esc(t.drying_time_h)} h`) : s.dry_temp ? detRow(L("Drying"), `${esc(s.dry_temp)} °C${s.dry_hours ? ", " + esc(s.dry_hours) + " h" : ""}`) : "",
     detRow(L("This color"), n ? esc(Lp(n, "{0} spool", "{0} spools")) : "", { mark: "chev", attr: 'data-act="color"' }),
     uid ? `<details class="drow dserial"><summary><span class="dlab">${T("serial")}</span>${CHEV}</summary><code>${esc(uid)}</code></details>` : "",
   ];
@@ -2771,7 +2773,7 @@ function renderSpoolClassic(el, p) {
     ${hiddenNote(s)}
     ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}
     ${ageBlock(s)}${spoolFacts(s)}
-    <div class="spoolfoot"><div class="grow">${tagDetails(p.tag) || (s.tray_uid ? `<dl><dt>${T("weight")}</dt><dd>${s.weight_g || s.net_g ? (s.weight_g || s.net_g) + " g" : "–"}</dd></dl>${serialFold(s.tray_uid)}` : "")}</div>
+    <div class="spoolfoot"><div class="grow">${tagDetails(p.tag) || (s.tray_uid ? `<dl><dt>${T("weight")}</dt><dd>${s.weight_g || s.net_g ? esc(s.weight_g || s.net_g) + " g" : "–"}</dd></dl>${serialFold(s.tray_uid)}` : "")}</div>
       <button class="delspool" data-act="delete" aria-label="${esc(L("Delete spool"))}" title="${esc(L("Delete spool"))} – ${esc(L("Removes the spool for good, without counting an empty spool"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg></button></div>`;
   highlight(s.slot_id, true, s.id);
   bindSpool(el, p);
@@ -4223,7 +4225,7 @@ function cardData(s) {
   let t = null; try { t = s.tag_json ? JSON.parse(s.tag_json) : null; } catch (e) {}
   const d = (DEFAULTS.find(([re]) => re.test(s.line)) || [null, null])[1];
   // many Bambu tags carry 0 for the bed temperature: then the usual value of the material instead of "0 °C"
-  if (t) return { nozzle: `${t.hotend_min_c}–${t.hotend_max_c} °C`, bed: t.bed_temp_c ? `${t.bed_temp_c} °C` : d ? `${d.b} °C` : "–", dry: `${t.drying_temp_c} °C · ${t.drying_time_h} h`, approx: false };
+  if (t) return { nozzle: `${esc(t.hotend_min_c)}–${esc(t.hotend_max_c)} °C`, bed: t.bed_temp_c ? `${esc(t.bed_temp_c)} °C` : d ? `${d.b} °C` : "–", dry: `${esc(t.drying_temp_c)} °C · ${esc(t.drying_time_h)} h`, approx: false };
   return d ? { nozzle: `${d.n} °C`, bed: `${d.b} °C`, dry: d.d, approx: true } : { nozzle: "–", bed: "–", dry: "–", approx: true };
 }
 function shareCard(s) {
@@ -6136,11 +6138,11 @@ async function loadOrders() {
     ${(d.pending || []).length ? `<p class="sub credpend">${d.pending.map((x) => x.due ? esc(L("+{0} credits on {1}", x.credits.toLocaleString(LOCALE), dateShort(x.due))) : esc(L("+{0} credits 14 days after delivery", x.credits.toLocaleString(LOCALE)))).join(" · ")}</p>` : ""}
     <div class="actions left"><button class="small" id="otherAdd">+ ${L("Add credits")}</button></div>
     ${d.orders.length ? `<ul class="shop orders">${d.orders.slice(0, 15).map((o) => o.kind === "other" ? `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${L("Credits added")}</span>
-      <span class="ordtot"><span class="sub">${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
+      <span class="ordtot"><span class="sub">${o.credits_used ? "−" + esc(o.credits_used) + " · " : ""}${o.credits_earned ? "+" + esc(o.credits_earned) + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
       ${o.credits_booked === false && !o.credits_due ? `<button class="small" data-oarr="${esc(o.id)}">${L("Arrived")}</button>` : ""}<button class="small danger" data-odel="${esc(o.id)}" aria-label="${esc(L("Delete"))}">×</button></span></li>`
       : `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${esc(Lp(o.items.reduce((a, i) => a + i.qty, 0), "{0} spool", "{0} spools"))}
       <span class="sub">${esc(o.items.map((i) => `${i.qty}× ${i.name}${i.refill ? " (" + L("Refill") + ")" : ""}`).join(", "))}</span></span>
-      <span class="ordtot"><b>${money(o.total)}</b><span class="sub">${o.shipping ? L("shipping {0}", money(o.shipping)) + " · " : ""}${o.credits_used ? "−" + o.credits_used + " · " : ""}${o.credits_earned ? "+" + o.credits_earned + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
+      <span class="ordtot"><b>${money(o.total)}</b><span class="sub">${o.shipping ? L("shipping {0}", money(o.shipping)) + " · " : ""}${o.credits_used ? "−" + esc(o.credits_used) + " · " : ""}${o.credits_earned ? "+" + esc(o.credits_earned) + " " + L("credits") + (o.credits_booked === false ? " " + L("(pending)") : "") : ""}</span>
       <button class="small" data-again="${esc(o.id)}">${L("Order again")}</button></span></li>`).join("")}</ul>`
       : `<p class="sub">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}`;
   $("#credIn").oninput = () => { $("#credEur").textContent = "= " + money((parseInt($("#credIn").value, 10) || 0) / 100); };

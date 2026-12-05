@@ -167,11 +167,27 @@ const SIZES = { slots: { s: [38, 21], m: [52, 26], l: [70, 35], "62x29": [62, 29
 SIZES.colors = SIZES.spools;
 const MODE = ["spools", "colors"].includes(D.mode) ? D.mode : "slots", SLOTS = MODE === "slots";
 const DEF = DEFS[MODE];
+// stored or handed-over settings: only known keys, each with the type of its default (numbers in their range,
+// colours as #rrggbb, choices as short words), so nothing else can get into the page through a link or storage
+const RANGES0 = { w: [20, 120], h: [12, 120], gap: [0, 10], margin: [0, 20], skip: [0, 200] };
+function cleanSettings(o) {
+  const out = { ...DEF };
+  if (!o || typeof o !== "object") return out;
+  for (const [k, d] of Object.entries(DEF)) {
+    const v = o[k];
+    if (typeof d === "boolean" && typeof v === "boolean") out[k] = v;
+    else if (typeof d === "number" && Number.isFinite(+v) && v !== "" && v !== null) {
+      const [lo, hi] = RANGES0[k] || [0, 1000]; out[k] = Math.min(hi, Math.max(lo, +v));
+    } else if (k === "color" && /^#[0-9a-f]{6}$/i.test(v)) out[k] = v;
+    else if (typeof d === "string" && k !== "color" && typeof v === "string" && /^[\w-]{1,16}$/.test(v)) out[k] = v;
+  }
+  return out;
+}
 let S = { ...DEF };
-try { S = { ...DEF, ...JSON.parse(localStorage.getItem(KEYS[MODE]) || "{}") }; } catch (e) {}
+try { S = cleanSettings(JSON.parse(localStorage.getItem(KEYS[MODE]) || "{}")); } catch (e) {}
 // settings handed over from the Home Screen app (Safari has its own storage)
 if (location.hash.startsWith("#s=")) {
-  try { S = { ...DEF, ...JSON.parse(decodeURIComponent(location.hash.slice(3))) }; localStorage.setItem(KEYS[MODE], JSON.stringify(S)); } catch (e) {}
+  try { S = cleanSettings(JSON.parse(decodeURIComponent(location.hash.slice(3)))); localStorage.setItem(KEYS[MODE], JSON.stringify(S)); } catch (e) {}
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
 const save = () => { try { localStorage.setItem(KEYS[MODE], JSON.stringify(S)); } catch (e) {} };
@@ -224,14 +240,14 @@ function sw(key, label, dis) {
   return `<label class="row"><span>${esc(label)}</span><span class="sw"><input type="checkbox" data-k="${key}" ${S[key] && !dis ? "checked" : ""} ${dis ? "disabled" : ""}><i></i></span></label>`;
 }
 function num(key, label, lo, hi, step, unit) {
-  return `<label class="row"><span>${esc(label)}</span><span><input type="number" data-n="${key}" min="${lo}" max="${hi}" step="${step}" value="${S[key]}"><span class="unit">${unit || ""}</span></span></label>`;
+  return `<label class="row"><span>${esc(label)}</span><span><input type="number" data-n="${key}" min="${lo}" max="${hi}" step="${step}" value="${esc(S[key])}"><span class="unit">${unit || ""}</span></span></label>`;
 }
 const RANGES = { w: [20, 120, 52], h: [12, 120, 26], gap: [0, 10, 2], margin: [0, 20, 8], skip: [0, 200, 0] };
 function sizeGroup() {
   const sz = SIZES[MODE];
   return `<div class="grp"><b>${esc(T("Size"))}</b><div class="chips">${Object.entries(sz).map(([k, [w, h]]) => `<button class="chip ${S.size === k ? "on" : ""}" data-size="${k}">${w}×${h}</button>`).join("")}
       <button class="chip ${S.size === "c" ? "on" : ""}" data-size="c">${esc(T("Custom"))}</button></div>
-      ${S.size === "c" ? `<div class="custom"><input type="number" data-n="w" min="20" max="120" step="1" value="${S.w}"> × <input type="number" data-n="h" min="12" max="120" step="1" value="${S.h}"> mm</div>` : ""}
+      ${S.size === "c" ? `<div class="custom"><input type="number" data-n="w" min="20" max="120" step="1" value="${esc(S.w)}"> × <input type="number" data-n="h" min="12" max="120" step="1" value="${esc(S.h)}"> mm</div>` : ""}
       ${S.media === "roll" ? `<p class="hint">${esc(T("Continuous tape: the first number is the tape width, the second the length of one label."))}</p>` : ""}
       <div class="chips" style="margin-top:8px"><button class="chip ${S.port ? "" : "on"}" data-port="0">${esc(T("Landscape"))}</button><button class="chip ${S.port ? "on" : ""}" data-port="1">${esc(T("Portrait"))}</button></div></div>`;
 }

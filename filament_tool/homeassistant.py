@@ -11,6 +11,7 @@ import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Callable, Optional
 
@@ -61,6 +62,10 @@ def save_config(url: Optional[str], token: Optional[str]) -> dict:
     new_url = (url or cfg.get("url") or "").strip()
     if new_url and not re.match(r"^https?://", new_url, re.I):
         new_url = "http://" + new_url                      # "192.168.1.100:8123" without http:// is meant the same way
+    if not (token or "").strip() and cfg.get("token") and cfg.get("url") \
+            and urllib.parse.urlsplit(new_url).hostname != urllib.parse.urlsplit(cfg["url"]).hostname:
+        # the stored token only goes to the server it was entered for (it controls the whole home)
+        raise ValueError("Please enter the token again for the new address")
     new_token = (token or "").strip() or cfg.get("token") or ""
     if not re.match(r"^https?://[^\s/]+", new_url):
         raise ValueError("Please enter an address like http://192.168.1.100:8123")

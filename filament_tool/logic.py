@@ -290,6 +290,11 @@ def create_product(conn: sqlite3.Connection, line: str, color_name: str,
                    bambu_no: Optional[str], hex_color: Optional[str]) -> int:
     """Create a product (and its line if needed). Returns the product id."""
     from .db import ZONES, DEFAULT_ZONE
+    bambu_no = (bambu_no or "").strip() or None
+    if bambu_no and not re.fullmatch(r"[0-9A-Za-z-]{1,16}", bambu_no):
+        raise InventoryError("Please enter the Bambu Lab number as on the label (digits)")
+    if hex_color and not re.fullmatch(r"#[0-9A-Fa-f]{6}", hex_color):
+        hex_color = None
     conn.execute("INSERT OR IGNORE INTO lines (name, zone) VALUES (?, ?)",
                  (line, ZONES.get(line, DEFAULT_ZONE)))
     line_id = conn.execute("SELECT id FROM lines WHERE name = ?", (line,)).fetchone()["id"]
