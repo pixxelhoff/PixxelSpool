@@ -546,7 +546,7 @@
  "Hex code": "Hexcode",
  "History": "Verlauf",
  "Hold and drag to sort like your order": "Gedrückt halten und ziehen, um wie in deiner Bestellung zu sortieren",
- "Hold each spool to the reader. <b>PixxelSpool sorts it in smartly.</b>": "Halte jede Rolle an den Leser. <b>PixxelSpool sortiert sie clever ein.</b>",
+ "Hold each spool to the reader. <b>PixxelSpool sorts it in by material and color.</b>": "Halte jede Rolle an den Leser. <b>PixxelSpool sortiert sie nach Material und Farbe ein.</b>",
  "Hold the new spools to the reader one after the other.": "Halte die neuen Rollen nacheinander an den Leser.",
  "Home Assistant is not active": "Home Assistant ist nicht aktiv",
  "Home Assistant is switched off.": "Home Assistant ist ausgeschaltet.",

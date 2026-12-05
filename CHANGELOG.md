@@ -20,7 +20,8 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Setup wizard: the light/dark switch is only shown on the welcome page.
 - Shopping list: once nothing is left on it (for example after recording an order), its window closes by itself.
 - The classic detail view is gone: spools, colors and prints always open in the new design (the switch in Options › Appearance is removed).
-- The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls. Its texts follow the app: spools coming back from the AMS need no scan, the catalog is called Colors, Color from picture has its own chapter under Print, and reserves can be a compartment in the cabinet.
+- The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls. Its texts follow the app: spools coming back from the AMS need no scan, the catalog is called Colors, Color from picture has its own chapter under Print, and reserves can be a compartment in the cabinet. Spools are sorted in the way PixxelSpool really does it: by line and in color order instead of all over the place.
+- Storage setup in the new look: a small sketch of each storage, +/− steppers, buttons instead of drop-downs where there are only two choices, the switches as a list with a short explanation and the slot codes as chips.
 - Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
 - NFC reader: the status line names the reader only, without the port it is plugged into.
 - Storage help (the “?” at Set up storage) has the new look: glass cards with the examples, and the spools stand side by side as they do on a rod or in a compartment.

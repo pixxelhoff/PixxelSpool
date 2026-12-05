@@ -20,7 +20,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Einrichtungsassistent: Der Hell/Dunkel-Schalter steht nur noch auf der Begrüßungsseite.
 - Einkaufsliste: Steht nichts mehr darauf (zum Beispiel nach dem Erfassen einer Bestellung), schließt sich ihr Fenster von selbst.
 - Die klassische Detailansicht ist entfernt: Rollen, Farben und Drucke öffnen sich immer im neuen Design (der Schalter in Optionen › Darstellung entfällt).
-- Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe. Die Texte passen zur App: Rollen aus dem AMS müssen nicht gescannt werden, der Katalog heißt Farben, Farbe aus Bild hat ein eigenes Kapitel unter Drucken, und Reserven können ein Fach im Schrank sein.
+- Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe. Die Texte passen zur App: Rollen aus dem AMS müssen nicht gescannt werden, der Katalog heißt Farben, Farbe aus Bild hat ein eigenes Kapitel unter Drucken, und Reserven können ein Fach im Schrank sein. Rollen werden so einsortiert, wie PixxelSpool es wirklich tut: nach Linie und in Farbreihenfolge statt kreuz und quer.
+- „Lager einrichten“ im neuen Look: eine kleine Skizze jedes Lagers, +/−-Knöpfe, Umschalter statt Auswahllisten bei nur zwei Möglichkeiten, die Schalter als Liste mit kurzer Erklärung und die Platz-Codes als Chips.
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.
 - NFC-Leser: Die Statuszeile nennt nur noch den Leser, ohne den Anschluss, an dem er steckt.
 - Die Lager-Hilfe (das „?“ bei „Lager einrichten“) hat den neuen Look: Glaskarten mit den Beispielen, und die Rollen stehen seitlich nebeneinander, wie auf einer Stange oder im Fach.

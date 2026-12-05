@@ -3,7 +3,7 @@
 // mountIntro(host) builds the player into host and returns a function that stops it.
 function mountIntro(host) {
 
-const NS = "http://www.w3.org/2000/svg", PB = "PLA Basic ", S23 = "S-2-3";   // kept outside L() so they are not taken as texts
+const NS = "http://www.w3.org/2000/svg", PB = "PLA Basic ", S12 = "S-1-2", S31 = "S-3-1";   // kept outside L() so they are not taken as texts
 host.classList.add("ps-intro");
 host.innerHTML = `<nav class="pi-bars" aria-label="${esc(L("Chapters"))}"></nav>
   <div class="pi-stage"><i class="pi-aura" aria-hidden="true"></i><svg viewBox="0 0 400 260" role="img" aria-label="${esc(L("Animated tour of PixxelSpool"))}"></svg></div>
@@ -217,7 +217,10 @@ const CAB = { x: 196, y: 16, w: 190, h: 218 }, COLS = [221, 266, 311, 356], SHEL
 const CABA = { ...CAB, x: CAB.x - 410 };            // the second cabinet, out of view after the swipe
 const TW = 41, TH = 60;
 const slotName = (r, c) => `S-${r + 1}-${c + 1}`;
-const TARGET = [[1, 2], [0, 0], [2, 3], [0, 3], [1, 0]];
+// the five spools that get sorted in, and where they go: as PixxelSpool does it, by line and in color order
+// (PLA Basic white, red, yellow on top, PLA Matte below, PETG at the bottom)
+const SORT = [4, 0, 2, 5, 8];
+const TARGET = [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]];
 function cabinet(C, parent = sv) {
   const g = el("g", {}, parent);
   el("rect", { class: "pi-cab", x: C.x, y: C.y, width: C.w, height: C.h, rx: 12, filter: "url(#pi-fCard)" }, g);
@@ -245,7 +248,7 @@ async function chSort() {
   const EXB = [[300, 92 - UP, 0, 9, 7], [348, 92 - UP, 0, -6, 8], [236, 160 - UP, 0, -4, 6], [302, 160 - DISC / 2, 1, 0, 9], [270, 228 - DISC / 2, 1, 0, 5]];
   const DEST = [[-140, 92 - DISC * 2.5, 1, -2], [-56, 92 - DISC * 1.5, 1, 2], [-56, 92 - DISC * 2.5, 1, -1], [-140, 160 - DISC * 2.5, 1, 2], [-98, 228 - DISC * 2.5, 1, -2]];
   const exb = EXB.map(([x, y, f, r, i]) => spool(i, x, y, { flat: f, rot: r, parent: aside }));
-  const sps = MESSY.map(([x, y, f, r], i) => spool(i, x, y, { flat: f, rot: r }));
+  const sps = MESSY.map(([x, y, f, r], i) => spool(SORT[i], x, y, { flat: f, rot: r }));
   await say(L("Lots of spools, all over the place. <b>But how do you sort them sensibly?</b>"));
   await wait(1000);
   await Promise.all(sps.map((s, k) => tween(s, { rot: s.rot + (k % 2 ? 4 : -4) }, 240, { delay: k * 40 }).then(() => tween(s, { rot: MESSY[k][3] }, 300, { e: E.spring }))));
@@ -260,7 +263,7 @@ async function chSort() {
   await tween(cam, { s: 1, tx: 0, ty: 0 }, 1400, { e: E.io });
   const rd = reader(128, 229);
   rd.g.setAttribute("opacity", 0);
-  await say(L("Hold each spool to the reader. <b>PixxelSpool sorts it in smartly.</b>"));
+  await say(L("Hold each spool to the reader. <b>PixxelSpool sorts it in by material and color.</b>"));
   await fade(rd.g, 1, 400);
   for (let k = order.length - 1; k >= 0; k--) {
     const idx = order[k], s = sps[idx], [r, c] = TARGET[idx], f = k >= order.length - 2 ? 1 : 0.38;   // from the third spool on it goes faster
@@ -281,7 +284,7 @@ async function chSort() {
   const tiles = [];
   [0, 1, 2].forEach((r) => COLS.forEach((x, c) => {
     const i = TARGET.findIndex(([tr, tc]) => tr === r && tc === c);
-    const t = tile(i < 0 ? null : i, x - TW / 2, SHELF[r] - TH, TW, TH - 2, slotName(r, c));
+    const t = tile(i < 0 ? null : SORT[i], x - TW / 2, SHELF[r] - TH, TW, TH - 2, slotName(r, c));
     t.g.setAttribute("opacity", 0); tiles.push({ t, i, r, c });
   }));
   await Promise.all(sps.map((s, k) => tween(s, { s: 0.5, o: 0 }, 520, { delay: k * 60, e: E.io })));
@@ -301,7 +304,7 @@ async function chAms() {
   const tiles = {};
   [0, 1, 2].forEach((r) => COLS.forEach((x, c) => {
     const i = TARGET.findIndex(([tr, tc]) => tr === r && tc === c);
-    tiles[`${r}${c}`] = tile(i < 0 ? null : i, x - TW / 2, SHELF[r] - TH, TW, TH - 2, slotName(r, c));
+    tiles[`${r}${c}`] = tile(i < 0 ? null : SORT[i], x - TW / 2, SHELF[r] - TH, TW, TH - 2, slotName(r, c));
   }));
   // AMS unit
   const ams = el("g", { transform: "translate(18 40)" });
@@ -309,15 +312,15 @@ async function chAms() {
   el("rect", { x: 6, y: 6, width: 144, height: 48, rx: 8, fill: "var(--pi-dev2)" }, ams);
   txt("AMS", { x: 12, y: 66, "font-size": 6.5, "font-weight": 700, fill: "#9a9aa0", "letter-spacing": ".08em" }, ams);
   const AMSX = [18 + 24, 18 + 60, 18 + 96, 18 + 132], AMSY = 40 + 30;
-  [0, 1, 2].forEach((k) => spool([5, 7, 8][k], AMSX[[0, 2, 3][k]], AMSY, { parent: sv, flat: 1, rot: 90 }));
+  [0, 1, 2].forEach((k) => spool([1, 7, 9][k], AMSX[[0, 2, 3][k]], AMSY, { parent: sv, flat: 1, rot: 90 }));
   await say(L("When a spool goes into the AMS, <b>PixxelSpool checks it out automatically.</b>"));
   await wait(700);
-  // red spool at S-2-3 leaves its tile and goes into AMS slot 2
-  const t = tiles["12"], s = spool(0, t.x + TW / 2, t.y + TH / 2 - 2, { s: .5 });
+  // the red spool (S-1-2) leaves its tile and goes into AMS slot 2
+  const t = tiles["01"], s = spool(0, t.x + TW / 2, t.y + TH / 2 - 2, { s: .5 });
   s.o = 0; s.draw(s);
   await tween(s, { s: 1, o: 1 }, 380, { e: E.spring });
   go(fade(t.g, 0, 300));
-  const empty = tile(null, t.x, t.y, TW, TH - 2, "S-2-3"); empty.g.setAttribute("opacity", 0);
+  const empty = tile(null, t.x, t.y, TW, TH - 2, S12); empty.g.setAttribute("opacity", 0);
   const badge = el("g", { opacity: 0, transform: `translate(${t.x + 5} ${t.y + 22})` });
   el("rect", { width: 31, height: 11, rx: 5.5, fill: "var(--pi-accent)" }, badge);
   txt(L("in the AMS"), { x: 15.5, y: 7.6, "font-size": 5.6, "font-weight": 600, fill: "#fff", "text-anchor": "middle" }, badge);
@@ -368,7 +371,7 @@ async function chSetup() {
   }
   // grid on the right
   const GX = 168, GY = 24, W = 40, H = 46, GAP = 4;
-  const filled = { "00": 1, "02": 0, "11": 5, "10": 8 };
+  const filled = { "00": 0, "01": 1, "10": 5 };       // sorted like the app does: PLA Basic red, blue on top, PLA Matte below
   const cells = {};
   function cell(r, c, pop = true) {
     const k = `${r}${c}`, i = filled[k];
@@ -397,19 +400,19 @@ async function chSetup() {
   el("rect", { class: "pi-glass", x: GX, y: 192, width: 4 * W + 3 * GAP, height: 62, rx: 8 }, res);
   const head = txt(`${L("Workshop shelf")} · ${L("Reserve")} 1 · ${Lp(3, "{0} spool", "{0} spools")}`, { x: GX + 7, y: 203, "font-size": 6.2, "font-weight": 700, class: "pi-t-ink" }, res);
   await fade(res, 1, 400);
-  const chips = [1, 3, 9].map((i, k) => {
+  const chips = [0, 3, 9].map((i, k) => {
     const g = el("g", { opacity: 0 }), y = 208 + k * 14;
     const hl = el("rect", { x: -4, y: -1.5, width: 4 * W + 3 * GAP - 6, height: 13, rx: 4, fill: "var(--pi-accent)", opacity: 0 }, g);
     el("rect", { x: 0, y: 1, width: 9, height: 9, rx: 2.5, fill: SP[i].c, stroke: "#000", "stroke-opacity": ".12", "stroke-width": .5 }, g);
     txt(`${SP[i].l} ${SP[i].n}`, { x: 14, y: 8, "font-size": 6.4, class: "pi-t-ink" }, g);
-    txt(SP[i].no, { x: 14 + (SP[i].l.length + SP[i].n.length + 1) * 3.25 + 4, y: 8, "font-size": 5.6, class: "pi-t-quiet" }, g);
+    txt(SP[i].no, { x: 14 + (SP[i].l.length + SP[i].n.length + 1) * 3.5 + 5, y: 8, "font-size": 5.6, class: "pi-t-quiet" }, g);
     const o = { g, hl, x: GX + 7, y }; o.draw = (q) => g.setAttribute("transform", `translate(${q.x} ${q.y})`); o.draw(o);
     return o;
   });
   for (const c of chips) { await fade(c.g, 1, 260); await wait(80); }
   await wait(1400);
   await say(L("When a spool runs empty, <b>a spare moves up from the reserve.</b>"));
-  // blue tile S-1-1 runs empty
+  // the red tile S-1-1 runs empty, the red spare takes its place
   const t = cells["00"];
   await fade(t.g, .25, 500);
   const ghost = tile(null, t.x, t.y, W, H, "S-1-1");
@@ -423,7 +426,7 @@ async function chSetup() {
   head.textContent = `${L("Workshop shelf")} · ${L("Reserve")} 1 · ${Lp(2, "{0} spool", "{0} spools")}`;
   go(Promise.all(chips.slice(1).map((c) => tween(c, { y: c.y - 14 }, 420))));
   ghost.g.remove();
-  const nt = tile(1, t.x, t.y, W, H, "S-1-1");
+  const nt = tile(0, t.x, t.y, W, H, "S-1-1");
   const o = val(0, (q) => { nt.g.setAttribute("opacity", Math.min(1, q.v)); nt.g.setAttribute("transform", `translate(${t.x + W / 2 * (1 - q.v)} ${t.y + H / 2 * (1 - q.v)}) scale(${q.v})`); });
   await tween(o, { v: 1 }, 520, { e: E.spring });
   await wait(2200);
@@ -563,7 +566,7 @@ async function chPicture() {
   el("rect", { class: "pi-fillbg", width: 154, height: 30, rx: 9 }, info);
   el("circle", { cx: 14, cy: 15, r: 7, fill: "#18a7b5" }, info);
   txt(L("{0} · {1} % match", PB + L("Cyan"), 97), { x: 26, y: 13, "font-size": 6.6, "font-weight": 600, class: "pi-t-ink" }, info);
-  txt(L("In storage at {0}", S23), { x: 26, y: 22, "font-size": 5.8, class: "pi-t-quiet" }, info);
+  txt(L("In storage at {0}", S31), { x: 26, y: 22, "font-size": 5.8, class: "pi-t-quiet" }, info);
   await fade(info, 1, 380);
   await wait(2600);
 }
@@ -701,7 +704,7 @@ async function chRestock() {
   const s = spool(0, 101, 116, { s: 1.7 });
   const fil = s.up.children[1], hl = s.up.children[5], rings = [2, 3, 4].map((k) => s.up.children[k]);
   txt(PB + L("Red"), { x: 101, y: 186, "font-size": 8, "font-weight": 700, class: "pi-t-ink", "text-anchor": "middle" });
-  txt("S-2-3", { x: 101, y: 196, "font-size": 6.2, class: "pi-t-quiet", "text-anchor": "middle" });
+  txt(S12, { x: 101, y: 196, "font-size": 6.2, class: "pi-t-quiet", "text-anchor": "middle" });
   el("rect", { x: 36, y: 206, width: 130, height: 5, rx: 2.5, class: "pi-fillbg" });
   const bar = el("rect", { x: 36, y: 206, width: 130 * .42, height: 5, rx: 2.5, fill: "var(--pi-good)" });
   const gr = txt("420 g", { x: 166, y: 222, "font-size": 6.6, "font-weight": 600, class: "pi-t-quiet", "text-anchor": "end" });
@@ -736,7 +739,7 @@ async function chRestock() {
   el("rect", { x: 9, y: 8, width: 22, height: 22, rx: 6, fill: "var(--pi-accent)" }, bn);
   el("path", { d: "M20 12.5c-3 0-4.6 2.2-4.6 4.8v3.3l-1.4 2h12l-1.4-2v-3.3c0-2.6-1.6-4.8-4.6-4.8zM18.3 24a1.8 1.8 0 0 0 3.4 0", fill: "#fff" }, bn);
   txt(L("Low filament"), { x: 39, y: 17, "font-size": 7.4, "font-weight": 700, class: "pi-t-ink" }, bn);
-  txt(L("{0} on {1}: {2} g left", PB + L("Red"), S23, 100), { x: 39, y: 28, "font-size": 6.6, class: "pi-t-quiet" }, bn);
+  txt(L("{0} on {1}: {2} g left", PB + L("Red"), S12, 100), { x: 39, y: 28, "font-size": 6.6, class: "pi-t-quiet" }, bn);
   txt(L("now"), { x: 290, y: 17, "font-size": 5.8, class: "pi-t-quiet", "text-anchor": "end" }, bn);
   const B = { y: -50 }; B.draw = (q) => bn.setAttribute("transform", `translate(50 ${q.y})`); B.draw(B);
   await tween(B, { y: 8 }, 700, { e: E.spring });
