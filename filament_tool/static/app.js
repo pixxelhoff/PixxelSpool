@@ -693,7 +693,6 @@ function slideKnob(k, from, to) {   // liquid move: stretch over both positions,
   return k.animate([px(from, 1), { ...px(mid, 0.94), offset: 0.45 }, px(to, 1)], { duration: 460, easing: "cubic-bezier(.3,1.25,.5,1)" });
 }
 function placeSegKnob(g, b, animate) {
-  if (g.id === "optnav" && getComputedStyle(g).flexDirection !== "column") { g.classList.remove("slide"); return; }  // phone: chips
   b = b || g.querySelector(":scope > button.on");
   let k = g.querySelector(":scope > .segknob");
   if (!b || !b.offsetWidth) { g.classList.remove("slide"); if (k) k._at = null; return; }
@@ -712,8 +711,8 @@ function placeSegKnob(g, b, animate) {
   g.classList.add("slide");   // positioned first: the offsets below must be measured inside the switch itself
   const to = knobRect(b);
   const moved = animate && k._at && (k._at.left !== to.left || k._at.top !== to.top);
-  // the glass switches: the knob lifts into a drop of glass and glides over (as in the tab bar); the options list slides
-  if (moved && g.id !== "optnav" && lensMotion()) { k.getAnimations().forEach((a) => a.cancel()); lensRide(k, g, k.animate(lensFrames(k._at, to), { duration: 440 })); }
+  // the glass switches and the options list: the knob lifts into a drop of glass and glides over (as in the tab bar)
+  if (moved && lensMotion()) { k.getAnimations().forEach((a) => a.cancel()); lensRide(k, g, k.animate(lensFrames(k._at, to), { duration: 440 })); }
   else if (animate) slideKnob(k, k._at, to);
   Object.assign(k.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   if (key) knobMem.set(key, moved ? { at: to, from: k._at, t: performance.now() } : { ...(knobMem.get(key) || {}), at: to });
@@ -5427,8 +5426,7 @@ function filterOpts() {
   if (q && hits === 1) document.querySelector("#tools .optcat:not([hidden]) > .tool:not([hidden])")?.classList.add("open");
   $("#optnav").querySelectorAll("button").forEach((b) => b.classList.toggle("on", !q && b.dataset.cat === optCat));
   // phones: keep the active chip visible in the scrolling row
-  const on = $("#optnav button.on"), nav = $("#optnav");
-  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 10;
+  chipInView($("#optnav"));
 }
 $("#optq").oninput = filterOpts;
 $("#optq").onkeydown = (e) => { if (e.key === "Escape") { $("#optq").value = ""; filterOpts(); } };

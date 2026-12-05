@@ -1025,10 +1025,16 @@ select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manua
   body.sheet aside#panel { background: var(--lg-strong); border-radius: 26px 26px 0 0; }
 }
 
-/* options sidebar */
-.optnav button { border-radius: 14px; box-shadow: none; }
-.optnav button.on { background: var(--lg-strong); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 10px var(--lg-shade); }
-@media (max-width: 900px) { .optnav button { border-radius: 99px; } }
+/* options sidebar: a glass panel (desktop) or a glass track (phone); the drop of glass glides to the chosen category */
+.optnav { background: var(--lg-track); border: 1px solid var(--lg-edge); border-radius: 22px; padding: 5px; }
+.optnav button { border-radius: 16px; box-shadow: none; }
+.optnav button:hover { background: transparent; color: var(--ink); }
+.optnav button.on { background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 10px var(--lg-shade); }
+@media (max-width: 900px) {
+  .optnav { position: relative; top: auto; gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 3px; border-radius: 99px; }
+  .optnav button { border: 0; border-radius: 99px; background: transparent; padding: 7px 13px; color: var(--muted); }
+  .optnav button.on { border: 0; color: var(--ink); background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+}
 
 /* slots: solid colors, softer corners */
 .slot { border-radius: 12px; }
@@ -1338,11 +1344,12 @@ body.railicons #nav.slide > .tabknob { border-radius: 20px; }
 .climsvg .cmax { opacity: .55; }
 /* sliding knob in segmented switches and the options list */
 .segknob { display: none; }
-.seg.slide, #optnav.slide, .seg-chips.slide, .rangeseg.slide { position: relative; }
+.seg.slide, .seg-chips.slide, .rangeseg.slide { position: relative; }
 .seg.slide > .segknob, #optnav.slide > .segknob, .seg-chips.slide > .segknob, .rangeseg.slide > .segknob { display: block; position: absolute; z-index: 0; pointer-events: none; }
 .seg.slide > .segknob, .seg-chips.slide > .segknob { border-radius: 99px; background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
 .rangeseg.slide > .segknob { border-radius: 99px; background: var(--lg-strong); border: .5px solid var(--lg-edge); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
-#optnav.slide > .segknob { border-radius: 8px; background: var(--card); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--line); }
+#optnav.slide > .segknob { border-radius: 16px; background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 10px var(--lg-shade); }
+@media (max-width: 900px) { #optnav.slide > .segknob { border-radius: 99px; } }
 .seg.slide > button, #optnav.slide > button, .seg-chips.slide > button, .rangeseg.slide > button { position: relative; z-index: 1; }
 .seg.slide > button.on, #optnav.slide > button.on, .seg-chips.slide > button.on { background: transparent !important; box-shadow: none !important; }
 /* capsule buttons: no inner top highlight. On a rounded capsule the 1px inset line showed as a thin bright
@@ -1351,7 +1358,6 @@ button, a.btn, label.btn { box-shadow: 0 1px 3px var(--lg-shade); }
 button.primary, a.btn.primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
 button.primary, a.btn.primary, .selbtn.on { border-color: transparent !important; }
 .seg.slide > .segknob, #nav.slide > .tabknob { box-shadow: 0 2px 8px rgba(0,0,0,.14); }
-.optnav button.on { box-shadow: 0 2px 10px var(--lg-shade); }
 /* segmented switch track: only as wide as its buttons */
 .seg.on-always { width: fit-content; max-width: 100%; }
 #toast .toastact { margin-left: 12px; padding: 4px 12px; min-height: 0; font-size: 13px; font-weight: 600; color: #fff;
