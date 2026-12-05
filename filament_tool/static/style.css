@@ -1561,7 +1561,9 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .dlg { max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
 .dlg.prevdlg { width: fit-content; min-width: min(440px, 100%); max-width: min(1100px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
 .cabprev .grid { width: calc(28px + var(--cols) * 84px); max-width: 100%; }
-.cabprev { overflow-x: auto; margin: 8px 0 4px; }
+.cabprev { overflow-x: auto; margin: 8px 0 4px; overscroll-behavior-y: auto; }
+/* a vertical wheel over the grid scrolls the dialog: "contain" from .dlgwrap * on the slots (overflow: hidden) stopped it */
+.cabprev * { overscroll-behavior: auto; }
 .cabprev .slot { cursor: default; }
 .prevres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .prevres .chip { padding: 4px 10px; }

@@ -3916,6 +3916,9 @@ function blankCabDraft() {
   const d = c[0];
   if (d.code !== "S" || d.name !== "1" || d.rows !== 3 || d.per_row !== 6) return;
   cabDraft = [{ ...d, name: "", code: "", label: "", rows: "", per_row: "" }];
+  // the reserve of that default storage goes too: a reserve is only there when the user adds one
+  const r = SET().reserves || [];
+  if (r.length === 1 && r[0].cab === d.key && r[0].code === d.code) resDraft = [];
 }
 const cabFilled = (c) => c.name?.trim() && c.code?.trim() && +c.rows > 0 && +c.per_row > 0;
 // required fields still empty: a pop-up names them per storage, the fields are marked and the first one gets the focus
@@ -4064,7 +4067,9 @@ $("#cabhelp").onclick = () => {
   </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it") });
 };
 $("#resadd").onclick = () => {
-  const d = resEdits(); d.push({ key: "", code: "", name: "", areas: 1, dry: false, cab: "" });
+  // with a single storage the new reserve belongs to it (can be changed)
+  const cabs = cabEdits().filter((c) => c.key), one = cabs.length === 1 ? cabs[0] : null;
+  const d = resEdits(); d.push({ key: "", code: "", name: "", areas: 1, dry: !!one?.dry, cab: one?.key || "" });
   resDraft = d; drawResEditor(); notApplied();
   $("#reseditor .resedit:last-child input")?.focus();
 };

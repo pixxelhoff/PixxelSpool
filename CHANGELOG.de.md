@@ -21,6 +21,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe.
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.
 
+### Behoben
+- Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.
+- Lager-Vorschau: Große Lager lassen sich wieder mit Mausrad oder Trackpad scrollen, auch über den Plätzen.
+
 ## [1.1.0-beta.1] – 2026-12-05
 
 Ein neuer Look: Liquid Glass in der ganzen App, eine neue Detailansicht für Rollen, Farben und Drucke.

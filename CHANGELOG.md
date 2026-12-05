@@ -21,6 +21,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls.
 - Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
 
+### Fixed
+- Setup wizard, storage step: you can add reserves there now, and no reserve is created that you did not add.
+- Storage preview: a large storage scrolls with the mouse wheel or trackpad again, also over the slots.
+
 ## [1.1.0-beta.1] – 2026-12-05
 
 A new look: Liquid Glass all over the app, a new detail view for spools, colors and prints.
