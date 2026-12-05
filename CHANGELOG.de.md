@@ -11,6 +11,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [Unreleased]
 
 ### Geändert
+- Einkaufsliste: Steht nichts mehr darauf (zum Beispiel nach dem Erfassen einer Bestellung), schließt sich ihr Fenster von selbst.
 - Die klassische Detailansicht ist entfernt: Rollen, Farben und Drucke öffnen sich immer im neuen Design (der Schalter in Optionen › Darstellung entfällt).
 - Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe.
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.

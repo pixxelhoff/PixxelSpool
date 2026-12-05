@@ -3733,6 +3733,8 @@ function drawInsights() {
   setHtml(oe, ordered.length ? ordSection(ordered) : "");
   drawCatBtns(spoolsOnList, onList, ordered);
   if (listDlg?.which === "orders" && oe.hidden) closeListDlg();   // the last order came in
+  // the list is empty now (e.g. everything was just recorded as an order): an empty window has nothing to offer
+  if (listDlg?.which === "shopping" && !open.length && !below.length && !sh.low.length && !sh.used_up.length) closeListDlg();
   const both = (q) => [...se.querySelectorAll(q), ...oe.querySelectorAll(q)];
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));

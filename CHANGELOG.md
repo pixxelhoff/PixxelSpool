@@ -11,6 +11,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Changed
+- Shopping list: once nothing is left on it (for example after recording an order), its window closes by itself.
 - The classic detail view is gone: spools, colors and prints always open in the new design (the switch in Options › Appearance is removed).
 - The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls.
 - Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
