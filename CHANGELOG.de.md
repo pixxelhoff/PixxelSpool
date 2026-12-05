@@ -11,6 +11,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [Unreleased]
 
 ### Geändert
+- Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe.
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.
 
 ## [1.1.0-beta.1] – 2026-12-05

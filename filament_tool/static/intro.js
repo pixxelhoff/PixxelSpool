@@ -6,7 +6,7 @@ function mountIntro(host) {
 const NS = "http://www.w3.org/2000/svg", PB = "PLA Basic ", S23 = "S-2-3";   // kept outside L() so they are not taken as texts
 host.classList.add("ps-intro");
 host.innerHTML = `<nav class="pi-bars" aria-label="${esc(L("Chapters"))}"></nav>
-  <div class="pi-stage"><svg viewBox="0 0 400 260" role="img" aria-label="${esc(L("Animated tour of PixxelSpool"))}"></svg></div>
+  <div class="pi-stage"><i class="pi-aura" aria-hidden="true"></i><svg viewBox="0 0 400 260" role="img" aria-label="${esc(L("Animated tour of PixxelSpool"))}"></svg></div>
   <p class="pi-cap" aria-live="polite"></p>
   <div class="pi-ctl">
     <button type="button" data-c="replay" title="${esc(L("Start over"))}" aria-label="${esc(L("Start over"))}"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9"/></svg></button>
@@ -18,7 +18,16 @@ host.innerHTML = `<nav class="pi-bars" aria-label="${esc(L("Chapters"))}"></nav>
 const root = host.querySelector("svg"), $c = (c) => host.querySelector(`[data-c="${c}"]`);
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let sv = root;
-const el = (tag, attrs = {}, parent = sv) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+const el = (tag, attrs = {}, parent = sv) => {
+  const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e);
+  if (tag === "rect" && (attrs.class === "pi-glass" || attrs.class === "pi-cab")) {   // glass: a sheen from above and a lit edge
+    const { x = 0, y = 0, width, height, rx = 0 } = attrs, geo = { x, y, width, height, rx };
+    const s = document.createElementNS(NS, "rect"); for (const k in geo) s.setAttribute(k, geo[k]);
+    s.setAttribute("fill", "url(#pi-gSheen)"); s.setAttribute("stroke", "url(#pi-gEdge)"); s.setAttribute("stroke-width", ".9"); s.setAttribute("pointer-events", "none");
+    parent.append(s);
+  }
+  return e;
+};
 const txt = (s, attrs, parent) => { const t = el("text", attrs, parent); t.textContent = s; return t; };
 
 // ---------------------------------------------------------------- animation core (cancellable)
@@ -69,39 +78,58 @@ const SP = [
   { c: "#8fd3b6", n: L("Mint"), no: "Sunlu", l: "PLA+" },
 ];
 const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+// mix a colour towards white (k > 0) or black (k < 0)
+const tint = (hex, k) => { const n = parseInt(hex.slice(1), 16), to = k > 0 ? 255 : 0, a = Math.abs(k);
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * a).toString(16).padStart(2, "0")).join(""); };
+let D = null;                                            // the <defs> of the current picture
+const stops = (g, list) => list.forEach(([o, c, a = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+// per colour: a lit gradient for tiles (top left lighter) and a round one for the front of a spool
+function shade(c, kind) {
+  const id = `pi-${kind}${c.slice(1)}`;
+  if (!D.querySelector("#" + id)) {
+    if (kind === "t") stops(el("linearGradient", { id, x1: "0", y1: "0", x2: ".55", y2: "1" }, D), [["0", tint(c, .2)], [".55", c], ["1", tint(c, -.16)]]);
+    else stops(el("radialGradient", { id, cx: "36%", cy: "30%", r: "78%" }, D), [["0", tint(c, .3)], [".5", c], ["1", tint(c, -.3)]]);
+  }
+  return `url(#${id})`;
+}
 function defs() {
-  const d = el("defs");
-  // front highlight: soft light from the top left, darker rim
-  const rg = el("radialGradient", { id: "pi-gFront", cx: "38%", cy: "32%", r: "75%" }, d);
-  el("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": ".38" }, rg);
-  el("stop", { offset: ".55", "stop-color": "#fff", "stop-opacity": "0" }, rg);
-  el("stop", { offset: "1", "stop-color": "#000", "stop-opacity": ".28" }, rg);
+  const d = D = el("defs");
   // cylinder shading for a lying spool
-  const lg = el("linearGradient", { id: "pi-gSide", x1: "0", x2: "1", y1: "0", y2: "0" }, d);
-  [["0", "#000", ".30"], [".25", "#fff", ".22"], [".5", "#fff", "0"], ["1", "#000", ".32"]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, lg));
-  const fl = el("linearGradient", { id: "pi-gFlange", x1: "0", x2: "1", y1: "0", y2: "1" }, d);
-  el("stop", { offset: "0", "stop-color": "#4a4a50" }, fl); el("stop", { offset: "1", "stop-color": "#17171a" }, fl);
-  const sh = el("filter", { id: "pi-fShadow", x: "-30%", y: "-30%", width: "160%", height: "170%" }, d);
-  el("feDropShadow", { dx: "0", dy: "1.6", stdDeviation: "1.6", "flood-color": "#000", "flood-opacity": ".22" }, sh);
-  const sh2 = el("filter", { id: "pi-fCard", x: "-10%", y: "-10%", width: "120%", height: "130%" }, d);
-  el("feDropShadow", { dx: "0", dy: "3", stdDeviation: "5", "flood-color": "#000", "flood-opacity": ".10" }, sh2);
+  stops(el("linearGradient", { id: "pi-gSide", x1: "0", x2: "0", y1: "0", y2: "1" }, d), [["0", "#fff", ".34"], [".35", "#fff", ".06"], [".7", "#000", ".05"], ["1", "#000", ".32"]]);
+  stops(el("linearGradient", { id: "pi-gFlange", x1: "0", x2: ".7", y1: "0", y2: "1" }, d), [["0", "#62626a"], [".5", "#2c2c31"], ["1", "#141417"]]);
+  stops(el("radialGradient", { id: "pi-gHub", cx: "40%", cy: "35%", r: "70%" }, d), [["0", "#55555c"], ["1", "#19191c"]]);
+  // glass: a soft sheen from above and an edge that is lit at the top
+  stops(el("linearGradient", { id: "pi-gSheen", x1: "0", x2: "0", y1: "0", y2: "1" }, d), [["0", "#fff", ".16"], [".42", "#fff", ".03"], ["1", "#fff", "0"]]);
+  stops(el("linearGradient", { id: "pi-gEdge", x1: "0", x2: "0", y1: "0", y2: "1" }, d), [["0", "#fff", ".55"], [".3", "#fff", ".12"], ["1", "#fff", ".05"]]);
+  stops(el("linearGradient", { id: "pi-gTile", x1: "0", x2: "0", y1: "0", y2: "1" }, d), [["0", "#fff", ".32"], [".38", "#fff", ".04"], ["1", "#fff", "0"]]);
+  stops(el("linearGradient", { id: "pi-gPad", x1: "0", x2: "0", y1: "0", y2: "1" }, d), [["0", "#4a4a52"], ["1", "#151518"]]);
+  const sh = el("filter", { id: "pi-fShadow", x: "-40%", y: "-40%", width: "180%", height: "190%" }, d);
+  el("feDropShadow", { dx: "0", dy: "2.2", stdDeviation: "2.2", "flood-color": "#000", "flood-opacity": ".28" }, sh);
+  const sh2 = el("filter", { id: "pi-fCard", x: "-20%", y: "-20%", width: "140%", height: "150%" }, d);
+  el("feDropShadow", { dx: "0", dy: "6", stdDeviation: "8", "flood-color": "#000", "flood-opacity": ".16" }, sh2);
+  const bl = el("filter", { id: "pi-fBlur", x: "-60%", y: "-60%", width: "220%", height: "220%" }, d);
+  el("feGaussianBlur", { stdDeviation: "4" }, bl);
 }
 // a spool: upright front view and lying side view, crossfaded by "flat"
 function spool(i, x, y, { flat = 0, rot = 0, s = 1, parent = sv } = {}) {
   const c = SP[i].c, g = el("g", { filter: "url(#pi-fShadow)" }, parent);
   const up = el("g", {}, g);
   el("circle", { r: 18, fill: "url(#pi-gFlange)" }, up);
-  el("circle", { r: 15.6, fill: c }, up);
-  [13.4, 11.2, 9.4].forEach((r) => el("circle", { r, fill: "none", stroke: "#000", "stroke-opacity": ".07", "stroke-width": ".7" }, up));
-  el("circle", { r: 15.6, fill: "url(#pi-gFront)" }, up);
-  el("circle", { r: 7.6, fill: "url(#pi-gFlange)" }, up);
-  [0, 60, 120].forEach((a) => el("rect", { x: -0.7, y: -7.2, width: 1.4, height: 14.4, rx: .7, fill: "#5a5a60", transform: `rotate(${a})` }, up));
+  el("circle", { r: 17.6, fill: "none", stroke: "#fff", "stroke-opacity": ".2", "stroke-width": ".7" }, up);
+  el("circle", { r: 15.6, fill: shade(c, "r") }, up);
+  [14.6, 13.5, 12.4, 11.3, 10.2, 9.1].forEach((r, k) => el("circle", { r, fill: "none", stroke: k % 2 ? "#fff" : "#000", "stroke-opacity": k % 2 ? ".07" : ".08", "stroke-width": ".55" }, up));
+  el("path", { d: "M-12.2 -7.4A14.2 14.2 0 0 1 4.6 -13.4", fill: "none", stroke: "#fff", "stroke-opacity": ".55", "stroke-width": "1.6", "stroke-linecap": "round" }, up);
+  el("circle", { r: 7.6, fill: "url(#pi-gHub)" }, up);
+  el("circle", { r: 7.3, fill: "none", stroke: "#fff", "stroke-opacity": ".16", "stroke-width": ".6" }, up);
+  [0, 60, 120].forEach((a) => el("rect", { x: -0.7, y: -7.2, width: 1.4, height: 14.4, rx: .7, fill: "#6a6a72", transform: `rotate(${a})` }, up));
   el("circle", { r: 3.1, class: "pi-hole" }, up);
   const side = el("g", {}, g);
   el("rect", { x: -17.5, y: -4.2, width: 35, height: 8.4, fill: c }, side);
   el("rect", { x: -17.5, y: -4.2, width: 35, height: 8.4, fill: "url(#pi-gSide)" }, side);
+  [-12, -6, 0, 6, 12].forEach((lx) => el("line", { x1: lx, x2: lx, y1: -4.2, y2: 4.2, stroke: "#000", "stroke-opacity": ".07", "stroke-width": ".5" }, side));
   el("rect", { x: -20, y: -6.2, width: 40, height: 2.4, rx: 1.2, fill: "url(#pi-gFlange)" }, side);
   el("rect", { x: -20, y: 3.8, width: 40, height: 2.4, rx: 1.2, fill: "url(#pi-gFlange)" }, side);
+  el("rect", { x: -19.4, y: -6.1, width: 38.8, height: .7, rx: .35, fill: "#fff", "fill-opacity": ".28" }, side);
   const o = { g, up, side, x, y, flat, rot, s, o: 1, i };
   o.draw = (q) => {
     q.g.setAttribute("transform", `translate(${q.x} ${q.y}) rotate(${q.rot}) scale(${q.s})`);
@@ -120,12 +148,13 @@ const UP = 18.6;     // center height of an upright spool standing on a shelf
 function tile(i, x, y, w, h, slot, { parent = sv, badge = "" } = {}) {
   const g = el("g", { transform: `translate(${x} ${y})` }, parent);
   if (i == null) {
-    el("rect", { class: "pi-empty", x: .5, y: .5, width: w - 1, height: h - 1, rx: 7 }, g);
+    el("rect", { class: "pi-empty", x: .5, y: .5, width: w - 1, height: h - 1, rx: 8 }, g);
     txt(slot, { x: 5, y: 9, "font-size": 5.6, class: "pi-t-quiet" }, g);
     return { g, x, y, w, h };
   }
   const sp = SP[i], dark = lum(sp.c) > 0.62, ink = dark ? "#111" : "#fff";
-  const bg = el("rect", { x: 0, y: 0, width: w, height: h, rx: 7, fill: sp.c, stroke: "#000", "stroke-opacity": ".08", "stroke-width": ".8" }, g);
+  const bg = el("rect", { x: 0, y: 0, width: w, height: h, rx: 8, fill: shade(sp.c, "t"), filter: "url(#pi-fShadow)" }, g);
+  el("rect", { x: 0, y: 0, width: w, height: h, rx: 8, fill: "url(#pi-gTile)", stroke: "url(#pi-gEdge)", "stroke-width": ".8" }, g);
   const t = el("g", { fill: ink }, g);
   txt(slot, { x: 5, y: 9, "font-size": 5.4, opacity: .7 }, t);
   txt(sp.no, { x: 5, y: 17.5, "font-size": 7.2, "font-weight": 700 }, t);
@@ -137,11 +166,16 @@ function tile(i, x, y, w, h, slot, { parent = sv, badge = "" } = {}) {
 // NFC reader pad with the PixxelSpool light
 function reader(x, y, parent = sv) {
   const g = el("g", { transform: `translate(${x} ${y})` }, parent);
-  el("rect", { class: "pi-padb", x: -28, y: -6, width: 56, height: 9, rx: 4.5, filter: "url(#pi-fShadow)" }, g);
-  const led = el("rect", { x: -8, y: -6, width: 16, height: 1.6, rx: .8, fill: "var(--pi-accent)", opacity: .5 }, g);
+  el("rect", { x: -28, y: -6, width: 56, height: 9, rx: 4.5, fill: "url(#pi-gPad)", filter: "url(#pi-fShadow)" }, g);
+  el("rect", { x: -27, y: -5.6, width: 54, height: 8.2, rx: 4.1, fill: "url(#pi-gSheen)", stroke: "url(#pi-gEdge)", "stroke-width": ".6" }, g);
+  const led = el("g", { opacity: .5 }, g);
+  el("rect", { x: -11, y: -7.2, width: 22, height: 4, rx: 2, fill: "var(--pi-accent)", filter: "url(#pi-fBlur)" }, led);
+  el("rect", { x: -8, y: -6, width: 16, height: 1.6, rx: .8, fill: "var(--pi-accent)" }, led);
   return { g, x, y, led };
 }
-async function scanPulse(rd, k = 1) {
+// it runs beside other steps: when the chapter is left before it ends, its stop must not count as an unhandled error
+function scanPulse(rd, k = 1) { const p = scanRun(rd, k); p.catch(() => {}); return p; }
+async function scanRun(rd, k = 1) {
   const rings = [0, 1, 2].map(() => el("circle", { class: "pi-ring", cx: rd.x, cy: rd.y - 18, r: 8, opacity: 0 }));
   go(fade(rd.led, 1, 120 * k));
   const ps = rings.map((r, j) => { const o = val(8, (q) => { r.setAttribute("r", q.v); r.setAttribute("opacity", Math.max(0, 1 - (q.v - 8) / 26)); }); return tween(o, { v: 34 }, 640 * k, { delay: j * 110 * k, e: E.out }); });
@@ -155,8 +189,11 @@ async function scanPulse(rd, k = 1) {
   rings.forEach((r) => r.remove());
 }
 async function glowAt(x, y, w, h, k = 1) {
-  const g = el("rect", { class: "pi-glow", x, y, width: w, height: h, rx: 8, opacity: 0 });
-  await fade(g, .28, 240 * k);
+  const g = el("g", { opacity: 0 });
+  el("rect", { class: "pi-glow", x: x - 2, y: y - 2, width: w + 4, height: h + 4, rx: 10, filter: "url(#pi-fBlur)", opacity: .7 }, g);
+  el("rect", { class: "pi-glow", x, y, width: w, height: h, rx: 8, opacity: .35 }, g);
+  el("rect", { x: x + .5, y: y + .5, width: w - 1, height: h - 1, rx: 7.5, fill: "none", stroke: "var(--pi-accent)", "stroke-width": 1.2 }, g);
+  await fade(g, 1, 240 * k);
   return g;
 }
 const label = (s, x, y, attrs = {}, parent = sv) => txt(s, { x, y, "font-size": 7, class: "pi-t-quiet", "text-anchor": "middle", ...attrs }, parent);
@@ -633,7 +670,7 @@ async function chRestock() {
   el("rect", { class: "pi-glass", width: 170, height: 176, rx: 16, filter: "url(#pi-fCard)" }, L1);
   const s = spool(0, 101, 116, { s: 1.7 });
   const fil = s.up.children[1], hl = s.up.children[5], rings = [2, 3, 4].map((k) => s.up.children[k]);
-  txt("PLA Basic Rot", { x: 101, y: 186, "font-size": 8, "font-weight": 700, class: "pi-t-ink", "text-anchor": "middle" });
+  txt(PB + L("Red"), { x: 101, y: 186, "font-size": 8, "font-weight": 700, class: "pi-t-ink", "text-anchor": "middle" });
   txt("S-2-3", { x: 101, y: 196, "font-size": 6.2, class: "pi-t-quiet", "text-anchor": "middle" });
   el("rect", { x: 36, y: 206, width: 130, height: 5, rx: 2.5, class: "pi-fillbg" });
   const bar = el("rect", { x: 36, y: 206, width: 130 * .42, height: 5, rx: 2.5, fill: "var(--pi-good)" });
@@ -900,7 +937,7 @@ async function chDevices() {
 const CH = [[L("Sort"), chSort], [L("AMS"), chAms], [L("Storage"), chSetup], [L("Brands"), chBrands], [L("Views"), chViews], [L("Catalog"), chCatalog],
   [L("Restock"), chRestock], [L("Printer"), chPrinter], [L("Climate"), chClimate], [L("Statistics"), chStats], [L("Devices"), chDevices]];
 const barsEl = host.querySelector(".pi-bars");
-barsEl.innerHTML = CH.map(([n], k) => `<button type="button" data-k="${k}" aria-label="${esc(L("Chapter {0}: {1}", k + 1, n))}"><i><b></b></i><span>${esc(n)}</span></button>`).join("");
+barsEl.innerHTML = CH.map(([n], k) => `<button type="button" data-k="${k}" aria-label="${esc(L("Chapter {0}: {1}", k + 1, n))}"><i><b style="--k:${k}"></b></i><span>${esc(n)}</span></button>`).join("");
 const btns = [...barsEl.querySelectorAll("button")];
 let cur = 0, ended = false;
 const STEPS = CH.map(([, f]) => (f.toString().match(/\bsay\(/g) || []).length);
