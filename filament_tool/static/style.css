@@ -950,6 +950,7 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .kpi b { font-size: 22px; }
 .matbars { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .matbars li { display: grid; grid-template-columns: 80px 1fr auto auto; gap: 10px; align-items: center; }
+.matbars li.matempty { display: block; color: var(--quiet); font-size: 14px; padding: 2px 0; }
 .matbars .mb { height: 10px; background: var(--empty); border-radius: 5px; overflow: hidden; }
 .matbars .mb i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
 .pcost { min-width: 70px; text-align: right; }

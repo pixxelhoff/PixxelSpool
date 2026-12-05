@@ -119,10 +119,28 @@ def clean_slot_letters(raw) -> dict:
     return out
 
 
+_LET_CACHE: list = [None, None]   # (mtime, size) of settings.json -> letters: slot labels ask for them per slot
+
+
 def slot_letters(cfg: Optional[dict] = None) -> dict:
     """The letters of the slot codes: the saved ones; an installation set up before they existed keeps the German
     ones; a new one takes those of its language."""
-    cfg = cfg or load()
+    if not cfg:
+        try:
+            st = PATH.stat()
+            key = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            key = None
+        if key and _LET_CACHE[0] == key:
+            return dict(_LET_CACHE[1])
+        out = _slot_letters_of(load())
+        if key:
+            _LET_CACHE[:] = [key, dict(out)]
+        return dict(out)
+    return _slot_letters_of(cfg)
+
+
+def _slot_letters_of(cfg: dict) -> dict:
     saved = cfg.get("slot_letters")
     if isinstance(saved, dict) and all(isinstance(saved.get(k), str) and saved.get(k) for k in ("res", "back", "front")):
         return saved
@@ -324,7 +342,9 @@ def save(patch: dict) -> dict:
                            "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200],
                            "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
         if "currency" in patch:     # € $ £ CHF or any short symbol (kr, zł …)
-            c = re.sub(r"\s+", " ", str(patch["currency"] or "")).strip()[:4]
+            c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch["currency"] or ""))).strip()[:4]
+            if c.upper() in ("EUR", "EURO"):
+                c = "€"
             if c:
                 cur["currency"] = c
         if isinstance(patch.get("tips_seen"), list):

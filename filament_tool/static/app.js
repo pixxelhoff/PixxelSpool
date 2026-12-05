@@ -140,8 +140,9 @@ const letGerman = () => LET().res === "Ü" && LET().back === "H";
 // currency: € $ £ CHF as buttons, any other symbol in a field. Catalog prices (Bambu Lab shop) are euros: with
 // another currency they are not shown and not used, only the user's own prices count
 const CURS = ["€", "$", "£", "CHF"];
-const CUR = () => SET().currency || "€";
-const euroOnly = () => CUR() !== "€";
+// the currency symbol is free text: never let it carry markup into the many places that show prices
+const CUR = () => String(SET().currency || "€").replace(/[<>&"'`\\]/g, "") || "€";
+const euroOnly = () => !["€", "EUR"].includes(CUR().toUpperCase());   // the server counts "EUR" as euro too
 function curPick(cur) {
   const other = !CURS.includes(cur);
   return `<div class="curpick"><div class="seg on-always">${CURS.map((c) => `<button type="button" data-cur="${esc(c)}" class="${c === cur ? "on" : ""}">${esc(c)}</button>`).join("")}<button type="button" data-cur="" class="${other ? "on" : ""}">${L("Other")}</button></div>` +
@@ -444,7 +445,6 @@ const gkg = (g) => { g = +g || 0; return Math.round(g) < 1000 ? `${Math.round(g)
 const fmtTime = (d) => d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: HOUR12() });
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function daysSince(d) { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 864e5); }
-function ageLine(v) { const d = parseDay(v); return d ? `${fmtDay(d)}<span class="ago"> · ${T("ago", daysSince(d))}</span>` : "–"; }
 // a small pencil instead of the word "change" after a value: keeps the row on one line
 const penBtn = (attr) => `<button type="button" class="penbtn" ${attr} aria-label="${esc(T("change"))}" title="${esc(T("change"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></svg></button>`;
 // rows marked "fit" stay on one line: where the column is too narrow the text gets a little smaller (down to 12 px),
@@ -499,12 +499,6 @@ const ageRows = (s) => [
   detRow(T("opened"), (s.opened_at ? ageVal(s.opened_at) : T("notOpened")) + penBtn('data-edit="opened_at"'), { fit: true }),
   s.last_used ? detRow(L("Last used"), ageVal(s.last_used), { fit: true }) : "",
 ];
-function ageBlock(s) {
-  return `<dl><dt>${T("produced")}</dt><dd class="fit">${ageLine(s.production)}</dd>
-    <dt>${T("received")}</dt><dd class="fit">${ageLine(s.received_at)}${penBtn('data-edit="received_at"')}</dd>
-    <dt>${T("opened")}</dt><dd class="fit">${s.opened_at ? ageLine(s.opened_at) : T("notOpened")}${penBtn('data-edit="opened_at"')}</dd>
-    ${s.last_used ? `<dt>${L("Last used")}</dt><dd class="fit">${ageLine(s.last_used)}</dd>` : ""}</dl>${dateEditBox(s)}`;
-}
 function dateEditBox(s) {
   return `${panel.dateEdit ? `<div class="dateedit"><b>${L(panel.dateEdit.field === "opened_at" ? "Opened on" : "Received on")}</b>
       <div class="datein"><input id="datepick" inputmode="numeric" autocomplete="off" value="${esc(panel.dateEdit.value ? fmtDay(parseDay(panel.dateEdit.value)) : "")}" placeholder="${esc(fmtDay(new Date(2026, 11, 31)).replace("2026", L("YYYY")).replace("12", L("MM")).replace("31", L("DD")))}">
@@ -2344,7 +2338,7 @@ async function bulkAct(act) {
   if (act === "cab") { overview.slots.forEach((sl) => sl.spools.forEach((sp) => sel.add(String(sp.id)))); return markSel(); }
   const n = sel.size, body = { ids: [...sel].map(Number), action: act };
   if (act === "price") {
-    const v = await ask(L("Price per spool for {0} (empty = remove price):", Lp(n, "{0} spool", "{0} spools")), { input: { inputmode: "decimal", money: true, suffix: SET().currency || "€" }, ok: L("Save") });
+    const v = await ask(L("Price per spool for {0} (empty = remove price):", Lp(n, "{0} spool", "{0} spools")), { input: { inputmode: "decimal", money: true, suffix: CUR() }, ok: L("Save") });
     if (v === null) return;
     body.price = v.trim();
   }
@@ -2689,7 +2683,7 @@ function tagDetails(t) {
 function serialFold(uid) {
   return uid ? `<details class="serial"><summary>${T("serial")}</summary><code>${esc(uid)}</code></details>` : "";
 }
-const money = (v) => v == null ? "–" : Number(v).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "\u00a0" + (SET().currency || "€");
+const money = (v) => v == null ? "–" : Number(v).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "\u00a0" + CUR();
 const dateShort = (v) => v ? new Date(String(v).replace(" ", "T")).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" }) : "";
 const dateTimeShort = (v) => v ? new Date(String(v).replace(" ", "T")).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 // "lasts about …": filament left of this color (all spools) divided by the usage per day of the recent prints
@@ -2701,25 +2695,6 @@ function reachText(pid) {
   return d < 1.5 ? L("less than 2 days") : d < 14 ? Lp(Math.round(d), "about {0} day", "about {0} days")
     : d < 60 ? Lp(Math.round(d / 7), "about {0} week", "about {0} weeks") : d < 730 ? Lp(Math.round(d / 30), "about {0} month", "about {0} months") : L("more than 2 years");
 }
-function spoolFacts(s) {
-  const price = s.price ?? s.line_price;
-  // remaining filament: grams of the full weight and percent; colors as in the list (remainCls)
-  const full = s.weight_g || s.net_g || 1000, pct = shownPct(s);
-  // weighed: filament only (scale reading minus the empty spool); the rest uses it while the percent still matches
-  const wnet = s.measured_g != null ? Math.max(0, s.measured_g - (s.spool_g ?? SET().spool_g_default ?? 250)) : null;
-  const restG = wnet != null && pct === Math.max(0, Math.min(100, Math.round(wnet * 100 / full))) ? wnet : Math.round(full * pct / 100);
-  const rest = pct != null && s.status !== "empty" ? `<dt>${L("Remaining")}</dt><dd><b class="restnow ${remainCls(pct)}">${restG} g</b> / ${full} g · ${pct} %</dd>` : "";
-  const reach = s.status !== "empty" ? reachText(s.product_id) : "";
-  return `<dl class="facts">${rest}${reach ? `<dt>${L("Lasts")}</dt><dd>${esc(reach)} <span class="sub" title="${esc(L("All spools of this color, at your usage of the last {0} days", insights.usage.rate_days))}">(${esc(L("this color"))})</span></dd>` : ""}${s.measured_at && wnet != null ? `<dt>${L("Weighed")}</dt><dd>${wnet} g · ${esc(dateShort(s.measured_at))}</dd>` : ""}
-    <dt>${L("Price")}</dt><dd class="fit">${price != null ? money(price) + (s.price == null ? ` <span class="sub">(${L("estimate")})</span>` : "") : `<span class="sub">${L("not set")}</span>`}${penBtn('data-act="price"')}</dd>
-    <dt>${L("Minimum stock")}</dt><dd class="fit">${minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`}${penBtn('data-act="minstock"')}</dd></dl>
-    ${panel?.priceEdit ? `<div class="dateedit"><b>${L("Price of this spool")}</b>
-      <div class="pricefield"><input id="pricein" inputmode="decimal" data-money value="${esc(panel.priceEdit.value)}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(SET().currency || "€")}</span></div>
-      ${s.price != null ? `<button class="linkbtn" id="priceline">${L("Use the line price")}</button>` : ""}
-      <div class="actions"><button class="small" id="pricecancel">${L("Cancel")}</button><button class="small primary" id="pricesave1">${L("Save")}</button></div></div>` : ""}
-    <dl class="facts">${s.brand ? `<dt>${L("Brand")}</dt><dd>${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}</dd>` : ""}
-    ${s.dry_temp ? `<dt>${L("Drying")}</dt><dd>${s.dry_temp} °C${s.dry_hours ? ", " + s.dry_hours + " h" : ""}</dd>` : ""}</dl>`;
-}
 // remaining filament: grams of the full weight and percent; weighed = filament only (scale reading minus the
 // empty spool), used for the grams while the percent still matches
 function restOf(s) {
@@ -2730,7 +2705,7 @@ function restOf(s) {
 }
 function priceEditBox(s) {
   return panel?.priceEdit ? `<div class="dateedit"><b>${L("Price of this spool")}</b>
-      <div class="pricefield"><input id="pricein" inputmode="decimal" data-money value="${esc(panel.priceEdit.value)}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(SET().currency || "€")}</span></div>
+      <div class="pricefield"><input id="pricein" inputmode="decimal" data-money value="${esc(panel.priceEdit.value)}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(CUR())}</span></div>
       ${s.price != null ? `<button class="linkbtn" id="priceline">${L("Use the line price")}</button>` : ""}
       <div class="actions"><button class="small" id="pricecancel">${L("Cancel")}</button><button class="small primary" id="pricesave1">${L("Save")}</button></div></div>` : "";
 }
@@ -3048,7 +3023,7 @@ function renderNew(el, p) {
     <div class="sub">${p.in_cabinet && !toRes ? T("proposeCab") : T("proposeOverflow")}</div>
     <div class="where">${esc(slot)}</div>
     <div class="spoolopts">${refillSwitch(!!ord?.refill)}</div>
-    <label class="pricein"><span class="sub">${L("Price (optional)")}</span><input id="newprice" inputmode="decimal" data-money value="${esc(ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"> ${esc(SET().currency || "€")}</label>
+    <label class="pricein"><span class="sub">${L("Price (optional)")}</span><input id="newprice" inputmode="decimal" data-money value="${esc(ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"> ${esc(CUR())}</label>
     ${ord?.price != null ? `<p class="sub">${L("Price from your order (shipping and credits included).")}</p>` : ""}
     <div class="actions"><button class="primary" id="store">${T("storeHere")}</button>
       ${p.in_cabinet && p.reserve_id && !toRes ? `<button id="toreserve">${L("To reserve")}</button>` : ""}<button id="other">${T("otherSlot")}</button></div>
@@ -3543,11 +3518,11 @@ function orderDialog() {
       <label class="ordchk"><input type="checkbox" ${!inCart || p.state === "cart" ? "checked" : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}<span class="sub"> ${esc(p.bambu_no ?? "")}</span></span></label>
       <span class="ordf"><button class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button>
       <input class="oq" inputmode="numeric" value="${p.qty || 1}" aria-label="${esc(L("Number of spools"))}"><span class="sub">${esc(L("pcs."))}</span>
-      <input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" value="${esc(p.price_hint != null ? priceStr(p.price_hint * (p.qty || 1)) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(SET().currency || "€")}</span><span class="obulk" hidden></span></span>
+      <input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" value="${esc(p.price_hint != null ? priceStr(p.price_hint * (p.qty || 1)) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
       <span class="ordgrip" title="${esc(L("Hold and drag to sort like your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
     <div class="ordgrid">
-      <label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="oShip" inputmode="decimal" data-money value="0,00"> ${esc(SET().currency || "€")}</span></label>
+      <label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="oShip" inputmode="decimal" data-money value="0,00"> ${esc(CUR())}</span></label>
       <label><span class="sub">${L("Credits used")}</span><input id="oUsed" inputmode="numeric" value="0"></label>
       <label><span class="sub">${L("Credits earned")}</span><input id="oEarn" inputmode="numeric" value="0"></label>
     </div>
@@ -5825,7 +5800,7 @@ function drawBrands() {
         <span class="sub">${L("Suffix (optional)")}</span><input id="bfExtra" value="${esc(f.extra || "")}" placeholder="${esc(L("e.g. Silk, Matte, HS"))}">
         <span class="sub">${L("Filament per spool")}</span><span class="inline"><input id="bfNet" type="number" inputmode="numeric" value="${f.net_g ?? 1000}"> g</span>
         <span class="sub">${L("Empty spool weight")}</span><span class="inline"><input id="bfSpool" type="number" inputmode="numeric" value="${f.spool_g ?? ""}" placeholder="${esc(L("e.g. 180"))}"> g</span>
-        <span class="sub" title="${esc(L("Recommended retail price per spool"))}">${L("MSRP")}</span><span class="inline"><input id="bfPrice" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="19,99"> ${esc(SET().currency || "€")}</span>
+        <span class="sub" title="${esc(L("Recommended retail price per spool"))}">${L("MSRP")}</span><span class="inline"><input id="bfPrice" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="19,99"> ${esc(CUR())}</span>
         <span class="sub">${L("Drying")}</span><span class="inline"><input id="bfDryT" type="number" inputmode="numeric" value="${f.dry_temp ?? ""}" placeholder="55"> °C <input id="bfDryH" type="number" inputmode="numeric" value="${f.dry_hours ?? ""}" placeholder="8"> h</span>
         <span class="sub">${L("Shop link (optional)")}</span><input id="bfShop" value="${esc(f.shop_url || "")}" placeholder="https://…">
       </div>
@@ -5937,12 +5912,12 @@ function drawStatsView() {
     </div>
     ${ordOverview()}
     ${pt.count || d.range?.custom ? `<div class="tool" data-sv="usage"><h3>${L("Usage per month")} <span class="sub">${L("from recorded prints")}</span></h3>${bars(d.months, "grams", gkg, true)}<p class="sub">${L("Tap a month to see its prints and remove a wrong value.")}</p></div>` : ""}
-    <div class="tool" data-sv="money"><h3>${L("Cost of the filament used")}</h3>${bars(d.months, "cost", (v) => Math.round(v) + " " + (SET().currency || "€"), true)}
+    <div class="tool" data-sv="money"><h3>${L("Cost of the filament used")}</h3>${bars(d.months, "cost", (v) => Math.round(v) + " " + CUR(), true)}
       <p class="sub">${L("Filament used times the spool price.")}</p></div>
     ${(d.price_history || []).length ? `<div class="tool" id="pricehist" data-sv="money"><h3>${L("Price history")}</h3>
       <div class="phhead"><select id="phline" aria-label="${esc(L("Line"))}">${d.price_history.map((h, i) => `<option value="${i}" ${i === phSel ? "selected" : ""}>${esc(h.line)}</option>`).join("")}</select>
       <span class="sub">${L("Paid per spool, by delivery day.")}</span></div><div id="phchart"></div></div>` : ""}
-    <div class="tool" data-sv="overview"><h3>${L("Stock by material")}</h3><ul class="matbars">${st.materials.map((m) => `<li><span>${esc(m.material)}</span><span class="mb"><i style="width:${(100 * m.grams / maxMat).toFixed(0)}%"></i></span><b>${kg(m.grams)}</b><span class="sub">${Lp(m.spools, "{0} spool", "{0} spools")}</span></li>`).join("")}</ul></div>
+    <div class="tool" data-sv="overview"><h3>${L("Stock by material")}</h3><ul class="matbars">${st.materials.length ? "" : `<li class="matempty">${L("No spools in stock.")}</li>`}${st.materials.map((m) => `<li><span>${esc(m.material)}</span><span class="mb"><i style="width:${(100 * m.grams / maxMat).toFixed(0)}%"></i></span><b>${kg(m.grams)}</b><span class="sub">${Lp(m.spools, "{0} spool", "{0} spools")}</span></li>`).join("")}</ul></div>
     ${d.by_printer.length ? `<div class="tool" data-sv="prints"><h3>${L("By printer")}</h3><ul class="shop">${d.by_printer.map((b) => `<li><span class="grow">${esc(b.printer)}<span class="sub">${Lp(b.count, "{0} print", "{0} prints")}</span></span><b>${kg(b.grams)}</b><span class="pcost">${b.cost != null ? money(b.cost) : "–"}</span></li>`).join("")}</ul></div>` : ""}
     ${(d.projects || []).length ? `<div class="tool" data-sv="prints"><h3>${L("Projects")}</h3><p class="sub">${L("Prints you put into a project (open a print below), added up.")}</p>
       <ul class="shop projects">${d.projects.map((x) => `<li><span class="grow">${esc(x.name)}<span class="sub">${Lp(x.count, "{0} print", "{0} prints")} · ${esc(dateShort(x.first))}${x.first.slice(0, 10) !== x.last.slice(0, 10) ? " – " + esc(dateShort(x.last)) : ""}</span></span><b>${gkg(x.grams)}</b><span class="pcost">${x.cost != null ? money(x.cost) : "–"}</span></li>`).join("")}</ul></div>` : ""}
@@ -6035,7 +6010,7 @@ function drawPriceChart() {
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(1, (hi - lo) * 0.15); lo = Math.max(0, Math.floor(lo - pad)); hi = Math.ceil(hi + pad);
   const x = (d) => pl + (t1 === t0 ? (W - pl - pr) / 2 : (t(d) - t0) / (t1 - t0) * (W - pl - pr)), y = (v) => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb);
   const ticks = [lo, (lo + hi) / 2, hi];
-  const cur = SET().currency || "€";
+  const cur = CUR();
   const first = all.reduce((a, p) => (t(p.day) < t(a.day) ? p : a)), last = all.reduce((a, p) => (t(p.day) > t(a.day) ? p : a));
   const rows = series.flatMap((s) => s.pts.map((p) => ({ ...p, kind: s.name }))).sort((a, b) => t(a.day) - t(b.day));
   phW = W;
@@ -6266,7 +6241,7 @@ async function loadOrders() {
   const saved = d.orders.reduce((a, o) => a + (o.credits_used || 0), 0) / 100;
   box.innerHTML = `<div class="credrow"><label><span class="sub">${L("Your Bambu Lab credits")}</span><input id="credIn" inputmode="numeric" value="${d.credits}"></label>
       <span class="sub" id="credEur">= ${money(d.credits / 100)}</span><button class="small" id="credSave">${L("Save")}</button></div>
-    <p class="sub">${L("100 credits = 1 {0}. Orders you record subtract the credits used; the credits earned are added 14 days after the order arrived, as at Bambu Lab.", SET().currency || "€")}${saved ? " " + L("Saved with credits so far: {0}.", money(saved)) : ""}</p>
+    <p class="sub">${L("100 credits = 1 {0}. Orders you record subtract the credits used; the credits earned are added 14 days after the order arrived, as at Bambu Lab.", CUR())}${saved ? " " + L("Saved with credits so far: {0}.", money(saved)) : ""}</p>
     ${(d.pending || []).length ? `<p class="sub credpend">${d.pending.map((x) => x.due ? esc(L("+{0} credits on {1}", x.credits.toLocaleString(LOCALE), dateShort(x.due))) : esc(L("+{0} credits 14 days after delivery", x.credits.toLocaleString(LOCALE)))).join(" · ")}</p>` : ""}
     <div class="actions left"><button class="small" id="otherAdd">+ ${L("Add credits")}</button></div>
     ${d.orders.length ? `<ul class="shop orders">${d.orders.slice(0, 15).map((o) => o.kind === "other" ? `<li><span class="grow"><b>${esc(dateShort(o.date))}</b> · ${L("Credits added")}</span>
@@ -6301,7 +6276,7 @@ async function loadPrices() {
 }
 function drawPrices() {
   const pb = $("#pricebox"), db = $("#delivbox"); if (!pb || !db || !priceRows) return;
-  const cur = esc(SET().currency || "€");
+  const cur = esc(CUR());
   pb.innerHTML = priceRows.length ? `<div class="optgrid prices">${priceRows.map((r) => `<span>${esc(r.name)} <span class="sub">${Lp(r.spools, "{0} spool", "{0} spools")}${r.paid ? " · " + L("paid avg. {0}", money(r.avg_paid)) : ""}</span></span><span class="inline"><input data-price="${r.id}" inputmode="decimal" data-money value="${priceStr(r.price)}" placeholder="–"> ${cur}</span>`).join("")}</div>
       <div class="actions"><button class="primary" id="pricesave">${L("Save prices")}</button></div>` : `<p class="sub">${L("Lines appear here as soon as you have spools of them.")}</p>`;
   db.innerHTML = (delivRows || []).length ? `<div class="optgrid prices">${delivRows.slice(0, delivAll ? 999 : 8).map((r, i) => `<span>${esc(dateShort(r.day))} · ${esc(r.line)} <span class="sub">${Lp(r.spools, "{0} spool", "{0} spools")}${r.mixed ? " · " + L("different prices") : ""}</span> <button class="small rfbtn${r.refill ? " on" : ""}" data-delrf="${i}" aria-pressed="${r.refill}" title="${esc(L("Bought as refills (without spool)? Refills are compared separately in the price history."))}">${L("Refill")}</button></span><span class="inline"><input data-deliv="${i}" inputmode="decimal" data-money value="${esc(delivEdit[dkey(r)] ?? priceStr(r.price))}" placeholder="${r.mixed ? "…" : r.line_price != null ? esc(priceStr(r.line_price)) : "–"}"> ${cur}</span>`).join("")}</div>
@@ -6949,7 +6924,15 @@ function closeWizard(animate = false) {
   w.classList.add("closing");                       // fade out over the now visible app, then hide
   setTimeout(() => { w.classList.remove("closing"); w.hidden = true; wizGiveBack(); }, 720);
 }
+// one step at a time: a second tap on "Next" while a step still checks, asks ("Continue without a reader?") or
+// finishes would stack the question again or run the finish twice
+let wizBusy = false;
 async function wizGo(d, skip) {
+  if (wizBusy) return;
+  wizBusy = true;
+  try { await wizStep(d, skip); } finally { wizBusy = false; }
+}
+async function wizStep(d, skip) {
   const st = WIZ[wiz.i];
   if (d > 0 && !skip && st.check && !(await st.check())) return;
   st.leave?.();
@@ -6973,8 +6956,13 @@ function wizSync() {
   $("#wiznext").dataset.skip = ready ? "" : "1";
 }
 $("#wiznext").onclick = async () => {
+  if (wizBusy) return;
   const skip = !!$("#wiznext").dataset.skip, st = WIZ[wiz.i];
-  if (skip && st.skipAsk && !(await st.skipAsk())) return;   // e.g. no reader: explain first that one is recommended
+  if (skip && st.skipAsk) {   // e.g. no reader: explain first that one is recommended
+    wizBusy = true;
+    let go; try { go = await st.skipAsk(); } finally { wizBusy = false; }
+    if (!go) return;
+  }
   wizGo(1, skip);
 };
 $("#wizback").onclick = () => wizGo(-1);

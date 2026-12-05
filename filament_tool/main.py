@@ -2256,6 +2256,7 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
 
 @app.post("/api/setup/done")
 def setup_done():
+    settings.fix_slot_letters()     # before setup_done: unsaved letters would fall back to the German ones after it
     cur = settings.save({"setup_done": True})
     broadcast({"type": "changed"})
     return cur

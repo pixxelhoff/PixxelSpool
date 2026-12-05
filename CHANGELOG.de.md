@@ -12,6 +12,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ### Behoben
 - Optionen-Liste und linke Spalte: Beim Scrollen bleiben sie unter der Titelleiste, statt darunter zu rutschen (auf Bildschirmen, auf denen die Titelleiste zweizeilig ist).
+- Einrichtungsassistent: Zweimal schnell auf Weiter tippen stapelt keine Rückfragen mehr.
+- Statistik: „Bestand nach Material“ zeigt einen kurzen Hinweis statt einer leeren Karte, solange nichts im Lager ist.
+- Währung: Das Symbol wird beim Speichern strenger bereinigt; „EUR“ wird zu €.
 
 ## [1.1.0-beta.3] – 2026-12-05
 

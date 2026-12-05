@@ -12,6 +12,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ### Fixed
 - Options and the left column: while scrolling they stay below the header instead of sliding under it (on screens where the header has two rows).
+- Setup assistant: tapping Next twice quickly no longer stacks several confirmation questions.
+- Statistics: “Stock by material” shows a short note instead of an empty card when nothing is in stock yet.
+- Currency: the symbol is cleaned up more strictly when saved; “EUR” becomes €.
 
 ## [1.1.0-beta.3] – 2026-12-05
 
