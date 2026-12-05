@@ -2908,12 +2908,20 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 #log.log { gap: 0; }
 #log .logday { margin: 18px 4px 6px; }
 #log .logday:first-child { margin-top: 4px; }
-#log .logrow { border-radius: 0; border-width: 0 1px; padding: 10px 14px; border-color: var(--lg-edge);
-  background: color-mix(in srgb, var(--card) 82%, transparent); }   /* no blur per row: the history can be long */
-#log .logrow + .logrow { box-shadow: inset 0 .5px 0 var(--line); }
-#log .logday + .logrow, #log .logrow:first-child { border-top-width: 1px; border-radius: 16px 16px 0 0; }
-#log .logrow:has(+ .logday), #log .logrow:last-child { border-bottom-width: 1px; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+/* 1.1: a day is one card; its rows are single lines, in columns when there is room (the lines between them are
+   shadows outside each row, the card cuts off those at its edges) */
+#log .loggrp { border: 1px solid var(--lg-edge); border-radius: 16px; overflow: hidden;
+  background: color-mix(in srgb, var(--card) 82%, transparent); }   /* no blur per card: the history can be long */
+#log .loggrp > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+#log .logrow { border: 0; border-radius: 0; background: none; padding: 8px 12px; gap: 10px; min-height: 44px;
+  box-shadow: 0 -.5px 0 var(--line), -.5px 0 0 var(--line); }
 #log .logrow[data-logspool]:hover { background: var(--lg-strong); }
+#log .logsw { width: 24px; height: 24px; }
+#log .logtxt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+#log .logname { flex: 0 1 auto; min-width: 0; }
+#log .logsub { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
+#log .logdet { overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+#log .logtime { align-self: center; padding-top: 0; }
 /* 1.1: print page. Project, 3MF and picture open as windows from buttons; no job = a small status tile */
 #print > #project, #print > #tmf, #print > #imgpick { display: none !important; }
 #print #printbtns { margin-top: 0; }

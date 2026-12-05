@@ -2271,17 +2271,20 @@ function logDay(ts) {
 }
 async function drawLog() {
   const ev = (await api("/api/events/recent")).slice(0, +(SET().log_rows ?? 5) || 5);
-  let day = "";
-  $("#log").innerHTML = ev.map((e) => {
-    const kind = ACTION_KIND[e.action] || "info", d = logDay(e.ts);
-    const head = d !== day ? `<li class="logday">${esc(d)}</li>` : ""; day = d;
+  // one card per day; a row is one line (wraps on a phone), a wide screen shows several columns
+  const days = [];
+  ev.forEach((e) => { const d = logDay(e.ts); if (days.at(-1)?.d !== d) days.push({ d, ev: [] }); days.at(-1).ev.push(e); });
+  const row = (e) => {
+    const kind = ACTION_KIND[e.action] || "info";
     const detail = e.detail ? tr(e.detail).replace(/\s*->\s*/g, " → ") : "";
     const name = e.color_name ? `${esc(e.line)} ${esc(cname(e))}` : esc(detail || "–");
     const dot = e.color_name ? sw(e, "logsw") : `<span class="logsw logico k-${kind}"><svg viewBox="0 0 24 24" aria-hidden="true">${ACTION_ICO[kind]}</svg></span>`;
-    return head + `<li class="logrow"${e.spool_id && e.color_name ? ` data-logspool="${e.spool_id}"` : ""}>${dot}<span class="logtxt"><span class="logname">${name}</span>
+    return `<li class="logrow"${e.spool_id && e.color_name ? ` data-logspool="${e.spool_id}"` : ""}>${dot}<span class="logtxt"><span class="logname">${name}</span>
       <span class="logsub"><span class="logact k-${kind}">${esc(L(ACTION_LABEL[e.action] || e.action))}</span>${e.color_name && detail ? `<span class="logdet">${esc(detail)}</span>` : ""}</span></span>
       <time class="logtime">${esc(fmtTime(new Date(e.ts.replace(" ", "T"))))}</time></li>`;
-  }).join("") || `<li class="logday">${esc(L("no data yet"))}</li>`;
+  };
+  $("#log").innerHTML = days.map((g) => `<li class="logday">${esc(g.d)}</li><li class="loggrp"><ul>${g.ev.map(row).join("")}</ul></li>`).join("")
+    || `<li class="logday">${esc(L("no data yet"))}</li>`;
   $("#log").querySelectorAll("[data-logspool]").forEach((li) => (li.onclick = async () => {
     try { showSpool(await api(`/api/spools/${li.dataset.logspool}`)); } catch (err) { toast(err.message); }
   }));

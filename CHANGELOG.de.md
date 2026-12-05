@@ -22,6 +22,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.
 - NFC-Leser: Die Statuszeile nennt nur noch den Leser, ohne den Anschluss, an dem er steckt.
 - Die Lager-Hilfe (das „?“ bei „Lager einrichten“) hat den neuen Look: Glaskarten mit den Beispielen, und die Rollen stehen seitlich nebeneinander, wie auf einer Stange oder im Fach.
+- Der Verlauf ist kompakter: eine Karte pro Tag, eine Zeile pro Eintrag und auf breiten Bildschirmen mehrere Spalten.
 
 ### Behoben
 - Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.
