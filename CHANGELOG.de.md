@@ -8,7 +8,9 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [Unreleased]
+## [1.1.0-beta.3] – 2026-12-05
+
+Eigene Währung, Lieferungen direkt in die Reserve, eine Option für weniger Bewegung, PixxelSpool auf dem Home-Bildschirm des iPhones, flüssigeres Scrollen und viel Feinschliff.
 
 ### Hinzugefügt
 - **PixxelSpool auf dem iPhone:** Nach der Einrichtung zeigen ein QR-Code und drei Schritte, wie du PixxelSpool auf den Home-Bildschirm des iPhones legst (mit einem Hinweis für Android). Ohne Fernzugriff steht dabei, dass die Adresse nur in deinem Heimnetz funktioniert. Wieder zu finden unter Optionen › Hilfe.
@@ -18,12 +20,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ### Geändert
 - Handy: Die Suche hat keine eigene Zeile mehr. Sie sitzt als runde Lupe neben der Glocke und klappt beim Antippen über die Kopfzeile auf (das × schließt sie wieder); die Kopfzeile ist dadurch eine Zeile kürzer.
-- Einkaufsliste: Nicht lieferbare Farben stehen am Ende der Liste; ändert sich der Status, gleitet die Zeile sanft an ihren neuen Platz.
-- Die Farbkacheln unter Farben bewegen sich beim Scrollen leicht mit, wie die Kacheln im Lager.
+- Einkaufsliste: Nicht lieferbare Farben stehen am Ende der Liste, und ändert sich der Status, gleitet die Zeile sanft an ihren neuen Platz. Steht nichts mehr darauf (zum Beispiel nach dem Erfassen einer Bestellung), schließt sich ihr Fenster von selbst.
 - Laufende Bestellungen sind übersichtlicher: ein Status-Etikett (bestellt, versendet, angekommen) neben dem Titel, die Rollen nach Linie gruppiert als kleine Kacheln mit dem Preis einmal pro Linie, das Paket mit Versender und Sendungsnummer in einer Zeile und nur ein Scan-Knopf, wenn ein Paket alles enthält. Shop, Nachfüller, Status und Anzahl kommen weiterhin mit „Bearbeiten“.
 - Nach der Einrichtung: Erst kommt die Tour über die Oberfläche, danach die Fragen zu Rollen, die das AMS gefunden hat.
 - Einrichtungsassistent: Der Hell/Dunkel-Schalter steht nur noch auf der Begrüßungsseite.
-- Einkaufsliste: Steht nichts mehr darauf (zum Beispiel nach dem Erfassen einer Bestellung), schließt sich ihr Fenster von selbst.
 - Die klassische Detailansicht ist entfernt: Rollen, Farben und Drucke öffnen sich immer im neuen Design (der Schalter in Optionen › Darstellung entfällt).
 - Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe. Die Texte passen zur App: Rollen aus dem AMS müssen nicht gescannt werden, der Katalog heißt Farben, Farbe aus Bild hat ein eigenes Kapitel unter Drucken, und Reserven können ein Fach im Schrank sein. Rollen werden so einsortiert, wie PixxelSpool es wirklich tut: nach Linie und in Farbreihenfolge statt kreuz und quer.
 - „Lager einrichten“ im neuen Look: eine kleine Skizze jedes Lagers (eine Kachel pro Platz, belegte in der Farbe ihrer Rolle), +/−-Knöpfe, Umschalter statt Auswahllisten bei nur zwei Möglichkeiten, die Schalter als Liste mit kurzer Erklärung und die Platz-Codes als Chips.
@@ -31,7 +31,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - NFC-Leser: Die Statuszeile nennt nur noch den Leser, ohne den Anschluss, an dem er steckt.
 - Die Lager-Hilfe (das „?“ bei „Lager einrichten“) hat den neuen Look: Glaskarten mit den Beispielen, und die Rollen stehen seitlich nebeneinander, wie auf einer Stange oder im Fach.
 - Der Verlauf ist kompakter: eine Karte pro Tag, eine Zeile pro Eintrag und auf breiten Bildschirmen mehrere Spalten.
-- Lager: Die Kacheln bewegen sich beim Scrollen leicht mit und wachsen beim Hereinkommen sanft ein.
+- Lager und Farben: Die Kacheln bewegen sich beim Scrollen leicht mit und wachsen beim Hereinkommen sanft ein.
 - Platz-Codes auf Englisch und Spanisch: Neue Installationen nutzen **RE** für Reserven (RE-S1) und **B**/**F** (Englisch) bzw. **T**/**D** (Spanisch) für hintere und vordere Reihe statt der deutschen Ü, H und V. Bestehende Installationen behalten ihre Codes; auf Englisch oder Spanisch wird der Wechsel einmal angeboten (zusammen mit der Währung), und unter Optionen › Lager einrichten lässt sich jeder Buchstabe jederzeit einzeln wählen (z. B. R statt Ü für die Reserve). Rollen und Verlauf ziehen mit, gedruckte Etiketten müssen dann neu gedruckt werden.
 
 ### Behoben

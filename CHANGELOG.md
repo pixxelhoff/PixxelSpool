@@ -8,7 +8,9 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [Unreleased]
+## [1.1.0-beta.3] – 2026-12-05
+
+Your own currency, deliveries straight into the reserve, an option for less motion, PixxelSpool on the iPhone home screen, smoother scrolling and a lot of polish.
 
 ### Added
 - **PixxelSpool on the iPhone:** after the setup a QR code and three steps show how to put PixxelSpool on the home screen of an iPhone (with a hint for Android). Without remote access it says that the address only works in your home network. You find it again under Options › Help.
@@ -18,12 +20,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ### Changed
 - Phone: the search no longer takes a row of its own. It rests as a round magnifier next to the bell and opens over the header when you tap it (the × closes it again), so the header is one row shorter.
-- Shopping list: colors that are out of stock move to the end of the list; a row glides smoothly to its new place when its state changes.
-- The color tiles under Colors move a little while you scroll, like the storage tiles.
+- Shopping list: colors that are out of stock move to the end of the list, and a row glides smoothly to its new place when its state changes. Once nothing is left on it (for example after recording an order), its window closes by itself.
 - Running orders are easier to read: a state label (ordered, shipped, arrived) next to the title, the spools grouped by line as small tiles with the price once per line, the parcel with carrier and tracking number in one line, and one scan button when a single parcel holds everything. Shop, refill, state and quantity still come with “Edit”.
 - After the setup: the tour of the screen comes first, the questions about spools the AMS found come after it.
 - Setup wizard: the light/dark switch is only shown on the welcome page.
-- Shopping list: once nothing is left on it (for example after recording an order), its window closes by itself.
 - The classic detail view is gone: spools, colors and prints always open in the new design (the switch in Options › Appearance is removed).
 - The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls. Its texts follow the app: spools coming back from the AMS need no scan, the catalog is called Colors, Color from picture has its own chapter under Print, and reserves can be a compartment in the cabinet. Spools are sorted in the way PixxelSpool really does it: by line and in color order instead of all over the place.
 - Storage setup in the new look: a small sketch of each storage (one tile per slot, occupied ones in the colour of their spool), +/− steppers, buttons instead of drop-downs where there are only two choices, the switches as a list with a short explanation and the slot codes as chips.
@@ -31,7 +31,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - NFC reader: the status line names the reader only, without the port it is plugged into.
 - Storage help (the “?” at Set up storage) has the new look: glass cards with the examples, and the spools stand side by side as they do on a rod or in a compartment.
 - History is more compact: one card per day, one line per entry, and several columns on a wide screen.
-- Storage: the tiles move a little while you scroll, they grow in as they come into view.
+- Storage and Colors: the tiles move a little while you scroll, they grow in as they come into view.
 - Slot codes in English and Spanish: new installations use **RE** for reserves (RE-S1) and **B**/**F** (English) or **T**/**D** (Spanish) for the back and front row, instead of the German Ü, H and V. Existing installations keep their codes; in English or Spanish they are offered the switch once (together with the currency), and each letter can be picked on its own any time under Options › Set up storage (e.g. R instead of Ü for the reserve). Spools and history move along, printed labels then need reprinting.
 
 ### Fixed
