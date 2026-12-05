@@ -8,7 +8,7 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [Unreleased]
+## [1.1.0-beta.4] – 2026-12-05
 
 Import aus Spoolman (experimentell) und Feinschliff.
 
