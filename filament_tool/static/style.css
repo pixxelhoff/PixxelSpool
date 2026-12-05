@@ -2357,6 +2357,39 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 }
 .parcel.came { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
+/* order cards: title and state on top, the spools grouped by line as small tiles */
+.ordbox h4.fold { display: flex; align-items: center; gap: 10px; }
+.ordbox .otitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ordbox .otitle > span:first-child { font-size: 15.5px; font-weight: 650; color: var(--ink); }
+.ordbox .otitle .sub { font-size: 12.5px; }
+.ostat { flex: none; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: var(--lg-track); color: var(--quiet); }
+.ostat.ship { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.ostat.ok { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.ordbox .parcel { gap: 10px; margin: 4px 0 2px; padding: 9px 12px; border-radius: 14px; background: var(--lg-track); }
+.ordbox .parcel .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ordbox .parcel .sub { font-size: 12.5px; }
+.ordbox .parcel .pico { font-size: 18px; }
+.ordbox .parcel a { color: var(--accent); text-decoration: none; font-variant-numeric: tabular-nums; }
+.ordbox .parcel a:hover { text-decoration: underline; }
+.ordbox .parcel .pedit { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; flex: none; }
+.ordbox .parcel .pedit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.oline { margin: 12px 0 4px; }
+.olhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 2px 6px; font-size: 13.5px; }
+.olhead .sub { font-size: 12.5px; }
+.otiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.otiles li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px; border-radius: 12px;
+  background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); }
+.otiles li .swatch { flex: none; }
+.otn { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.otn b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.otn small { font-size: 11.5px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.otn .orf { color: var(--accent); font-weight: 600; }
+.oqn { flex: none; font-size: 12px; font-weight: 700; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.otiles li.arrived { background: color-mix(in srgb, var(--good) 9%, var(--lg-strong)); }
+.otiles li.arrived .otn { opacity: .65; }
+.otiles .arrok { flex: none; color: var(--good); font-weight: 700; }
+.otiles .arrat { flex: none; padding: 3px 8px; font-size: 11.5px; color: var(--good); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }
 .ordbox:not(.edit) .ordrows li > :is(a.btn, .rfl, .stsel, .qty, .discmark) { display: none; }
 .ordrows li > :is(a.btn, .discmark) { display: none; }   /* #121: already ordered, no shop link */
