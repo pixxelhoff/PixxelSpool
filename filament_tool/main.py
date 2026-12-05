@@ -806,7 +806,8 @@ def overview():
     data["ams"] = _ams_view()
     data["jobs"] = [j for j in (_job_view(pid) for pid in _printers) if j]
     data["job"] = next((j for j in data["jobs"] if j["active"]), data["jobs"][0] if data["jobs"] else None)
-    data["settings"] = settings.load()
+    data["settings"] = cfg = settings.load()
+    cfg["slot_letters"] = settings.slot_letters(cfg)      # the ones in use (also before they are fixed)
     data["notices"] = notices.unread()
     data["host"] = host.info()
     return data
@@ -1912,7 +1913,8 @@ def count_usage(payload: dict = Body(...)):
 
 @app.get("/api/settings")
 def get_settings():
-    return settings.load()
+    cfg = settings.load()
+    return {**cfg, "slot_letters": settings.slot_letters(cfg)}
 
 
 @app.put("/api/settings")
@@ -2464,6 +2466,7 @@ def layout_get():
 
 @app.post("/api/layout")
 def layout_apply(payload: dict = Body(...)):
+    settings.fix_slot_letters()     # from the first saved storage on, the letters stay (printed labels)
     try:
         cabs = settings.clean_cabinets(payload.get("cabinets"))
         # #174: reserves without storage unit (left out = keep the saved ones)

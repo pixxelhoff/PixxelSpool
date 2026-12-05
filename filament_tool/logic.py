@@ -158,7 +158,7 @@ def plan_moves(conn: sqlite3.Connection, target: dict) -> list:
     def do(sid, to, temp=False):
         frm = cur[sid]
         occ.pop(frm, None)
-        if not to.startswith("Ü-"):
+        if not to.startswith(db.res_prefix()):
             occ[to] = sid
         cur[sid] = to
         steps.append({"spool": spools[sid], "from": frm, "to": to, "temp": temp})
@@ -179,7 +179,7 @@ def plan_moves(conn: sqlite3.Connection, target: dict) -> list:
     seen = set()
     for st in steps:   # doable now: target is free and it is this spool's first step
         sid = st["spool"]["id"]
-        st["ready"] = sid not in seen and (st["to"].startswith("Ü-") or st["to"] in now_free)
+        st["ready"] = sid not in seen and (st["to"].startswith(db.res_prefix()) or st["to"] in now_free)
         seen.add(sid)
     return steps
 

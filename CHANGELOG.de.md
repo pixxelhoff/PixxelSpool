@@ -23,6 +23,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - NFC-Leser: Die Statuszeile nennt nur noch den Leser, ohne den Anschluss, an dem er steckt.
 - Die Lager-Hilfe (das „?“ bei „Lager einrichten“) hat den neuen Look: Glaskarten mit den Beispielen, und die Rollen stehen seitlich nebeneinander, wie auf einer Stange oder im Fach.
 - Der Verlauf ist kompakter: eine Karte pro Tag, eine Zeile pro Eintrag und auf breiten Bildschirmen mehrere Spalten.
+- Platz-Codes auf Englisch und Spanisch: Neue Installationen nutzen **RE** für Reserven (RE-S1) und **B**/**F** (Englisch) bzw. **T**/**D** (Spanisch) für hintere und vordere Reihe statt der deutschen Ü, H und V. Bestehende Installationen behalten ihre Codes, gedruckte Etiketten bleiben gültig.
 
 ### Behoben
 - Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.

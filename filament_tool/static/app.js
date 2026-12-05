@@ -112,6 +112,8 @@ const STATUS = new Proxy({}, { get: (_, k) => T(k) });
 let overview = null;   // data from /api/overview
 let insights = null, dryOpen = false, shopOpen = false, usageOpen = true, ordOpen = false, ordOpenIds = [], ordEdit = new Set();
 const SET = () => overview?.settings || { cabinets: [], low_remain_pct: 5 };
+// letters in slot codes: reserve prefix, back row, front row (German Ü/H/V, English RE/B/F, Spanish RE/T/D)
+const LET = () => SET().slot_letters || { res: "Ü", back: "H", front: "V" };
 const CABS = () => SET().cabinets || [];
 const cabOf = (key) => CABS().find((c) => c.key === key);
 // #174: reserves without storage unit have names of their own too
@@ -1106,7 +1108,7 @@ async function tips(seen) {
   const opts = (r) => `<option value="">${L("Own place")}</option>` + cabs.map((c) => `<option value="${esc(c.key)}" ${r.cab === c.key ? "selected" : ""}>${esc(c.name)}</option>`).join("");
   const p = ask(`<p>${esc(L("A reserve can now belong to a storage (e.g. a spare compartment in the cabinet) or have a place of its own (e.g. a box in the basement)."))}</p>
     ${res.length ? `<p>${esc(L("Please check where your reserves belong:"))}</p>
-    <ul class="resmig">${res.map((r, i) => `<li><span class="grow"><b>${esc(r.name)}</b><span class="sub">Ü-${esc(r.code)}1${r.areas > 1 ? " … Ü-" + esc(r.code) + r.areas : ""}</span></span>
+    <ul class="resmig">${res.map((r, i) => `<li><span class="grow"><b>${esc(r.name)}</b><span class="sub">${esc(LET().res)}-${esc(r.code)}1${r.areas > 1 ? ` … ${esc(LET().res)}-` + esc(r.code) + r.areas : ""}</span></span>
       <select data-rmig="${i}" aria-label="${esc(L("Belongs to"))}">${opts(r)}</select></li>`).join("")}</ul>
     <p class="sub">${esc(L("Your spools stay where they are. You can change this any time in Options › Set up storage."))}</p>`
     : `<p class="sub">${esc(L("You can add one in Options › Set up storage."))}</p>`}`,
@@ -1957,8 +1959,8 @@ const detailWide = () => /iPhone|iPod/.test(navigator.userAgent) || /Android.*Mo
 NARROW_STORAGE.addEventListener?.("change", () => overview && drawStorage());
 // #177: storage with a front and a back row per level: which rows the grid shows (remembered per storage and device)
 const SLOT_BACK = 100;
-const isBack = (slotId) => /\dH$/.test(slotId || "");
-const frontOf = (slotId) => isBack(slotId) ? slotId.slice(0, -1) : null;
+const isBack = (slotId) => { const b = LET().back; return !!slotId && slotId.endsWith(b) && /\d/.test(slotId.at(-b.length - 1) || ""); };
+const frontOf = (slotId) => isBack(slotId) ? slotId.slice(0, -LET().back.length) : null;
 const depthView = (key) => pref("depth-" + key, "both");
 const depthSeg = (c) => c.depth === 2 ? `<span class="seg on-always depthseg" data-depth="${esc(c.key)}">${[["front", L("Front row")], ["back", L("Back row")], ["both", L("Both rows")]].map(([v, t]) =>
   `<button data-dv="${v}" class="${depthView(c.key) === v ? "on" : ""}">${t}</button>`).join("")}</span>` : "";
@@ -1976,7 +1978,7 @@ function cabGrid(c, slots, dv, attrs = "") {
   const zone = (a, b, cls = "") => `<div class="zonesep${cls}">${esc(L(c.unit === "level" ? "Level" : "Rod"))} ${rowLab(c, a)}${b > a ? "–" + rowLab(c, b) : ""}</div>`;
   const line = (r, back, low) => {
     const ss = slots.filter((s) => s.row === r && (s.pos > SLOT_BACK) === back);
-    const lab = rowLab(c, r) + (back ? "H" : c.depth === 2 && dv === "both" ? "V" : "");
+    const lab = rowLab(c, r) + (back ? LET().back : c.depth === 2 && dv === "both" ? LET().front : "");
     const tip = `${L(c.unit === "level" ? "Level" : "Rod")} ${rowLab(c, r)}${c.depth === 2 ? " · " + L(back ? "back" : "front") : ""}`;
     return `<div class="rowlabel${low ? " lower" : ""}${back ? " backlab" : c.depth === 2 && dv === "both" ? " frontlab" : ""}" title="${esc(tip)}">${lab}</div>` +
       ss.map((s, i) => (wide && i === half ? `<div class="rowlabel split"></div>` : "") +
@@ -3893,7 +3895,7 @@ function drawResEditor() {
         <label>${L("Reserve areas")}<input data-rf="areas" type="number" min="1" max="9" inputmode="numeric" value="${r.areas || 1}"></label>
       </div>
       <div class="ceswitches"><label class="tgl"><input type="checkbox" role="switch" data-rf="dry" ${r.dry ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Dry zone")}</label></div>
-      <div class="ceprev">${L("Slot codes:")} Ü-${esc(r.code || "?")}1${(+r.areas || 1) > 1 ? ` … Ü-${esc(r.code || "?")}${+r.areas}` : ""}</div></div>`).join("");
+      <div class="ceprev">${L("Slot codes:")} ${esc(LET().res)}-${esc(r.code || "?")}1${(+r.areas || 1) > 1 ? ` … ${esc(LET().res)}-${esc(r.code || "?")}${+r.areas}` : ""}</div></div>`).join("");
   box.querySelectorAll("[data-rf]").forEach((el) => (el.onchange = () => {
     const d = resEdits(), i = +el.closest("[data-ri]").dataset.ri, f = el.dataset.rf;
     d[i][f] = el.type === "checkbox" ? el.checked : f === "areas" ? +el.value || 1 : f === "code" ? el.value.toUpperCase().trim() : el.value;
@@ -3971,7 +3973,7 @@ function drawCabEditor() {
         <span class="cesw"><label class="tgl"><input type="checkbox" role="switch" data-f="dry" ${c.dry ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Dry zone")}</label><button type="button" class="helpq" data-dryhelp aria-label="${esc(L("What is a dry zone?"))}">i</button></span>
         ${c.lower_from ? `<span class="cesw"><label class="tgl"><input type="checkbox" role="switch" data-f="lower_beside" ${c.lower_beside ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Show the lower part on the right")}</label><span class="sub">${L("Only when the screen is wide enough.")}</span></span>` : ""}
       </div>
-      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}><span>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample)}H` : ""}${res.length ? ` · ${L("Reserve")} ${res.map((r) => "Ü-" + esc(r.code || "?") + "1").join(", ")}` : ""}</span><button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
+      <div class="ceprev"${cabFilled(c) ? "" : " hidden"}><span>${L("Slot codes:")} ${esc(sample)} … ${esc(`${c.code || "?"}-${rowLab(c, c.rows)}-${c.per_row >= 10 ? String(c.per_row).padStart(2, "0") : c.per_row}`)}${c.depth === 2 ? ` · ${L("back")} ${esc(sample + LET().back)}` : ""}${res.length ? ` · ${L("Reserve")} ${res.map((r) => esc(LET().res) + "-" + esc(r.code || "?") + "1").join(", ")}` : ""}</span><button class="small" data-ceshow="${i}">${L("Preview")}</button></div>
     </div>`;
   }).join("");
   $("#cabeditor").querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
@@ -4007,9 +4009,9 @@ function cabPreview(c) {
   const slots = [];
   for (let r = 1; r <= c.rows; r++) for (let p = 1; p <= c.per_row; p++) {
     slots.push({ id: lab(r, p), kind: "cabinet", row: r, pos: p, spools: [] });
-    if (c.depth === 2) slots.push({ id: lab(r, p) + "H", kind: "cabinet", row: r, pos: SLOT_BACK + p, spools: [] });
+    if (c.depth === 2) slots.push({ id: lab(r, p) + LET().back, kind: "cabinet", row: r, pos: SLOT_BACK + p, spools: [] });
   }
-  const res = resIn(c.key).flatMap((r) => Array.from({ length: +r.areas || 1 }, (_, k) => `<span class="chip">Ü-${esc(r.code || "?")}${k + 1}</span>`)).join("");
+  const res = resIn(c.key).flatMap((r) => Array.from({ length: +r.areas || 1 }, (_, k) => `<span class="chip">${esc(LET().res)}-${esc(r.code || "?")}${k + 1}</span>`)).join("");
   ask(`<div class="cabprev">${cabGrid(c, slots, c.depth === 2 ? "both" : "front")}</div>${res ? `<p class="sub prevres">${L("Reserve")}: ${res}</p>` : ""}`,
     { block: true, noCancel: true, cls: "prevdlg", title: L("Preview: {0}", c.name || c.code), ok: L("Close") });
   requestAnimationFrame(() => document.querySelectorAll(".cabprev .cabbeside").forEach((b) => {
@@ -4071,7 +4073,7 @@ $("#cabhelp").onclick = () => {
     <p class="hlead">${L("You only need two numbers: how many <b>levels</b> it has (shelves, rows or rods, counted from the top) and how many spools fit on <b>one level</b>.")}</p>
     ${card(cabHelpPic("grid"), L("Example: shelf unit with 3 × 3 compartments"), L("4 spools fit in each compartment, so one level holds 3 × 4 = 12. Enter: <b>3 levels</b>, <b>12 slots per level</b>."))}
     ${card(cabHelpPic("rod"), L("Example: a rod on the wall"), L("Enter: <b>1 level</b> with as many slots as spools fit on the rod, here <b>8</b>."))}
-    ${card(cabHelpPic("depth"), L("Two rows one behind the other"), L("If spools stand in two rows on one level, choose <b>2 (front/back)</b> under “Rows per level”. The back slots get an H, e.g. S-1-3H. New spools go to the front first, to the back only when the front is full. Above the storage you switch between front, back and both."))}
+    ${card(cabHelpPic("depth"), L("Two rows one behind the other"), L("If spools stand in two rows on one level, choose <b>2 (front/back)</b> under “Rows per level”. The back slots end in {0}, e.g. {1}. New spools go to the front first, to the back only when the front is full. Above the storage you switch between front, back and both.", esc(LET().back), esc(`S-1-3${LET().back}`)))}
     <div class="hrows">
       ${row('<path d="M4 6h16M4 18h16"/><path d="M3 12h18" stroke-dasharray="3 2.5"/>', L("Divider"), L("A divider splits a storage into an upper and a lower part, e.g. when the lower rods hold other materials. On a wide screen the lower part can stand on the right beside the upper part."))}
       ${row('<path d="M4 8l8-4 8 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8h16M10 12h4"/>', L("Reserve"), L("Reserves hold spare spools of colors that already have a slot, without fixed slots or order. Add them below the storages with “+ Add reserve”: one that belongs to a storage (a spare compartment in the cabinet) or one with a place of its own (e.g. a box in the basement)."))}

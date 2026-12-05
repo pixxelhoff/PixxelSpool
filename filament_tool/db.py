@@ -84,8 +84,19 @@ def cab_prefix(key: str) -> str:
     return cab_code(key) + "-"
 
 
+def letters() -> dict:
+    """Letters of the slot codes: reserve prefix ("Ü"), back row ("H"), front row ("V"), see settings.SLOT_LETTERS."""
+    from . import settings
+    return settings.slot_letters()
+
+
+def res_prefix() -> str:
+    """Start of every reserve slot code, e.g. 'Ü-'."""
+    return letters()["res"] + "-"
+
+
 def overflow_id(key: str, n: int = 1) -> str:
-    return f"Ü-{cab_code(key)}{n}"
+    return f"{res_prefix()}{cab_code(key)}{n}"
 
 
 def sort_key(line: str, bambu_no) -> tuple:
@@ -370,16 +381,16 @@ def slot_label(cab: dict, row: int, pos: int) -> str:
     back = pos > BACK
     pos = pos - BACK if back else pos
     p = f"{pos:02d}" if cab["per_row"] >= 10 else str(pos)
-    return f"{cab['code']}-{row_label(cab, row)}-{p}" + ("H" if back else "")
+    return f"{cab['code']}-{row_label(cab, row)}-{p}" + (letters()["back"] if back else "")
 
 
 def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
     """(kind, key, row, position) -> slot id according to the configuration (res: the reserves, None = the saved ones).
     "shelves" of a storage is from before beta.18 (migrate_reserves turns it into a reserve)."""
-    want = {}
+    want, pre = {}, res_prefix()
     for r in reserves() if res is None else res:
         for b in range(1, r["areas"] + 1):
-            want[("overflow", r["key"], b, 0)] = f"Ü-{r['code']}{b}"
+            want[("overflow", r["key"], b, 0)] = f"{pre}{r['code']}{b}"
     for c in cabs:
         for r in range(1, c["rows"] + 1):
             for p in range(1, c["per_row"] + 1):
@@ -387,7 +398,7 @@ def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
                 if c.get("depth") == 2:
                     want[("cabinet", c["key"], r, BACK + p)] = slot_label(c, r, BACK + p)
         for b in range(1, (c.get("shelves") or 0) + 1):
-            want[("overflow", c["key"], b, 0)] = f"Ü-{c['code']}{b}"
+            want[("overflow", c["key"], b, 0)] = f"{pre}{c['code']}{b}"
     return want
 
 

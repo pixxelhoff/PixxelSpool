@@ -15,6 +15,9 @@ DEFAULTS = {
     # #174/beta.18: reserves, each on its own: [{"key", "code", "name", "areas", "dry", "cab"}]; "cab" = key of the storage
     # it belongs to (a spare compartment in that cabinet), "" = a place of its own (e.g. a box in the basement)
     "reserves": [],
+    # letters in slot codes: {"res": reserve prefix, "back": back row, "front": front row}; fixed when the storage is
+    # first saved (printed labels carry them). None: German (Ü/H/V) once set up, else by the chosen language
+    "slot_letters": None,
     "tips_seen": [],          # one-time notes already shown (on any device), e.g. "reserves"
     "low_remain_pct": 5,
     "tight_pct": 15,          # print check: "tight" when less than the need plus this many percent is left
@@ -95,6 +98,33 @@ def load() -> dict:
 
 
 UNITS = ("rod", "level")
+# Ü (Überlauf), H (hinten), V (vorne) mean nothing outside German. "RE" is not a valid storage code then, the
+# reserve slots (RE-S1) would start like the slots of such a storage (RE-1-1).
+SLOT_LETTERS = {"de": {"res": "Ü", "back": "H", "front": "V"},
+                "en": {"res": "RE", "back": "B", "front": "F"},
+                "es": {"res": "RE", "back": "T", "front": "D"}}
+
+
+def slot_letters(cfg: Optional[dict] = None) -> dict:
+    """The letters of the slot codes: the saved ones; an installation set up before they existed keeps the German
+    ones; a new one takes those of its language."""
+    cfg = cfg or load()
+    saved = cfg.get("slot_letters")
+    if isinstance(saved, dict) and all(isinstance(saved.get(k), str) and saved.get(k) for k in ("res", "back", "front")):
+        return saved
+    if cfg.get("setup_done"):
+        return SLOT_LETTERS["de"]
+    return SLOT_LETTERS.get(cfg.get("lang") if cfg.get("lang") in LANGS else "en")
+
+
+def fix_slot_letters() -> dict:
+    """Store the letters for good (on saving the storage: from now on labels may be printed)."""
+    with _lock:
+        cur = load()
+        if not (isinstance(cur.get("slot_letters"), dict) and cur["slot_letters"].get("res")):
+            cur["slot_letters"] = dict(slot_letters(cur))
+            PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        return cur["slot_letters"]
 LANGS = ("de", "en", "es")
 
 
@@ -123,6 +153,8 @@ def clean_cabinets(raw) -> list:
         code = str(c.get("code") or "").strip().upper()
         if not re.fullmatch(r"[A-ZÄÖ]{1,3}", code):
             raise ValueError(f"Code “{code or '–'}”: please use 1–3 letters (e.g. L, R, KE)")
+        if code == slot_letters()["res"]:
+            raise ValueError(f"Code “{code}” is used for the reserves, please choose another one")
         key = str(c.get("key") or "").strip()
         if not key or key in keys:
             key = "K" + str(max([int(k[1:]) for k in keys if re.fullmatch(r"K\d+", k)] + [2]) + 1)
@@ -140,7 +172,7 @@ def clean_cabinets(raw) -> list:
             "lower_from": _clamp(c.get("lower_from"), 0, 26, 0),
             # show the part below the divider to the right of the upper part when the screen is wide enough
             "lower_beside": bool(c.get("lower_beside")),
-            # #177: two rows per level (front and back), the back slots get an "H" (S-1-3H)
+            # #177: two rows per level (front and back), the back slots get a letter (S-1-3H, see SLOT_LETTERS)
             "depth": 2 if str(c.get("depth")) == "2" else 1,
         })
     codes = [c["code"] for c in out]
@@ -158,7 +190,7 @@ def clean_cabinets(raw) -> list:
 
 def clean_reserves(raw, cabs: list) -> list:
     """#174/beta.18: validate the reserves. A reserve belongs to a storage ("cab") or stands on its own. Its slot codes
-    are Ü-<code><n>, so the codes only have to differ among the reserves. Raises ValueError with a user-facing message."""
+    are Ü-<code><n> (RE-… in English and Spanish), so the codes only have to differ among the reserves. Raises ValueError with a user-facing message."""
     if raw is None:
         return []
     if not isinstance(raw, list) or len(raw) > 12:
