@@ -13,20 +13,20 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ### Added
 - **Delivery scan into the reserve:** a newly scanned spool can go straight to the reserve (**To reserve** next to **Store here**, also in the delivery bar). Turn on **All into the reserve** in the delivery bar and every spool you scan for that delivery goes there. Idea: @mohoel.
 - **Reduce motion** (Options › Appearance, per device): no animations, transitions, moving glass or hopping logo. It is always on when your system asks for reduced motion.
-- **Currency:** choose €, $, £, CHF or any symbol, in the setup wizard and under Options › Language and format. The prices of the Bambu Lab shop are euros: with another currency they are not shown or used, only your own prices count.
+- **Currency:** choose €, $, £, CHF or any symbol, on the last page of the setup wizard and under Options › Language and format. The prices of the Bambu Lab shop are euros: with another currency they are not shown or used, only your own prices count.
 
 ### Changed
 - After the setup: the tour of the screen comes first, the questions about spools the AMS found come after it.
 - Setup wizard: the light/dark switch is only shown on the welcome page.
 - Shopping list: once nothing is left on it (for example after recording an order), its window closes by itself.
 - The classic detail view is gone: spools, colors and prints always open in the new design (the switch in Options › Appearance is removed).
-- The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls.
+- The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls. Its texts follow the app: spools coming back from the AMS need no scan, the catalog is called Colors, Color from picture has its own chapter under Print, and reserves can be a compartment in the cabinet.
 - Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
 - NFC reader: the status line names the reader only, without the port it is plugged into.
 - Storage help (the “?” at Set up storage) has the new look: glass cards with the examples, and the spools stand side by side as they do on a rod or in a compartment.
 - History is more compact: one card per day, one line per entry, and several columns on a wide screen.
 - Storage: the tiles move a little while you scroll, they grow in as they come into view.
-- Slot codes in English and Spanish: new installations use **RE** for reserves (RE-S1) and **B**/**F** (English) or **T**/**D** (Spanish) for the back and front row, instead of the German Ü, H and V. Existing installations keep their codes; in English or Spanish they are offered the switch once (together with the currency), and it can be changed any time under Options › Language and format. Spools and history move along, printed labels then need reprinting.
+- Slot codes in English and Spanish: new installations use **RE** for reserves (RE-S1) and **B**/**F** (English) or **T**/**D** (Spanish) for the back and front row, instead of the German Ü, H and V. Existing installations keep their codes; in English or Spanish they are offered the switch once (together with the currency), and each letter can be picked on its own any time under Options › Set up storage (e.g. R instead of Ü for the reserve). Spools and history move along, printed labels then need reprinting.
 
 ### Fixed
 - Setup wizard, storage step: you can add reserves there now, and no reserve is created that you did not add.

@@ -390,7 +390,7 @@ async function chSetup() {
   await Promise.all([0, 1, 2].map((r) => wait(r * 70).then(() => cell(r, 3))));
   await wait(1100);
   // reserve area, drawn like the reserve section in PixxelSpool: a card per reserve area with a chip per spool
-  await say(L("The reserve is a place outside the storage for spare spools, <b>without fixed slots or order.</b>"));
+  await say(L("Spare spools go to the reserve: a compartment in the cabinet or a box in the basement, <b>without fixed slots.</b>"));
   await press("res");
   const res = el("g", { opacity: 0 });
   txt(L("Reserve (spare spools)"), { x: GX, y: 186, "font-size": 7.4, "font-weight": 700, class: "pi-t-ink" }, res);
@@ -479,8 +479,50 @@ async function chViews() {
   await wait(1400);
 }
 
-// 5 ------------------------------------------------------------ catalog, color from picture
-async function chCatalog() {
+// 5 ------------------------------------------------------------ colors (the catalog), shopping list
+const CH_C = ["#ffffff", "#f3f3ef", "#e5483e", "#ff7a1a", "#f4c430", "#3fae5a", "#18a7b5", "#2f6fdb", "#8b4fd8", "#f06292", "#9a9aa0", "#222225", "#7a4b2a", "#c7e86a", "#0e5c99"];
+const CH_OWN = [2, 6, 7, 11];
+async function chColors() {
+  fresh();
+  const cg = el("g", { transform: "translate(70 36)" });
+  el("rect", { class: "pi-glass", width: 260, height: 180, rx: 16, filter: "url(#pi-fCard)" }, cg);
+  txt(`${L("Colors")} · PLA Basic`, { x: 16, y: 22, "font-size": 8.5, "font-weight": 700, class: "pi-t-ink" }, cg);
+  // the shopping list in the corner, with its counter
+  const sl = el("g", { transform: "translate(168 10)" }, cg);
+  el("rect", { class: "pi-fillbg", width: 80, height: 18, rx: 9 }, sl);
+  txt(L("Shopping list"), { x: 9, y: 12, "font-size": 6.2, "font-weight": 600, class: "pi-t-ink" }, sl);
+  el("circle", { cx: 70, cy: 9, r: 6, fill: "var(--pi-accent)" }, sl);
+  const cnt = txt("2", { x: 70, y: 11.4, "font-size": 6.4, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, sl);
+  const chips = CH_C.map((c, k) => {
+    const x = 36 + (k % 5) * 47, y = 62 + Math.floor(k / 5) * 46;
+    el("circle", { cx: x, cy: y, r: 14, fill: c, stroke: "#000", "stroke-opacity": ".12", "stroke-width": ".6" }, cg);
+    return { x: 70 + x, y: 36 + y, own: CH_OWN.includes(k) };
+  });
+  const dots = chips.filter((ch) => ch.own).map((ch) => el("circle", { cx: ch.x + 10, cy: ch.y - 10, r: 3.6, fill: "var(--pi-good)", stroke: "var(--pi-card-solid)", "stroke-width": 1.2, opacity: 0 }));
+  await say(L("Under Colors you find every Bambu Lab color <b>and see which ones you already have.</b>"));
+  for (const d of dots) { await fade(d, 1, 220); await wait(120); }
+  await wait(1600);
+  await say(L("Missing a color? <b>One tap puts it on the shopping list.</b>"));
+  // the purple one is missing: a tap, the plus flies to the shopping list
+  const m = chips[8];
+  const ring = el("circle", { cx: m.x, cy: m.y, r: 20, fill: "none", stroke: "var(--pi-accent)", "stroke-width": 2, opacity: 0 });
+  await tween(val(22, (q) => { ring.setAttribute("r", q.v); ring.setAttribute("opacity", 1); }), { v: 18 }, 380, { e: E.spring });
+  const plus = el("g");
+  el("circle", { r: 6, fill: "var(--pi-accent)" }, plus);
+  txt("+", { y: 3, "font-size": 9, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, plus);
+  const P = { x: m.x + 11, y: m.y - 11, s: 0 };
+  P.draw = (q) => plus.setAttribute("transform", `translate(${q.x} ${q.y}) scale(${q.s})`); P.draw(P);
+  await tween(P, { s: 1 }, 300, { e: E.spring });
+  await wait(400);
+  await tween(P, { x: 70 + 168 + 70, y: 36 + 10 + 9, s: .6 }, 700, { arc: 30 });
+  plus.remove(); go(fade(ring, 0, 300));
+  cnt.textContent = "3";
+  await tween(val(1.5, (q) => cnt.setAttribute("font-size", 6.4 * q.v)), { v: 1 }, 400, { e: E.spring });
+  await wait(2200);
+}
+
+// 5b ----------------------------------------------------------- color from picture (under Print)
+async function chPicture() {
   fresh();
   // the photo: a vase and a plant, drawn softly
   const ph = el("g", { transform: "translate(16 26)" });
@@ -495,16 +537,12 @@ async function chCatalog() {
   [[-30, "#3fae5a"], [-8, "#4cbf68"], [16, "#36a050"], [36, "#4cbf68"]].forEach(([a, c]) => el("ellipse", { cx: 90, cy: 45, rx: 7, ry: 24, fill: c, transform: `rotate(${a} 90 70)` }, pg));
   el("rect", { x: 128, y: 120, width: 26, height: 30, rx: 4, fill: "#f4c430" }, pg);
   el("rect", { width: 170, height: 196, rx: 14, fill: "none", stroke: "#000", "stroke-opacity": ".08" }, ph);
-  // catalog chips on the right
+  // the colors on the right
   const cg = el("g", { transform: "translate(206 26)" });
   el("rect", { class: "pi-glass", width: 178, height: 196, rx: 14, filter: "url(#pi-fCard)" }, cg);
-  txt(`${L("Catalog")} · PLA Basic`, { x: 12, y: 18, "font-size": 7.5, "font-weight": 700, class: "pi-t-ink" }, cg);
-  const CH = ["#ffffff", "#f3f3ef", "#e5483e", "#ff7a1a", "#f4c430", "#3fae5a", "#18a7b5", "#2f6fdb", "#8b4fd8", "#f06292", "#9a9aa0", "#222225", "#7a4b2a", "#c7e86a", "#0e5c99"];
-  const chips = CH.map((c, k) => { const x = 22 + (k % 5) * 33, y = 42 + Math.floor(k / 5) * 34; el("circle", { cx: x, cy: y, r: 11, fill: c, stroke: "#000", "stroke-opacity": ".12", "stroke-width": ".6" }, cg); return { x: 206 + x, y: 26 + y, own: [2, 6, 7, 11].includes(k) }; });
-  chips.forEach((ch) => { if (ch.own) el("circle", { cx: ch.x + 8, cy: ch.y - 8, r: 3, fill: "var(--pi-good)", stroke: "var(--pi-card-solid)", "stroke-width": 1.2 }); });
-  await say(L("The catalog knows every Bambu Lab color <b>and shows which ones you already have.</b>"));
-  await wait(2000);
-  await say(L("Color from image: tap a photo, <b>PixxelSpool finds the matching spool.</b>"));
+  txt(L("Color from picture"), { x: 12, y: 18, "font-size": 7.5, "font-weight": 700, class: "pi-t-ink" }, cg);
+  const chips = CH_C.map((c, k) => { const x = 22 + (k % 5) * 33, y = 42 + Math.floor(k / 5) * 34; el("circle", { cx: x, cy: y, r: 11, fill: c, stroke: "#000", "stroke-opacity": ".12", "stroke-width": ".6" }, cg); return { x: 206 + x, y: 26 + y }; });
+  await say(L("Under Print you find Color from picture: tap a photo, <b>PixxelSpool finds the matching spool.</b>"));
   // picker moves onto the vase
   const pk = el("g");
   el("circle", { r: 9, fill: "none", stroke: "#fff", "stroke-width": 2.4, filter: "url(#pi-fShadow)" }, pk);
@@ -515,25 +553,19 @@ async function chCatalog() {
   const sw = el("g", { transform: "translate(100 140)" });
   const swc = el("circle", { r: 0, fill: "#18a7b5", stroke: "#fff", "stroke-width": 2, filter: "url(#pi-fShadow)" }, sw);
   await tween(val(0, (q) => swc.setAttribute("r", q.v)), { v: 13 }, 420, { e: E.spring });
-  // the match in the catalog
+  // the match among the colors
   const m = chips[6], ring = el("circle", { cx: m.x, cy: m.y, r: 11, fill: "none", stroke: "var(--pi-accent)", "stroke-width": 2, opacity: 0 });
   const line = el("path", { d: `M113 140 C 160 140, 170 ${m.y}, ${m.x - 14} ${m.y}`, fill: "none", stroke: "var(--pi-accent)", "stroke-width": 1.4, "stroke-dasharray": 160, "stroke-dashoffset": 160, "stroke-linecap": "round" });
   await tween(val(160, (q) => line.setAttribute("stroke-dashoffset", q.v)), { v: 0 }, 700);
   const rr = val(18, (q) => { ring.setAttribute("r", q.v); ring.setAttribute("opacity", 1); });
   await tween(rr, { v: 14 }, 400, { e: E.spring });
-  const info = el("g", { opacity: 0, transform: "translate(218 150)" });
+  const info = el("g", { opacity: 0, transform: "translate(218 170)" });
   el("rect", { class: "pi-fillbg", width: 154, height: 30, rx: 9 }, info);
   el("circle", { cx: 14, cy: 15, r: 7, fill: "#18a7b5" }, info);
   txt(L("{0} · {1} % match", PB + L("Cyan"), 97), { x: 26, y: 13, "font-size": 6.6, "font-weight": 600, class: "pi-t-ink" }, info);
   txt(L("In storage at {0}", S23), { x: 26, y: 22, "font-size": 5.8, class: "pi-t-quiet" }, info);
   await fade(info, 1, 380);
-  await wait(1800);
-  await say(L("Missing a color? <b>One tap puts it on the shopping list.</b>"));
-  const add = el("g", { opacity: 0, transform: "translate(218 186)" });
-  el("rect", { width: 154, height: 22, rx: 11, fill: "var(--pi-accent)" }, add);
-  txt("+ " + L("Add to shopping list"), { x: 77, y: 14.4, "font-size": 7, "font-weight": 600, fill: "#fff", "text-anchor": "middle" }, add);
-  await fade(add, 1, 380);
-  await wait(2200);
+  await wait(2600);
 }
 
 // 6 ------------------------------------------------------------ printer live
@@ -932,7 +964,7 @@ async function chDevices() {
 }
 
 // ---------------------------------------------------------------- player
-const CH = [[L("Sort"), chSort], [L("AMS"), chAms], [L("Storage"), chSetup], [L("Brands"), chBrands], [L("Views"), chViews], [L("Catalog"), chCatalog],
+const CH = [[L("Sort"), chSort], [L("AMS"), chAms], [L("Storage"), chSetup], [L("Brands"), chBrands], [L("Views"), chViews], [L("Colors"), chColors], [L("Picture"), chPicture],
   [L("Restock"), chRestock], [L("Printer"), chPrinter], [L("Climate"), chClimate], [L("Statistics"), chStats], [L("Devices"), chDevices]];
 const barsEl = host.querySelector(".pi-bars");
 barsEl.innerHTML = CH.map(([n], k) => `<button type="button" data-k="${k}" aria-label="${esc(L("Chapter {0}: {1}", k + 1, n))}"><i><b style="--k:${k}"></b></i><span>${esc(n)}</span></button>`).join("");

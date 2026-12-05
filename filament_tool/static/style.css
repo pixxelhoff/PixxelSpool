@@ -1840,12 +1840,12 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
   --pi-shelf: rgba(255,255,255,.12); --pi-slot: rgba(255,255,255,.035); --pi-hole-fill: #1d1d1b; --pi-dev: #3a3a37; --pi-dev2: #4b4b47;
   --pi-stage: rgba(0,0,0,.4); --pi-aura: .55; }
 /* chapters: thin glass bars that fill with the brand colours */
-.pi-bars { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.pi-bars { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 4px; }   /* columns as wide as their names */
 .pi-bars button { all: unset; cursor: pointer; display: grid; gap: 6px; min-width: 0; padding-block: 4px; }
 .pi-bars i { display: block; height: 4px; border-radius: 2px; background: var(--lg-track); box-shadow: inset 0 0 0 .5px var(--lg-edge); overflow: hidden; }
 .pi-bars b { display: block; height: 100%; width: 0; border-radius: 2px; background: linear-gradient(90deg, #ff5c7a, #b45cff 55%, #4c8dff);
-  background-size: 1100% 100%; transition: width .5s ease; }
-.pi-bars b { background-position: calc(var(--k, 0) * 10%) 0; }
+  background-size: 1200% 100%; transition: width .5s ease; }
+.pi-bars b { background-position: calc(var(--k, 0) * 9.1%) 0; }
 .pi-bars span { font-size: 10.5px; color: var(--quiet); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
 .pi-bars button.on span { color: var(--ink); font-weight: 600; }
 .pi-bars button:hover span { color: var(--ink); }
