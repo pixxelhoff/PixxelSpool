@@ -21,6 +21,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - The animated tour in the setup wizard has the new look: a glass stage with the colour glow of the design film, lit spools and tiles, glass controls.
 - Mac: the disk image opens a small, tidy window with a background picture; drag PixxelSpool onto Applications to install it.
 - NFC reader: the status line names the reader only, without the port it is plugged into.
+- Storage help (the “?” at Set up storage) has the new look: glass cards with the examples, and the spools stand side by side as they do on a rod or in a compartment.
 
 ### Fixed
 - Setup wizard, storage step: you can add reserves there now, and no reserve is created that you did not add.

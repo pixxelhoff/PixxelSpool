@@ -21,6 +21,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe.
 - Mac: Das Disk-Image öffnet ein kleines, aufgeräumtes Fenster mit Hintergrundbild; zum Installieren PixxelSpool auf „Programme“ ziehen.
 - NFC-Leser: Die Statuszeile nennt nur noch den Leser, ohne den Anschluss, an dem er steckt.
+- Die Lager-Hilfe (das „?“ bei „Lager einrichten“) hat den neuen Look: Glaskarten mit den Beispielen, und die Rollen stehen seitlich nebeneinander, wie auf einer Stange oder im Fach.
 
 ### Behoben
 - Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.

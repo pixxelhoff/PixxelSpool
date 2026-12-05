@@ -4016,55 +4016,64 @@ function cabPreview(c) {
 }
 // "?" next to the storage intro: what a storage is, with two drawn examples
 const HELP_COLORS = ["#e5484d", "#f5a524", "#f2d544", "#46a758", "#12a594", "#3e82f7", "#8e4ec6", "#e93d82", "#8d6e63", "#f4f4f2", "#2b2b2b", "#9aa0a6"];
-function helpSpool(x, y, r, i) {
-  return `<g class="hsp"><circle cx="${x}" cy="${y}" r="${r}" fill="${HELP_COLORS[i % HELP_COLORS.length]}"/>` +
-    `<circle class="hub" cx="${x}" cy="${y}" r="${(r * 0.45).toFixed(2)}"/><circle class="hole" cx="${x}" cy="${y}" r="${(r * 0.17).toFixed(2)}"/></g>`;
+// spools seen from the front as they stand on a shelf or hang on a rod: edge on, the filament between two flanges
+function helpSpool(x, y, w, h, i, id) {
+  const fw = Math.max(1.4, w * 0.13), fh = h * 0.84;
+  return `<g class="hsp"><rect class="fil" x="${(x + fw - 0.5).toFixed(2)}" y="${(y - fh / 2).toFixed(2)}" width="${(w - 2 * fw + 1).toFixed(2)}" height="${fh.toFixed(2)}" fill="${HELP_COLORS[i % HELP_COLORS.length]}"/>` +
+    `<rect class="cyl" x="${(x + fw - 0.5).toFixed(2)}" y="${(y - fh / 2).toFixed(2)}" width="${(w - 2 * fw + 1).toFixed(2)}" height="${fh.toFixed(2)}" fill="url(#${id})"/>` +
+    `<rect class="fl" x="${x}" y="${(y - h / 2).toFixed(2)}" width="${fw.toFixed(2)}" height="${h}" rx="${(fw / 2).toFixed(2)}"/>` +
+    `<rect class="fl" x="${(x + w - fw).toFixed(2)}" y="${(y - h / 2).toFixed(2)}" width="${fw.toFixed(2)}" height="${h}" rx="${(fw / 2).toFixed(2)}"/></g>`;
 }
+// light from above: the round filament body is lighter at the top, darker at the bottom
+const helpDefs = (id, dir = "v") => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${dir === "h" ? 1 : 0}" y2="${dir === "h" ? 0 : 1}">
+  <stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/>
+  <stop offset=".7" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>`;
 function cabHelpPic(kind) {
-  if (kind === "depth") {      // #177: one level from above, a back and a front row
-    let out = `<rect class="body" x="62" y="4" width="192" height="64" rx="5"/>`;
-    for (let k = 0; k < 6; k++) out += `<g opacity=".6">${helpSpool(80 + k * 31, 21, 12, k * 7 + 3)}</g>` + helpSpool(80 + k * 31, 51, 12, k * 7 + 1);
-    out += `<text class="dimt" x="30" y="25">${esc(L("back"))}</text><text class="dimt" x="30" y="55">${esc(L("front"))}</text>`;
-    return `<svg class="cabpic" viewBox="0 0 260 72" aria-hidden="true">${out}</svg>`;
+  if (kind === "depth") {      // #177: one level from above, a back and a front row (each spool a narrow strip)
+    let out = helpDefs("hcyl-d", "h") + `<rect class="body" x="66" y="4" width="186" height="68" rx="7"/>`;
+    for (let k = 0; k < 7; k++) {
+      const x = 78 + k * 24.5;
+      out += `<g opacity=".5"><rect class="fil" x="${x}" y="10" width="15" height="25" rx="2" fill="${HELP_COLORS[(k * 7 + 3) % 12]}"/><rect class="cyl" x="${x}" y="10" width="15" height="25" rx="2" fill="url(#hcyl-d)"/></g>` +
+        `<rect class="fil" x="${x}" y="41" width="15" height="25" rx="2" fill="${HELP_COLORS[(k * 7 + 1) % 12]}"/><rect class="cyl" x="${x}" y="41" width="15" height="25" rx="2" fill="url(#hcyl-d)"/>`;
+    }
+    out += `<text class="dimt" x="32" y="26">${esc(L("back"))}</text><text class="dimt" x="32" y="57">${esc(L("front"))}</text>`;
+    return `<svg class="cabpic" viewBox="0 0 260 76" aria-hidden="true">${out}</svg>`;
   }
-  if (kind === "rod") {
-    let out = `<rect class="wall" x="6" y="4" width="248" height="8" rx="2"/>` +
-      `<path class="bracket" d="M20 12v16M240 12v16"/><path class="rod" d="M14 28h232"/>`;
-    for (let i = 0; i < 8; i++) out += helpSpool(36 + i * 27, 28, 11.5, i * 5 + 2);
-    out += `<path class="dim" d="M24.5 50v4h223v-4"/><text class="dimt" x="136" y="66">8</text>`;
-    return `<svg class="cabpic" viewBox="0 0 260 72" aria-hidden="true">${out}</svg>`;
+  if (kind === "rod") {        // a rod on the wall, seen from the front: two brackets, the spools threaded on it side by side
+    let out = helpDefs("hcyl-r") + `<path class="rod" d="M12 41h236"/>` +
+      `<rect class="bracket" x="15" y="6" width="7" height="44" rx="3.5"/><rect class="bracket" x="238" y="6" width="7" height="44" rx="3.5"/>`;
+    for (let i = 0; i < 8; i++) out += helpSpool(33 + i * 24.6, 41, 21, 64, i * 5 + 2, "hcyl-r");
+    out += `<path class="dim" d="M33 82v4h195v-4"/><text class="dimt" x="130.5" y="99">8</text>`;
+    return `<svg class="cabpic" viewBox="0 0 260 104" aria-hidden="true">${out}</svg>`;
   }
-  const X = 30, W = 216, CW = W / 3, RH = 30, Y = 6;
-  let out = `<rect class="body" x="${X}" y="${Y}" width="${W}" height="${RH * 3}" rx="5"/>`;
+  const X = 30, W = 222, CW = W / 3, RH = 38, Y = 6;
+  let out = helpDefs("hcyl-g") + `<rect class="body" x="${X}" y="${Y}" width="${W}" height="${RH * 3}" rx="6"/>`;
   for (let r = 1; r < 3; r++) out += `<path class="board" d="M${X} ${Y + r * RH}h${W}"/>`;
   for (let c = 1; c < 3; c++) out += `<path class="board" d="M${X + c * CW} ${Y}v${RH * 3}"/>`;
   for (let r = 0; r < 3; r++) {
-    out += `<circle class="lvl" cx="13" cy="${Y + r * RH + RH / 2}" r="8.5"/><text class="lvlt" x="13" y="${Y + r * RH + RH / 2 + 3.6}">${r + 1}</text>`;
-    for (let c = 0; c < 3; c++) for (let k = 0; k < 4; k++) out += helpSpool(X + c * CW + 11 + k * 16.6, Y + r * RH + RH / 2 + 1, 7.4, (r * 5 + c * 4 + k) * 7);
+    out += `<circle class="lvl" cx="13" cy="${Y + r * RH + RH / 2}" r="9"/><text class="lvlt" x="13" y="${Y + r * RH + RH / 2 + 3.6}">${r + 1}</text>`;
+    for (let c = 0; c < 3; c++) for (let k = 0; k < 4; k++)     // standing on the board: the bottom of the compartment
+      out += helpSpool(X + c * CW + 8 + k * 15.2, Y + (r + 1) * RH - 15.5, 13, 29, (r * 5 + c * 4 + k) * 7, "hcyl-g");
   }
-  out += `<rect class="hl" x="${X - 3}" y="${Y - 3}" width="${W + 6}" height="${RH + 6}" rx="7"/>` +
-    `<rect class="hlpill" x="${X + W + 6}" y="${Y + RH / 2 - 9}" width="24" height="18" rx="9"/><text class="hlt" x="${X + W + 18}" y="${Y + RH / 2 + 4}">12</text>` +
-    `<path class="dim" d="M${X + 4} ${Y + RH * 3 + 6}v4h${CW - 8}v-4"/><text class="dimt" x="${X + CW / 2}" y="${Y + RH * 3 + 22}">4</text>`;
-  return `<svg class="cabpic" viewBox="0 0 280 124" aria-hidden="true">${out}</svg>`;
+  out += `<rect class="hl" x="${X - 3}" y="${Y - 3}" width="${W + 6}" height="${RH + 6}" rx="8"/>` +
+    `<rect class="hlpill" x="${X + W + 7}" y="${Y + RH / 2 - 9}" width="26" height="18" rx="9"/><text class="hlt" x="${X + W + 20}" y="${Y + RH / 2 + 4}">12</text>` +
+    `<path class="dim" d="M${X + 6} ${Y + RH * 3 + 7}v4h${CW - 12}v-4"/><text class="dimt" x="${X + CW / 2}" y="${Y + RH * 3 + 24}">4</text>`;
+  return `<svg class="cabpic" viewBox="0 0 290 150" aria-hidden="true">${out}</svg>`;
 }
 $("#cabhelp").onclick = () => {
+  const card = (pic, title, text) => `<section class="hcard"><div class="hstage">${pic}</div><h4>${title}</h4><p class="sub">${text}</p></section>`;
+  const row = (ico, title, text) => `<div class="hrow"><span class="hico" aria-hidden="true"><svg viewBox="0 0 24 24">${ico}</svg></span><div><h4>${title}</h4><p class="sub">${text}</p></div></div>`;
   ask(`<div class="cabhelp">
-    <p>${L("A storage is any place where your spools have a fixed spot – a cabinet, a shelf unit or a rod on the wall. You choose the name.")}</p>
-    <p>${L("You only need two numbers: how many <b>levels</b> it has (shelves, rows or rods, counted from the top) and how many spools fit on <b>one level</b>.")}</p>
-    <h4>${L("Example: shelf unit with 3 × 3 compartments")}</h4>
-    ${cabHelpPic("grid")}
-    <p class="sub">${L("4 spools fit in each compartment, so one level holds 3 × 4 = 12. Enter: <b>3 levels</b>, <b>12 slots per level</b>.")}</p>
-    <h4>${L("Example: a rod on the wall")}</h4>
-    ${cabHelpPic("rod")}
-    <p class="sub">${L("Enter: <b>1 level</b> with as many slots as spools fit on the rod, here <b>8</b>.")}</p>
-    <h4>${L("Two rows one behind the other")}</h4>
-    ${cabHelpPic("depth")}
-    <p class="sub">${L("If spools stand in two rows on one level, choose <b>2 (front/back)</b> under “Rows per level”. The back slots get an H, e.g. S-1-3H. New spools go to the front first, to the back only when the front is full. Above the storage you switch between front, back and both.")}</p>
-    <h4>${L("Divider")}</h4>
-    <p class="sub">${L("A divider splits a storage into an upper and a lower part, e.g. when the lower rods hold other materials. On a wide screen the lower part can stand on the right beside the upper part.")}</p>
-    <h4>${L("Reserve")}</h4>
-    <p class="sub">${L("Reserves hold spare spools of colors that already have a slot, without fixed slots or order. Add them below the storages with “+ Add reserve”: one that belongs to a storage (a spare compartment in the cabinet) or one with a place of its own (e.g. a box in the basement).")}</p>
-  </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it") });
+    <p class="hlead">${L("A storage is any place where your spools have a fixed spot – a cabinet, a shelf unit or a rod on the wall. You choose the name.")}</p>
+    <p class="hlead">${L("You only need two numbers: how many <b>levels</b> it has (shelves, rows or rods, counted from the top) and how many spools fit on <b>one level</b>.")}</p>
+    ${card(cabHelpPic("grid"), L("Example: shelf unit with 3 × 3 compartments"), L("4 spools fit in each compartment, so one level holds 3 × 4 = 12. Enter: <b>3 levels</b>, <b>12 slots per level</b>."))}
+    ${card(cabHelpPic("rod"), L("Example: a rod on the wall"), L("Enter: <b>1 level</b> with as many slots as spools fit on the rod, here <b>8</b>."))}
+    ${card(cabHelpPic("depth"), L("Two rows one behind the other"), L("If spools stand in two rows on one level, choose <b>2 (front/back)</b> under “Rows per level”. The back slots get an H, e.g. S-1-3H. New spools go to the front first, to the back only when the front is full. Above the storage you switch between front, back and both."))}
+    <div class="hrows">
+      ${row('<path d="M4 6h16M4 18h16"/><path d="M3 12h18" stroke-dasharray="3 2.5"/>', L("Divider"), L("A divider splits a storage into an upper and a lower part, e.g. when the lower rods hold other materials. On a wide screen the lower part can stand on the right beside the upper part."))}
+      ${row('<path d="M4 8l8-4 8 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8h16M10 12h4"/>', L("Reserve"), L("Reserves hold spare spools of colors that already have a slot, without fixed slots or order. Add them below the storages with “+ Add reserve”: one that belongs to a storage (a spare compartment in the cabinet) or one with a place of its own (e.g. a box in the basement)."))}
+    </div>
+  </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it"), cls: "helpdlg" });
 };
 $("#resadd").onclick = () => {
   // with a single storage the new reserve belongs to it (can be changed)
