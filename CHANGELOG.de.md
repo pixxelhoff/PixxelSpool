@@ -10,6 +10,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unreleased]
 
+Import aus Spoolman (experimentell) und Feinschliff.
+
+**Hinweis: Pause bei neuen Funktionen.** Bis PixxelSpool in Home Assistant läuft, kommen keine neuen Funktionen dazu, nur Fehlerbehebungen. Als Nächstes entsteht eine Home-Assistant-App: PixxelSpool läuft dann direkt auf dem HA-Server und öffnet sich in der Seitenleiste. Danach folgt eine Integration über HACS mit Entitäten für Bestand, fast leere Farben und Lieferungen. Für die HA-App wird der Funkleser der empfohlene Leser. Fehler meldet ihr bitte weiter wie gewohnt, die werden behoben.
+
 ### Hinzugefügt
 - **Aus Spoolman übernehmen (experimentell):** Optionen › Lager › Aus Spoolman übernehmen. Liest deine Rollen aus einem laufenden Spoolman (Adresse) oder aus dessen JSON-/CSV-Export – in Spoolman wird nichts geändert. Eine Vorschau zeigt für jede Bambu-Lab-Rolle die passende Katalogfarbe und für andere Marken eine eigene Farbe; übernommen wird nur, was du bestätigst, vorher wird gesichert. Schon übernommene Rollen erkennt ein zweiter Import. Bisher nur mit Beispieldaten getestet – Rückmeldungen willkommen.
 

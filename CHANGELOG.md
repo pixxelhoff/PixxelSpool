@@ -10,6 +10,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+Import from Spoolman (experimental) and polish.
+
+**Note: new features are on hold.** Until PixxelSpool runs in Home Assistant, only bug fixes will be added, no new features. Next up is a Home Assistant app: PixxelSpool runs directly on your HA server and opens in the sidebar. After that comes an integration via HACS, with entities for stock, colors running low and deliveries. For the HA app, the wireless reader will be the recommended reader. Please keep reporting bugs as usual, they will be fixed.
+
 ### Added
 - **Import from Spoolman (experimental):** Options › Storage › Import from Spoolman. Reads your spools from a running Spoolman (address) or from its JSON/CSV export – nothing is changed in Spoolman. A preview shows the matching catalog color for each Bambu Lab spool and an own color for other brands; only what you confirm is taken over, after a backup. Imported spools are recognized on a second import. So far only tested with sample data – feedback welcome.
 
