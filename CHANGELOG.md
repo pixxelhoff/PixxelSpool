@@ -12,6 +12,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ### Added
 - **Delivery scan into the reserve:** a newly scanned spool can go straight to the reserve (**To reserve** next to **Store here**, also in the delivery bar). Turn on **All into the reserve** in the delivery bar and every spool you scan for that delivery goes there. Idea: @mohoel.
+- **Reduce motion** (Options › Appearance, per device): no animations, transitions, moving glass or hopping logo. It is always on when your system asks for reduced motion.
 
 ### Changed
 - After the setup: the tour of the screen comes first, the questions about spools the AMS found come after it.
@@ -23,6 +24,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - NFC reader: the status line names the reader only, without the port it is plugged into.
 - Storage help (the “?” at Set up storage) has the new look: glass cards with the examples, and the spools stand side by side as they do on a rod or in a compartment.
 - History is more compact: one card per day, one line per entry, and several columns on a wide screen.
+- Storage: the tiles move a little while you scroll, they grow in as they come into view.
 - Slot codes in English and Spanish: new installations use **RE** for reserves (RE-S1) and **B**/**F** (English) or **T**/**D** (Spanish) for the back and front row, instead of the German Ü, H and V. Existing installations keep their codes, so printed labels stay valid.
 
 ### Fixed

@@ -16,7 +16,7 @@ host.innerHTML = `<nav class="pi-bars" aria-label="${esc(L("Chapters"))}"></nav>
     <button type="button" data-c="slow" class="txt" title="${esc(L("Half speed"))}" aria-label="${esc(L("Half speed"))}" aria-pressed="false">0.5×</button>
   </div>`;
 const root = host.querySelector("svg"), $c = (c) => host.querySelector(`[data-c="${c}"]`);
-const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const CALM = document.documentElement.classList.contains("calm");
 let sv = root;
 const el = (tag, attrs = {}, parent = sv) => {
   const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e);

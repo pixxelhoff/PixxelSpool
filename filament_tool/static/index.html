@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{if(localStorage.getItem("calm")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("calm");}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -283,9 +284,10 @@
       <h3>Appearance</h3>
       <div class="optrow"><span>Color scheme</span><div class="seg on-always" id="themeseg"><button data-theme-opt="system">System</button><button data-theme-opt="light">Light</button><button data-theme-opt="dark">Dark</button></div></div>
       <div class="optrow"><span title="Automatic: on phones, iPhone Duo and tablets in landscape; on a PC the bar at the top"><span class="beta" title="Experimental">β</span>Side menu <span class="sub">Experimental</span></span><div class="seg on-always" id="railseg"><button data-rail-opt="auto">Automatic</button><button data-rail-opt="on">On</button><button data-rail-opt="off">Off</button></div></div>
+      <div class="optrow"><span>Reduce motion<small>No animations, transitions or moving glass. Always on when your system asks for it.</small></span><label class="tgl"><input type="checkbox" role="switch" id="calmset" aria-label="Reduce motion"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
       <div class="optrow"><span>Show how long a color lasts<small class="devonly">Estimated from your usage</small></span><label class="tgl"><input type="checkbox" role="switch" id="showreach" aria-label="Show how long a color lasts"><span class="tglui" aria-hidden="true"></span></label></div>
-      <p class="sub">Only for this device: color scheme, side menu, detail view and storage view.</p>
+      <p class="sub">Only for this device: color scheme, side menu, motion and storage view.</p>
     </div>
     <div class="tool nofold" id="todaytool">
       <h3>“Today” bar</h3>

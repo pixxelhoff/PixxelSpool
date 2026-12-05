@@ -112,6 +112,24 @@ const STATUS = new Proxy({}, { get: (_, k) => T(k) });
 let overview = null;   // data from /api/overview
 let insights = null, dryOpen = false, shopOpen = false, usageOpen = true, ordOpen = false, ordOpenIds = [], ordEdit = new Set();
 const SET = () => overview?.settings || { cabinets: [], low_remain_pct: 5 };
+// "Reduce motion" (Options › Appearance, per device) or the system's setting: the class "calm" on <html> stops
+// animations, transitions and the moving glass (style.css at the end; set before the first paint in index.html)
+const SYS_CALM = matchMedia("(prefers-reduced-motion: reduce)");
+const calmOn = () => document.documentElement.classList.contains("calm");
+function applyCalm() {
+  let on = SYS_CALM.matches;
+  try { on = on || localStorage.getItem("calm") === "1"; } catch (e) {}
+  document.documentElement.classList.toggle("calm", on);
+}
+SYS_CALM.addEventListener?.("change", applyCalm);
+// element.animate() (sheets, lens, notes, intro …) ends at once while calm; whoever waits for .finished goes on
+{
+  const anim = Element.prototype.animate;
+  Element.prototype.animate = function (k, o) {
+    if (calmOn()) o = typeof o === "number" || o == null ? 1 : { ...o, duration: 1, delay: 0, endDelay: 0, iterations: 1 };
+    return anim.call(this, k, o);
+  };
+}
 // letters in slot codes: reserve prefix, back row, front row (German Ü/H/V, English RE/B/F, Spanish RE/T/D)
 const LET = () => SET().slot_letters || { res: "Ü", back: "H", front: "V" };
 const CABS = () => SET().cabinets || [];
@@ -467,7 +485,7 @@ function syncTabbar() {
 // coloured fringe and a bright rim stand in for the refraction (SVG refraction in backdrop-filter is Chrome only,
 // Safari ignores it). On the way the drop stretches like gel, at the target it sinks back into the plain highlight.
 const LENS_UP = 1.28;
-const lensMotion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lensMotion = () => !calmOn();
 // the copy of the row, three times: one per colour channel (red, green, blue), added back together. Each channel is
 // magnified a little more than the one before (as glass bends blue more than red): in the middle of the lens they
 // meet, towards its rim they drift apart into colour fringes
@@ -650,7 +668,7 @@ function moveTabKnob(animate = false) {
   if (!b || drawer || !b.offsetWidth) { nav.classList.remove("slide"); knobAt = null; return; }
   nav.classList.add("slide");   // positioned first, so the offsets are measured inside the nav
   const to = { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight };
-  const still = !animate || !knobAt || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = !animate || !knobAt || calmOn();
   if (!still) {
     // liquid glass: the highlight lifts into a lens, glides over (stretching like gel) and sinks back
     tabKnob.getAnimations().forEach((a) => a.cancel());
@@ -690,7 +708,7 @@ function chipInView(g) {
 const KNOB_GROUPS = ".seg, #optnav, .seg-chips, .rangeseg", knobMem = new Map();
 function knobRect(b) { return { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight }; }
 function slideKnob(k, from, to) {   // liquid move: stretch over both positions, then settle
-  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!from || calmOn()) return;
   if (from.left === to.left && from.top === to.top && from.width === to.width) return;
   const mid = { left: Math.min(from.left, to.left), top: Math.min(from.top, to.top),
     width: Math.max(from.left + from.width, to.left + to.width) - Math.min(from.left, to.left),
@@ -810,6 +828,7 @@ $("#hmsquiet").onchange = async () => { await saveSettings({ hms_quiet: $("#hmsq
 $("#jobdoneh").onchange = async () => { await saveSettings({ job_done_h: +$("#jobdoneh").value }); };
 $("#fitwarn").onchange = async () => { await saveSettings({ fit_warn: $("#fitwarn").checked }); };
 $("#spacewarn").onchange = async () => { await saveSettings({ space_warn: $("#spacewarn").checked }); };
+$("#calmset").onchange = () => { setPref("calm", $("#calmset").checked ? "1" : "0"); applyCalm(); };
 $("#showreach").onchange = async () => { await saveSettings({ show_reach: $("#showreach").checked }); if (panel) render(); drawInsights(); };
 $("#showdisc").onchange = async () => { await saveSettings({ show_discontinued: $("#showdisc").checked }); drawCatalog(); };
 // minimum stock in the catalog: own minimum of the color, else the default for every color you have (or had)
@@ -1321,7 +1340,7 @@ async function loadBell(toastNew = false) {
   if (toastNew && bell.items[0] && !bell.items[0].read) toast(ntext(bell.items[0]));
   drawBell();
 }
-const CALM = matchMedia("(prefers-reduced-motion: reduce)");
+const CALM = { get matches() { return calmOn(); } };
 // slide a notification out to the side, then close the gap it leaves
 function noteOut(li, delay = 0, dir = 1) {
   $("#bell .bellbody")._html = "";   // the list changes by hand: the next draw must not be skipped
@@ -3805,7 +3824,7 @@ function applyTheme() {
 }
 // crossfade between light and dark instead of a hard switch (browsers without view transitions just switch)
 function switchTheme(fn) {
-  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+  if (!document.startViewTransition || calmOn()) return fn();
   document.startViewTransition(fn);
 }
 document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => { setPref("theme", b.dataset.themeOpt); applyTheme(); })));
@@ -3846,6 +3865,7 @@ function fillSettings() {
   document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("on", b.dataset.cam === (st.camera || "off")));
   drawTodayOpts();
   $("#hmsquiet").checked = !!st.hms_quiet; set("#jobdoneh", String(st.job_done_h ?? 12)); $("#fitwarn").checked = st.fit_warn !== false; $("#showreach").checked = st.show_reach !== false;
+  $("#calmset").checked = pref("calm", "0") === "1";
   $("#datefmt").value = st.date_fmt || "auto";
   document.querySelectorAll("[data-tf]").forEach((b) => b.classList.toggle("on", b.dataset.tf === String(st.time_fmt || "auto")));
   $("#haon").checked = st.ha_on !== false;

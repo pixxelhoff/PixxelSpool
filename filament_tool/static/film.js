@@ -369,13 +369,14 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-bbar > i { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; background: linear-gradient(90deg, #ff3c8c, #ffc928, #3ce6a0, #2896ff); }
 .film.paused .fl-rim, .film.paused .fl-orb, .film.paused .fl-brim { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .film .fl-rim, .film .fl-brim, .fl-orbw .fl-orb, .fl-poster .fl-drop { animation: none; } }
+:root.calm .film .fl-rim, :root.calm .film .fl-brim, :root.calm .fl-orbw .fl-orb, :root.calm .fl-poster .fl-drop { animation: none; }
 `;
 
 function openDesignFilm({ version = "", poster = true } = {}) {
   return new Promise((done) => {
     if (!document.getElementById("filmcss")) document.head.insertAdjacentHTML("beforeend", `<style id="filmcss">${FILM_CSS}</style>`);
     setPref("filmSeen", FILM_ID);
-    const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const CALM = document.documentElement.classList.contains("calm");
     const W = innerWidth, H = innerHeight, U = Math.min(W / 100, H * 1.3 / 100, 7), tall = H > W * 1.15;
     const u = (n) => `${(n * U).toFixed(2)}px`;
     const ov = document.createElement("div"); ov.className = "film";

@@ -2974,3 +2974,30 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
   .today #sortmode { display: block; margin: 10px 0 0 auto; }
   .today #sortmode[hidden] { display: none; }
 }
+/* 1.1: storage tiles move a little while you scroll: they grow in from slightly below as they come into view and
+   sink back a touch as they leave at the top. Driven by the scroll position itself (no JS); scale and translate
+   leave the tiles' own transforms, opacity and outlines alone. Not on tiles that blink or are being dragged. */
+@supports (animation-timeline: view()) {
+  :root:not(.calm) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging) {
+    animation: slotflow linear both; animation-timeline: view(); }
+  @keyframes slotflow {
+    entry 0% { scale: .9; translate: 0 14px; }
+    entry 100% { scale: 1; translate: 0 0; }
+    exit 0% { scale: 1; translate: 0 0; }
+    exit 100% { scale: .95; translate: 0 -6px; }
+  }
+}
+/* 1.1: "Reduce motion" (Options › Appearance) or the system's setting: <html class="calm">. Everything moves at once
+   to its end state (no animations, transitions or smooth scrolling); only spinners keep turning, they show work. */
+:root.calm *, :root.calm *::before, :root.calm *::after {
+  animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+:root.calm .spin { animation: spin .8s linear infinite !important; }
+:root.calm .verchk.spin svg { animation: verspin .7s linear infinite !important; }
+:root.calm .slot.toreturn, :root.calm .donate .dnheart, :root.calm .pi-aura { animation: none !important; }
+:root.calm header .logo:hover + h1 .xx > span, :root.calm header h1:hover .xx > span { transform: none; }
+:root.calm .tabknob.lift, :root.calm .tabknob2.lift, :root.calm .segknob.lift { transform: none !important; }
+:root.calm .statsbody, :root.calm .bellbody, :root.calm .statsbody > *, :root.calm .bellbody > * { transform: none !important; filter: none !important; }
+:root.calm #boot .bootbar > i { width: 100%; opacity: .6; }
+:root.calm body:not(.booting) > #boot .bootbox { transform: none; filter: none; }
+:root.calm .dlg.askdlg { transform: none; }
