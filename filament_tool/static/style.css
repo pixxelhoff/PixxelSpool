@@ -3074,11 +3074,12 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
 .dlg.localdlg h4:first-of-type { margin-top: 4px; }
 .dlg.localdlg .tgl { margin: 2px 0 6px; }
 .dlg.localdlg .curpick { justify-content: flex-start; margin: 6px 0 12px; }
-/* 1.1: storage tiles move a little while you scroll: they grow in from slightly below as they come into view and
+/* 1.1: storage tiles (and the color tiles under Colors) move a little while you scroll: they grow in from slightly below as they come into view and
    sink back a touch as they leave at the top. Driven by the scroll position itself (no JS); scale and translate
    leave the tiles' own transforms, opacity and outlines alone. Not on tiles that blink or are being dragged. */
 @supports (animation-timeline: view()) {
-  :root:not(.calm) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging) {
+  :root:not(.calm) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging),
+  :root:not(.calm) #catalog .colors > .color {
     animation: slotflow linear both; animation-timeline: view(); }
   @keyframes slotflow {
     entry 0% { scale: .9; translate: 0 14px; }

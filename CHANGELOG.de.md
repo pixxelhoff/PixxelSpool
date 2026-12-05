@@ -16,6 +16,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Währung:** €, $, £, CHF oder ein eigenes Symbol, auf der letzten Seite des Einrichtungsassistenten und unter Optionen › Sprache und Format. Die Preise des Bambu-Lab-Shops sind Euro: Bei einer anderen Währung werden sie weder angezeigt noch verwendet, es zählen nur deine eigenen Preise.
 
 ### Geändert
+- Die Farbkacheln unter Farben bewegen sich beim Scrollen leicht mit, wie die Kacheln im Lager.
 - Laufende Bestellungen sind übersichtlicher: ein Status-Etikett (bestellt, versendet, angekommen) neben dem Titel, die Rollen nach Linie gruppiert als kleine Kacheln mit dem Preis einmal pro Linie, das Paket mit Versender und Sendungsnummer in einer Zeile und nur ein Scan-Knopf, wenn ein Paket alles enthält. Shop, Nachfüller, Status und Anzahl kommen weiterhin mit „Bearbeiten“.
 - Nach der Einrichtung: Erst kommt die Tour über die Oberfläche, danach die Fragen zu Rollen, die das AMS gefunden hat.
 - Einrichtungsassistent: Der Hell/Dunkel-Schalter steht nur noch auf der Begrüßungsseite.
