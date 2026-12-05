@@ -1921,6 +1921,9 @@ def get_settings():
 def put_settings(payload: dict = Body(...)):
     old = settings.load()
     cur = settings.save(payload)
+    if cur.get("currency") != old.get("currency"):
+        with db.session() as conn:
+            brands.currency_changed(conn, old.get("currency"), cur.get("currency"))
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
@@ -1931,7 +1934,7 @@ def put_settings(payload: dict = Body(...)):
         broadcast({"type": "reader", **_reader_state})
         _reader.reload()
     broadcast({"type": "changed"})
-    return cur
+    return {**cur, "slot_letters": settings.slot_letters(cur)}
 
 
 @app.get("/api/backup/download")
@@ -2462,6 +2465,33 @@ def bambu_raw(printer: str = ""):
 def layout_get():
     st = settings.load()
     return {"cabinets": st["cabinets"], "reserves": st.get("reserves") or []}
+
+
+@app.post("/api/slot_letters")
+def slot_letters_set(payload: dict = Body(...)):
+    """Switch the letters of the slot codes (Ü/H/V, RE/B/F, RE/T/D): every slot is renamed, the spools and the history
+    move along. A backup is made first. Printed labels show the old codes afterwards."""
+    new = settings.SLOT_LETTERS.get(str(payload.get("set") or ""))
+    if not new:
+        raise logic.InventoryError("Unknown letters")
+    old = settings.slot_letters()
+    if new == old:
+        return {"ok": True, "renamed": 0, "slot_letters": old}
+    if any(c["code"] == new["res"] for c in db.cabinets()):
+        raise logic.InventoryError(f"Code “{new['res']}” is used for the reserves, please choose another one")
+    pre = db.backup("before-layout-change")
+    settings.store_slot_letters(new)
+    try:
+        with db.session() as conn:
+            res = db.apply_layout(conn, db.cabinets(), db.reserves())
+            if not res["ok"]:       # cannot happen (only names change), but never leave half of it
+                conn.rollback()
+                raise logic.InventoryError("The slot codes could not be changed")
+    except Exception:
+        settings.store_slot_letters(old)
+        raise
+    broadcast({"type": "changed"})
+    return {**res, "backup": pre.name, "slot_letters": new}
 
 
 @app.post("/api/layout")

@@ -117,6 +117,13 @@ def slot_letters(cfg: Optional[dict] = None) -> dict:
     return SLOT_LETTERS.get(cfg.get("lang") if cfg.get("lang") in LANGS else "en")
 
 
+def store_slot_letters(letters: dict) -> None:
+    with _lock:
+        cur = load()
+        cur["slot_letters"] = dict(letters)
+        PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def fix_slot_letters() -> dict:
     """Store the letters for good (on saving the storage: from now on labels may be printed)."""
     with _lock:
@@ -302,6 +309,10 @@ def save(patch: dict) -> dict:
                            "tiers": sorted(tiers, key=lambda x: x["n"])[:10],
                            "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200],
                            "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
+        if "currency" in patch:     # € $ £ CHF or any short symbol (kr, zł …)
+            c = re.sub(r"\s+", " ", str(patch["currency"] or "")).strip()[:4]
+            if c:
+                cur["currency"] = c
         if isinstance(patch.get("tips_seen"), list):
             cur["tips_seen"] = [str(x)[:30] for x in patch["tips_seen"] if isinstance(x, str)][:50]
         if isinstance(patch.get("today"), dict):

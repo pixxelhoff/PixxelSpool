@@ -593,7 +593,7 @@ async function chPrinter() {
 // 7 ------------------------------------------------------------ statistics
 async function chStats() {
   fresh();
-  const K = [[L("Spools"), 42, ""], [L("Filament"), 31.5, " kg"], [L("Stock value"), 1094, " €"]];
+  const K = [[L("Spools"), 42, ""], [L("Filament"), 31.5, " kg"], [L("Stock value"), 1094, " " + (typeof CUR === "function" ? CUR() : "€")]];
   const ks = K.map(([lab, v, u], k) => {
     const g = el("g", { transform: `translate(${22 + k * 122} 20)` });
     el("rect", { class: "pi-glass", width: 112, height: 54, rx: 14, filter: "url(#pi-fCard)" }, g);

@@ -125,6 +125,8 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
     parcels = {x.get("id"): x for x in st.get("parcels") or []}
     from .logic import line_info
     info = line_info().get("lines") or {}     # #172: shop list price (spool / refill) for the volume discount
+    if str(st.get("currency") or "€").strip() not in ("€", "EUR"):
+        info = {}       # the shop prices are euros: not with another currency (only the user's own prices count)
     for e, g in zip(lst, got):
         p = conn.execute("SELECT p.*, l.name AS line, l.brand, l.shop_url FROM products p JOIN lines l ON l.id = p.line_id "
                          "WHERE p.id = ?", (e["id"],)).fetchone()

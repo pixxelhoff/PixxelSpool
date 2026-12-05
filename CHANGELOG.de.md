@@ -13,6 +13,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ### Hinzugefügt
 - **Lieferung in die Reserve scannen:** Eine neu gescannte Rolle kann direkt in die Reserve (**In Reserve** neben **Hier einlagern**, auch in der Lieferleiste). Mit **Alle in die Reserve** in der Lieferleiste landet jede Rolle dieser Lieferung dort. Idee: @mohoel.
 - **Bewegungen reduzieren** (Optionen › Darstellung, pro Gerät): keine Animationen, Übergänge, kein bewegtes Glas und kein hüpfendes Logo. Immer an, wenn dein System reduzierte Bewegung verlangt.
+- **Währung:** €, $, £, CHF oder ein eigenes Symbol, im Einrichtungsassistenten und unter Optionen › Sprache und Format. Die Preise des Bambu-Lab-Shops sind Euro: Bei einer anderen Währung werden sie weder angezeigt noch verwendet, es zählen nur deine eigenen Preise.
 
 ### Geändert
 - Nach der Einrichtung: Erst kommt die Tour über die Oberfläche, danach die Fragen zu Rollen, die das AMS gefunden hat.
@@ -25,7 +26,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Die Lager-Hilfe (das „?“ bei „Lager einrichten“) hat den neuen Look: Glaskarten mit den Beispielen, und die Rollen stehen seitlich nebeneinander, wie auf einer Stange oder im Fach.
 - Der Verlauf ist kompakter: eine Karte pro Tag, eine Zeile pro Eintrag und auf breiten Bildschirmen mehrere Spalten.
 - Lager: Die Kacheln bewegen sich beim Scrollen leicht mit und wachsen beim Hereinkommen sanft ein.
-- Platz-Codes auf Englisch und Spanisch: Neue Installationen nutzen **RE** für Reserven (RE-S1) und **B**/**F** (Englisch) bzw. **T**/**D** (Spanisch) für hintere und vordere Reihe statt der deutschen Ü, H und V. Bestehende Installationen behalten ihre Codes, gedruckte Etiketten bleiben gültig.
+- Platz-Codes auf Englisch und Spanisch: Neue Installationen nutzen **RE** für Reserven (RE-S1) und **B**/**F** (Englisch) bzw. **T**/**D** (Spanisch) für hintere und vordere Reihe statt der deutschen Ü, H und V. Bestehende Installationen behalten ihre Codes; auf Englisch oder Spanisch wird der Wechsel einmal angeboten (zusammen mit der Währung), und unter Optionen › Sprache und Format lässt er sich jederzeit ändern. Rollen und Verlauf ziehen mit, gedruckte Etiketten müssen dann neu gedruckt werden.
 
 ### Behoben
 - Einrichtungsassistent, Schritt Lager: Reserven lassen sich jetzt dort anlegen, und es entsteht keine Reserve mehr, die du nicht angelegt hast.

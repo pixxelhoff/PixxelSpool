@@ -2974,6 +2974,15 @@ body:not(.rail):not(.railicons):not(.toptabs) header #stats .statsbody { transfo
   .today #sortmode { display: block; margin: 10px 0 0 auto; }
   .today #sortmode[hidden] { display: none; }
 }
+/* 1.1: currency picker (wizard welcome page, Options › Language and format, the one-time note) */
+.curpick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.curpick .curother { width: 5.5em; text-align: center; }
+.wizwelcome .wizcur { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px auto 0; flex-wrap: wrap; }
+.wizwelcome .wizcur .seg { background: var(--wiz-chip); border-radius: 11px; }
+.dlg.localdlg h4 { margin: 14px 0 4px; font-size: 15px; }
+.dlg.localdlg h4:first-of-type { margin-top: 4px; }
+.dlg.localdlg .tgl { margin: 2px 0 6px; }
+.dlg.localdlg .curpick { justify-content: flex-start; margin: 6px 0 12px; }
 /* 1.1: storage tiles move a little while you scroll: they grow in from slightly below as they come into view and
    sink back a touch as they leave at the top. Driven by the scroll position itself (no JS); scale and translate
    leave the tiles' own transforms, opacity and outlines alone. Not on tiles that blink or are being dragged. */

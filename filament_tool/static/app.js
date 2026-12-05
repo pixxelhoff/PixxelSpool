@@ -132,6 +132,72 @@ SYS_CALM.addEventListener?.("change", applyCalm);
 }
 // letters in slot codes: reserve prefix, back row, front row (German Ü/H/V, English RE/B/F, Spanish RE/T/D)
 const LET = () => SET().slot_letters || { res: "Ü", back: "H", front: "V" };
+const LET_SETS = { de: { res: "Ü", back: "H", front: "V" }, en: { res: "RE", back: "B", front: "F" }, es: { res: "RE", back: "T", front: "D" } };
+const letKey = () => Object.keys(LET_SETS).find((k) => LET_SETS[k].res === LET().res && LET_SETS[k].back === LET().back) || "de";
+const letSample = (k) => `${LET_SETS[k].res}-S1 · S-1-3${LET_SETS[k].back}`;
+// currency: € $ £ CHF as buttons, any other symbol in a field. Catalog prices (Bambu Lab shop) are euros: with
+// another currency they are not shown and not used, only the user's own prices count
+const CURS = ["€", "$", "£", "CHF"];
+const CUR = () => SET().currency || "€";
+const euroOnly = () => CUR() !== "€";
+function curPick(cur) {
+  const other = !CURS.includes(cur);
+  return `<div class="curpick"><div class="seg on-always">${CURS.map((c) => `<button type="button" data-cur="${esc(c)}" class="${c === cur ? "on" : ""}">${esc(c)}</button>`).join("")}<button type="button" data-cur="" class="${other ? "on" : ""}">${L("Other")}</button></div>` +
+    `<input class="curother" maxlength="4" value="${other ? esc(cur) : ""}" placeholder="${esc(L("e.g. kr"))}" aria-label="${esc(L("Currency symbol"))}"${other ? "" : " hidden"}></div>`;
+}
+const curVal = (box) => box.querySelector("[data-cur].on")?.dataset.cur || box.querySelector(".curother").value.trim() || "";
+function curBind(box, onChange) {
+  const inp = box.querySelector(".curother");
+  box.querySelectorAll("[data-cur]").forEach((b) => (b.onclick = () => {
+    box.querySelectorAll("[data-cur]").forEach((x) => x.classList.toggle("on", x === b));
+    inp.hidden = !!b.dataset.cur;
+    if (!b.dataset.cur) { inp.focus(); if (!inp.value.trim()) return; }
+    onChange?.(curVal(box));
+  }));
+  inp.onchange = () => { if (curVal(box)) onChange?.(curVal(box)); };
+}
+// a first guess for a new installation, from the browser's region
+function curGuess() {
+  const r = ((navigator.languages || [])[0] || navigator.language || "").split("-")[1]?.toUpperCase();
+  return { GB: "£", US: "$", CA: "$", AU: "$", NZ: "$", CH: "CHF", LI: "CHF" }[r] || "€";
+}
+async function saveCurrency(c) {
+  if (!c || c === CUR()) return;
+  try { overview.settings = await api("/api/settings", { method: "PUT", body: { currency: c } }); await refresh(); }
+  catch (e) { toast(tr(e.message)); }
+}
+// switch the letters of all slot codes (spools and history move along; printed labels keep the old codes)
+async function switchLetters(k, asked = false) {
+  if (k === letKey()) return true;
+  if (!asked && !await ask(L("All slot codes get the new letters, e.g. {0}. Spools and history move along, a backup is made first. Labels you have printed still show the old codes: print them again afterwards.", letSample(k)),
+    { title: L("Change slot codes?"), ok: L("Change") })) return false;
+  try { const r = await api("/api/slot_letters", { method: "POST", body: { set: k } }); await refresh(); toast(L("Slot codes changed ({0})", r.renamed)); return true; }
+  catch (e) { toast(tr(e.message)); return false; }
+}
+// once for people who used PixxelSpool in English or Spanish before: slot codes without German letters, and the currency
+async function localTip() {
+  const done = SET().tips_seen || [];
+  if (done.includes("local1") || !["en", "es"].includes(LANG) || wiz.open) return;
+  try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "local1"] } }); } catch (e) { return; }
+  // the letters only matter when there are reserves or back rows
+  const letters = letKey() === "de" && ((SET().reserves || []).length || CABS().some((c) => c.depth === 2));
+  const p = ask(`${letters ? `<h4>${esc(L("Slot codes"))}</h4>
+      <p class="sub">${esc(L("Your slot codes use German letters: Ü for the reserve, H and V for the back and front row. They can use letters of your language instead:"))} <b>${esc(letSample(LANG))}</b>.
+      ${esc(L("Spools and history move along. Labels you have printed still show the old codes: print them again afterwards."))}</p>
+      <label class="tgl"><input type="checkbox" role="switch" id="tipLet" checked><span class="tglui" aria-hidden="true"></span>${esc(L("Use the new letters"))}</label>` : ""}
+    <h4>${esc(L("Currency"))}</h4>
+    <p class="sub">${esc(L("Prices, costs and stock value are shown in this currency. The prices of the Bambu Lab shop in the catalog are euros: with another currency they are hidden, only your own prices count."))}</p>
+    <div id="tipCur">${curPick(CUR())}</div>`,
+    { block: true, title: L("Codes and currency"), ok: L("Apply"), cancel: L("Keep as it is"), cls: "localdlg" });
+  const box = $("#tipCur"); curBind(box);
+  const tl = $("#tipLet");
+  let cur = CUR(), useLet = !!tl;
+  box.addEventListener("click", () => (cur = curVal(box) || cur)); box.querySelector(".curother").addEventListener("input", (e) => (cur = e.target.value.trim() || cur));
+  tl?.addEventListener("change", () => (useLet = tl.checked));
+  if (!await p) return;
+  if (useLet) await switchLetters(LANG, true);
+  await saveCurrency(cur);
+}
 const CABS = () => SET().cabinets || [];
 const cabOf = (key) => CABS().find((c) => c.key === key);
 // #174: reserves without storage unit have names of their own too
@@ -863,7 +929,7 @@ function drawCatSheetNew() {
     ${sps.length ? detList(sps.map((s) => detRow(`${sw(s)}<span>${esc(where(s))}${s.in_cabinet || s.ams_slot ? "" : ` <span class="sub">· ${L("reserve")}</span>`}</span>`,
         `${spoolPct(s) != null ? `${spoolPct(s)} %` : ""}${s.is_refill ? `<span class="sub">${T("refill")}</span>` : ""}`, { mark: "chev", attr: `data-cs="show" data-id="${s.id}" title="${esc(L("Show in storage"))}"` })))
       : `<p class="sub">${L(p.owned ? "In use or in the AMS." : "Not in your storage.")}</p>`}
-    ${detList([li?.uvp != null ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow])}
+    ${detList([li?.uvp != null && !euroOnly() ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow])}
     <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`;
 }
 async function catSheetAct(b) {
@@ -946,7 +1012,7 @@ function openLineInfo(name) {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg catsheet lineinfo" role="dialog" aria-modal="true" aria-label="${esc(name)}">
     <button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
-    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${i.uvp != null ? esc(i.uvp_refill != null ? L("RRP {0}, refill {1}", eur(i.uvp), eur(i.uvp_refill)) : L("RRP {0}", eur(i.uvp))) : esc(L("No RRP listed"))}</span></div></div>
+    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${euroOnly() ? "" : i.uvp != null ? esc(i.uvp_refill != null ? L("RRP {0}, refill {1}", eur(i.uvp), eur(i.uvp_refill)) : L("RRP {0}", eur(i.uvp))) : esc(L("No RRP listed"))}</span></div></div>
     <ul class="linotes">${feat.map((t) => `<li>${esc(t)}</li>`).join("")}${notes.map(([t, w]) => `<li class="${w ? "warn" : "tech"}">${esc(t)}</li>`).join("")}</ul>
     ${nRef || nSp ? `<p class="sub">${nSp ? `${SPOOL_SVG.replace("<svg", '<svg class="soldicon spool"')} ${esc(Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool"))}` : ""}${nRef && nSp ? "<br>" : ""}${nRef ? `${NOSPOOL_SVG.replace("<svg", '<svg class="soldicon refill"')} ${esc(Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"))}` : ""}</p>` : ""}
     <p class="sub">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
@@ -1119,8 +1185,13 @@ async function whatsNew() {
 }
 // one-time notes about a change for people who used PixxelSpool before (once overall, not per device)
 async function tips(seen) {
+  if (!seen) return;
+  await reservesTip();
+  await localTip();
+}
+async function reservesTip() {
   const done = SET().tips_seen || [];
-  if (!seen || done.includes("reserves2")) return;
+  if (done.includes("reserves2")) return;
   try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "reserves2"] } }); } catch (e) { return; }
   // beta.18: reserves are entries of their own; the reserve areas of a storage became a reserve that belongs to it
   const res = JSON.parse(JSON.stringify(SET().reserves || [])), cabs = CABS();
@@ -3868,6 +3939,9 @@ function fillSettings() {
   $("#calmset").checked = pref("calm", "0") === "1";
   $("#datefmt").value = st.date_fmt || "auto";
   document.querySelectorAll("[data-tf]").forEach((b) => b.classList.toggle("on", b.dataset.tf === String(st.time_fmt || "auto")));
+  if (!$("#curset").contains(document.activeElement)) { $("#curset").innerHTML = curPick(CUR()); curBind($("#curset"), async (c) => { await saveCurrency(c); toast(L("Saved")); }); }
+  document.querySelectorAll(".cursym").forEach((e) => (e.textContent = CUR()));
+  $("#letset").value = letKey(); $("#letex").textContent = L("e.g. {0}", letSample(letKey()));
   $("#haon").checked = st.ha_on !== false;
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) { /* wizard not set up yet */ }
   $("#haFields").hidden = st.ha_on === false && !wizOpen;   // switched off: no input fields (the wizard has no switch)
@@ -5669,7 +5743,7 @@ const priceStr = (v) => v != null && v !== "" && isFinite(Number(v)) ? Number(v)
 document.addEventListener("focusout", (e) => {
   const i = e.target;
   if (!(i instanceof HTMLInputElement) || !i.hasAttribute("data-money")) return;
-  const t = i.value.trim().replace(/\s|€/g, "");
+  const t = i.value.trim().replace(/[^\d,.\-]/g, "");     // any currency symbol or space goes
   if (!/^\d+([.,]\d{0,2})?$/.test(t)) return;
   const f = priceStr(Number(t.replace(",", ".")));
   if (f !== i.value) { i.value = f; i.dispatchEvent(new Event("input", { bubbles: true })); }
@@ -6579,6 +6653,7 @@ document.querySelectorAll("[data-rmode]").forEach((b) => (b.onclick = () => save
 $("#setScanPause").onchange = () => { const v = parseFloat(String($("#setScanPause").value).replace(",", ".")); if (!isNaN(v)) saveSettings({ scan_pause_ms: Math.round(v * 1000) }); };
 $("#setLogRows").onchange = async () => { await saveSettings({ log_rows: $("#setLogRows").value }); drawLog(); };
 $("#datefmt").onchange = async () => { await saveSettings({ date_fmt: $("#datefmt").value }); render(); drawPrinter?.(); };
+$("#letset").onchange = async () => { await switchLetters($("#letset").value); fillSettings(); };
 document.querySelectorAll("[data-tf]").forEach((b) => (b.onclick = async () => { await saveSettings({ time_fmt: b.dataset.tf }); render(); drawPrinter(); }));
 document.querySelectorAll("[data-cam]").forEach((b) => (b.onclick = async () => {
   const m = b.dataset.cam;
@@ -6617,16 +6692,25 @@ const WIZICON = {   // stroke icons for the step headers
 };
 const wizHead = (ico, title, text) => `<div class="wizicon"><svg viewBox="0 0 24 24" aria-hidden="true">${WIZICON[ico]}</svg></div>
   <h2>${title}</h2><p class="sub">${text}</p>`;   // title, text already translated
+// the currency on the welcome page: picked on this visit, else what is saved (set up before), else a guess
+function wizCur() {
+  try { const c = sessionStorage.getItem("wizCur"); if (c) return c; } catch (e) {}
+  return SET().setup_done || SET().currency !== "€" ? CUR() : curGuess();
+}
 const WIZ = [
   { title: "Welcome", enter: () => {
       $("#wizbody").querySelectorAll("[data-wlang]").forEach((b) => (b.onclick = () => setLang(b.dataset.wlang)));
+      curBind($("#wizbody .wizcur"), (c) => { try { sessionStorage.setItem("wizCur", c); } catch (e) {} });
       $("#wizbody").querySelector("[data-wrestore]").onclick = () => $("#bkrestore").click();
     },
+    // the currency is stored when the welcome page is left (a language change reloads the page in between)
+    leave: () => saveCurrency(wizCur()),
     next: "Let's go",
     html: () => `<div class="wizwelcome"><img class="hero" src="/static/icon-512.png?v=5" alt="">
       <h1>${L("Welcome to PixxelSpool")}</h1><div class="wizby">by pixxelhoff</div>
       <div class="seg on-always wizlang">${[["de", "Deutsch"], ["en", "English"], ["es", "Español"]].map(([k, n]) =>
         `<button data-wlang="${k}" class="${k === LANG ? "on" : ""}">${n}</button>`).join("")}</div>
+      <div class="wizcur"><span class="sub">${L("Currency")}</span>${curPick(wizCur())}</div>
       <p class="sub legal">${L("PixxelSpool is an independent hobby project and is not affiliated with Bambu Lab. “Bambu Lab” and “AMS” are trademarks of their owners. More under Options › Legal notice.")}</p>
       <button class="linkbtn wizrestore" data-wrestore>${L("Restore from a backup")}</button></div>` },
   // animated tour of the principle (intro.js); stopped when the step is left or redrawn

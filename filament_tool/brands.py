@@ -185,6 +185,22 @@ def fill_shop_prices(conn: sqlite3.Connection) -> int:
     return n
 
 
+def currency_changed(conn: sqlite3.Connection, old: str, new: str) -> int:
+    """The shop prices are euros. Away from the euro: the line prices that are still the shop price go (a price the
+    user typed stays). Back to the euro: lines without a price get the shop price again."""
+    euro = lambda c: str(c or "€").strip() in ("€", "EUR")
+    n = 0
+    if euro(old) and not euro(new):
+        for name, price in SHOP_PRICES.items():
+            n += conn.execute("UPDATE lines SET price = NULL WHERE name = ? AND brand IS NULL AND price = ?",
+                              (name, price)).rowcount
+    elif euro(new) and not euro(old):
+        for name, price in SHOP_PRICES.items():
+            n += conn.execute("UPDATE lines SET price = ? WHERE name = ? AND brand IS NULL AND price IS NULL",
+                              (price, name)).rowcount
+    return n
+
+
 def line_price(conn: sqlite3.Connection, product_id: int) -> Optional[float]:
     """Standard price of the product's line (suggested when adding a spool by hand)."""
     r = conn.execute("SELECT l.price FROM lines l JOIN products p ON p.line_id = l.id WHERE p.id = ?", (product_id,)).fetchone()
