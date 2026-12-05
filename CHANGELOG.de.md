@@ -8,6 +8,11 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [Unreleased]
+
+### Behoben
+- Optionen-Liste und linke Spalte: Beim Scrollen bleiben sie unter der Titelleiste, statt darunter zu rutschen (auf Bildschirmen, auf denen die Titelleiste zweizeilig ist).
+
 ## [1.1.0-beta.3] – 2026-12-05
 
 Eigene Währung, Lieferungen direkt in die Reserve, eine Option für weniger Bewegung, PixxelSpool auf dem Home-Bildschirm des iPhones, flüssigeres Scrollen und viel Feinschliff.

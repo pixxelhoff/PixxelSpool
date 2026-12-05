@@ -8,6 +8,11 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+### Fixed
+- Options and the left column: while scrolling they stay below the header instead of sliding under it (on screens where the header has two rows).
+
 ## [1.1.0-beta.3] – 2026-12-05
 
 Your own currency, deliveries straight into the reserve, an option for less motion, PixxelSpool on the iPhone home screen, smoother scrolling and a lot of polish.

@@ -51,9 +51,9 @@ main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; pa
    widened the page, cut off the printer card and switched the navigation between tab bar and menu */
 main > * { min-width: 0; }
 @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
-.side { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px;
+.side { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 14px;
   /* beta.2: the left column scrolls on its own (mouse over it), the storage on the right with the page */
-  max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
+  max-height: calc(100dvh - var(--headh, 64px) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
   margin: -6px; padding: 6px; }
 aside { background: var(--card); border: 1px solid var(--line);
         border-radius: 12px; padding: 18px; }
@@ -111,7 +111,7 @@ label.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; fo
 .shelf b { display: block; margin-bottom: 6px; }
 .chip { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; cursor: pointer; }
 .chip .swatch { width: 16px; height: 16px; }
-.pickhint { position: sticky; top: 76px; z-index: 3; background: var(--good); color: #fff; padding: 10px 14px;
+.pickhint { position: sticky; top: calc(var(--headh, 64px) + 12px); z-index: 3; background: var(--good); color: #fff; padding: 10px 14px;
             border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
 .pickhint button { padding: 4px 10px; background: transparent; color: #fff; border-color: #fff8; }
 .log { list-style: none; padding: 0; margin: 0; font-size: 13px; color: var(--quiet); }
@@ -256,7 +256,7 @@ header { padding-top: max(12px, env(safe-area-inset-top)); }
 /* Duo unfolded / phone landscape: two columns from about 760 pt */
 @media (min-width: 701px) and (max-width: 1100px) {
   main { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); padding: 14px; gap: 14px; }
-  .side { top: 70px; max-height: calc(100dvh - 84px); }
+  .side { top: calc(var(--headh, 64px) + 6px); max-height: calc(100dvh - var(--headh, 64px) - 20px); }
   .grid { max-width: none; gap: 4px; }
   .cabwide .slot { min-height: 0; font-size: 10px; }
   .cabwide .slot .nm { -webkit-line-clamp: 1; }
@@ -780,7 +780,8 @@ img.printerpic { object-fit: contain; border-radius: 6px; }
 .optsearch input { padding-left: 34px; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 10px center / 16px; }
 #tools { min-width: 0; }
 .optwrap { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
-.optnav { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; }
+/* sticks below the sticky header (its measured height, --headh), not under it; the same for the left column */
+.optnav { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .optnav button { display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 0; border-radius: 8px;
                  padding: 9px 12px; font-size: 15px; color: var(--quiet); }
 .optnav button:hover { background: var(--empty); color: var(--ink); }
