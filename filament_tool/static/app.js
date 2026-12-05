@@ -1686,9 +1686,12 @@ async function pickAmsColor(t) {
 // dialog "new spool detected" once per Bambu tag the AMS reports and storage doesn't know yet
 const amsAsked = new Set();
 let amsAsking = false;
+// a question waits while another window is open, during the tour after the wizard and until the hint that follows it
+// (a new install sees its screen first, then the questions about the spools the AMS found)
+const busyForAsk = () => !!document.querySelector(".dlgwrap, .wnwrap, #tour") || document.body.classList.contains("hintdue");
 async function askNewAmsSpools() {
   if (amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
-  if (document.querySelector(".dlgwrap, .wnwrap")) { setTimeout(askNewAmsSpools, 3000); return; }   // another dialog first
+  if (busyForAsk()) { setTimeout(askNewAmsSpools, 3000); return; }   // another dialog first
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) {}
   if (wizOpen || overview?.settings?.setup_done === false) return;
   let skipped = [];
@@ -1712,7 +1715,7 @@ async function askNewAmsSpools() {
 let refillAsking = false;
 async function askRefillAms() {
   if (refillAsking || amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
-  if (document.querySelector(".dlgwrap, .wnwrap")) { setTimeout(askRefillAms, 3000); return; }
+  if (busyForAsk()) { setTimeout(askRefillAms, 3000); return; }
   // any refill in the AMS (also one marked as refill while it was already there) is asked about once
   const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot);
   if (!sp) return;
@@ -6676,7 +6679,8 @@ async function wizGo(d, skip) {
   if (d > 0 && !skip && st.check && !(await st.check())) return;
   st.leave?.();
   if (d > 0 && st.finish) {
-    try { await st.finish(); } catch (e) { toast(e.message); return; }
+    document.body.classList.add("hintdue");   // the AMS questions wait for the tour and its hint (busyForAsk)
+    try { await st.finish(); } catch (e) { document.body.classList.remove("hintdue"); toast(e.message); return; }
     await refresh(); showView("storage"); closeWizard(true); toast(L("PixxelSpool is set up"));
     setTimeout(() => startTour(true), 900); return;
   }
@@ -6753,6 +6757,7 @@ function tourRect(step) {
   return { top, left, bottom, right, width: right - left, height: bottom - top };
 }
 function startTour(afterWizard = false) {
+  document.body.classList.remove("hintdue");   // from here on the tour itself holds the questions back
   if (tour) return;
   closeNav();
   if (view !== "storage") showView("storage");
@@ -6823,10 +6828,11 @@ function endTour() {
   removeEventListener("resize", placeTour); removeEventListener("scroll", placeTour, true); removeEventListener("keydown", tourKey);
   const b = tour.box, after = tour.afterWizard; tour = null;
   b.classList.add("closing"); setTimeout(() => b.remove(), 300);
-  if (after) setTimeout(batchHint, 500);
+  if (after) { document.body.classList.add("hintdue"); setTimeout(batchHint, 500); }
 }
 // after the first tour: a hint on the bulk inventory for everyone with many spools to put away
 async function batchHint() {
+  document.body.classList.remove("hintdue");   // its window is open from here on, which holds the questions back by itself
   const step = (n, t) => `<li><span class="bhn">${n}</span>${t}</li>`;
   const r = await ask(`<div class="bhint"><span class="bhico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
     <h3>${L("Many spools to put away?")}</h3>

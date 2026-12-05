@@ -11,6 +11,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [Unreleased]
 
 ### Geändert
+- Nach der Einrichtung: Erst kommt die Tour über die Oberfläche, danach die Fragen zu Rollen, die das AMS gefunden hat.
+- Einrichtungsassistent: Der Hell/Dunkel-Schalter steht nur noch auf der Begrüßungsseite.
 - Einkaufsliste: Steht nichts mehr darauf (zum Beispiel nach dem Erfassen einer Bestellung), schließt sich ihr Fenster von selbst.
 - Die klassische Detailansicht ist entfernt: Rollen, Farben und Drucke öffnen sich immer im neuen Design (der Schalter in Optionen › Darstellung entfällt).
 - Die animierte Erklärung im Einrichtungsassistenten hat den neuen Look: eine Glasbühne mit dem Farbschimmer des Design-Films, plastische Rollen und Kacheln, Glas-Bedienknöpfe.
