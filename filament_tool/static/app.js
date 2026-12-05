@@ -4057,19 +4057,25 @@ function ceSteppers(box) {
     i.value = v; i.dispatchEvent(new Event("change"));
   }));
 }
-// a small sketch of the storage in the card's head: rods or levels with the occupied slots
+// a small sketch of the storage in the card's head: one tile per slot like in the storage view, occupied ones in the
+// colour of their spool; a divider leaves a gap with a line in it
 function cabThumb(c) {
-  const R = Math.max(1, Math.min(+c.rows || 3, 8)), P = Math.max(1, Math.min(+c.per_row || 5, 12)), W = 60, H = 46, lvl = c.unit === "level";
-  const occ = new Set((overview?.slots || []).filter((s) => c.key && s.cabinet === c.key && s.kind === "cabinet" && s.pos < SLOT_BACK && s.spools.length).map((s) => `${s.row}-${s.pos}`));
-  const rh = (H - 8) / R, pw = (W - 10) / P;
+  const R = Math.max(1, Math.min(+c.rows || 3, 8)), P = Math.max(1, Math.min(+c.per_row || 5, 12)), W = 60, H = 46;
+  const occ = new Map((overview?.slots || []).filter((s) => c.key && s.cabinet === c.key && s.kind === "cabinet" && s.pos < SLOT_BACK && s.spools.length)
+    .map((s) => [`${s.row}-${s.pos}`, s.spools[0].hex]));
+  const lf = +c.lower_from > 1 && +c.lower_from <= R ? +c.lower_from : 0, dv = lf ? 3.4 : 0, gap = R > 5 || P > 7 ? 1 : 1.6;
+  // tiles keep a spool-like shape (at most 1.6 times as wide as high, or 1.5 times as high as wide), the sketch is centred
+  let cw = (W - 13 + gap) / P, ch = (H - 13 - dv + gap) / R;
+  cw = Math.min(cw, (ch - gap) * 1.6 + gap); ch = Math.min(ch, (cw - gap) * 1.5 + gap);
+  const x0 = (W - P * cw + gap) / 2, y0 = (H - R * ch - dv + gap) / 2, f = (n) => n.toFixed(2);
+  const rx = Math.min(cw, ch) * .28;
   let out = "";
+  if (lf) { const y = y0 + (lf - 1) * ch - gap / 2 + dv / 2; out += `<line class="thd" x1="${x0}" x2="${W - x0}" y1="${f(y)}" y2="${f(y)}"/>`; }
   for (let r = 1; r <= R; r++) {
-    const top = 4 + (r - 1) * rh, y = lvl ? top + rh - 1 : top + rh / 2;
-    if (c.lower_from && r === +c.lower_from) out += `<line class="thd" x1="3" x2="${W - 3}" y1="${top}" y2="${top}"/>`;
-    out += `<line class="thl" x1="4" x2="${W - 4}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    const y = y0 + (r - 1) * ch + (lf && r >= lf ? dv : 0);
     for (let p = 1; p <= P; p++) {
-      const w = lvl ? pw * .72 : Math.max(1.6, pw * .34), h = lvl ? rh * .62 : rh * .7, x = 5 + (p - 1) * pw + (pw - w) / 2;
-      out += `<rect class="ths${occ.has(`${r}-${p}`) ? " on" : ""}" x="${x.toFixed(1)}" y="${(lvl ? y - h - .6 : y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(w, h) / 2.6}"/>`;
+      const hex = occ.get(`${r}-${p}`);
+      out += `<rect class="ths${hex !== undefined ? " on" : ""}" x="${f(x0 + (p - 1) * cw)}" y="${f(y)}" width="${f(cw - gap)}" height="${f(ch - gap)}" rx="${f(rx)}"${hex ? ` style="fill:${cssCol(hex)}"` : ""}/>`;
     }
   }
   return `<span class="cethumb${c.dry ? " dry" : ""}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${out}</svg></span>`;
