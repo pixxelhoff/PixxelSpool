@@ -11,6 +11,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
+- **PixxelSpool on the iPhone:** after the setup a QR code and three steps show how to put PixxelSpool on the home screen of an iPhone (with a hint for Android). Without remote access it says that the address only works in your home network. You find it again under Options › Help.
 - **Delivery scan into the reserve:** a newly scanned spool can go straight to the reserve (**To reserve** next to **Store here**, also in the delivery bar). Turn on **All into the reserve** in the delivery bar and every spool you scan for that delivery goes there. Idea: @mohoel.
 - **Reduce motion** (Options › Appearance, per device): no animations, transitions, moving glass or hopping logo. It is always on when your system asks for reduced motion.
 - **Currency:** choose €, $, £, CHF or any symbol, on the last page of the setup wizard and under Options › Language and format. The prices of the Bambu Lab shop are euros: with another currency they are not shown or used, only your own prices count.

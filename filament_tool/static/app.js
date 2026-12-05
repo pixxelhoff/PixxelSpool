@@ -3999,6 +3999,7 @@ RAIL_AUTO.forEach((m) => m.addEventListener?.("change", applyRail));
 let railT; addEventListener("resize", () => { clearTimeout(railT); railT = setTimeout(applyRail, 150); });
 document.querySelectorAll("[data-rail-opt]").forEach((b) => (b.onclick = () => { setPref("navrail", b.dataset.railOpt); applyRail(); }));
 applyRail();
+$("#phoneopen") && ($("#phoneopen").onclick = () => phoneTip(true));
 $("#filmbtn") && ($("#filmbtn").onclick = () => openDesignFilm({ version: pref("seenVersion", ""), poster: false }));
 function fillSettings() {
   const st = SET(), set = (id, v) => { const e = $(id); if (e && document.activeElement !== e) e.value = v; };
@@ -7068,7 +7069,29 @@ function endTour() {
   removeEventListener("resize", placeTour); removeEventListener("scroll", placeTour, true); removeEventListener("keydown", tourKey);
   const b = tour.box, after = tour.afterWizard; tour = null;
   b.classList.add("closing"); setTimeout(() => b.remove(), 300);
-  if (after) { document.body.classList.add("hintdue"); setTimeout(batchHint, 500); }
+  if (after) { document.body.classList.add("hintdue"); setTimeout(async () => { await phoneTip(); batchHint(); }, 500); }
+}
+// after the first setup on a computer (once), and under Options › Help: open PixxelSpool on the phone and put it
+// on the home screen. Without remote access the address only works at home, the window says so.
+async function phoneTip(force = false) {
+  if (!force) {
+    const done = SET().tips_seen || [];
+    if (PHONE || isStandalone() || done.includes("phone1")) return;
+    try { overview.settings = await api("/api/settings", { method: "PUT", body: { tips_seen: [...done, "phone1"] } }); } catch (e) { return; }
+  }
+  let r; try { r = await api("/api/phone"); } catch (e) { if (force) toast(tr(e.message)); return; }
+  const share = `<svg class="iphshare" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8.2 7.2 12 3.5l3.8 3.7"/><path d="M8.5 10.5H6.8a1.3 1.3 0 0 0-1.3 1.3v7.4a1.3 1.3 0 0 0 1.3 1.3h10.4a1.3 1.3 0 0 0 1.3-1.3v-7.4a1.3 1.3 0 0 0-1.3-1.3h-1.7"/></svg>`;
+  const step = (n, t) => `<li><span class="bhn">${n}</span><span>${t}</span></li>`;
+  const go = await ask(`<div class="iphwrap">
+      <div class="iphqr">${r.qr || ""}<code>${esc(r.url)}</code></div>
+      <div class="iphtext"><p class="sub">${esc(L("Put PixxelSpool on your home screen: it then opens like an app."))}</p>
+        <ol class="bhsteps">${step(1, esc(L("Scan the code with the camera and open the link in Safari.")))}${step(2, L("Tap Share {0} at the bottom.", share))}${step(3, esc(L("Choose “Add to Home Screen”, then “Add”.")))}</ol>
+        <p class="sub iphand">${esc(L("Android: in Chrome open the menu ⋮ and choose “Add to Home screen”."))}</p></div></div>
+    <p class="iphnote${r.local ? " local" : ""}">${esc(r.local ? L("This address only works in your home network (same Wi-Fi). To use PixxelSpool on the go, set up remote access under Options › Remote access.")
+      : L("This is your remote access address: it works at home and on the go."))}</p>`,
+    { block: true, cls: "phonedlg", title: L("PixxelSpool on your iPhone"), ok: L("Got it"), noCancel: true,
+      extra: r.local ? [{ label: L("Set up remote access"), value: "remote" }] : [] });
+  if (go === "remote") openOpt("remotetool");
 }
 // after the first tour: a hint on the bulk inventory for everyone with many spools to put away
 async function batchHint() {

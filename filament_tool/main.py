@@ -813,6 +813,19 @@ def overview():
     return data
 
 
+@app.get("/api/phone")
+def phone_link(request: Request):
+    """The address a phone opens PixxelSpool at, with a QR code: the remote access address (HTTPS) when it runs,
+    otherwise the local one, which only works in the home network."""
+    st = remote.status() if remote._ts() else {}
+    if st.get("url"):
+        url, local = st["url"].rstrip("/") + "/", False
+    else:
+        _, url, _ = _label_bases(request, "")
+        local = True
+    return {"url": url, "local": local, "qr": remote.qr_svg(url, omitsize=True)}
+
+
 @app.get("/api/remote")
 def remote_status():
     return remote.status()

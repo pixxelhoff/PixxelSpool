@@ -11,6 +11,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [Unreleased]
 
 ### Hinzugefügt
+- **PixxelSpool auf dem iPhone:** Nach der Einrichtung zeigen ein QR-Code und drei Schritte, wie du PixxelSpool auf den Home-Bildschirm des iPhones legst (mit einem Hinweis für Android). Ohne Fernzugriff steht dabei, dass die Adresse nur in deinem Heimnetz funktioniert. Wieder zu finden unter Optionen › Hilfe.
 - **Lieferung in die Reserve scannen:** Eine neu gescannte Rolle kann direkt in die Reserve (**In Reserve** neben **Hier einlagern**, auch in der Lieferleiste). Mit **Alle in die Reserve** in der Lieferleiste landet jede Rolle dieser Lieferung dort. Idee: @mohoel.
 - **Bewegungen reduzieren** (Optionen › Darstellung, pro Gerät): keine Animationen, Übergänge, kein bewegtes Glas und kein hüpfendes Logo. Immer an, wenn dein System reduzierte Bewegung verlangt.
 - **Währung:** €, $, £, CHF oder ein eigenes Symbol, auf der letzten Seite des Einrichtungsassistenten und unter Optionen › Sprache und Format. Die Preise des Bambu-Lab-Shops sind Euro: Bei einer anderen Währung werden sie weder angezeigt noch verwendet, es zählen nur deine eigenen Preise.
