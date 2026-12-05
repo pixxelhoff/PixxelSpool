@@ -3875,7 +3875,8 @@ function drawInsights() {
   const onList = noted.filter((p) => p.state !== "ordered").length + below.length;   // #73: orders have a card of their own
   // #66: the heading counts spools, not entries: noted ones (not "out of stock") plus what is missing below the minimum
   const spoolsOnList = noted.filter((p) => p.state !== "soldout" && p.state !== "ordered").reduce((a, p) => a + (p.qty || 1), 0) + below.reduce((a, p) => a + (p.need || 0), 0);
-  const open = noted.filter((p) => p.state !== "ordered"), ordered = noted.filter((p) => p.state === "ordered");
+  // out of stock goes to the end of the list (stable sort keeps the rest in order)
+  const open = noted.filter((p) => p.state !== "ordered").sort((a, b) => (a.state === "soldout") - (b.state === "soldout")), ordered = noted.filter((p) => p.state === "ordered");
   // #63: spool balance: every refill (in storage, on the list, in the cart, ordered) needs an empty spool
   const rq = (f) => noted.filter((p) => p.refill && f(p.state || "")).reduce((a, p) => a + (p.qty || 1), 0);
   const empt = +(SET().empty_spools ?? 0), rStock = sh.refills_stored || 0, rList = rq((s) => s === ""), rCart = rq((s) => s === "cart"), rOrd = rq((s) => s === "ordered");
