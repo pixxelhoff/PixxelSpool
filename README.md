@@ -261,8 +261,18 @@ are in English. Versions follow [SemVer](https://semver.org/); see [CONTRIBUTING
 ## Support
 
 PixxelSpool is free. If it helps you, you can support it on [GitHub Sponsors](https://github.com/sponsors/pixxelhoff)
-or [Ko-fi](https://ko-fi.com/pixxelhoff). Donations go into the project: the Apple developer license (signed Mac app,
-later iPhone and iPad apps), a Bambu Lab A1 mini for testing, and a printer from another brand.
+or [Ko-fi](https://ko-fi.com/pixxelhoff), one-time or monthly in the Filament Club. Donations go into the project: the
+Apple developer license (signed Mac app, later iPhone and iPad apps), a Bambu Lab A1 mini for testing, and a printer
+from another brand.
+
+### Supporters
+
+Thank you to everyone who keeps PixxelSpool rolling! 🧵
+
+_Be the first!_
+
+Want to be listed under a different name? Leave a note in the
+[Supporters thread](https://github.com/pixxelhoff/PixxelSpool/discussions/5).
 
 ## License and disclaimer
 
