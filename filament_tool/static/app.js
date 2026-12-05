@@ -506,8 +506,12 @@ function lensFollow(knob, c) {
   c.querySelectorAll(":scope > div").forEach((z) => {
     const ring = z.classList.contains("lensring"), mv = z.firstElementChild;
     mv.style.transform = `translate(${-x}px, ${-y}px)`;
-    // rim: squeezed to about 0.8 of the real size (whatever the lens' scale), channels 7 % apart at full lift
-    const base = ring ? 1 - lift * 0.9 / k : 1, d = lift * (ring ? 0.26 : 0.05);
+    // rim: squeezed to about 0.8 of the real size (whatever the lens' scale), channels 7 % apart at full lift.
+    // A flat lens (the wide rows of the options list) shows the labels exactly where they are, only the colours drift
+    // apart a few pixels towards the rim (magnified or squeezed, the wide rows looked doubled and bold)
+    const flat = knob._flat, w = parseFloat(cs.width) || 100;
+    const base = flat ? 1 / k : ring ? 1 - lift * 0.9 / k : 1;
+    const d = flat ? (ring ? 7 : 2) / w * Math.min(1, lift / 0.04) : lift * (ring ? 0.26 : 0.05);
     mv.querySelectorAll(":scope > .lenscopy").forEach((l, i) => { l.style.transformOrigin = o; l.style.setProperty("transform", `scale(${base * (1 + d * (i - 1))})`, "important"); });   // (the rail pins its transform with !important)
   });
 }
@@ -520,7 +524,7 @@ function lensRide(knob, host, anim) {
 }
 // keyframes: lift in place, glide over with a stretch along the way, overshoot a little, sink back.
 // rects with left/width (and top/height for the top bar and the rail); the stretch goes along the longer move
-function lensFrames(from, to, lifted = false) {
+function lensFrames(from, to, lifted = false, up = LENS_UP) {   // up: how high the lens lifts (its scale)
   const keys = Object.keys(to), vert = "top" in to && Math.abs(to.top - from.top) > Math.abs(to.left - from.left);
   const at = (t, grow) => {
     const f = {};
@@ -534,10 +538,10 @@ function lensFrames(from, to, lifted = false) {
   };
   const sc = (x, y = x) => `scale(${vert ? y : x}, ${vert ? x : y})`;
   return [
-    { ...at(0, 1), transform: lifted ? sc(LENS_UP) : "scale(1)" },
-    { ...at(0.05, 1), transform: sc(LENS_UP), offset: 0.12, easing: "cubic-bezier(.4,0,.6,1)" },
-    { ...at(0.72, 1.26), transform: sc(LENS_UP - 0.03, LENS_UP - 0.12), offset: 0.46, easing: "cubic-bezier(.25,0,.35,1)" },
-    { ...at(1.02, 1.03), transform: sc(LENS_UP - 0.1), offset: 0.68, easing: "cubic-bezier(.25,.1,.25,1)" },
+    { ...at(0, 1), transform: lifted ? sc(up) : "scale(1)" },
+    { ...at(0.05, 1), transform: sc(up), offset: 0.12, easing: "cubic-bezier(.4,0,.6,1)" },
+    { ...at(0.72, 1.26), transform: sc(1 + (up - 1) * 0.89, 1 + (up - 1) * 0.57), offset: 0.46, easing: "cubic-bezier(.25,0,.35,1)" },
+    { ...at(1.02, 1.03), transform: sc(1 + (up - 1) * 0.64), offset: 0.68, easing: "cubic-bezier(.25,.1,.25,1)" },
     // landing: the lens sinks back in one soft curve (it snapped back in the last few frames before)
     { ...at(1, 1), transform: "scale(1)" },
   ].map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => keys.includes(k) || k === "transform" || k === "offset" || k === "easing")));
@@ -712,7 +716,13 @@ function placeSegKnob(g, b, animate) {
   const to = knobRect(b);
   const moved = animate && k._at && (k._at.left !== to.left || k._at.top !== to.top);
   // the glass switches and the options list: the knob lifts into a drop of glass and glides over (as in the tab bar)
-  if (moved && lensMotion()) { k.getAnimations().forEach((a) => a.cancel()); lensRide(k, g, k.animate(lensFrames(k._at, to), { duration: 440 })); }
+  if (moved && lensMotion()) {
+    // the options list on the computer stands upright in a narrow panel: there the lens lifts only a few pixels (at the
+    // full lift it stuck out of the panel at both sides) and stays flat (see lensFollow)
+    k._flat = g.id === "optnav" && getComputedStyle(g).flexDirection === "column";
+    const up = k._flat ? 1 + Math.min(LENS_UP - 1, 12 / to.width) : LENS_UP;
+    k.getAnimations().forEach((a) => a.cancel()); lensRide(k, g, k.animate(lensFrames(k._at, to, false, up), { duration: 440 }));
+  }
   else if (animate) slideKnob(k, k._at, to);
   Object.assign(k.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   if (key) knobMem.set(key, moved ? { at: to, from: k._at, t: performance.now() } : { ...(knobMem.get(key) || {}), at: to });
