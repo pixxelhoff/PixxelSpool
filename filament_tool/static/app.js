@@ -3390,8 +3390,28 @@ function catState(pid) {
   return o.state === "cart" ? "cart" : o.state === "soldout" ? "soldout" : "list";
 }
 const notedLabel = (pid) => ({ shipped: L("shipped"), ordered: L("ordered"), cart: L("in cart"), soldout: L("out of stock") })[catState(pid)] || L("on the list");
-const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote && p.state ? ` class="st-${p.state}"` : ""}${unnote && p.state === "ordered" ? ` data-o="${esc(p.order || "")}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${extra}</span></span>
+const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote ? ` data-k="${p.id}${p.state === "ordered" ? "-" + esc(p.order || "") : ""}"` : ""}${unnote && p.state ? ` class="st-${p.state}"` : ""}${unnote && p.state === "ordered" ? ` data-o="${esc(p.order || "")}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${extra}</span></span>
   ${p.discontinued ? `<span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}${unnote ? refillBtn(p, `data-refill="${p.id}"`) + stateSel(p, "data-state") : ""}${unnote ? `<span class="qty" role="group" aria-label="${esc(L("Number of spools"))}"><button class="small" data-qty="${p.id}" data-d="-1" title="${esc(p.qty > 1 ? L("One less") : L("Remove from shopping list"))}" aria-label="${esc(p.qty > 1 ? L("One less") : L("Remove from shopping list"))}">${p.qty > 1 ? "−" : "×"}</button><b>${p.qty || 1}</b><button class="small" data-qty="${p.id}" data-d="1" title="${esc(L("One more"))}" aria-label="${esc(L("One more"))}">+</button></span>` : ""}${note ? `<button class="small" data-note="${p.id}" title="${esc(L("Add to shopping list"))}" aria-label="${esc(L("Add to shopping list"))}">+</button>` : ""}</li>`;
+// FLIP: remember where keyed rows are before a redraw, then let them glide from there to their new place;
+// the row that travels furthest is lifted above the others, new rows fade in
+function flipKeep(root, sel) { const m = new Map(); root?.querySelectorAll(sel).forEach((el) => m.set(el.dataset.k, el.getBoundingClientRect())); return m; }
+function flipPlay(root, sel, before) {
+  if (CALM.matches || !before.size || !root) return;
+  const moves = [];
+  root.querySelectorAll(sel).forEach((el) => {
+    const a = before.get(el.dataset.k);
+    if (!a) return el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "ease-out" });
+    const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) moves.push({ el, dx, dy });
+  });
+  const far = moves.reduce((m, x) => (!m || Math.abs(x.dy) > Math.abs(m.dy) ? x : m), null);
+  for (const { el, dx, dy } of moves) {
+    const lift = el === far.el && Math.abs(dy) > el.offsetHeight * 1.2;
+    if (lift) { el.classList.add("fliplift"); setTimeout(() => el.classList.remove("fliplift"), 560); }
+    el.animate(lift ? [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${dx / 2}px, ${dy / 2}px) scale(1.025)`, offset: .45 }, { transform: "none" }]
+      : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: lift ? 560 : 420, easing: "cubic-bezier(.25,.8,.25,1)" });
+  }
+}
 const isNoted = (pid) => !!insights?.shopping?.noted?.some((p) => p.id === pid);
 async function setNoted(pid, on) {
   try { insights = await api("/api/shoplist", { method: "POST", body: { product_id: pid, on } }); drawInsights(); drawCatalog();
@@ -3928,7 +3948,11 @@ function drawInsights() {
   const ordOf = (el) => { const o = el.closest("li")?.dataset.o; return o === undefined ? {} : { order: o }; };
   const entryOf = (pid, el) => { const o = el.closest("li")?.dataset.o; return noted.find((x) => x.id === pid && (o === undefined ? x.state !== "ordered" : x.state === "ordered" && (x.order || "") === o)); };
   const entry = async (pid, body, el) => {
-    try { insights = await api("/api/shoplist", { method: "POST", body: { product_id: pid, ...body, ...(el ? ordOf(el) : {}) } }); drawInsights(); drawCatalog(); }
+    try {
+      insights = await api("/api/shoplist", { method: "POST", body: { product_id: pid, ...body, ...(el ? ordOf(el) : {}) } });
+      const sh = $("#shopping"), before = flipKeep(sh, "ul.shop li[data-k]");   // e.g. "out of stock" glides to the end
+      drawInsights(); drawCatalog(); flipPlay($("#shopping"), "ul.shop li[data-k]", before);
+    }
     catch (e) { toast(tr(e.message)); }
   };
   const ob = se.querySelector("[data-order]"); if (ob) ob.onclick = () => orderDialog();
