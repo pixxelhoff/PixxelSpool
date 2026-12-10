@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.webp">
-    <img src="docs/img/hero-light.webp" width="880" alt="PixxelSpool: every spool has its place">
-  </picture>
+  <img src="docs/img/hero-dark.webp" width="880" alt="PixxelSpool: every spool has its place">
 </p>
 
 <p align="center">
@@ -28,10 +25,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/gal-dark.webp">
-    <img src="docs/img/gal-light.webp" width="880" alt="Screens: storage, spool card, printer with AMS, colors">
-  </picture>
+  <img src="docs/img/gal-dark.webp" width="880" alt="Screens: storage, spool card, printer with AMS, colors">
 </p>
 
 > [!NOTE]
@@ -57,10 +51,7 @@
 Also included: currency, units and formats of your country, and a light and a dark design.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/desk-dark.webp">
-    <img src="docs/img/desk-light.webp" width="760" alt="PixxelSpool on a desktop browser">
-  </picture>
+  <img src="docs/img/desk-dark.webp" width="760" alt="PixxelSpool on a desktop browser">
 </p>
 
 ## Which version is right for you?
