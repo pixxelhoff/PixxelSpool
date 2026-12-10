@@ -8,14 +8,14 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="AGPL-3.0 license"></a>
   <img src="https://img.shields.io/badge/status-beta-d81b78" alt="beta">
-  <img src="https://img.shields.io/badge/runs_on-Raspberry_Pi_·_Mac_·_Windows-1d1d1b" alt="Raspberry Pi, Mac, Windows">
+  <img src="https://img.shields.io/badge/runs_on-Home_Assistant_·_Raspberry_Pi_·_Mac_·_Windows-1d1d1b" alt="Home Assistant, Raspberry Pi, Mac, Windows">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES-6b6a65" alt="English, German, Spanish">
 </p>
 
 <p align="center">
   Your self-hosted filament companion for Bambu Lab printers. Put a spool on the NFC reader (or into the AMS) and
-  PixxelSpool tells you what it is, where it belongs and how much is left. Runs at home on a Raspberry Pi, a Mac or
-  a Windows PC, in any browser or as an iPhone web app. No account, no cloud.
+  PixxelSpool tells you what it is, where it belongs and how much is left. Runs at home in Home Assistant, on a
+  Raspberry Pi, a Mac or a Windows PC, in any browser or as an iPhone web app. No account, no cloud.
 </p>
 
 <p align="center">
@@ -33,25 +33,32 @@
   </picture>
 </p>
 
+> **New: PixxelSpool 1.2 is out as an alpha version.** It runs right in [Home Assistant](#home-assistant), and the storage
+> was redesigned from the ground up. With this many new features, new bugs may have crept in: please
+> [report them](../../issues/new/choose). What is new: [CHANGELOG](CHANGELOG.md).
+
 ## Features
 
 - **Storage:** scan a spool and PixxelSpool reads material, color and serial number from the Bambu Lab tag and
-  suggests a slot. Set up your own cabinets, shelves or rods, with reserve areas, materials per storage, cans and dry boxes. Grid or list view,
-  multi-select, bulk inventory and a guided stock check.
+  suggests a slot. Set up your cabinets, shelves, rods or boxes in pictures, level by level, with reserves, the
+  materials that go in and locked slots. PixxelSpool suggests an order and guides you spool by spool. Grid or list
+  view, multi-select, bulk inventory and a guided stock check.
+- **Drying:** counts how long an open spool takes up moisture, knows dry places, cans, dry boxes and vacuum bags, and
+  tells you when a spool should be dried.
 - **AMS sync:** sees which spool sits in which AMS slot, with remaining filament and humidity. A new Bambu Lab spool
   in the AMS is added with one tap, and when you take one out PixxelSpool shows the slot it goes back to.
-- **Printer:** print progress, remaining time, the grams per filament of the running job, a live camera image and
-  the printer light. Directly over the local network (no Bambu account or developer mode), several printers, or via
-  Home Assistant.
+- **Printer:** print progress, remaining time, the grams per filament of the running job, a live camera image
+  (also on A1 and P1) and the printer light. Directly over the local network (no Bambu account or developer mode),
+  several printers, or via Home Assistant.
 - **Print checks:** is there enough filament in the AMS for this print? 3MF check, project planner and color from a
   photo (closest Bambu Lab colors).
 - **Colors and shopping:** all Bambu Lab colors with your stock and minimum stock, a shopping list, orders with
-  prices, parcels and "scan delivery".
+  prices and Bambu Lab credits, parcels and "scan delivery".
 - **Statistics:** stock value, usage and cost per month, and every print with grams and cost.
 - **Notifications:** a bell in the app and push notifications to your phone (print finished, errors, spool almost
   empty, drying, new versions).
 - **More:** other brands with NFC stickers, weighing with a kitchen scale, printable slot and spool labels with QR
-  codes, drying hints, light and dark Liquid Glass design.
+  codes, your country's currency, units and formats, light and dark Liquid Glass design.
 - **Private:** everything stays on your device. Optional password and passkeys, encrypted backups.
 
 <p align="center">
@@ -63,15 +70,15 @@
 
 ## What you need
 
-| | Raspberry Pi | Windows app | Mac app | Docker |
-| --- | --- | --- | --- | --- |
-| Computer | Pi 3B+, 4 or 5 | Windows 10/11, 64-bit | Apple silicon (M1 or later), macOS 12+ | Linux server or NAS (amd64, arm64) |
-| NFC reader | USB or PN532 (GPIO) | USB | USB | none for now |
-| Runs | around the clock | while the PC is on | while the Mac is awake | around the clock |
-| Status | main platform | preview | preview | experimental |
+| | Home Assistant | Raspberry Pi | Windows app | Mac app | Docker |
+| --- | --- | --- | --- | --- | --- |
+| Computer | Home Assistant OS (amd64, arm64) | Pi 3B+, 4 or 5 | Windows 10/11, 64-bit | Apple silicon (M1 or later), macOS 12+ | Linux server or NAS (amd64, arm64) |
+| NFC reader | wireless | USB, PN532 (GPIO) or wireless | USB or wireless | USB or wireless | wireless |
+| Runs | around the clock | around the clock | while the PC is on | while the Mac is awake | around the clock |
+| Status | experimental, new in 1.2 | main platform | preview | preview | experimental |
 
-A Raspberry Pi is the best choice if PixxelSpool should always be reachable (push notifications, print recording,
-nightly backup). Tested: Pi 3 Model B+ (1 GB), Pi 4 Model B (1 GB), Pi 5 (4 GB). Use the official power supply,
+Home Assistant or a Raspberry Pi is the best choice if PixxelSpool should always be reachable (push notifications,
+print recording, nightly backup). Tested: Pi 3 Model B+ (1 GB), Pi 4 Model B (1 GB), Pi 5 (4 GB). Use the official power supply,
 a 32 GB microSD card (A1/A2) and a heatsink (active cooler on Pi 4 and 5).
 
 ## NFC readers
@@ -125,6 +132,20 @@ then counted off its remaining amount.
 
 ## Installation
 
+### Home Assistant
+
+PixxelSpool runs as an app in Home Assistant OS, opens in the sidebar and is part of Home Assistant's backups.
+
+[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fpixxelhoff%2Fpixxelspool-ha)
+
+1. Add the repository with the button, or under **Settings › Apps › App store › ⋮ › Repositories**:
+   `https://github.com/pixxelhoff/pixxelspool-ha`
+2. Install **PixxelSpool**, start it and open it in the sidebar.
+
+Only wireless readers work there, not readers on a USB cable. Already using PixxelSpool? **Options › Backup › Move to
+Home Assistant** (from 1.2 on) shows step by step how your data comes along. Details:
+[pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
+
 ### Raspberry Pi
 
 1. Write **Raspberry Pi OS Lite (64-bit)** to the card with the [Raspberry Pi Imager](https://www.raspberrypi.com/software/)
@@ -136,6 +157,9 @@ then counted off its remaining amount.
    git clone https://github.com/pixxelhoff/pixxelspool.git ~/pixxelspool
    cd ~/pixxelspool && ./install.sh
    ```
+
+   This installs the newest version, at the moment the alpha. For the last beta, add `--branch v1.1.0-beta.4` after
+   `git clone`.
 
    An assistant asks for language, reader, remote access and port, installs everything as a service with a daily
    backup and shows the address and a QR code at the end. With a PN532 on I2C, `sudo reboot` once.
@@ -171,8 +195,8 @@ This is needed again after each update. PixxelSpool runs with an icon in the men
 
 ### Docker
 
-Experimental and meant for use **without an NFC reader** (the AMS still recognizes Bambu Lab spools, and spools can
-be added by hand). Download [docker-compose.yml](docker-compose.yml) into a folder, run `docker compose up -d` and
+Experimental and meant for use **without a USB reader** (the wireless reader works, the AMS recognizes Bambu Lab
+spools, and spools can be added by hand). Download [docker-compose.yml](docker-compose.yml) into a folder, run `docker compose up -d` and
 open `http://<address>:8000`.
 
 <details>
@@ -201,7 +225,7 @@ printer (IP, serial number and access code from the printer's display) and optio
 - **Password** (optional, **Options › System › Password**): each device stays signed in for 30 days, a recovery code
   is shown once, and passkeys can be added on the HTTPS address. Forgot it? Use the recovery code, or reset it on the
   device itself: Pi `cd ~/pixxelspool && .venv/bin/python -m filament_tool.auth reset`, Windows/Mac via the tray or
-  menu bar icon › **Reset password**.
+  menu bar icon › **Reset password**, Home Assistant in the app's configuration.
 - **Remote access** via [Tailscale](https://tailscale.com) (private VPN, free for personal use): install it where
   PixxelSpool runs (Pi: `./install.sh --remote`), turn it on under **Options › Remote access**, enable HTTPS
   certificates in your Tailscale admin, and open the shown `https://….ts.net` address on your phone. Never forward a
@@ -212,8 +236,9 @@ printer (IP, serial number and access code from the printer's display) and optio
 ## Updates and backups
 
 - PixxelSpool shows new versions in the bell. **Pi:** **Options › About › Install update** (with backup
-  and rollback) or `cd ~/pixxelspool && git pull && ./install.sh`. **Windows/Mac:** install the new download over the
+  and rollback) or `cd ~/pixxelspool && git pull && ./install.sh` (this always takes the newest version, also an alpha). **Windows/Mac:** install the new download over the
   old one. **Docker:** `docker compose pull && docker compose up -d`.
+  **Home Assistant:** updates come under **Settings › Apps**.
 - Downloads are checked by SHA-256. On the Pi, security releases install by themselves (can be switched off) and a
   version that fails to start twice is rolled back. The installer also turns on Raspberry Pi OS security updates
   (`--no-os-updates` to skip, `./install.sh --os-updates` to add later).
@@ -227,6 +252,7 @@ printer (IP, serial number and access code from the printer's display) and optio
 | Windows app | `%APPDATA%\PixxelSpool` |
 | Mac app | `~/Library/Application Support/PixxelSpool` |
 | Docker | `data` next to `docker-compose.yml` |
+| Home Assistant | in the app, included in Home Assistant's backups |
 
 PixxelSpool only goes online to look for updates on GitHub (can be turned off) and to load printer error texts from
 Bambu Lab.
