@@ -88,11 +88,11 @@ def tick_exposure(conn: sqlite3.Connection, st: dict) -> None:
 
 
 def dryer_done(conn: sqlite3.Connection) -> list:
-    """Spools whose time in the dryer is over: dried today, out of the dryer. Returns them (for the notice)."""
+    """Spools whose time in the dryer is over: dried on that day, out of the dryer. Returns them (for the notice)."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     done = [dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.dryer_until IS NOT NULL AND s.dryer_until <= ?", (now,))]
     for sp in done:
-        conn.execute("UPDATE spools SET dryer_until = NULL, dried_at = date('now','localtime') WHERE id = ?", (sp["id"],))
+        conn.execute("UPDATE spools SET dryer_until = NULL, dried_at = date(dryer_until) WHERE id = ?", (sp["id"],))
         conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'dried', 'dryer')", (sp["id"],))
     return done
 
@@ -125,11 +125,12 @@ def containers(conn: sqlite3.Connection, st: dict) -> dict:
     cap = {c["id"]: c["count"] * c["per"] for c in conts}
     rows = [dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.status = 'stored' AND s.opened_at IS NOT NULL AND s.ams_slot IS NULL")]
     last = {r[0]: r[1] for r in conn.execute("SELECT spool_id, MAX(ts) FROM usage GROUP BY spool_id")}
-    used = {cid: sum(1 for r in rows if r.get("container") == cid) for cid in cap}
+    # unopened spools take up room in a can too
+    used = {r[0]: r[1] for r in conn.execute("SELECT container, COUNT(*) FROM spools WHERE status = 'stored' AND container IS NOT NULL GROUP BY container")}
     rank = lambda r: (_SENS.get(db.mat_group(r["line"]), 2), last.get(r["id"]) or "", -(r.get("remain_pct") or 100))
     inside = sorted([r for r in rows if r.get("container") in cap], key=rank)
     outside = sorted([r for r in rows if not r.get("container")], key=rank)
-    free = sum(cap.values()) - sum(used.values())
+    free = sum(max(0, n - used.get(cid, 0)) for cid, n in cap.items())
     put = outside[:max(0, free)]
     swap = []
     if free <= 0 and inside and outside:
@@ -138,8 +139,8 @@ def containers(conn: sqlite3.Connection, st: dict) -> dict:
             if rank(a) < rank(b) and _SENS.get(db.mat_group(a["line"]), 2) < _SENS.get(db.mat_group(b["line"]), 2):
                 swap.append({"in": a["id"], "out": b["id"]})
     pick = lambda r: {k: r.get(k) for k in ("id", "line", "color_name", "name_en", "name_de", "hex", "colors", "slot_id", "remain_pct")}
-    return {"list": [{**c, "used": used.get(c["id"], 0), "capacity": cap.get(c["id"], 0)} for c in st.get("containers") or []],
-            "put": [pick(r) for r in put[:12]], "swap": [{"in": pick(next(r for r in outside if r["id"] == x["in"])),
+    return {"list": [{**c, "used": used.get(c["id"], 0), "capacity": c["count"] * c["per"]} for c in st.get("containers") or []],
+            "put": [pick(r) for r in put[:30]], "swap": [{"in": pick(next(r for r in outside if r["id"] == x["in"])),
                                                           "out": pick(next(r for r in inside if r["id"] == x["out"]))} for x in swap[:3]]}
 
 

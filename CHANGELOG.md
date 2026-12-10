@@ -8,6 +8,34 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.2.0-alpha.2] – 2026-12-10
+
+### Added
+- **Messages through the Home Assistant app:** PixxelSpool can now send its notifications (print finished, printer errors, spool almost empty …) to the Home Assistant app on your phone, without an HTTPS address. Turn it on under Options › Push notifications › Through the Home Assistant app, for each phone. It is off until you do.
+- **A clear message when the port is in use:** if another service already uses the same port, PixxelSpool now says so in the log, with what to do about it, and as a Home Assistant app also in Home Assistant's notifications. Thanks to @flotomation for the report.
+- **Home Assistant: choose the icon in the sidebar:** in the app's configuration under “Sidebar icon”. There is also the PixxelSpool mark in one color; it needs a small file in Home Assistant, the app's documentation shows how. Thanks to @flotomation for the idea.
+
+### Changed
+- **Steadier remaining amounts:** the value from the AMS goes up and down by a few percent while printing. PixxelSpool now only takes over changes of 3 percentage points or more, and no longer the 0 % that an AMS reports briefly when a spool is put in.
+- **Cans and boxes:** the suggestions now say what the button does: “Lies inside” notes that a spool is already in there, and “All lie inside” does it for the whole list at once. Next to it you see how many are taken, e.g. 6 of 8. Thanks to @mohoel for the report.
+- **Fewer windows after an update:** three old notes (reserves, country and units, codes and currency) no longer pop up. What still matters of them is in the welcome to 1.2.
+- **Optimized for the iPhone Duo:** unfolded and held upright, the header is now slim and the menu sits at the bottom within thumb reach. That leaves more room for your storage, and it works the same folded and unfolded.
+
+### Fixed
+- **A1 and A1 mini: spools in the AMS lite no longer jump to 100 %, please weigh started ones once:** The AMS lite can't measure how much is left and always reports 100 %. PixxelSpool took that over, even for weighed spools, and an empty spool counted as full again. Now the amount stays and every print is counted off. Amounts that are already wrong are not corrected by the update: please weigh started spools that were in the AMS lite once (or put them into another AMS).
+- **No more gaps in the Home Assistant app on the iPhone:** opened from the sidebar, PixxelSpool kept the distance to the camera and the clock a second time. That left an empty strip at the top, and on the iPhone Duo one on the right.
+- **“Spools in the AMS give their slot free” can be turned on:** a click on the switch only opened the explanation. Thanks to @mohoel for the report.
+- **Reserve is readable again:** the color dots were squeezed into thin lines and the entries had no spacing. Dragging spools out of the reserve while sorting and highlighting a spool found in the search work there again too, and the colors of your own brands look right again. Thanks to @mohoel for the report.
+- **Storage tiles no longer overlap:** in Safari the tiles slid over each other after the window had been made small and large again.
+- **The menu bar stays in one row:** it no longer jumps to a second row when the window gets narrower, but takes less room step by step. On upright tablets printers and climate now stand next to each other above the storage.
+- **Spools in the AMS without a slot show up everywhere again:** with “Spools in the AMS give their slot free” they were missing in the list, under projects and when adding amounts to a print.
+- **A spool changed during a print:** AMS lite and spools without a chip: the amount is now shared between the old and the new spool. Before, the new one was charged with all of it. If the print file can only be read later, the spools that were in the AMS during the print count.
+- **The app's language reaches notifications, labels and release notes:** if it was already selected at the first start, these stayed in English.
+- **“Dry now” ends on time:** the spool stayed “in the dryer” until the next day.
+- **Cans and boxes also count unopened spools:** they need a place in there just the same, so far they were missing from the number taken.
+- **Small things:** a new spool taken over from the AMS no longer starts at 0 %, a failed change while sorting is no longer reported as done, and amounts of a print can also be corrected when the spool is out of the AMS.
+- **Where the chip sits on Bambu Lab spools:** the hints now say it is usually, not always, under the logo. Thanks to @mohoel for the report.
+
 ## [1.2.0-alpha.1] – 2026-12-10
 
 **This is an alpha version.** Bugs from 1.1 beta.4 are fixed. With this many new features, new ones may have crept in. If you

@@ -5,11 +5,14 @@ Flow: the phone opens PixxelSpool via the HTTPS address (Tailscale), subscribes 
 posted to that service, which delivers them even while Tailscale is off on the phone. The payload is end-to-end
 encrypted; the push service only sees that a message arrives.
 
+The second way goes through Home Assistant to its companion app, see hapush.py; notify() serves both.
+
 Implemented with `cryptography` only (no pywebpush). Keys and devices live in data/push.json (owner-readable only).
 """
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -63,6 +66,22 @@ def _save(d: dict) -> None:
     with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     tmp.replace(PATH)
+
+
+def ha_load() -> dict:
+    """The choice for messages through Home Assistant (hapush.py): {"phones", "names", "log", "origin"}."""
+    ha = _load().get("ha")
+    return ha if isinstance(ha, dict) else {}
+
+
+@contextlib.contextmanager
+def ha_edit():
+    with _lock:
+        d = _load()
+        ha = d.get("ha") if isinstance(d.get("ha"), dict) else {}
+        yield ha
+        d["ha"] = ha
+        _save(d)
 
 
 def _key():
@@ -254,8 +273,8 @@ def set_kinds(k: list) -> list:
 
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "") -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled."""
-    d = _load()
-    if not d.get("subs") or kind not in kinds():
+    subs, phones = _load().get("subs"), ha_load().get("phones")
+    if not (subs or phones) or kind not in kinds():
         return
     try:
         text = _tr(title).format(*[_tr(a) if isinstance(a, str) else a for a in (args or [])])
@@ -265,8 +284,12 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
     # #191: a tap on the push opens what the bell entry opens (spool, drying list); the page reads the part after "#"
     url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
            else "/#dry" if link.startswith("dry:") else "/")
-    threading.Thread(target=send, args=(title, body, url, key, "high" if level in ("bad", "warn") else "normal"),
-                     daemon=True, name="push").start()
+    message = (title, body, url, key, "high" if level in ("bad", "warn") else "normal")
+    if subs:
+        threading.Thread(target=send, args=message, daemon=True, name="push").start()
+    if phones:
+        from . import hapush
+        hapush.send_later(*message)
 
 
 # symbol in front of the headline; the operating system already shows the app name next to it

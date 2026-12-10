@@ -8,6 +8,34 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.2.0-alpha.2] – 2026-12-10
+
+### Neu
+- **Nachrichten über die Home-Assistant-App:** PixxelSpool kann seine Meldungen (Druck fertig, Druckerfehler, Rolle fast leer …) jetzt an die Home-Assistant-App auf deinem Handy schicken, ganz ohne HTTPS-Adresse. Einschalten unter Optionen › Push-Nachrichten › Über die Home-Assistant-App, für jedes Handy einzeln. Vorher wird nichts gesendet.
+- **Klare Meldung, wenn der Port belegt ist:** Läuft schon ein anderer Dienst auf dem gleichen Port, sagt PixxelSpool das jetzt im Protokoll und was zu tun ist, als Home-Assistant-App auch in den Benachrichtigungen von Home Assistant. Danke an @flotomation für den Hinweis.
+- **Home Assistant: Symbol in der Seitenleiste wählen:** in der Konfiguration der App unter „Symbol in der Seitenleiste“. Dazu gibt es das PixxelSpool-Logo in einer Farbe; es braucht eine kleine Datei in Home Assistant, die Dokumentation der App zeigt wie. Danke an @flotomation für die Idee.
+
+### Geändert
+- **Ruhigere Restmengen:** Der Wert aus dem AMS schwankt beim Drucken um ein paar Prozent. PixxelSpool übernimmt jetzt nur noch Änderungen ab 3 Prozentpunkten und auch nicht mehr die 0 %, die ein AMS beim Einlegen kurz meldet.
+- **Dosen und Boxen:** Die Vorschläge sagen jetzt, was der Knopf tut: „Liegt drin“ merkt sich, dass eine Rolle schon in einer Dose ist, und „Alle liegen drin“ erledigt das für die ganze Liste auf einmal. Daneben steht, wie viele belegt sind, z. B. 6 von 8. Danke an @mohoel für den Hinweis.
+- **Weniger Fenster nach einem Update:** Drei alte Hinweise (Reserven, Land und Einheiten, Codes und Währung) erscheinen nicht mehr. Was davon noch wichtig ist, steht im Willkommen zu 1.2.
+- **Optimiert für das iPhone Duo:** Aufgeklappt und hochkant ist der Kopf jetzt schmal, und das Menü liegt unten in Daumennähe. So bleibt mehr Platz für dein Lager, und die Bedienung ist zugeklappt wie aufgeklappt gleich.
+
+### Behoben
+- **A1 und A1 mini: Rollen im AMS lite springen nicht mehr auf 100 %, bitte angebrochene einmal wiegen:** Das AMS lite kann den Rest nicht messen und meldet immer 100 %. PixxelSpool hat das übernommen, sogar bei gewogenen Rollen, und eine leere Rolle galt wieder als voll. Jetzt bleibt der Rest stehen, und jeder Druck wird abgezogen. Schon falsche Werte korrigiert das Update nicht: Bitte angebrochene Rollen, die im AMS lite waren, einmal wiegen (oder in ein anderes AMS legen).
+- **Keine Lücken mehr in der Home-Assistant-App auf dem iPhone:** Über die Seitenleiste geöffnet, hielt PixxelSpool den Abstand zu Kamera und Uhr ein zweites Mal ein. Dadurch blieb oben ein leerer Streifen, beim iPhone Duo einer rechts.
+- **„Rollen im AMS geben ihren Platz frei“ lässt sich einschalten:** Ein Klick auf den Schalter öffnete nur die Erklärung. Danke an @mohoel für den Hinweis.
+- **Reserve ist wieder lesbar:** Die Farbpunkte waren zu schmalen Strichen gequetscht, und die Einträge hatten keinen Abstand. Auch das Ziehen von Rollen aus der Reserve beim Sortieren und das Hervorheben einer gesuchten Rolle funktionieren dort wieder, ebenso die Farben eigener Marken. Danke an @mohoel für den Hinweis.
+- **Kacheln im Lager überlappen nicht mehr:** In Safari schoben sie sich übereinander, wenn das Fenster erst klein und dann wieder groß gezogen wurde.
+- **Menüleiste bleibt in einer Zeile:** Sie springt nicht mehr in eine zweite Zeile, wenn das Fenster schmaler wird, sondern braucht Schritt für Schritt weniger Platz. Auf hochkant gehaltenen Tablets stehen Drucker und Klima jetzt nebeneinander über dem Lager.
+- **Rollen im AMS ohne eigenen Platz sind wieder überall zu sehen:** Mit „Rollen im AMS geben ihren Platz frei“ fehlten sie in der Liste, bei Projekten und beim Nachtragen von Mengen.
+- **Rollenwechsel mitten im Druck:** Beim AMS lite und bei Rollen ohne Chip wird die Menge jetzt auf die alte und die neue Rolle verteilt. Vorher wurde alles der neuen abgezogen. Lässt sich die Druckdatei erst später lesen, zählen die Rollen, die beim Druck im AMS waren.
+- **Die Sprache der App gilt auch für Benachrichtigungen, Etiketten und Neuigkeiten:** War sie beim ersten Start schon ausgewählt, blieben diese auf Englisch.
+- **„Jetzt trocknen“ endet pünktlich:** Die Rolle blieb bis zum nächsten Tag „im Trockner“.
+- **Dosen und Boxen zählen auch ungeöffnete Rollen:** Sie brauchen dort genauso einen Platz, bisher fehlten sie bei den belegten.
+- **Kleinigkeiten:** Eine neu aus dem AMS übernommene Rolle startet nicht mehr mit 0 %, eine fehlgeschlagene Änderung beim Sortieren wird nicht mehr als erledigt gemeldet, und die Mengen eines Drucks lassen sich auch korrigieren, wenn die Rolle nicht mehr im AMS ist.
+- **Wo der Chip bei Bambu-Lab-Rollen sitzt:** In den Hinweisen steht jetzt, dass er meistens unter dem Logo sitzt, nicht immer. Danke an @mohoel für den Hinweis.
+
 ## [1.2.0-alpha.1] – 2026-12-10
 
 **Das ist eine Alpha-Version.** Fehler aus 1.1 beta.4 wurden behoben. Durch die vielen neuen Funktionen können sich aber neue

@@ -13,6 +13,7 @@ import http.client
 import json
 import logging
 import os
+import re
 import socket
 from typing import Optional
 
@@ -83,9 +84,105 @@ def core_get(path: str, timeout: float = 10):
         raise ValueError("Home Assistant sent an unreadable answer")
 
 
+def notify(nid: str, title: str = "", text: str = "") -> bool:
+    """Show a notification in Home Assistant (in its own list, not on the phone); without a text it is taken back."""
+    body = {"notification_id": nid, "title": title, "message": text} if text else {"notification_id": nid}
+    try:
+        return request("POST", "/core/api/services/persistent_notification/" + ("create" if text else "dismiss"), body)[0] == 200
+    except Exception as e:  # noqa: BLE001  unreachable, cut off, odd answer
+        log.warning("Supervisor: %s", e)
+        return False
+
+
+def core_command(command: dict, timeout: float = 10) -> dict:
+    """One command over Home Assistant's WebSocket API (some things do not exist as REST), e.g. {"type": "..."}.
+    Returns Home Assistant's answer ({"success": true, ...}). Raises OSError or ValueError when that fails."""
+    import base64
+    if SOCKET and os.path.exists(SOCKET):
+        s, host = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM), "localhost"
+        s.settimeout(timeout)
+        where = SOCKET
+    elif TOKEN:
+        s, host = socket.socket(socket.AF_INET, socket.SOCK_STREAM), HOST
+        s.settimeout(timeout)
+        where = (HOST, PORT)
+    else:
+        raise OSError("no connection to the Home Assistant Supervisor")
+    try:
+        s.connect(where)
+        s.sendall((f"GET /core/websocket HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                   f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+        f = s.makefile("rb")
+        status = f.readline(1000).split()
+        while f.readline(8000) not in (b"\r\n", b""):
+            pass
+        if len(status) < 2 or status[1] != b"101":
+            raise ValueError("Home Assistant sent an unreadable answer")
+
+        def frame(op: int, data: bytes) -> None:
+            size = bytes([0x80 | len(data)]) if len(data) < 126 else bytes([0x80 | 126]) + len(data).to_bytes(2, "big")
+            mask = os.urandom(4)
+            s.sendall(bytes([0x80 | op]) + size + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+        def answer() -> dict:
+            text = b""
+            while True:
+                head = f.read(2)
+                if len(head) < 2:
+                    raise ConnectionResetError
+                n = head[1] & 0x7F
+                n = int.from_bytes(f.read(2), "big") if n == 126 else int.from_bytes(f.read(8), "big") if n == 127 else n
+                if n > 10_000_000:
+                    raise ValueError("Home Assistant sent an unreadable answer")
+                data, op = f.read(n), head[0] & 0x0F
+                if op == 8:
+                    raise ConnectionResetError
+                if op == 9:
+                    frame(10, data)
+                elif op in (0, 1):
+                    text += data
+                    if head[0] & 0x80:
+                        return json.loads(text)
+
+        if answer().get("type") == "auth_required":
+            frame(1, json.dumps({"type": "auth", "access_token": TOKEN}).encode())
+            if answer().get("type") != "auth_ok":
+                raise ValueError("Home Assistant refuses access: the app needs homeassistant_api")
+        frame(1, json.dumps({"id": 1, **command}).encode())
+        while True:
+            a = answer()
+            if a.get("id") == 1 and a.get("type") == "result":
+                return a
+    finally:
+        s.close()
+
+
+ICON = re.compile(r"[a-z0-9-]{1,40}:[a-z0-9-]{1,80}")
+
+
+def sidebar_icon(opts: dict) -> None:
+    """The app option "Sidebar icon": Home Assistant has no setting for the icon of an app's sidebar entry, but a
+    command. data/ha-icon.done remembers that an own icon was set, so that an emptied option brings the standard back."""
+    from . import host
+    done = host.data_dir() / "ha-icon.done"
+    icon = str(opts.get("sidebar_icon") or "").strip().lower()
+    if icon and not ICON.fullmatch(icon):
+        log.warning("Sidebar icon %r is not an icon name like mdi:printer-3d", icon)
+        return
+    if not icon and not done.exists() or not host.ha_panel():
+        return
+    a = core_command({"type": "frontend/update_panel", "url_path": host.ha_panel().strip("/"), "icon": icon or None})
+    if not a.get("success"):
+        raise ValueError((a.get("error") or {}).get("message") or "not possible in this version of Home Assistant")
+    if icon:
+        done.write_text(icon + "\n", encoding="utf-8")
+    else:
+        done.unlink(missing_ok=True)
+
+
 def on_start() -> None:
-    """Start-up work as a Home Assistant app: the option "Reset password" (only Home Assistant administrators can set
-    app options) and, on the very first start, the entry in Home Assistant's sidebar. Talks to the Supervisor in the
+    """Start-up work as a Home Assistant app: the options "Reset password" (only Home Assistant administrators can set
+    app options) and "Sidebar icon" and, on the very first start, the entry in Home Assistant's sidebar. Talks to the Supervisor in the
     background, so the start does not wait for it.
 
     The reset happens once per request: data/ha-reset.done remembers it until the option is off again. If switching
@@ -126,5 +223,13 @@ def on_start() -> None:
             if post({"ingress_panel": True}) == 200:
                 sidebar.write_text("sidebar entry switched on at the first start\n", encoding="utf-8")
 
-    if reset or not sidebar.exists():
+        for wait in (0, 10, 30, 60):      # Home Assistant may still be starting
+            time.sleep(wait)
+            try:
+                return sidebar_icon(opts)
+            except Exception as e:  # noqa: BLE001
+                why = e
+        log.warning("Sidebar icon not changed: %s", why)
+
+    if reset or not sidebar.exists() or opts.get("sidebar_icon") or (host.data_dir() / "ha-icon.done").exists():
         threading.Thread(target=talk, daemon=True, name="ha-start").start()

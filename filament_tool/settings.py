@@ -116,7 +116,8 @@ def _store(cur: dict) -> None:
     credits live here), and another thread never reads one."""
     PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = PATH.with_name("settings.json.tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
+    # readable for this user only, like the other files in there (orders and prices are nobody else's business)
+    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         f.write(json.dumps(cur, ensure_ascii=False, indent=2))
         f.flush()
         os.fsync(f.fileno())
@@ -379,7 +380,7 @@ def clean_cabinets(raw) -> list:
     if len(raw) > 12:
         raise ValueError("At most 12 storage units")
     out, keys = [], set()
-    for i, c in enumerate(raw):
+    for c in raw:
         if not isinstance(c, dict):
             raise ValueError("Invalid storage data")
         code = str(c.get("code") or "").strip().upper()

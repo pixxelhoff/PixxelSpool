@@ -1298,7 +1298,7 @@ def service_worker(request: Request):
 
 
 def _push_state() -> dict:
-    return {"key": push.public_key(), "devices": push.devices(), "kinds": push.kinds()}
+    return {"key": push.public_key(), "devices": push.devices(), "kinds": push.kinds(), "ha_phones": len(push.ha_load().get("phones") or [])}
 
 
 @app.get("/api/push")
@@ -1328,6 +1328,33 @@ def push_test(payload: dict = Body(default={})):
     if not res["sent"]:
         raise logic.InventoryError("The message could not be delivered")
     return {**_push_state(), "result": res}
+
+
+@app.get("/api/push/ha")
+def push_ha_get():
+    """Phones with the Home Assistant app; asks Home Assistant, so it can take a moment."""
+    from . import hapush
+    return hapush.state()
+
+
+@app.put("/api/push/ha")
+def push_ha_put(payload: dict = Body(...)):
+    from . import hapush
+    try:
+        hapush.choose(str(payload.get("id") or ""), bool(payload.get("on")), str(payload.get("origin") or ""))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    return hapush.state()
+
+
+@app.post("/api/push/ha/test")
+def push_ha_test(payload: dict = Body(...)):
+    from . import hapush
+    res = hapush.send("✅ " + push._tr("Push works"), push._tr("This is how PixxelSpool messages look."), "/", "test", "normal",
+                      str(payload.get("id") or "-"))
+    if not res["sent"]:
+        raise logic.InventoryError("The message could not be delivered")
+    return hapush.state()
 
 
 @app.put("/api/push/kinds")
@@ -1507,10 +1534,14 @@ def _job_view(pid: str) -> Optional[dict]:
             full = float(t.get("tray_weight") or 0) or 1000.0
         except (TypeError, ValueError):
             full = 1000.0
-        bound = t.get("spool") if (t.get("spool") or {}).get("ams_bound") else None
-        if remain is None and bound:   # assigned by hand: the AMS can't measure it, PixxelSpool counts along
-            remain = bound["remain_pct"] if bound["remain_pct"] is not None else 100
-            full = float(bound["weight_g"] or bound["net_g"] or 1000)
+        sp = t.get("spool") or {}
+        if sp and sp["status"] != "empty":
+            if remain is None and (sp["ams_bound"] or t.get("measures") is False):
+                # assigned by hand or in an AMS lite: the AMS can't measure it, PixxelSpool counts along
+                remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
+                full = float(sp["weight_g"] or sp["net_g"] or 1000)
+            elif remain == 0 and sp["remain_pct"]:      # just put in and not measured yet (homeassistant.settled)
+                remain = sp["remain_pct"]
         return round(full * remain / 100) if remain is not None else None
 
     def same_filament(a: dict, b: dict) -> bool:
@@ -2483,7 +2514,7 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
     return {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
 
 
-UPGRADE_TIPS = ("reserves2", "local1", "up12")      # one-time notes in app.js tips(): only for installations from before
+UPGRADE_TIPS = ("up12",)      # the welcome in app.js (welcome12): only for installations from before
 
 
 @app.post("/api/setup/done")

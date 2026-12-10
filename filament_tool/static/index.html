@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>try{if(localStorage.getItem("calm")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("calm");}catch(e){}</script>
+<script>if(window!==window.top){const fit=()=>{let m=[999,999,999,999];   // in a frame: distance to the edges of the screen, for --sa-* in style.css
+try{m=[0,0,0,0];for(let w=window;w!==w.top;w=w.parent){const f=w.frameElement,r=f.getBoundingClientRect(),p=w.parent,c=p.getComputedStyle(f),
+pad=k=>parseFloat(c["padding"+k])+parseFloat(c["border"+k+"Width"]);   // Home Assistant keeps the distance as padding of the frame itself
+m[0]+=r.top+pad("Top");m[1]+=p.innerWidth-r.right+pad("Right");m[2]+=p.innerHeight-r.bottom+pad("Bottom");m[3]+=r.left+pad("Left");}}catch(e){m=[999,999,999,999];}
+["top","right","bottom","left"].forEach((k,i)=>document.documentElement.style.setProperty("--fr-"+k,Math.max(0,Math.ceil(m[i]))+"px"));};
+fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeout(fit,1500);});}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -220,7 +226,7 @@
     </div>
     <div class="tool" id="pushtool">
       <h3>Push notifications</h3>
-      <p class="sub">Bell notifications (print finished, printer errors, spool almost empty …) as messages on your phone, even when PixxelSpool is closed. Delivered encrypted through your phone's push service, no account needed.</p>
+      <p class="sub">Bell notifications (print finished, printer errors, spool almost empty …) as messages on your phone, even when PixxelSpool is closed: directly, encrypted through your phone's push service and without an account, or through the Home Assistant app.</p>
       <div id="pushbox"><p class="sub">…</p></div>
     </div>
     </div>

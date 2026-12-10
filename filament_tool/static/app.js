@@ -64,12 +64,12 @@ translateStatic(document.body);
 const I18N = {
   en: { title: "PixxelSpool", tabStorage: "Storage", tabCatalog: "Colors", viewCompact: "Compact", viewDetail: "Detail", viewList: "List", amsSummary: (n) => L("{0} used", n), extTitle: (n) => L("External spools ({0})", n),
     overflowTitle: "Reserve", history: "History", search: "Search", searchLong: "Color, number, line, slot …",
-    onlyMissing: "missing colors only", onlyOwnedLines: "Only lines I own",
+    onlyOwnedLines: "Only lines I own",
     stats: (s) => L("Slots {0}/{1} used · {2} in reserve · {3} in use · {4} not scanned yet", s.cabinet_used, s.cabinet_slots, s.overflow, s.in_use, s.unscanned),
     stored: "in storage", in_use: "in use", empty: "empty", cabinet: "Fixed slot", overflow: "Reserve", refill: "Refill",
     unscanned: "not scanned yet", known: "known spool", linkedNote: "newly linked", slot: "Storage slot",
     take: "Take out", ret: "Put back", restore: "Store again", move: "Move", markEmpty: "Empty", cancel: "Cancel",
-    idleTitle: "Place a spool on the reader", tagUnderLogo: "On Bambu Lab spools the NFC tag sits under the logo, hold that spot against the reader.",
+    idleTitle: "Place a spool on the reader", tagUnderLogo: "On Bambu Lab spools the NFC tag usually sits under the logo, hold that spot against the reader.",
     serial: "Serial no.", variant: "Variant", weight: "Weight", produced: "Produced", nozzle: "Nozzle", bed: "Bed", drying: "Drying",
     newSpool: "New spool", proposeCab: "Suggested slot", proposeOverflow: "Color already in storage → reserve",
     storeHere: "Store here", otherSlot: "Other slot", pickNew: "Tap a slot for the new spool",
@@ -92,7 +92,7 @@ const I18N = {
     batchTitle: "Bulk inventory", batchStart: "Start bulk inventory", batchFinish: "Done – show slots", batchCancel: "Cancel",
     batchIntro: "Scan all spools you want to store, one after the other. Nothing is saved yet. When you're done, PixxelSpool assigns all spools to suitable slots and shows you a list sorted by storage and level.",
     batchRunning: (n) => Lp(n, "Bulk inventory running · {0} spool scanned · place the next spool", "Bulk inventory running · {0} spools scanned · place the next spool"),
-    batchTip: "Bambu Lab spools can also be scanned in their box.", batchLogo: "On Bambu Lab spools the NFC tag sits under the logo.",
+    batchTip: "Bambu Lab spools can also be scanned in their box.", batchLogo: "On Bambu Lab spools the NFC tag usually sits under the logo.",
     batchDup: "This spool is already on the list.", batchDone: (n) => L("{0} spools processed. Here's where they go:", n),
     bNew: "new", bSpare: "spare spool → reserve", bLinked: "from stock", bKnown: "already registered", bUnknown: "unknown color – scan individually", bDuplicate: "already in storage – no reserve", bPrint: "Print",
     resetTitle: "Reset storage", resetBtn: "Remove all spools",
@@ -257,25 +257,6 @@ function syncRegion(box) {
   }
   const h = box.querySelector(".regcurh"), t = regCurHint(); if (h.textContent !== t) h.textContent = t;
 }
-// once for installations from before: what is set now, "Fine" keeps it (the country is only guessed)
-async function regionTip() {
-  const s = SET(), done = s.tips_seen || [];
-  if (!s.setup_done || s.country || done.includes("region1") || wiz.open) return;
-  const guess = countryGuess(await regionHint());
-  try { overview.settings = await api("api/settings", { method: "PUT", body: { tips_seen: [...done, "region1"] } }); } catch (e) { return; }
-  const store = regionFor(guess).store;
-  const what = [cName(guess), CUR(), WUNIT() === "oz" ? "oz/lb" : "g/kg", TSYM(), fmtDay(new Date(2026, 11, 31)), HOUR12() ? "12 h" : "24 h", L("Store {0}", STORE_NAMES()[store])].join(" · ");
-  const ok = await ask(`<p class="sub">${esc(L("PixxelSpool can now show weights in oz/lb, temperatures in °F and lead shop links to your Bambu Lab store. This is how it is set now:"))}</p>
-    <p><b>${esc(what)}</b></p>`, { block: true, title: L("New: country and units"), ok: L("Fine"), cancel: L("Adjust") });
-  try { overview.settings = await api("api/settings", { method: "PUT", body: { country: guess, store } }); } catch (e) { return; }
-  await refresh();
-  if (!ok) openOpt("langtool");
-}
-async function saveCurrency(c) {
-  if (!c || c === CUR()) return;
-  try { overview.settings = await api("api/settings", { method: "PUT", body: { currency: c } }); await refresh(); }
-  catch (e) { toast(tr(e.message)); }
-}
 // change the letters of the slot codes (spools and history move along; printed labels keep the old codes).
 // Asks first only when existing codes change: reserves with a new prefix, back rows with a new letter
 async function setLetters(n, asked = false) {
@@ -308,13 +289,15 @@ function drawStoreOpts() {
 let contsDraft = null;
 function drawConts() {
   const box = $("#contsbox") || $("#storeopts")?.appendChild(Object.assign(document.createElement("div"), { id: "contsbox" }));
-  if (!box || box.contains(document.activeElement)) return;
+  // not while someone types; a button keeps the focus after a click (Chrome), there it has to be drawn again
+  if (!box || (box.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]), select"))) return;
   const list = contsDraft || CONTS(), plan = insights?.containers || {};
+  const used = Object.fromEntries((plan.list || []).map((c) => [c.id, c.used]));
   const name = (sp) => `${esc(sp.line)} ${esc(cname(sp))}${sp.slot_id ? ` <span class="sub">${esc(sp.slot_id)}</span>` : ""}`;
   box.innerHTML = `<h4>${withI(L("Cans and boxes"), ihelp(L("An opened spool takes up moisture from the air and has to be dried at some point. In a closed can or box that takes longer. With desiccant (e.g. silica gel) or in a vacuum bag it stays dry. Enter here what you have, then PixxelSpool tells you which opened spools should go in first."), "cans"))}</h4>
     <p class="sub">${esc(L("Do you use cans, dry boxes or vacuum bags? Then PixxelSpool knows which spools stay dry and which should go in."))}</p>
     ${list.map((c, i) => `<div class="cabedit contedit" data-ci="${i}">
-      <div class="cehead"><span class="cetitle"><b>${esc(contName(c))}</b><span class="sub">${esc(c.count > 1 ? L("{0} × {1} spools", c.count, c.per) : Lp(c.per, "{0} spool", "{0} spools"))}${(plan.list || []).find((x) => x.id === c.id) ? " · " + esc(L("{0} used", plan.list.find((x) => x.id === c.id).used)) : ""}</span></span>${ceDel(`data-cdel="${i}"`)}</div>
+      <div class="cehead"><span class="cetitle"><b>${esc(contName(c))}</b><span class="sub">${esc(c.count > 1 ? L("{0} × {1} spools", c.count, c.per) : Lp(c.per, "{0} spool", "{0} spools"))}${used[c.id] != null ? " · " + esc(L("{0} of {1} used", used[c.id], c.count * c.per)) : ""}</span></span>${ceDel(`data-cdel="${i}"`)}</div>
       <div class="cegrid">
         <label>${L("Kind")}${ceSeg("kind", c.kind, [["can", L("Can")], ["box", L("Dry box")], ["vacuum", L("Vacuum bag")]])}</label>
         <label>${L("Name")}<input data-cf="name" value="${esc(c.name || "")}" maxlength="24" placeholder="${esc(contKind(c.kind))}"></label>
@@ -326,8 +309,8 @@ function drawConts() {
         ${c.id ? `<label>${L("Last checked")}<span class="contchk">${c.checked_at ? esc(fmtDay(parseDay(c.checked_at))) : "–"} <button type="button" class="small" data-cchk="${esc(c.id)}">${L("Checked today")}</button></span></label>` : ""}</div>` : ""}`}
     </div>`).join("")}
     <div class="actions"><button type="button" id="contadd">${L(list.length ? "Add more" : "Yes, add")}</button></div>
-    ${(plan.put || []).length ? `<div class="contplan"><b>${L("Should go in first")}</b><span class="sub">${esc(L("Opened spools that suffer most from moisture and are rarely used."))}</span>
-      ${plan.put.map((sp) => `<div class="controw"><span>${name(sp)}</span><button type="button" class="small" data-cput="${sp.id}">${L("Put in")}</button></div>`).join("")}</div>` : ""}
+    ${(plan.put || []).length ? `<div class="contplan"><b>${L("Should go in first")}</b><span class="sub">${esc(L("Opened spools that suffer most from moisture and are rarely used. If one is already in there, tap “Lies inside”."))}</span>
+      ${plan.put.map((sp) => `<div class="controw"><span>${name(sp)}</span><button type="button" class="small" data-cput="${sp.id}">${L("Lies inside")}</button></div>`).join("")}${plan.put.length > 1 ? `<div class="actions"><button type="button" class="small" id="contall">${L("All lie inside")}</button></div>` : ""}</div>` : ""}
     ${(plan.swap || []).length ? `<div class="contplan"><b>${L("Better swap")}</b><span class="sub">${esc(L("All full: the first one needs it more than the second one inside."))}</span>
       ${plan.swap.map((w) => `<div class="controw"><span>${name(w.in)} ⇄ ${name(w.out)}</span><button type="button" class="small" data-cswap="${w.in.id}:${w.out.id}">${L("Swap")}</button></div>`).join("")}</div>` : ""}`;
   ceSteppers(box);
@@ -351,12 +334,21 @@ function drawConts() {
     await api(`api/containers/${b.dataset.cchk}/checked`, { method: "POST" }).catch((e) => toast(e.message));
     overview.settings = await api("api/settings"); drawConts(); toast(L("Saved"));
   }));
-  const free = () => (plan.list || []).find((c) => c.kind !== "vacuum" && c.used < c.capacity)?.id;
-  box.querySelectorAll("[data-cput]").forEach((b) => (b.onclick = async () => {
-    const cid = free(); if (!cid) return;
-    await api(`api/spools/${b.dataset.cput}/container`, { method: "POST", body: { container: cid } }).catch((e) => toast(e.message));
-    insights = await api("api/insights"); drawConts(); toast(L("Saved"));
-  }));
+  // note that these spools lie in a can or box, filling one after the other
+  const putIn = async (ids) => {
+    const room = (plan.list || []).filter((c) => c.kind !== "vacuum").map((c) => ({ id: c.id, n: c.capacity - c.used }));
+    box.querySelectorAll("[data-cput], #contall").forEach((b) => (b.disabled = true));
+    try {
+      for (const id of ids) {
+        const c = room.find((x) => x.n > 0); if (!c) break;
+        await api(`api/spools/${id}/container`, { method: "POST", body: { container: c.id } }); c.n--;
+      }
+      toast(L("Saved"));
+    } catch (e) { toast(tr(e.message)); }
+    insights = await api("api/insights").catch(() => insights); drawConts();
+  };
+  box.querySelectorAll("[data-cput]").forEach((b) => (b.onclick = () => putIn([+b.dataset.cput])));
+  $("#contall")?.addEventListener("click", () => putIn(plan.put.map((sp) => sp.id)));
   box.querySelectorAll("[data-cswap]").forEach((b) => (b.onclick = async () => {
     const [a, o] = b.dataset.cswap.split(":"), cid = (await api(`api/spools/${o}`)).container;
     await api(`api/spools/${o}/container`, { method: "POST", body: { container: "" } });
@@ -380,30 +372,6 @@ function drawLetEdit() {
     if (!await setLetters({ ...LET(), [k]: s.value })) s.value = LET()[k];
     s.blur(); drawLetEdit();
   }));
-}
-// once for people who used PixxelSpool in English or Spanish before: slot codes without German letters, and the currency
-async function localTip() {
-  const done = SET().tips_seen || [];
-  if (done.includes("local1") || !["en", "es"].includes(LANG) || wiz.open) return;
-  try { overview.settings = await api("api/settings", { method: "PUT", body: { tips_seen: [...done, "local1"] } }); } catch (e) { return; }
-  // the letters only matter when there are reserves or back rows
-  const letters = letGerman() && ((SET().reserves || []).length || CABS().some((c) => c.depth === 2));
-  const p = ask(`${letters ? `<h4>${esc(L("Slot codes"))}</h4>
-      <p class="sub">${esc(L("Your slot codes use German letters: Ü for the reserve, H and V for the back and front row. They can use letters of your language instead:"))} <b>${esc(letSample(LET_SETS[LANG]))}</b>.
-      ${esc(L("Spools and history move along. Labels you have printed still show the old codes: print them again afterwards."))}</p>
-      <label class="tgl"><input type="checkbox" role="switch" id="tipLet" checked><span class="tglui" aria-hidden="true"></span>${esc(L("Use the new letters"))}</label>` : ""}
-    <h4>${esc(L("Currency"))}</h4>
-    <p class="sub">${esc(L("Prices, costs and stock value are shown in this currency. The prices of the Bambu Lab shop in the catalog are euros: with another currency they are hidden, only your own prices count."))}</p>
-    <div id="tipCur">${curPick(CUR())}</div>`,
-    { block: true, title: L("Codes and currency"), ok: L("Apply"), cancel: L("Keep as it is"), cls: "localdlg" });
-  const box = $("#tipCur"); curBind(box);
-  const tl = $("#tipLet");
-  let cur = CUR(), useLet = !!tl;
-  box.addEventListener("click", () => (cur = curVal(box) || cur)); box.querySelector(".curother").addEventListener("input", (e) => (cur = e.target.value.trim() || cur));
-  tl?.addEventListener("change", () => (useLet = tl.checked));
-  if (!await p) return;
-  if (useLet) await setLetters(LET_SETS[LANG], true);
-  await saveCurrency(cur);
 }
 const CABS = () => SET().cabinets || [];
 const cabOf = (key) => CABS().find((c) => c.key === key);
@@ -633,14 +601,20 @@ function showRecoveryCode(code) {
   });
 }
 // ⓘ: a short explanation on tap (#182, options). text is already translated; sketch = key in SKETCHES (a small picture)
-const ihelp = (text, sketch = "") => `<button type="button" class="ihelp" aria-label="${esc(L("Explanation"))}" data-ihelp="${esc(text)}"${sketch ? ` data-sketch="${esc(sketch)}"` : ""}>ⓘ</button>`;
 // a label with its ⓘ: the last word and the ⓘ stay on one line, it never wraps alone
 const withI = (label, btn) => { const i = label.lastIndexOf(" "); return `${label.slice(0, i + 1)}<span class="ihn">${label.slice(i + 1)}${btn}</span>`; };
-// the same inside another button (e.g. a segment): a button may not hold a button
-const ihelpIn = (text, sketch = "") => `<span role="button" tabindex="0" class="ihelp" aria-label="${esc(L("Explanation"))}" data-ihelp="${esc(text)}"${sketch ? ` data-sketch="${esc(sketch)}"` : ""}>ⓘ</span>`;
+// not a real button: it also stands inside buttons (e.g. a segment) and inside labels. There a click on the row goes to the
+// first button or field in it, so with a button here the switch in that row could not be turned on
+const ihelp = (text, sketch = "") => `<span role="button" tabindex="0" class="ihelp" aria-label="${esc(L("Explanation"))}" data-ihelp="${esc(text)}"${sketch ? ` data-sketch="${esc(sketch)}"` : ""}>ⓘ</span>`;
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("span.ihelp")) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
 }, true);
+// labels around a stepper, a segment or a small button: a click on the words must not press the first button in there
+// (minus, the first choice); it goes to the field if there is one
+document.addEventListener("click", (e) => {
+  const l = e.target.closest?.("label"); if (!l || l.control?.tagName !== "BUTTON" || e.target.closest("button, a, input, select, textarea")) return;
+  e.preventDefault(); l.querySelector("input:not([type=checkbox]), select, textarea")?.focus();
+});
 // small sketches in the style of the tour: a spool is a coloured circle with a hub, storages are rounded boxes
 const skSp = (x, y, c, r = 9) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .65}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1"/><circle cx="${x}" cy="${y}" r="${r * .34}" fill="var(--card)"/>`;
 const skBox = (x, y, w, h, t = "", dash = false) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="currentColor" fill-opacity="${dash ? 0 : .05}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"${dash ? ' stroke-dasharray="4 3"' : ""}/>` +
@@ -912,6 +886,12 @@ async function setLang(l) {
   } catch (e) { toast(e.message); }
 }
 document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
+// the language the browser brought along is already selected, so nobody taps it: store it, or the server would go on
+// in English (notifications, labels, release notes)
+async function keepLang() {
+  if (!overview?.settings || SET().lang) return;
+  try { overview.settings = await api("api/settings", { method: "PUT", body: { lang: LANG } }); } catch (e) { /* asked again next time */ }
+}
 
 // ------------------------------------------------------------ views
 let view = "storage", catalogData = null;
@@ -939,7 +919,7 @@ const TABBAR = ["storage", "printerview", "print", "catalog"];
   cap.addEventListener("click", (e) => { if (document.body.classList.contains("tabmin")) { e.stopPropagation(); e.preventDefault(); tabMin(false); } }, true);
   document.body.append(bar);
 })();
-const tabbarOn = () => matchMedia("(max-width: 700px)").matches && !document.body.classList.contains("rail") && !document.body.classList.contains("toptabs");
+const tabbarOn = () => matchMedia("(max-width: 700px)").matches && !document.body.classList.contains("rail");
 function syncTabbar() {
   for (const b of document.querySelectorAll("#tabbar [data-view]")) {
     const s = document.querySelector(`#nav [data-view="${b.dataset.view}"]`);
@@ -1165,8 +1145,8 @@ const tabKnob = Object.assign(document.createElement("span"), { className: "tabk
 $("#nav").prepend(tabKnob);
 let knobAt = null;
 function moveTabKnob(animate = false) {
-  const nav = $("#nav"), b = nav.querySelector(":scope > button.on"), body = document.body;
-  const drawer = matchMedia("(max-width: 700px)").matches && !body.classList.contains("rail") && !body.classList.contains("toptabs");
+  const nav = $("#nav"), b = nav.querySelector(":scope > button.on");
+  const drawer = tabbarOn();
   if (!b || drawer || !b.offsetWidth) { nav.classList.remove("slide"); knobAt = null; return; }
   nav.classList.add("slide");   // positioned first, so the offsets are measured inside the nav
   const to = { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight };
@@ -1193,6 +1173,21 @@ headRO?.observe($("header"));
   const sideRO = window.ResizeObserver && new ResizeObserver(sideTop);
   sideRO?.observe($(".side")); sideRO?.observe($("header"));
   addEventListener("resize", sideTop); touchCols.addEventListener?.("change", sideTop); }
+// top bar: how narrow it has to be so that everything stays in one row (the steps are in style.css, data-fit)
+function fitHeader() {
+  const h = $("header"), bell = $("#bell"), b = document.body.classList, was = h.dataset.fit || "0";
+  if (innerWidth <= 700 || b.contains("rail") || b.contains("railicons")) { delete h.dataset.fit; return; }
+  const end = h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight) + 1;
+  let n = 0;
+  for (; n < 5; n++) { h.dataset.fit = n; if (bell.getBoundingClientRect().right <= end) break; }
+  if (n > 4) h.dataset.fit = n = 4;
+  if (String(n) === was) return;
+  $("#nav").querySelectorAll("button[data-view]").forEach((x) => { if (n === 4) x.title = x.textContent.trim(); else x.removeAttribute("title"); });
+  moveTabKnob(false); sizeSearch();
+}
+addEventListener("resize", fitHeader);
+if (window.ResizeObserver) { const r = new ResizeObserver(fitHeader); r.observe($("#nav")); r.observe($("#stats")); r.observe($("header")); }
+document.fonts?.ready.then(fitHeader);
 let knobT; addEventListener("resize", () => { clearTimeout(knobT); knobT = setTimeout(() => moveTabKnob(false), 160); });
 // the tabs can change size without a window resize (labels shown or hidden in the rail, Safari toolbars): the
 // highlight then stayed at the old size and position
@@ -1639,7 +1634,7 @@ async function refresh() {
   try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
   if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
   document.body.classList.remove("booting");   // shown only now, so a first start goes straight to the wizard
-  if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) whatsNew(); }   // version and last update check for the status menu
+  if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); whatsNew(); } }   // version and last update check for the status menu
   setTimeout(askNewAmsSpools, 1200);
   setTimeout(askRefillAms, 1600);
 }
@@ -1649,18 +1644,16 @@ async function whatsNew() {
   let r;
   if (SET().setup_done && !(SET().tips_seen || []).includes("up12")) {   // used before 1.2: one guided welcome instead of the long list
     try { setPref("seenVersion", (await api("api/whatsnew")).version); } catch (e) { return; }
-    if (!await welcome12()) return tips(seen || "1.1");
-    return;     // "Show" was chosen: other notes wait for the next visit
+    await welcome12(); return;
   }
   try { r = await api(`api/whatsnew?since=${encodeURIComponent(seen)}`); } catch (e) { return; }
-  if (seen === r.version) return tips(seen);
+  if (seen === r.version) return;
   setPref("seenVersion", r.version);
   if (!seen) { if (typeof FILM_ID === "string") setPref("filmSeen", FILM_ID); return; }   // new here: knows only this design, no film about it
   if (r.notes) await ask(`<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>`,
     { block: true, title: L("New in PixxelSpool {0}", r.version), ok: L("Got it"), noCancel: true });
   // once: the short film about the new design (a poster first, the film only on "Watch")
   if (typeof openDesignFilm === "function" && filmDue()) await openDesignFilm({ version: r.version, poster: true });
-  tips(seen);
 }
 // ------------------------------------------------------------ welcome to 1.2, once per installation that was used before
 // 1 what was taken over (and that this is an early version), 2 Home Assistant and the new storage, 3 what to check and the
@@ -1685,12 +1678,15 @@ function upCheck(d) {
   const s = SET(), out = [];
   if (d.credits) out.push(["cash", L("Compare your credits"), L("As at Bambu Lab, earned credits now only count 14 days after the delivery."), "ordertool"]);
   if (d.region) out.push(["globe", L("Country and units"), [cName(s.country), CUR(), WUNIT() === "oz" ? "oz/lb" : "g/kg", TSYM(), fmtDay(new Date(2026, 11, 31))].join(SEP), "langtool"]);
+  if (["en", "es"].includes(LANG) && letGerman() && ((s.reserves || []).length || CABS().some((c) => c.depth === 2)))
+    out.push(["grid", L("Slot codes"), L("Yours use German letters (Ü, H, V). You can change them to: {0}.", letSample(LET_SETS[LANG])), "layouttool"]);
   if (pref("siderail", "") === "" && railWanted()) out.push(["layout", L("The menu at the edge is off"), L("You can switch it on again under Options › App."), "viewtool"]);
   return out;
 }
 const upNews = () => [
   (overview.printers || []).some((p) => /A1|P1/i.test(p.name + " " + (p.model || ""))) ? ["printer", L("Camera support for A1 and P1"), L("You now see the picture of these printers in PixxelSpool too."), "bambutool"] : null,
   ["truck", L("Edit orders"), L("Correct prices, shipping and credits later. The price per spool is worked out again."), "ordertool"],
+  overview.ha?.status === "connected" ? ["home", L("Messages through Home Assistant"), L("Print finished, errors or a spool almost empty, right on your phone."), "pushtool"] : null,
   ["bell", L("More notices in the bell"), L("New: minimum stock, humidity in the AMS, reader battery and room air. Each one can be switched off."), "warntool"],
   hostKind() === "haapp" ? null : ["phone", L("On your phone, also away from home"), L("A guided way with a QR code and, if you like, Tailscale."), "remotetool"],
 ].filter(Boolean);
@@ -1775,33 +1771,6 @@ function upReturn(n) {
   $("#upreturn")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to the overview")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
   $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) welcome12(n); };
-}
-// one-time notes about a change for people who used PixxelSpool before (once overall, not per device)
-async function tips(seen) {
-  if (!seen) return;
-  await reservesTip();
-  await localTip();
-  await regionTip();
-}
-async function reservesTip() {
-  const done = SET().tips_seen || [];
-  if (done.includes("reserves2")) return;
-  try { overview.settings = await api("api/settings", { method: "PUT", body: { tips_seen: [...done, "reserves2"] } }); } catch (e) { return; }
-  // beta.18: reserves are entries of their own; the reserve areas of a storage became a reserve that belongs to it
-  const res = JSON.parse(JSON.stringify(SET().reserves || [])), cabs = CABS();
-  const opts = (r) => `<option value="">${L("Own place")}</option>` + cabs.map((c) => `<option value="${esc(c.key)}" ${r.cab === c.key ? "selected" : ""}>${esc(c.name)}</option>`).join("");
-  const p = ask(`<p>${esc(L("A reserve can now belong to a storage (e.g. a spare compartment in the cabinet) or have a place of its own (e.g. a box in the basement)."))}</p>
-    ${res.length ? `<p>${esc(L("Please check where your reserves belong:"))}</p>
-    <ul class="resmig">${res.map((r, i) => `<li><span class="grow"><b>${esc(r.name)}</b><span class="sub">${esc(LET().res)}-${esc(r.code)}1${r.areas > 1 ? ` … ${esc(LET().res)}-` + esc(r.code) + r.areas : ""}</span></span>
-      <select data-rmig="${i}" aria-label="${esc(L("Belongs to"))}">${opts(r)}</select></li>`).join("")}</ul>
-    <p class="sub">${esc(L("Your spools stay where they are. You can change this any time in Options › Set up storage."))}</p>`
-    : `<p class="sub">${esc(L("You can add one in Options › Set up storage."))}</p>`}`,
-    { block: true, title: L("Reserves on their own"), ok: res.length ? L("Save") : L("Set up now"), cancel: L("Later") });
-  document.querySelectorAll("[data-rmig]").forEach((s) => (s.onchange = () => (res[+s.dataset.rmig].cab = s.value)));
-  if (!await p) return;
-  if (!res.length) { openOpt("layouttool"); setTimeout(() => $("#reseditor")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300); return; }
-  try { await api("api/layout", { method: "POST", body: { cabinets: cabs, reserves: res } }); await refresh(); toast(L("Saved")); }
-  catch (e) { toast(tr(e.message)); }
 }
 // ------------------------------------------------------------ donations: one-time note after two hours of use, always in Options › About
 const DONATE = window.PS_DONATE || {};
@@ -1954,12 +1923,12 @@ function verRow() {
 // "n spools not scanned yet": one opens its card, several blink in the storage view
 async function showUnscanned() {
   $("#stats").classList.remove("open"); closeNav();
-  const list = overview.slots.flatMap((sl) => sl.spools.map((sp) => ({ sp, sl }))).filter(({ sp }) => !sp.tray_uid);
+  const list = [...overview.slots.flatMap((sl) => sl.spools.map((sp) => ({ sp, sl }))), ...(overview.loose || []).map((sp) => ({ sp }))].filter(({ sp }) => !sp.tray_uid);
   if (!list.length) return;
   if (view !== "storage") showView("storage");
   if (list.length === 1) return showSpool(await api(`api/spools/${list[0].sp.id}`));
   let unfold = false;      // folded cabinets / reserve shelves holding one of them open up
-  list.forEach(({ sl }) => { const k = sl.kind === "overflow" ? "overflow" : sl.cabinet; if (cabClosed.delete(k)) unfold = true; });
+  list.forEach(({ sl }) => { if (!sl) return; const k = sl.kind === "overflow" ? "overflow" : sl.cabinet; if (cabClosed.delete(k)) unfold = true; });
   if (unfold) { setPref("cabClosed", JSON.stringify([...cabClosed])); drawStorage(); }
   const els = list.flatMap(({ sp }) => [...document.querySelectorAll(`#storage [data-spool="${sp.id}"]`)]).filter((el) => el.offsetParent);
   els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2254,8 +2223,9 @@ const extInCard = (t) => isExt(t) && printersShown().some((p) => p.id === t.prin
 function amsItem(t) {
   const empty = isEmptyTray(t);
   const col = t.color && !/^#?0{6}00$/i.test(t.color) ? t.color.slice(0, 7) : null;
-  const sp = t.spool, pct = !empty && typeof t.remain === "number" && t.remain >= 0 ? t.remain
-    : sp?.ams_bound && sp.remain_pct != null ? shownPct(sp) : null;   // assigned by hand: PixxelSpool counts along
+  // a known spool shows its stored amount (smoothed, and counted along where the AMS can't measure), others what the AMS says
+  const sp = t.spool, pct = empty ? null : sp && sp.status !== "empty" && sp.remain_pct != null ? shownPct(sp)
+    : !sp?.ams_bound && typeof t.remain === "number" && t.remain >= 0 ? t.remain : null;
   const setOnPrinter = isExt(t) && t.type && t.type !== "Empty" ? `<div class="sub">${esc(L("Set on the printer: {0}", t.type))}</div>` : "";
   const what = empty ? (isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
     : sp ? `${title(sp)}<div class="sub">${sp.ams_bound ? esc(L("assigned by hand")) : esc(sp.bambu_no ?? "")} · ${T("amsHome")} ${esc(sp.slot_id ?? "–")}</div>`
@@ -2521,7 +2491,7 @@ function drawTodayOpts() {
 const TODAY_ICO = { print: "printer", warn: "alert", air: "drop", low: "spool", undo: "refresh", dry: "heat", cart: "list", truck: "truck", upd: "download" };
 function drawToday() {
   const el = $("#today"); if (!el || !overview) return;
-  const all = overview.slots.flatMap((sl) => sl.spools), ret = all.filter((sp) => sp.needs_return && !usedUp(sp)).length, gone = all.filter(usedUp).length;
+  const all = allSpools(), ret = all.filter((sp) => sp.needs_return && !usedUp(sp)).length, gone = all.filter(usedUp).length;
   const ord = insights?.shopping ? (insights.shopping.noted || []).filter((p) => p.state === "ordered").reduce((n, p) => n + Math.max(0, p.qty || 0), 0) : 0;
   const sh = insights?.shopping, low = sh ? sh.low.length + (sh.below_min || []).length : 0;
   const list = sh ? (sh.noted || []).filter((p) => p.state !== "ordered").length + (sh.below_min || []).length : 0, dry = insights?.drying?.length || 0;
@@ -2584,14 +2554,14 @@ $("#today").addEventListener("click", (e) => {
   if (go === "printer") showView("printerview");
   if (go === "room") { climOpen = true; setPref("climOpen", "1"); loadClimate().then(() => $("#climate")?.scrollIntoView({ behavior: "smooth", block: "start" })); }
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
-  if (go === "gone") { const sp = overview.slots.flatMap((sl) => sl.spools).filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
   if (go === "orders") { showView("catalog"); drawInsights(); openListDlg("orders"); }
   if (go === "dry") { dryOpen = true; drawInsights(); $("#drynote").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
 });
 function drawReturns() {
-  const list = overview.slots.flatMap((sl) => sl.spools).filter((sp) => sp.needs_return);
+  const list = allSpools().filter((sp) => sp.needs_return);
   const el = $("#returns"); el.hidden = !list.length;
   el.innerHTML = `<b>${T("returnsTitle", list.length)}</b> ` + list.map((sp) =>
     `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)} → <b>${usedUp(sp) ? esc(L("empty?")) : esc(sp.slot_id ?? "–")}</b></span>`).join("");
@@ -2662,13 +2632,14 @@ function drawSortBar() {
 async function sortEnd(apply) {
   const ops = sortMoved().length ? SORT.ops : [], n = sortMoved().length; SORT.on = false; SORT.ops = []; SORT.target = null;
   if (apply && ops.length) {
+    let failed = false;
     for (const op of ops) {
       try {
         if (op.kind === "swap") await api(`api/spools/${op.id}/swapwith`, { method: "POST", body: { other: op.other, force: !!op.force } });
         else await api(`api/spools/${op.id}/move`, { method: "POST", body: { slot_id: op.slot, manual: true, force: !!op.force } });
-      } catch (err) { toast(tr(err.message)); break; }
+      } catch (err) { toast(tr(err.message)); failed = true; break; }
     }
-    toast(Lp(n, "{0} change applied", "{0} changes applied"));
+    if (!failed) toast(Lp(n, "{0} change applied", "{0} changes applied"));
   }
   drawSortBar(); await refresh();
 }
@@ -2932,7 +2903,7 @@ function drawStorage() {
   }).join("");
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
     `<div class="shelf" data-slot="${sl.id}"><b><span>${T("shelf", sl.cabinet, sl.row)}</span><span class="sub">${T("spools", sl.spools.length)}</span></b>` +
-    sl.spools.map((sp) => `<div class="mchip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
+    sl.spools.map((sp) => `<div class="chip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
       <span class="sub">${esc(sp.bambu_no ?? "")}${sp.is_refill ? " · " + T("refill") : ""}</span></div>`).join("") +
     `</div>`).join("");
   const ovN = overview.slots.filter((s) => s.kind === "overflow").reduce((n, s) => n + s.spools.length, 0);
@@ -2968,6 +2939,8 @@ function fitCabs() {
     const cols = +getComputedStyle(g).getPropertyValue("--cols") || 1;
     g.classList.toggle("tight", (w - 28) / cols < 64);
   });
+  // the tiles' height is calculated from the width of the grid (style.css): Safari does not update it by itself
+  document.querySelectorAll("#cabs .grid").forEach((g) => { const w = g.clientWidth; if (w) g.style.setProperty("--gw", w + "px"); });
   fitNums();
 }
 // compact tiles on small phones (iPhone Duo folded): when a spool number no longer fits its tile,
@@ -3006,7 +2979,7 @@ const shownPct = (sp) => sp.remain_pct == null ? null
   : Math.round(sp.remain_pct) >= 100 && (sp.opened_at || sp.ams_slot || sp.measured_at) ? 99 : Math.max(0, Math.min(100, Math.round(sp.remain_pct)));
 const spoolPct = (sp) => (sp.remain_pct != null ? shownPct(sp) : sp.opened_at || sp.ams_slot ? null : 100);
 function drawSpoolList() {
-  const all = overview.slots.flatMap((sl) => sl.spools).map((sp) => ({ sp, pct: spoolPct(sp), g: gramsLeft(sp),
+  const all = allSpools().map((sp) => ({ sp, pct: spoolPct(sp), g: gramsLeft(sp),
     name: `${sp.line} ${cname(sp)}`, place: amsWhere(sp) || sp.slot_id || "–", day: spoolDay(sp), mat: spoolMat(sp), price: spoolPrice(sp) }));
   const mats = [...new Set(all.map((r) => r.mat))].sort((a, b) => a.localeCompare(b, LANG));
   listFilter.mat = listFilter.mat.filter((m) => mats.includes(m));
@@ -4709,6 +4682,7 @@ function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerH
 function drawInsights() {
   if (!insights) return;
   drawToday(); if (overview) drawStats();
+  if ($("#contsbox")) drawConts();      // the suggestions for cans come with the insights
   // drying (storage view)
   const dry = insights.drying, dn = $("#drynote");
   dn.hidden = !dry.length;
@@ -4824,8 +4798,7 @@ applyTheme();
 // Navigation layout (rail on "auto"), after Apple's HIG:
 //  - iPhone Duo unfolded in landscape and phones in landscape (701px+): vertical controls at the side (rail)
 //  - iPad and other tablets: rail at the right in landscape, tab bar at the top in portrait
-//  - wide phone screens in portrait (iPhone Duo unfolded, 560-700px): tab bar at the top as a row (toptabs)
-//  - narrow phones in portrait (iPhone Duo folded, iPhone Air): hamburger menu
+//  - phones in portrait (also the iPhone Duo, folded and unfolded): tab bar at the bottom
 // The rail is off unless it is chosen in the options ("auto" or "on"). PCs never get it automatically.
 const UA = navigator.userAgent;
 const RAIL_AUTO = ["(horizontal-viewport-segments: 2)", "(orientation: landscape)", "(max-height: 560px)"].map((q) => matchMedia(q));
@@ -4840,7 +4813,6 @@ function applyRail() {
   const on = p === "on" || (p === "auto" && railWanted());
   document.body.classList.toggle("rail", on);
   document.body.classList.toggle("railicons", on && (TOUCH_DEVICE || PHONE || RAIL_AUTO[2].matches || innerWidth < 701));
-  document.body.classList.toggle("toptabs", !on && TOUCH_DEVICE && PHONE && !RAIL_AUTO[1].matches && innerWidth >= 560 && innerWidth <= 700);
   if (on) document.body.classList.remove("navopen");
   document.querySelectorAll("#nav [data-view]").forEach((b) => (b.title = b.querySelector("span")?.textContent.trim() || ""));
   document.querySelectorAll("[data-rail-opt]").forEach((b) => b.classList.toggle("on", b.dataset.railOpt === p));
@@ -4865,6 +4837,7 @@ function fillSettings() {
   drawRegion($("#regionbox"), () => { render(); drawPrinter?.(); toast(L("Saved")); });
   document.querySelectorAll(".cursym").forEach((e) => (e.textContent = CUR()));
   drawLetEdit();
+  if (pushHa && pushHa.on !== (st.ha_on !== false) && pushHa.why !== "not set up") loadPushHa();
   $("#haon").checked = st.ha_on !== false;
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) { /* wizard not set up yet */ }
   $("#haFields").hidden = $("#haclim").hidden = st.ha_on === false && !wizOpen;   // switched off: no input fields (the wizard has no switch)
@@ -5035,7 +5008,6 @@ function matToggle(mats, v, key) {
   matOnly.add(key);
   return MAT_GROUPS.filter((g) => m.has(g));
 }
-const boxSample = (c) => (c.code || "?") + "-3-2";
 const dryRow = (attr, on) => ceRow(attr, on, "<span>" + withI(L("Is this place dry?"), ihelp(L("PixxelSpool counts how long an opened spool takes up moisture and then suggests drying it. With a humidity sensor below the limit the counting pauses.\n\nUnopened spools are left out: counting starts when you mark a spool as opened or it goes into the AMS for the first time."), "dry")) + "</span>", L("Closed, with desiccant or a dehumidifier: opened spools have to be dried only after twice the time, with a humidity sensor below the limit not at all. Unopened spools never count."));
 // Safari moves the page up when the open card is replaced (the page is short for a moment). The place on the page stays:
 // the editors keep their height meanwhile and the scroll position is set again. A control that was tapped keeps its
@@ -5690,7 +5662,7 @@ function shareCard(s) {
 
 // ------------------------------------------------------------ project planner
 let project = []; try { project = JSON.parse(pref("project", "[]")); } catch (e) {}
-function spoolsOf(pid) { return (overview?.slots || []).flatMap((x) => x.spools).filter((s) => s.product_id === pid); }
+function spoolsOf(pid) { return allSpools().filter((s) => s.product_id === pid); }
 // #167: Bambu lines that do not suit the printer (3MF: the printer and nozzles of the file; project: the connected printers)
 const fitCache = new Map();
 function fitFor(key, body, redraw) {
@@ -5752,7 +5724,8 @@ $("#projq").oninput = () => {
 // ------------------------------------------------------------ guided stock check
 let audit = { active: false, order: [], idx: 0, seen: {}, unknown: 0, last: null };
 let auditReport = false;
-const allSpools = () => (overview?.slots || []).flatMap((x) => x.spools);
+// every spool in stock, also the ones without a slot (in the AMS with "give their slot free")
+const allSpools = () => [...(overview?.slots || []).flatMap((x) => x.spools), ...(overview?.loose || [])];
 // a reserve spool found on a storage slot while the same filament already has its own storage slot: it can't be booked there
 function auditBlocked(sp, to) {
   const slot = (overview?.slots || []).find((x) => x.id === to);
@@ -6306,6 +6279,7 @@ async function loadHaCfg() {
     $("#haToken").placeholder = L(c.has_token ? "saved ✓ – enter a new one to change it" : "no token saved yet");
     $("#haConn").hidden = !!c.managed;   // Home Assistant app: connected through the Supervisor, nothing to explain
   } catch (e) {}
+  loadPushHa();
 }
 async function connectHa() {
   const b = $("#saveHaCfg"); b.disabled = true; b.textContent = L("Checking …");
@@ -7213,7 +7187,7 @@ function drawBrands() {
   const lines = d.lines.map((ln) => `<div class="brandline" data-line="${ln.id}">
       <div class="optrow"><b class="grow">${esc(ln.name)}</b><span class="inline"><button class="small" data-bedit="${ln.id}">${L("Edit")}</button><button class="small danger" data-bdel="${ln.id}">×</button></span></div>
       <p class="sub">${[ln.net_g ? `${fmtW(ln.net_g)}` : "", ln.spool_g != null ? L("spool {0} g", ln.spool_g) : "", ln.price != null ? L("MSRP {0}", money(ln.price)) : "", ln.dry_temp ? `${L("Drying")} ${fmtT(ln.dry_temp)}${ln.dry_hours ? "/" + ln.dry_hours + " h" : ""}` : ""].filter(Boolean).join(" · ")}</p>
-      <div class="bcolors">${ln.colors.map((c) => `<span class="mchip${colorEdit?.id === c.id ? " editing" : ""}"><button class="chipedit" data-cedit="${c.id}" data-cline="${ln.id}" title="${esc(L("Edit color"))}">${sw(c)}${esc(c.color_name)}${c.sku ? ` <span class="sub">${esc(c.sku)}</span>` : ""}</button>${c.spools ? ` <span class="sub">· ${c.spools}</span>` : ` <button class="xbtn" data-cdel="${c.id}" title="${esc(L("Delete color"))}">×</button>`}</span>`).join("")}</div>
+      <div class="bcolors">${ln.colors.map((c) => `<span class="chip${colorEdit?.id === c.id ? " editing" : ""}"><button class="chipedit" data-cedit="${c.id}" data-cline="${ln.id}" title="${esc(L("Edit color"))}">${sw(c)}${esc(c.color_name)}${c.sku ? ` <span class="sub">${esc(c.sku)}</span>` : ""}</button>${c.spools ? ` <span class="sub">· ${c.spools}</span>` : ` <button class="xbtn" data-cdel="${c.id}" title="${esc(L("Delete color"))}">×</button>`}</span>`).join("")}</div>
       ${colorRow(ln)}
     </div>`).join("");
   box.innerHTML = (d.lines.length ? lines : `<p class="sub">${L("No other brands yet.")}</p>`) + form +
@@ -7829,7 +7803,7 @@ function drawPrices() {
 }
 
 // ------------------------------------------------------------ push notifications
-let pushSt = null, pushMine = null;   // pushMine: this device's subscription endpoint or null
+let pushSt = null, pushHa = null, pushMine = null;   // pushMine: this device's subscription endpoint or null
 const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", "Printer errors"], ["job", "Not enough filament for the print"],
   ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
 // the same in groups, as the options show them
@@ -7845,7 +7819,27 @@ async function loadPush() {
     if (sub) pushMine = sub.endpoint;
   } catch (e) { /* no push support in this browser */ }
   drawPush(); drawOptSums();
+  loadPushHa();
 }
+// asks Home Assistant, can take a moment; again whenever it is switched on or off or connected in the options
+async function loadPushHa() {
+  if (!pushSt) return;
+  try { pushHa = await api("api/push/ha"); drawPush(); drawOptSums(); } catch (e) { /* stays as it was */ }
+}
+// messages through the Home Assistant app: shown once Home Assistant is connected
+function pushHaBox() {
+  const h = pushHa;
+  if (!h || (h.why === "not set up" && !h.phones.length)) return "";
+  const rows = h.phones.map((p) => `<div class="optrow"><span>${esc(p.name)}${!p.on ? "" : `<small class="ohint">${
+      !p.known ? L("Home Assistant doesn't know this phone any more") : p.error ? esc(tr(p.error)) : p.last_ok ? L("last delivered {0}", dateShort(p.last_ok)) : ""}</small>`}</span>
+      <span class="inline">${p.on && h.on ? `<button class="small" data-hatest="${esc(p.id)}">${L("Test")}</button>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-haphone="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.on ? "checked" : ""} ${h.on || p.on ? "" : "disabled"}><span class="tglui" aria-hidden="true"></span></label></span></div>`).join("");
+  const note = !h.on ? L("Home Assistant is switched off in PixxelSpool, so nothing is sent this way. Switch it on under Printer and devices › Home Assistant.")
+    : h.why ? esc(tr(h.why)) : !h.phones.length ? L("Home Assistant doesn't know a phone yet. Install the Home Assistant app on your phone, sign in and allow notifications.")
+    : pushSt.devices.length && h.phones.some((p) => p.on) ? L("Is one of these phones also under “Registered devices”? Then messages arrive twice on it.") : "";
+  return `<section class="wide"><h4>${L("Through the Home Assistant app")}</h4><div class="optcard">${rows}${note ? `<p class="sub crnote">${note}</p>` : ""}</div>
+    <p class="sub">${L("The Home Assistant app on your phone shows the messages, no HTTPS address needed. They go through Home Assistant's push service and are not end-to-end encrypted.")}</p></section>`;
+}
+const pushDevs = () => pushSt.devices.length + (pushHa ? pushHa.phones.filter((p) => p.on).length : pushSt.ha_phones || 0);
 function pushBlocker() {
   if (!window.isSecureContext) {
     const url = remoteSt?.https && remoteSt.url;
@@ -7863,10 +7857,11 @@ function drawPush() {
   const devs = st.devices.map((d) => `<div class="optrow"><span>${esc(d.name || L("Device"))}<small class="ohint">${L("since {0}", dateShort(d.created))}${d.error ? " · " + esc(d.error) : d.last_ok ? " · " + L("last delivered {0}", dateShort(d.last_ok)) : ""}</small></span>
       <span class="inline"><button class="small" data-ptest="${d.id}">${L("Test")}</button><button class="small danger" data-pdel="${d.id}">${L("Remove")}</button></span></div>`).join("");
   const kinds = PUSH_KINDS.filter(([k]) => k !== "dry" || SET().dry_on !== false);
-  box.innerHTML = `${block ? `<div class="msg">${block}</div>` : ""}<div class="optgroups">
+  const ha = pushHaBox(), haWay = !!(ha && pushHa.on && pushHa.phones.length);   // with the other way there, the obstacle is only a note
+  box.innerHTML = `${block && !haWay ? `<div class="msg">${block}</div>` : ""}<div class="optgroups">${ha}
     <section class="wide"><h4>${L("Registered devices")}</h4><div class="optcard">
       ${block ? "" : `<div class="optrow"><span>${L("On this device")}</span><label class="tgl"><input type="checkbox" role="switch" id="pushhere" aria-label="${esc(L("On this device"))}" ${pushMine ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`}
-      ${devs || (block ? `<p class="sub crnote">${L("No device registered yet.")}</p>` : "")}</div></section>
+      ${devs || (block ? `<p class="sub crnote">${L("No device registered yet.")}${haWay ? " " + block : ""}</p>` : "")}</div></section>
     ${PUSH_GROUPS.map(([g, ks]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${kinds.filter(([k]) => ks.includes(k)).map(([k, t]) =>
       `<div class="optrow"><span>${esc(L(t))}</span><label class="tgl"><input type="checkbox" role="switch" data-pkind="${k}" aria-label="${esc(L(t))}" ${st.kinds.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`).join("")}</div></section>`).join("")}</div>`;
   const here = $("#pushhere"); if (here) here.onchange = () => here.checked ? pushEnable() : pushDisable();
@@ -7877,6 +7872,20 @@ function drawPush() {
   }));
   box.querySelectorAll("[data-pdel]").forEach((b) => (b.onclick = async () => {
     pushSt = await api("api/push/unsubscribe", { method: "POST", body: { id: b.dataset.pdel } }); loadPush();
+  }));
+  box.querySelectorAll("[data-haphone]").forEach((c) => (c.onchange = async () => {
+    const id = c.dataset.haphone, on = c.checked; c.disabled = true;
+    try {
+      pushHa = await api("api/push/ha", { method: "PUT", body: { id, on, origin: location.origin } });
+      if (on) { pushHa = await api("api/push/ha/test", { method: "POST", body: { id } }); toast(L("Push turned on. A test message is on its way.")); }
+      else toast(L("Saved"));
+    } catch (e) { toast(tr(e.message)); }
+    loadPush();
+  }));
+  box.querySelectorAll("[data-hatest]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { pushHa = await api("api/push/ha/test", { method: "POST", body: { id: b.dataset.hatest } }); toast(L("Test message sent")); drawPush(); }
+    catch (e) { toast(tr(e.message)); loadPush(); }
   }));
   box.querySelectorAll("[data-pkind]").forEach((c) => (c.onchange = async () => {
     const kinds = [...box.querySelectorAll("[data-pkind]")].filter((x) => x.checked).map((x) => x.dataset.pkind);
@@ -8122,7 +8131,7 @@ function drawOptSums() {
   optSum("#hatool", L(ha.status === "connected" ? "connected" : ha.status === "error" ? "Error" : off(ha) ? "switched off" : "off"));
   optSum("#remotetool", !remoteSt ? "" : !remoteSt.installed ? L("not installed") : remoteSt.state === "Running" ? (remoteSt.https ? L("on") + " · HTTPS" : L("on")) : remoteSt.state === "Stopped" ? L("off") : L("not set up"));
   optSum("#authtool", !authSt ? "" : L(authSt.enabled ? "on" : "off"));
-  optSum("#pushtool", !pushSt ? "" : pushSt.devices.length ? Lp(pushSt.devices.length, "{0} device", "{0} devices") : L("off"));
+  optSum("#pushtool", !pushSt ? "" : pushDevs() ? Lp(pushDevs(), "{0} device", "{0} devices") : L("off"));
   if (priceRows) optSum("#pricetool", Lp(priceRows.length, "{0} line", "{0} lines"));
   optSum("#ordertool", L("{0} credits", (+st.credits || 0).toLocaleString(NUMLOC())));
   const bulkFrom = String(st.bulk?.tiers?.[0]?.pct ?? "–").replace(".", ",");
@@ -8375,6 +8384,7 @@ const WIZ = [
       $("#wizbody").querySelectorAll("[data-wlang]").forEach((b) => (b.onclick = () => setLang(b.dataset.wlang)));
       $("#wizbody").querySelector("[data-wrestore]").onclick = () => $("#bkrestore").click();
     },
+    leave: keepLang,
     next: "Let's go",
     html: () => `<div class="wizwelcome"><img class="hero" src="static/icon-512.png?v=5" alt="">
       <h1>${L("Welcome to PixxelSpool")}</h1><div class="wizby">by pixxelhoff</div>
@@ -8418,8 +8428,8 @@ const WIZ = [
         { title: L("No wireless reader yet?"), ok: L("Not yet"), cancel: L("Back") })
       : ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. An NFC reader is still recommended: place a spool on it and PixxelSpool knows it right away and suggests a place in storage."),
       { title: L("Continue without a reader?"), ok: L("Next"), cancel: L("Back") }), enter: () => { setReaderTest(true); $("#readertool").querySelectorAll("details").forEach((d) => (d.open = false)); }, leave: () => setReaderTest(false),
-    intro: () => hostKind() === "haapp" ? wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip under the logo. In Home Assistant PixxelSpool reads it with a wireless reader: an ESP32 with an NFC board. Hold a spool to it and PixxelSpool shows you its place right away."))
-      : wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip under the logo. An NFC reader reads it: material, color and weight. Hold a spool to it and PixxelSpool shows you its place right away. Plug in your reader and put a spool on it to test.")) },
+    intro: () => hostKind() === "haapp" ? wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip, usually under the logo. In Home Assistant PixxelSpool reads it with a wireless reader: an ESP32 with an NFC board. Hold a spool to it and PixxelSpool shows you its place right away."))
+      : wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip, usually under the logo. An NFC reader reads it: material, color and weight. Hold a spool to it and PixxelSpool shows you its place right away. Plug in your reader and put a spool on it to test.")) },
   { title: "Storage", borrow: "#layouttool", wide: true, help: () => $("#cabhelp").click(),
     enter: () => {
       cedOpen = null; blankCabDraft(); drawCabEditor();      // all closed: the overview with "Add another storage"

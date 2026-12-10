@@ -83,8 +83,8 @@ a 32 GB microSD card (A1/A2) and a heatsink (active cooler on Pi 4 and 5).
 
 ## NFC readers
 
-Bambu Lab spools carry a MIFARE Classic tag (13.56 MHz) under the logo on the side. Hold that spot against the
-reader. An external reader you can bring to the spool works best.
+Bambu Lab spools carry a MIFARE Classic tag (13.56 MHz) on the side, usually under the logo. Hold that spot
+against the reader. An external reader you can bring to the spool works best.
 
 | Reader | Connection | Status | Example |
 | --- | --- | --- | --- |
@@ -232,6 +232,9 @@ printer (IP, serial number and access code from the printer's display) and optio
   port to PixxelSpool. With remote access, set a password.
 - **Push notifications:** open PixxelSpool on the phone via the HTTPS address (iPhone: from the home screen), then
   **Options › Push notifications › Turn on for this device**. End-to-end encrypted; you choose what is sent.
+  With Home Assistant connected there is a second way without an HTTPS address: switch on your phone under **Through the
+  Home Assistant app** on the same page. These messages go through Home Assistant's push service and are not end-to-end
+  encrypted.
 
 ## Updates and backups
 
@@ -266,7 +269,7 @@ Bambu Lab.
 | `pixxelspool.local` not found | Some Wi-Fi systems rename the Pi to `pixxelspool-2.local`; `sudo systemctl restart avahi-daemon` usually helps. |
 | PN532 on the Pi not found | Switches on I2C, rebooted after installing? `i2cdetect -y 1` must show `24`. |
 | USB reader not found | Replug it. Windows: ACS driver if needed. Pi: `pcsc_scan`. PN532 USB-C: switches on HSU/UART. |
-| Tag not readable | Hold the Bambu Lab logo steadily on the reader. Other brands need an NFC sticker. |
+| Tag not readable | Hold the Bambu Lab logo steadily on the reader. If nothing happens, turn the spool a quarter: the tag is usually, but not always, under the logo. Other brands need an NFC sticker. |
 | Printer not connected | Same network, current IP, current access code? Mac: allow local network access. |
 
 Logs: **Options › System › Log** (secrets redacted), on the Pi also `journalctl --user -u pixxelspool -f`.

@@ -150,6 +150,22 @@ def fetch_states(cfg: dict) -> list:
 
 
 EMPTY_BACK_PCT = 5     # a spool marked empty that comes back into the AMS with more than this was not empty
+REMAIN_STEP = 3        # the AMS value goes up and down by a few points while printing: smaller changes are not taken over
+ZERO_FROM = 10         # 0 % for a spool that had more than this is usually an AMS that has not measured yet ...
+ZERO_WAIT = 600        # ... and only counts once it has been reported for this many seconds
+_zero: dict = {}       # spool id -> since when the AMS reports 0 %
+
+
+def settled(spool_id: int, old, new):
+    """The remaining percent to take over from the AMS, or None to keep the stored one."""
+    if new is None:
+        return None
+    if new == 0 and (old is None or old > ZERO_FROM):
+        return 0 if time.time() - _zero.setdefault(spool_id, time.time()) >= ZERO_WAIT else None
+    _zero.pop(spool_id, None)
+    if old is None or abs(new - old) >= REMAIN_STEP or new < old and new <= EMPTY_BACK_PCT:
+        return new
+    return None
 
 
 def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
@@ -173,6 +189,8 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             from .logic import _unempty, get_spool
             _unempty(conn, get_spool(conn, sp["id"]))
         seen.add(sp["id"])
+        measures = t.get("measures", True)
+        remain = settled(sp["id"], sp["remain_pct"], remain)
         if remain is not None and remain != sp["remain_pct"]:
             conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (sp["id"], int(remain)))
         if sp["ams_slot"] != t["name"] or sp["status"] != "in_use" or sp["printer_id"] != printer_id:
@@ -185,8 +203,9 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
         conn.execute(
             "UPDATE spools SET status = 'in_use', ams_slot = ?, printer_id = ?, remain_pct = COALESCE(?, remain_pct), "
             "needs_return = 0, opened_at = COALESCE(opened_at, date('now','localtime')), "
+            "counted_since = CASE WHEN ? THEN NULL ELSE COALESCE(counted_since, datetime('now','localtime')) END, "
             "updated_at = datetime('now','localtime') WHERE id = ?",
-            (t["name"], printer_id, remain, sp["id"]))
+            (t["name"], printer_id, remain, measures, sp["id"]))
         if not sp["ams_slot"]:
             from .logic import ams_free_slot
             conn.execute("UPDATE spools SET dryer_until = NULL WHERE id = ?", (sp["id"],))    # no longer in the dryer
@@ -221,6 +240,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
         if sp["id"] not in seen:
             changed.append(sp["id"])
             removed.append(sp["id"])
+            _zero.pop(sp["id"], None)         # back in later, the waiting time for a 0 % starts anew
             conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 WHERE id = ?", (sp["id"],))
             from .logic import ams_back_slot
             ams_back_slot(conn, sp["id"])     # it gave its slot free while in the AMS: a free slot, else the reserve

@@ -1,6 +1,7 @@
 # Docker image for every version tag (v*): built for amd64 and arm64 and pushed to the GitHub Container Registry
 # (ghcr.io/pixxelhoff/pixxelspool). Tags: the version (1.0.0-beta.4), "alpha", "beta" for beta and rc, "latest" for final
-# releases. A push to main only builds (amd64, nothing is pushed) to catch a broken Dockerfile early.
+# releases. The same image also goes to ghcr.io/pixxelhoff/pixxelspool-ha (version tag only) for the Home Assistant app, so
+# its downloads are counted on their own. A push to main only builds (amd64, nothing is pushed) to catch a broken Dockerfile early.
 name: Docker image
 
 on:
@@ -26,7 +27,7 @@ jobs:
           ver=$(tr -d '[:space:]' < VERSION)
           if [ "${{ github.ref_type }}" = "tag" ]; then
             [ "v$ver" = "${{ github.ref_name }}" ] || { echo "VERSION ($ver) does not match the tag (${{ github.ref_name }})"; exit 1; }
-            tags="$img:$ver"
+            tags="$img:$ver,$img-ha:$ver"
             case "$ver" in
               *-alpha*) tags="$tags,$img:alpha" ;;      # not for everybody who follows "beta"
               *-*) tags="$tags,$img:beta" ;;

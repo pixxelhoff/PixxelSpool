@@ -328,7 +328,7 @@ html:has(body.filmopen) { overflow: hidden; }
 .fl-again { pointer-events: auto; border: 0; background: none; color: #a1a1a6; font: inherit; font-size: calc(var(--u) * 2); cursor: pointer; padding: calc(var(--u) * 1); }
 .fl-again:hover { color: #f5f5f7; }
 .fl-ver { font-size: calc(var(--u) * 1.9); color: #6e6e73; }
-.fl-ctl { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 50; display: flex; gap: 8px; }
+.fl-ctl { position: absolute; top: max(14px, var(--sa-top)); right: max(14px, var(--sa-right)); z-index: 50; display: flex; gap: 8px; }
 .fl-ctl button { border: 0; font: inherit; font-size: 14px; font-weight: 600; color: #f5f5f7; height: 38px; min-width: 38px; padding: 0 14px; border-radius: 99px; cursor: pointer;
   background: rgba(255,255,255,.12); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: grid; place-items: center; }
 .fl-ctl button.ico { padding: 0; }

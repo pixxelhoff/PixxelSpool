@@ -974,7 +974,8 @@ def overview(conn: sqlite3.Connection) -> dict:
         "in_ams": sum(1 for s in spools if s.get("ams_slot")),
         "in_use": sum(1 for s in spools if s["status"] == "in_use"),
     }
-    return {"slots": slots, "stats": stats}
+    # without a slot: in the AMS with the option "give their slot free" (or the storage is full). Lists have to show them too
+    return {"slots": slots, "stats": stats, "loose": [sp for sp in spools if not sp["slot_id"]]}
 
 
 def search(conn: sqlite3.Connection, q: str) -> dict:
@@ -1206,7 +1207,7 @@ def adopt_ams(conn: sqlite3.Connection, tray: dict, product_id: Optional[int] = 
                  "opened_at = COALESCE(opened_at, date('now','localtime')), "
                  "remain_pct = COALESCE(?, remain_pct) WHERE id = ?",
                  (tray.get("name"), tray.get("printer") or "p1",
-                  remain if isinstance(remain, (int, float)) and remain >= 0 else None, sid))
+                  remain if isinstance(remain, (int, float)) and remain > 0 else None, sid))      # 0 %: just put in, not measured yet
     if not linked:
         sib = cabinet_sibling(conn, sid)
         if sib and not sib["opened_at"] and sib["status"] == "stored":

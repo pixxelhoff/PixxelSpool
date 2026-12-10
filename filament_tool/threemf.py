@@ -15,8 +15,6 @@ import xml.etree.ElementTree as ET
 from array import array
 from typing import Optional
 
-NS_CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
-NS_PROD = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}"
 MAX_UNZIPPED = 400 * 1024 * 1024
 
 

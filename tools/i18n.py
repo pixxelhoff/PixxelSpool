@@ -25,6 +25,9 @@ LOCALES = ROOT / "locales"
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
     "The option “Reset password” is still on in Home Assistant. Please switch it off under Settings › Apps › PixxelSpool › Configuration.",
+    "PixxelSpool can't start",
+    "Another service already uses port {0}. Stop that service or give it another port, then start PixxelSpool again.",
+    "Another PixxelSpool already uses port {0}. Only one can run at a time: stop the other one, then start PixxelSpool again.",
     "counts normally", "counts normally (humidity above the limit)", "counts half as fast (dry place)",
     "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
     "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",

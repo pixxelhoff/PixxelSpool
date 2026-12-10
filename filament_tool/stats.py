@@ -46,15 +46,30 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
         grams += g
         cost += c or 0
         detail.append({"slot": r.get("slot"), "spool_id": r.get("spool_id"), "grams": g, "cost": c})
+        if r.get("until"):          # changed during the print: in the AMS only until then
+            detail[-1]["until"] = r["until"]
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
 
 
-def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1) -> None:
-    """Spools assigned by hand to the AMS (no Bambu tag): the AMS doesn't measure them, so the print uses them up here."""
+def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = ()) -> None:
+    """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag) and all in
+    an AMS lite. ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
+    print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
+    AMS by now. Each row notes in "used" whether it was counted off, for a later correction."""
     from .logic import get_spool, use_grams
+    ts = ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for d in detail:
-        if d.get("spool_id") and (d.get("grams") or 0) > 0 and conn.execute(
-                "SELECT 1 FROM spools WHERE id = ? AND ams_bound = 1", (d["spool_id"],)).fetchone():
+        if not d.get("spool_id") or (d.get("grams") or 0) <= 0:
+            continue
+        sp = conn.execute("SELECT ams_bound, counted_since, measured_at FROM spools WHERE id = ?", (d["spool_id"],)).fetchone()
+        end = d.get("until") or ts
+        counts = bool(sp and not (sp["measured_at"] and sp["measured_at"] > end)
+                      and (sp["ams_bound"] or d["spool_id"] in also or sp["counted_since"] and sp["counted_since"] <= end))
+        if sign > 0:
+            d["used"] = int(counts)
+        elif not d.get("used", sp and sp["ams_bound"]):      # older prints have no note: only spools assigned by hand were counted
+            counts = False
+        if counts:
             if sign > 0:
                 use_grams(conn, d["spool_id"], d["grams"])
             else:   # amounts changed by hand: give back what was booked before
@@ -63,6 +78,11 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1) -> None:
                     net = float(s["weight_g"] or s["net_g"] or 1000)
                     conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?",
                                  (round(min(100.0, float(s["remain_pct"]) + d["grams"] * 100 / net), 1), d["spool_id"]))
+
+
+def _by_hand(rows: list) -> tuple:
+    """Spools that were assigned by hand during the print (see notices.Watcher), or whose amount was counted off before."""
+    return tuple(r["spool_id"] for r in rows if r.get("spool_id") and (r.get("bound") or r.get("used")))
 
 
 def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, rows: list, progress: float = 100,
@@ -77,31 +97,32 @@ def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, row
         return False
     share = 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))
     detail, grams, cost = _book(conn, rows, share)
+    _use_bound(conn, detail, also=_by_hand(rows))
     conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes) "
                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes))
-    _use_bound(conn, detail)
     return True
 
 
 def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1.0) -> bool:
     """Amounts for a print recorded without them (note "file") or with those of an earlier print ("copy"), read from
     its print file after the print."""
-    r = conn.execute("SELECT id, detail FROM prints WHERE task = ? AND note IN ('file', 'copy')", (task,)).fetchone()
+    r = conn.execute("SELECT id, ts, detail FROM prints WHERE task = ? AND note IN ('file', 'copy')", (task,)).fetchone()
     if not r:
         return False
-    _use_bound(conn, json.loads(r["detail"] or "[]"), -1)
+    old = json.loads(r["detail"] or "[]")
+    _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, rows, share)
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + _by_hand(rows))
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = NULL WHERE id = ?",
                  (json.dumps(detail), grams, cost, r["id"]))
-    _use_bound(conn, detail)
     return True
 
 
 def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     """Amounts entered by hand (or taken from a .gcode.3mf) for a print whose file could not be read.
-    rows: [{spool_id, grams}]. Hand-assigned AMS spools are used up by the difference to what was booked before."""
-    r = conn.execute("SELECT detail FROM prints WHERE id = ?", (print_id,)).fetchone()
+    rows: [{spool_id, grams}]. Spools the AMS doesn't measure are used up by the difference to what was booked before."""
+    r = conn.execute("SELECT ts, detail FROM prints WHERE id = ?", (print_id,)).fetchone()
     if not r:
         return False
     try:
@@ -118,11 +139,11 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
             raise ValueError()
         if g > 0:
             clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot")})
-    _use_bound(conn, old, -1)
+    _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old))      # also when it is out of the AMS by now
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
-    _use_bound(conn, detail)
     return True
 
 

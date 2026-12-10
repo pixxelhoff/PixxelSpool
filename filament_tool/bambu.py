@@ -280,6 +280,18 @@ def _unit_climate(unit: dict) -> tuple:
     return _f(unit.get("humidity_raw")) or None, _f(unit.get("temp")) or None
 
 
+def _measures(unit: dict, model: str) -> bool:
+    """Can this AMS measure how much is left? The AMS lite can't: it reports 100 % for every Bambu spool. It is told by
+    its type (lowest 4 bits of "info": 2) or by its printer (an A1 can also have a real AMS, which has climate sensors)."""
+    if _unit_climate(unit) != (None, None):
+        return True
+    try:
+        kind = int(str(unit.get("info") or "0"), 16) & 0xF
+    except ValueError:
+        kind = 0
+    return not (kind == 2 or model in AMS_LITE)
+
+
 def trays(state: dict) -> list:
     """AMS slots (and external spools) in one uniform shape."""
     p = state.get("print") or {}
@@ -411,7 +423,7 @@ def _present(ams: dict, gid: int) -> bool:
         return True
 
 
-def ha_trays(state: dict) -> list:
+def ha_trays(state: dict, model: str = "") -> list:
     """Slots in the same shape as homeassistant.fetch_trays, so stock sync and display stay the same."""
     p = state.get("print") or {}
     ams = p.get("ams") or {}
@@ -439,7 +451,9 @@ def ha_trays(state: dict) -> list:
         if unit is not None:
             hum, temp = _unit_climate(unit)
             d.update(humidity=hum, humidity_level=int(_f(unit.get("humidity"), 0)) or None,
-                     ams_temp=temp, own_power=_own_power(unit))
+                     ams_temp=temp, own_power=_own_power(unit), measures=_measures(unit, model))
+            if not d["measures"]:
+                d["remain"] = -1        # an AMS lite says 100 % whatever is left: not known
         return d
 
     for i, ext in enumerate(_ext_trays(p)):
@@ -980,7 +994,7 @@ class BambuThread(threading.Thread):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
-            ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw)
+            ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
             a = (self.raw.get("print") or {}).get("ams") or {}
             bits = [a.get(k) for k in ("tray_exist_bits", "tray_read_done_bits", "tray_reading_bits", "tray_is_bbl_bits")]
         if bits != self._bits:

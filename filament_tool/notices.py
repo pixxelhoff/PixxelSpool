@@ -106,6 +106,7 @@ class Watcher(threading.Thread):
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
         self._job_state: dict = {}
         self._job_start: dict = {}
+        self._seats: dict = {}       # printer -> AMS slot -> the spools in it during the running print, see _seat()
         self._wake = threading.Event()
         self._last_daily = None
         self._fine: set = set()      # see _lasting()
@@ -134,6 +135,7 @@ class Watcher(threading.Thread):
         new |= self._reader_battery()
         new |= self._room()
         new |= self._min_stock()
+        new |= self._dryer()
         new |= self._rollback()
         new |= self._offsite()
         new |= self._setup()
@@ -163,6 +165,9 @@ class Watcher(threading.Thread):
         prev, self._job_state[pid] = self._job_state.get(pid), st
         if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
             self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
+            self._seats.pop(pid, None)
+        if st in ("prepare", "slicing", "running", "pause") or st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
+            self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
             # (statistics, and the notices "finished", "failed", "file not readable" of each print)
@@ -190,6 +195,52 @@ class Watcher(threading.Thread):
             new |= add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], "url:" + m["url"])
         return new
 
+    def _seat(self, pid: str, progress: float) -> None:
+        """Remember which spool sits in which AMS slot while printing: a spool changed during the print only used its share."""
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        with db.session() as conn:
+            here = {r["ams_slot"]: r for r in conn.execute("SELECT id, ams_slot, ams_bound FROM spools WHERE ams_slot IS NOT NULL "
+                                                           "AND (printer_id = ? OR printer_id IS NULL)", (pid,))}
+        seats = self._seats.setdefault(pid, {})
+        for slot, segs in seats.items():
+            if (slot not in here or here[slot]["id"] != segs[-1]["spool_id"]) and not segs[-1].get("until"):
+                segs[-1]["until"] = now
+        for slot, r in here.items():
+            segs = seats.setdefault(slot, [])
+            if not segs or segs[-1]["spool_id"] != r["id"]:
+                segs.append({"spool_id": r["id"], "from": progress if segs else 0, "at": now})
+            if segs[-1].pop("until", None):
+                segs[-1]["at"] = now          # the same spool is back
+            if r["ams_bound"]:
+                segs[-1]["bound"] = True
+
+    @staticmethod
+    def _shares(rows: list, end: float, seats: dict) -> list:
+        """The amounts per slot, split over the spools that were in it one after the other. end: progress at the end."""
+        out = []
+        with db.session() as conn:
+            for r in rows:
+                segs = []
+                for s in seats.get(r.get("slot")) or []:
+                    # a wrong guess, corrected since: it never was in there, the spool after it was
+                    wrong = conn.execute(
+                        "SELECT 1 FROM events WHERE spool_id = ? AND action = 'from_ams' AND ts >= ? "
+                        "AND (detail LIKE 'corrected%' OR detail = 'assignment undone')", (s["spool_id"], s["at"])).fetchone()
+                    if segs and segs[-1].get("wrong"):
+                        s = {**s, "from": segs.pop()["from"]}
+                    segs.append({**s, "wrong": True} if wrong else s)
+                segs = [s for s in segs if not s.get("wrong")]
+                if not segs:
+                    out.append(r)
+                    continue
+                segs[0] = {**segs[0], "from": 0}
+                for s, stop in zip(segs, [x["from"] for x in segs[1:]] + [end]):
+                    part = (stop - s["from"]) / end if end > 0 else float(s is segs[-1])
+                    if part > 0 or len(segs) == 1:
+                        out.append({**r, "spool_id": s["spool_id"], "grams": (r.get("grams") or 0) * (part if len(segs) > 1 else 1),
+                                    "bound": s.get("bound"), "until": s.get("until")})
+        return out
+
     def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "") -> None:
         """Record the print with usage and cost for the statistics (amount per AMS slot from the print file).
         raw: the file name as the printer reports it; a project given to the running print (#192) is taken over."""
@@ -198,6 +249,9 @@ class Watcher(threading.Thread):
             jv = self.get_job(pid) or {}
             rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g")}
                     for r in jv.get("rows") or []]
+            end = 100 if state == "finish" else progress or 0
+            seats = self._seats.get(pid) or {}
+            rows = self._shares(rows, end, seats)
             key = f"{task}|{date.today().isoformat()}"
             # "copy": the print file was not readable, the amounts come from an earlier print of the same file
             note = ("copy" if jv.get("from") else "") if rows else "file"
@@ -206,12 +260,13 @@ class Watcher(threading.Thread):
                                          raw, jobnames.get(raw).get("project", ""),
                                          getattr(self.get_printers().get(pid), "total_min", None))
             if new and note in ("file", "copy"):
-                threading.Thread(target=self._late, args=(pid, task, key, name, 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))),
+                # with the spools of this print: one put in or assigned after it has nothing to do with it
+                threading.Thread(target=self._late, args=(pid, task, key, name, end, seats),
                                  daemon=True, name="late-print-file").start()
         except Exception as e:
             log.warning("Print not recorded for statistics: %s", e)
 
-    def _late(self, pid: str, task: str, key: str, name: str, share: float) -> None:
+    def _late(self, pid: str, task: str, key: str, name: str, end: float, seats: dict) -> None:
         """A print recorded without amounts (or with those of an earlier print): read its file once more now that the
         printer is idle; tell only if that fails."""
         from . import stats
@@ -223,11 +278,10 @@ class Watcher(threading.Thread):
                 if not b or not b.read_late(raw_task):
                     continue
                 jv = self.get_job(pid) or {}
-                rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g")}
-                        for r in jv.get("rows") or []]
+                rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g")} for r in jv.get("rows") or []], end, seats)
                 if rows and (jv.get("task") or raw_task) == raw_task:
                     with db.session() as conn:
-                        stats.fill_print(conn, key, rows, share)
+                        stats.fill_print(conn, key, rows, max(0.0, min(1.0, end / 100)))
                     return
         except Exception as e:
             log.warning("Print file read after the print: %s", e)
@@ -386,17 +440,23 @@ class Watcher(threading.Thread):
         return add("minstock", f"mingrp:{_stamp()}", "Below the minimum stock: {0}" if len(fresh) == 1 else "{1} colors below the minimum stock: {0}",
                    [names, len(fresh)], "warn", "shop:")
 
+    # F: the time in the dryer is over
+    def _dryer(self) -> bool:
+        with db.session() as conn:
+            done = insights.dryer_done(conn)
+        new = False
+        for sp in done:
+            new |= add("dry", f"dryerdone:{sp['id']}:{sp['dryer_until']}", "Drying finished: {0}", [_spool_name(sp)], "ok", f"spool:{sp['id']}",
+                       push_too=False)   # no immediate action needed, so only in the bell
+        return new
+
     # --- stock: spools almost empty, drying recommended (once per spool)
     def _stock(self) -> bool:
         st = settings.load()
         with db.session() as conn:
-            done = insights.dryer_done(conn)
             low = insights.shopping(conn, st)["low"]
             dry = insights.drying(conn, st)
         new = False
-        for sp in done:     # F: the time in the dryer is over (it counts as dried today)
-            new |= add("dry", f"dryerdone:{sp['id']}:{sp['dryer_until']}", "Drying finished: {0}", [_spool_name(sp)], "ok", f"spool:{sp['id']}",
-                       push_too=False)   # no immediate action needed, so only in the bell
         # E: check the desiccant of cans and boxes every x weeks (only in the bell and under Today, never as push)
         for c in st.get("containers") or []:
             if c.get("check_weeks"):

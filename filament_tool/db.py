@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -710,7 +709,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
     for name, typ in (("order_id", "TEXT"),           # the recorded order this spool came with (two orders of one color)
                       ("empty_ams", "TEXT"),          # marked empty while still in this AMS slot: the AMS keeps reporting it
-                      ("empty_counted", "INTEGER")):  # marked empty: whether an empty spool was added to the counter
+                      ("empty_counted", "INTEGER"),   # marked empty: whether an empty spool was added to the counter
+                      ("counted_since", "TEXT")):     # in an AMS that can't measure (AMS lite) since then: prints are counted off here
         if name not in scols:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
     if "not_ordered" not in scols:       # #180: a spool scanned for the first time that did not come from an open order
