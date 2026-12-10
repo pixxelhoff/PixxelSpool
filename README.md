@@ -7,22 +7,23 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="AGPL-3.0 license"></a>
-  <img src="https://img.shields.io/badge/status-beta-d81b78" alt="beta">
-  <img src="https://img.shields.io/badge/runs_on-Home_Assistant_·_Raspberry_Pi_·_Mac_·_Windows-1d1d1b" alt="Home Assistant, Raspberry Pi, Mac, Windows">
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.2_alpha-d81b78" alt="Status: 1.2 alpha"></a>
+  <img src="https://img.shields.io/badge/runs_on-Windows_·_Mac_·_Home_Assistant_·_Raspberry_Pi_·_Docker-1d1d1b" alt="Windows, Mac, Home Assistant, Raspberry Pi, Docker">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES-6b6a65" alt="English, German, Spanish">
 </p>
 
 <p align="center">
-  Your self-hosted filament companion for Bambu Lab printers. Put a spool on the NFC reader (or into the AMS) and
-  PixxelSpool tells you what it is, where it belongs and how much is left. Runs at home in Home Assistant, on a
-  Raspberry Pi, a Mac or a Windows PC, in any browser or as an iPhone web app. No account, no cloud.
+  <b>Self-hosted filament management for Bambu Lab printers.</b><br>
+  Put a spool on the NFC reader or into the AMS, and PixxelSpool shows what it is, where it belongs and how much is
+  left. It runs on your own hardware and opens in any browser. No account, no cloud.
 </p>
 
 <p align="center">
-  <a href="#installation"><b>Install</b></a> ·
-  <a href="#what-you-need">Hardware</a> ·
-  <a href="#nfc-readers">NFC readers</a> ·
+  <a href="#which-version-is-right-for-you"><b>Choose your version</b></a> ·
+  <a href="#installation">Installation</a> ·
   <a href="#features">Features</a> ·
+  <a href="#nfc-readers">NFC readers</a> ·
+  <a href="#updates-and-backups">Updates</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -33,33 +34,27 @@
   </picture>
 </p>
 
-> **New: PixxelSpool 1.2 is out as an alpha version.** It runs right in [Home Assistant](#home-assistant), and the storage
-> was redesigned from the ground up. With this many new features, new bugs may have crept in: please
-> [report them](../../issues/new/choose). What is new: [CHANGELOG](CHANGELOG.md).
+> [!NOTE]
+> **PixxelSpool 1.2 is an alpha version.** It adds the [Home Assistant app](#home-assistant) and a redesigned storage.
+> Expect some rough edges, keep a backup and please [report what you find](../../issues/new/choose).
+> Everything that changed is in the [changelog](CHANGELOG.md).
 
 ## Features
 
-- **Storage:** scan a spool and PixxelSpool reads material, color and serial number from the Bambu Lab tag and
-  suggests a slot. Set up your cabinets, shelves, rods or boxes in pictures, level by level, with reserves, the
-  materials that go in and locked slots. PixxelSpool suggests an order and guides you spool by spool. Grid or list
-  view, multi-select, bulk inventory and a guided stock check.
-- **Drying:** counts how long an open spool takes up moisture, knows dry places, cans, dry boxes and vacuum bags, and
-  tells you when a spool should be dried.
-- **AMS sync:** sees which spool sits in which AMS slot, with remaining filament and humidity. A new Bambu Lab spool
-  in the AMS is added with one tap, and when you take one out PixxelSpool shows the slot it goes back to.
-- **Printer:** print progress, remaining time, the grams per filament of the running job, a live camera image
-  (also on A1 and P1) and the printer light. Directly over the local network (no Bambu account or developer mode),
-  several printers, or via Home Assistant.
-- **Print checks:** is there enough filament in the AMS for this print? 3MF check, project planner and color from a
-  photo (closest Bambu Lab colors).
-- **Colors and shopping:** all Bambu Lab colors with your stock and minimum stock, a shopping list, orders with
-  prices and Bambu Lab credits, parcels and "scan delivery".
-- **Statistics:** stock value, usage and cost per month, and every print with grams and cost.
-- **Notifications:** a bell in the app and push notifications to your phone (print finished, errors, spool almost
-  empty, drying, new versions).
-- **More:** other brands with NFC stickers, weighing with a kitchen scale, printable slot and spool labels with QR
-  codes, your country's currency, units and formats, light and dark Liquid Glass design.
-- **Private:** everything stays on your device. Optional password and passkeys, encrypted backups.
+| Area | What PixxelSpool does |
+| --- | --- |
+| **Storage** | Reads material, color and serial number from the Bambu Lab tag and suggests a slot. Cabinets, shelves, rods and boxes are set up in pictures, with reserves, materials per storage and locked slots. Guided sorting, bulk inventory and stock check. |
+| **Drying** | Counts how long an open spool takes up moisture, knows dry places, cans, dry boxes and vacuum bags, and tells you when a spool should be dried. |
+| **AMS sync** | Shows which spool sits in which AMS slot, with remaining filament and humidity. New Bambu Lab spools are added with one tap, and a spool you take out is guided back to its slot. |
+| **Printers** | Progress, remaining time, grams per filament, camera image and printer light for one or several printers. Directly over the local network, without a Bambu account or developer mode, or via Home Assistant. |
+| **Print checks** | Is there enough filament in the AMS for this print? With 3MF check, project planner and the closest Bambu Lab colors from a photo. |
+| **Colors and shopping** | All Bambu Lab colors with your stock and minimum stock, shopping list, orders with prices and Bambu Lab credits, parcels and "scan delivery". |
+| **Statistics** | Stock value, usage and cost per month, and every print with grams and cost. |
+| **Notifications** | A bell in the app and push messages to your phone: print finished, errors, spool almost empty, drying, new versions. |
+| **Other brands** | Your own lines with NFC stickers, weighing with a kitchen scale, printable slot and spool labels with QR codes. |
+| **Your data** | Stays on your device. Optional password and passkeys, nightly backups, encrypted if you like. |
+
+Also included: currency, units and formats of your country, and a light and a dark design.
 
 <p align="center">
   <picture>
@@ -68,23 +63,56 @@
   </picture>
 </p>
 
-## What you need
+## Which version is right for you?
 
-| | Home Assistant | Raspberry Pi | Windows app | Mac app | Docker |
-| --- | --- | --- | --- | --- | --- |
-| Computer | Home Assistant OS (amd64, arm64) | Pi 3B+, 4 or 5 | Windows 10/11, 64-bit | Apple silicon (M1 or later), macOS 12+ | Linux server or NAS (amd64, arm64) |
-| NFC reader | wireless | USB, PN532 (GPIO) or wireless | USB or wireless | USB or wireless | wireless |
-| Runs | around the clock | around the clock | while the PC is on | while the Mac is awake | around the clock |
-| Status | experimental, new in 1.2 | main platform | preview | preview | experimental |
+All versions have the same interface and the same features around your spools. They differ in the hardware they run
+on, the NFC readers they support and whether they are always on.
 
-Home Assistant or a Raspberry Pi is the best choice if PixxelSpool should always be reachable (push notifications,
-print recording, nightly backup). Tested: Pi 3 Model B+ (1 GB), Pi 4 Model B (1 GB), Pi 5 (4 GB). Use the official power supply,
-a 32 GB microSD card (A1/A2) and a heatsink (active cooler on Pi 4 and 5).
+| Version | Best for | Recommended hardware |
+| --- | --- | --- |
+| **[Windows app](#windows-app)** | Getting started at the lowest cost, on the PC you already have | PC with Windows 10/11 (64-bit), inexpensive USB reader |
+| **[Mac app](#mac-app)** | Getting started at the lowest cost, on the Mac you already have | Mac with Apple silicon (M1 or later), macOS 12 or newer, inexpensive USB reader |
+| **[Home Assistant](#home-assistant)** | Always on, for everyone who uses Home Assistant: in its sidebar, its backups and its phone app | The computer your Home Assistant OS already runs on (amd64 or arm64), [wireless reader](#wireless-reader) |
+| **[Raspberry Pi](#raspberry-pi)** | Always on without Home Assistant, as a small device of its own next to the printer | Raspberry Pi 4 or 5 (1 GB is enough), 32 GB microSD card (A1/A2), official power supply, USB or wireless reader |
+| **[Docker](#docker)** | Always on, on your own server or NAS, if you know your way around containers | Linux server or NAS (amd64 or arm64), [wireless reader](#wireless-reader) |
+
+### Our recommendation
+
+1. **Start with the Windows or Mac app** and an inexpensive USB reader, such as the PN532 board with USB-C or the
+   ACR122U. That needs no extra computer and shows you quickly whether PixxelSpool suits you.
+2. **Build a [wireless reader](#wireless-reader)** when you want to scan right at the shelf. It works with every version.
+3. **Move to a version that is always on**, ideally Home Assistant. Your data comes along with a
+   [backup](#updates-and-backups).
+
+PixxelSpool began on the Raspberry Pi, which remains supported. The main focus of development is now moving towards
+Home Assistant.
+
+### Comparison
+
+| | Windows app | Mac app | Home Assistant | Raspberry Pi | Docker |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Always on | while the PC is on | while the Mac is awake | ✅ | ✅ | ✅ |
+| USB reader | ✅ | ✅ | – | ✅ | for tinkerers |
+| PN532 on the pins (I2C) | – | – | – | ✅ | – |
+| Wireless reader | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Install updates | download | download | in Home Assistant | in PixxelSpool | `docker compose` |
+| Remote access | Tailscale | Tailscale | through Home Assistant | Tailscale, set up by the installer | Tailscale on the host |
+
+Push messages, recording of prints and the nightly backup need a version that is always on.
+
+### Hardware notes
+
+- **A reader is optional.** The AMS recognizes Bambu Lab spools, and spools can also be added by hand. With a reader it
+  is quicker, and spools are recognized before they go into the AMS.
+- **Raspberry Pi:** tested with Pi 3 Model B+ (1 GB), Pi 4 Model B (1 GB) and Pi 5 (4 GB). The Pi 3B+ works, for a new
+  purchase take a Pi 4 or 5. A heatsink is recommended, on the Pi 4 and 5 an active cooler.
+- **Phone and tablet:** any current browser. On an iPhone PixxelSpool can be added to the home screen like an app.
 
 ## NFC readers
 
 Bambu Lab spools carry a MIFARE Classic tag (13.56 MHz) on the side, usually under the logo. Hold that spot
-against the reader. An external reader you can bring to the spool works best.
+against the reader. A reader you can bring to the spool works best. To start, an inexpensive
+USB reader is enough; the [wireless reader](#wireless-reader) is something to build later.
 
 | Reader | Connection | Status | Example |
 | --- | --- | --- | --- |
