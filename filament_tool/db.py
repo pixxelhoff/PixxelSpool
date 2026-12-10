@@ -22,7 +22,8 @@ DB_PATH = DATA_DIR / DB_NAME
 # and the logs stay.
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
-               "homeassistant.json", "auth.json", "push.json", "offsite.json", "wireless_readers.json")
+               "homeassistant.json", "auth.json", "push.json", "offsite.json", "wireless_readers.json", "job_names.json",
+               "settings.json.tmp", "settings.damaged.json")
 
 
 def _factory_reset() -> None:
@@ -50,7 +51,8 @@ if not CATALOG_JSON.exists():
 # one small storage "1" (3 levels of 6 spools plus a shelf), that the setup wizard invites to adjust.
 DEFAULT_CABINETS = [
     {"key": "L", "code": "S", "name": "1", "label": "", "unit": "level", "rows": 3, "per_row": 6,
-     "numbering": "num", "shelves": 1, "dry": False, "lower_from": 0, "lower_beside": False},
+     "numbering": "num", "shelves": 1, "dry": False, "mats": [], "lower_from": 0, "lower_beside": False, "multi": False,
+     "levels": [], "slot_opts": {}},
 ]
 # Order of lines on the rods: common lines first, special ones last
 LINE_ORDER = [
@@ -123,13 +125,41 @@ def is_dry(line: str) -> bool:
     return bool(mat) and mat not in ("PLA",)
 
 
+# material groups for "What goes in here?" per storage and reserve (empty list = everything)
+MAT_GROUPS = ("PLA", "PETG", "TPU", "ABS", "PA", "SUP", "OTHER")
+SENSITIVE = [g for g in MAT_GROUPS if g != "PLA"]      # "moisture-sensitive": the old dry zone
+
+
+def mat_group(line: str) -> str:
+    m = material(line)
+    if m == "PLA":
+        return "PLA"
+    if m in ("PETG", "PET"):
+        return "PETG"
+    if m in ("TPU", "TPE"):
+        return "TPU"
+    if m in ("ABS", "ASA", "HIPS"):
+        return "ABS"
+    if m.startswith("PA") or m in ("PC", "PPA", "PPS"):
+        return "PA"
+    if m in ("PVA", "BVOH", "SUPPORT"):
+        return "SUP"
+    return "OTHER"
+
+
+def takes(c: dict, line: str) -> int:
+    """2 = the storage (or reserve) names this material, 1 = it takes everything, 0 = not this material."""
+    mats = c.get("mats") or []
+    return 1 if not mats else 2 if mat_group(line) in mats else 0
+
+
 def home_cabinet(line: str) -> str:
-    """Cabinet key a line belongs to: the dry zone for moisture-sensitive materials."""
+    """Cabinet key a line belongs to: first a storage that names its material, then one that takes everything."""
     cabs = cabinets()
-    want = is_dry(line)
-    for c in cabs:
-        if bool(c.get("dry")) == want:
-            return c["key"]
+    for want in (2, 1):
+        for c in cabs:
+            if takes(c, line) == want:
+                return c["key"]
     return cabs[0]["key"] if cabs else "L"
 
 # Zones: which rows a line prefers (row 1 = top)
@@ -170,6 +200,18 @@ CREATE TABLE IF NOT EXISTS slots (
     row INTEGER NOT NULL,
     pos INTEGER NOT NULL
 );
+-- slots kept for a color (product_id) or a line (line_id); by position, so new slot codes don't matter. auto = 1: from the
+-- option of a whole storage ("lock" in its settings, its key is in lock_cabs)
+CREATE TABLE IF NOT EXISTS slot_locks (
+    cabinet TEXT NOT NULL,
+    row INTEGER NOT NULL,
+    pos INTEGER NOT NULL,
+    product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+    line_id INTEGER REFERENCES lines(id) ON DELETE CASCADE,
+    auto INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (cabinet, row, pos)
+);
+CREATE TABLE IF NOT EXISTS lock_cabs (cabinet TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS spools (
     id INTEGER PRIMARY KEY,
     product_id INTEGER NOT NULL REFERENCES products(id),
@@ -187,7 +229,6 @@ CREATE TABLE IF NOT EXISTS spools (
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 -- Core rule: at most one spool per filament in the cabinet, one spool per cabinet slot
-CREATE UNIQUE INDEX IF NOT EXISTS one_per_product ON spools(product_id) WHERE in_cabinet = 1;
 CREATE UNIQUE INDEX IF NOT EXISTS one_per_slot ON spools(slot_id) WHERE in_cabinet = 1;
 CREATE TABLE IF NOT EXISTS usage (
     id INTEGER PRIMARY KEY,
@@ -316,7 +357,58 @@ def backup(reason: str, series: bool = True) -> Path:
         src.backup(dst)
     finally:
         dst.close(); src.close()
+    _keep_settings(target)
     return target
+
+
+def _keep_settings(target: Path) -> None:
+    """The settings (storages, orders, credits) next to a copy of the database: restoring it brings both back."""
+    try:
+        f = DATA_DIR / "settings.json"
+        if f.exists():
+            target.with_name(target.stem + "-settings.json").write_bytes(f.read_bytes())
+    except OSError as e:
+        logging.getLogger("db").warning("Settings not saved with the backup: %s", e)
+
+
+def before_version(version: str) -> None:
+    """The first start of another version on this data: keep a copy of database and settings as the old version left them.
+    The updater on the Raspberry Pi makes its own copy of the database just before; Docker, Windows, Mac and Home Assistant
+    have none. Never stops the start."""
+    from datetime import datetime, timedelta
+    from . import settings
+    if not DB_PATH.exists() or settings.load().get("app_version") == version:
+        return
+    try:
+        reason = f"before-update-{version}"
+        fresh = next((p for ts, p in _event_backups(DATA_DIR / "backups")
+                      if p.name.endswith(f"-{reason}.db") and ts >= datetime.now() - timedelta(hours=1)), None)
+        if fresh is None:
+            backup(reason, series=False)
+        elif not fresh.with_name(fresh.stem + "-settings.json").exists():
+            _keep_settings(fresh)
+    except Exception as e:
+        logging.getLogger("db").warning("No backup before the update: %s", e)
+
+
+def for_older_version(version: tuple) -> None:
+    """Going back to a version before 1.2: it allows only one spool per color in the storages (a unique index) and would
+    not start any more. The further ones go to the reserve (without one: no slot); boxes become levels."""
+    if tuple(version[:2]) >= (1, 2):
+        return
+    from . import logic, settings
+    with session() as conn:
+        for r in conn.execute("SELECT s.id, l.name FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
+                              "WHERE s.in_cabinet = 1 AND EXISTS (SELECT 1 FROM spools o WHERE o.in_cabinet = 1 AND o.product_id = s.product_id "
+                              "AND o.id < s.id)").fetchall():
+            try:
+                slot = logic.reserve_slot(conn, home_cabinet(r["name"]))
+            except logic.InventoryError:
+                slot = None
+            conn.execute("UPDATE spools SET in_cabinet = 0, slot_id = ? WHERE id = ?", (slot, r["id"]))
+    cabs = cabinets()
+    if any(c.get("unit") == "box" for c in cabs):
+        settings.store_cabinets([{**c, "unit": "level"} if c.get("unit") == "box" else c for c in cabs])
 
 
 _BK_PATTERNS = (
@@ -377,9 +469,61 @@ BACK = 100
 SLOT_ORDER = "cabinet, pos > 100, row, pos"
 
 
+def level_slots(cab: dict, row: int) -> int:
+    """How many slots a level (rod, box) has: its own number, else per_row."""
+    lv = cab.get("levels") or []
+    return lv[row - 1] if len(lv) >= row else cab["per_row"]
+
+
+def slot_opt(cab: dict, row: int, pos: int) -> dict:
+    """Options of one slot (off, gap, dry, mats). A back slot has its own ones when they are stored ("row-10x", also
+    empty = none), else those of the front slot before it."""
+    o = cab.get("slot_opts") or {}
+    if pos > BACK and f"{row}-{pos}" in o:
+        return o[f"{row}-{pos}"] or {}
+    return o.get(f"{row}-{pos - BACK if pos > BACK else pos}") or {}
+
+
+def special_slots(cab: dict) -> list:
+    """(row, pos, options) of every slot of a storage that has options and is not removed."""
+    out = []
+    for r, p in sorted({(int(k.split("-")[0]), int(k.split("-")[1]) % BACK) for k in cab.get("slot_opts") or {}}):
+        for pos in (p, BACK + p) if cab.get("depth") == 2 else (p,):
+            o = slot_opt(cab, r, pos)
+            if o and not o.get("off"):
+                out.append((r, pos, o))
+    return out
+
+
+def slot_opts_by_id() -> dict:
+    """Slot id -> its options, for every storage slot that has some (removed slots have no id)."""
+    return {slot_label(c, r, pos): o for c in cabinets() for r, pos, o in special_slots(c)}
+
+
+def slot_number(cab: dict, row: int, pos: int) -> int:
+    """The number of a slot on its level. A place taken up by something else ("gap") is not counted: 1 2 3 [crate] 4 5 6.
+    Slots removed without "gap" (before 1.2, or "keep the numbers") leave a hole in the numbers: 1 2 3 7 8 9."""
+    p = pos - BACK if pos > BACK else pos
+    if not cab.get("slot_opts"):
+        return p
+    rows = (0, BACK) if cab.get("depth") == 2 else (0,)
+    return p - sum(1 for q in range(1, p) if all(slot_opt(cab, row, d + q).get("gap") for d in rows))
+
+
+def usable_slots(cab: dict, row: int) -> int:
+    """How many spools a level (rod, box) holds: without the removed slots."""
+    rows = (0, BACK) if cab.get("depth") == 2 else (0,)
+    return sum(1 for q in range(1, level_slots(cab, row) + 1) for d in rows if not slot_opt(cab, row, d + q).get("off"))
+
+
+def slot_takes(opts: dict, line: str) -> int:
+    """Like takes() for one slot: 2 = it names this material, 1 = no limit of its own, 0 = not this material."""
+    return takes(opts or {}, line)
+
+
 def slot_label(cab: dict, row: int, pos: int) -> str:
     back = pos > BACK
-    pos = pos - BACK if back else pos
+    pos = slot_number(cab, row, pos)
     p = f"{pos:02d}" if cab["per_row"] >= 10 else str(pos)
     return f"{cab['code']}-{row_label(cab, row)}-{p}" + (letters()["back"] if back else "")
 
@@ -393,9 +537,10 @@ def desired_slots(cabs: list, res: Optional[list] = None) -> dict:
             want[("overflow", r["key"], b, 0)] = f"{pre}{r['code']}{b}"
     for c in cabs:
         for r in range(1, c["rows"] + 1):
-            for p in range(1, c["per_row"] + 1):
-                want[("cabinet", c["key"], r, p)] = slot_label(c, r, p)
-                if c.get("depth") == 2:
+            for p in range(1, level_slots(c, r) + 1):
+                if not slot_opt(c, r, p).get("off"):
+                    want[("cabinet", c["key"], r, p)] = slot_label(c, r, p)
+                if c.get("depth") == 2 and not slot_opt(c, r, BACK + p).get("off"):
                     want[("cabinet", c["key"], r, BACK + p)] = slot_label(c, r, BACK + p)
         for b in range(1, (c.get("shelves") or 0) + 1):
             want[("overflow", c["key"], b, 0)] = f"{pre}{c['code']}{b}"
@@ -420,6 +565,10 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
             blockers.append({"spool_id": r["id"], "slot": r["slot_id"], "what": f"{r['line']} {r['color_name']}"})
     if blockers:
         return {"ok": False, "blockers": blockers}
+    # removed slots go first: with a gap the slots behind it take over their codes
+    for sid in gone:
+        conn.execute("UPDATE spools SET slot_id = NULL WHERE slot_id = ?", (sid,))
+        conn.execute("DELETE FROM slots WHERE id = ?", (sid,))
     rename = {have[t]: nid for t, nid in want.items() if t in have and have[t] != nid}
     # rename in two steps so swapping codes (e.g. L <-> R) does not collide
     for step in ({o: f"~tmp~{o}" for o in rename}, {f"~tmp~{o}": n for o, n in rename.items()}):
@@ -439,10 +588,31 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
         if t not in have:
             conn.execute("INSERT OR IGNORE INTO slots VALUES (?, ?, ?, ?, ?)", (nid, t[0], t[1], t[2], t[3]))
             added += 1
-    for sid in gone:
-        conn.execute("UPDATE spools SET slot_id = NULL WHERE slot_id = ?", (sid,))
-        conn.execute("DELETE FROM slots WHERE id = ?", (sid,))
+    sync_locks(conn, cabs)
     return {"ok": True, "renamed": len(rename), "added": added, "removed": len(gone)}
+
+
+def sync_locks(conn: sqlite3.Connection, cabs: list) -> None:
+    """Slot locks after a change of the storages: those of removed slots go; a storage with the option "lock" locks every
+    slot that holds a spool for its color, without it the locks that came from the option go (set by hand ones stay)."""
+    conn.execute("DELETE FROM slot_locks WHERE NOT EXISTS (SELECT 1 FROM slots s WHERE s.kind = 'cabinet' "
+                 "AND s.cabinet = slot_locks.cabinet AND s.row = slot_locks.row AND s.pos = slot_locks.pos)")
+    had = {r["cabinet"] for r in conn.execute("SELECT cabinet FROM lock_cabs")}
+    want = {c["key"] for c in cabs if c.get("lock")}
+    for key in had - want:
+        conn.execute("DELETE FROM lock_cabs WHERE cabinet = ?", (key,))
+        conn.execute("DELETE FROM slot_locks WHERE cabinet = ? AND auto = 1", (key,))
+    for key in want - had:
+        conn.execute("INSERT INTO lock_cabs VALUES (?)", (key,))
+        conn.execute("INSERT OR IGNORE INTO slot_locks (cabinet, row, pos, product_id, auto) SELECT sl.cabinet, sl.row, sl.pos, s.product_id, 1 "
+                     "FROM spools s JOIN slots sl ON sl.id = s.slot_id WHERE s.in_cabinet = 1 AND sl.kind = 'cabinet' AND sl.cabinet = ?", (key,))
+
+
+def slot_locks(conn: sqlite3.Connection) -> dict:
+    """Slot id -> {"product_id", "line_id", "auto"} of every locked slot."""
+    return {r["id"]: {"product_id": r["product_id"], "line_id": r["line_id"], "auto": r["auto"]} for r in conn.execute(
+        "SELECT s.id, k.product_id, k.line_id, k.auto FROM slot_locks k JOIN slots s ON s.kind = 'cabinet' "
+        "AND s.cabinet = k.cabinet AND s.row = k.row AND s.pos = k.pos")}
 
 
 def init(path: Path | None = None) -> None:
@@ -511,6 +681,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "sku" not in cols:
         conn.execute("ALTER TABLE products ADD COLUMN sku TEXT")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS product_variant ON products(variant_id)")
+    # storages with several spools of one color: "one slot per color" is a rule of the storage now (logic.color_blocks)
+    conn.execute("DROP INDEX IF EXISTS one_per_product")
     # lines: other brands (brand set), weights, price, drying, shop link
     lcols = {r["name"] for r in conn.execute("PRAGMA table_info(lines)")}
     for name, typ in [("brand", "TEXT"), ("spool_g", "INTEGER"), ("net_g", "INTEGER"), ("price", "REAL"),
@@ -530,16 +702,33 @@ def _migrate(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
     if "import_ref" not in scols:        # 1.1: where an imported spool came from ("spoolman:<id>"), so a second import skips it
         conn.execute("ALTER TABLE spools ADD COLUMN import_ref TEXT")
+    for name, typ in (("container", "TEXT"),          # beta: the can, box or vacuum bag it lies in (id from settings "containers")
+                      ("exposure", "REAL"),           # days the drying clock has counted (slower in dry places, stops in a can)
+                      ("exposure_day", "TEXT"), ("exposure_since", "TEXT"),
+                      ("dryer_until", "TEXT")):       # in the filament dryer until then ("YYYY-MM-DD HH:MM:SS")
+        if name not in scols:
+            conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
+    for name, typ in (("order_id", "TEXT"),           # the recorded order this spool came with (two orders of one color)
+                      ("empty_ams", "TEXT"),          # marked empty while still in this AMS slot: the AMS keeps reporting it
+                      ("empty_counted", "INTEGER")):  # marked empty: whether an empty spool was added to the counter
+        if name not in scols:
+            conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
+    if "not_ordered" not in scols:       # #180: a spool scanned for the first time that did not come from an open order
+        conn.execute("ALTER TABLE spools ADD COLUMN not_ordered INTEGER NOT NULL DEFAULT 0")
     if "bought_refill" not in scols:     # beta.2: bought as a refill (stays when the refill later sits on a spool), for prices
         conn.execute("ALTER TABLE spools ADD COLUMN bought_refill INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE spools SET bought_refill = is_refill")
     pcols = {r["name"] for r in conn.execute("PRAGMA table_info(prints)")}
     if "printer" not in pcols:
         conn.execute("ALTER TABLE prints ADD COLUMN printer TEXT")
-    if "project" not in pcols:          # beta.2: prints grouped into projects ("Evee for Alex") with total cost
+    if "project" not in pcols:          # beta.2: prints grouped into projects ("Gift for Sam") with total cost
         conn.execute("ALTER TABLE prints ADD COLUMN project TEXT")
     if "note" not in pcols:             # beta.2: "file" = the print file could not be read (amounts can be added by hand)
         conn.execute("ALTER TABLE prints ADD COLUMN note TEXT")
+    if "file" not in pcols:             # #192: the file name as the printer reports it (the name may be the user's own)
+        conn.execute("ALTER TABLE prints ADD COLUMN file TEXT")
+    if "minutes" not in pcols:          # how long the printer said the whole print takes: tells two files of one name apart
+        conn.execute("ALTER TABLE prints ADD COLUMN minutes REAL")
     # spools scanned before: received = day of the first scan
     conn.execute("UPDATE spools SET received_at = date(updated_at) "
                  "WHERE tray_uid IS NOT NULL AND received_at IS NULL")
@@ -549,6 +738,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE TRIGGER IF NOT EXISTS spool_opened AFTER UPDATE OF opened_at ON spools "
                  "WHEN OLD.opened_at IS NULL AND NEW.opened_at IS NOT NULL "
                  "BEGIN INSERT INTO events (spool_id, action, detail) VALUES (NEW.id, 'opened', ''); END")
+    # storages with the option "lock": whatever gets a slot there keeps it for its color
+    for name, ev in (("lock_new", "AFTER INSERT"), ("lock_move", "AFTER UPDATE OF slot_id, in_cabinet")):
+        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {name} {ev} ON spools WHEN NEW.in_cabinet = 1 AND NEW.slot_id IS NOT NULL "
+                     "BEGIN INSERT OR IGNORE INTO slot_locks (cabinet, row, pos, product_id, auto) SELECT cabinet, row, pos, NEW.product_id, 1 "
+                     "FROM slots WHERE id = NEW.slot_id AND kind = 'cabinet' AND cabinet IN (SELECT cabinet FROM lock_cabs); END")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
     # alpha.92: a spool assigned by hand to an AMS slot loses that assignment whenever it leaves the AMS, however it happens
     conn.execute("CREATE TRIGGER IF NOT EXISTS ams_unbound AFTER UPDATE OF ams_slot ON spools "
@@ -563,6 +757,13 @@ def sync_catalog(conn: sqlite3.Connection, path: Path) -> int:
     for c in colors:
         row = conn.execute("SELECT p.id, p.line_id, l.name FROM products p JOIN lines l ON l.id = p.line_id WHERE p.bambu_no = ?",
                            (c["bambu_no"],)).fetchone()
+        if not row and c["variant_id"]:     # its number was corrected in the catalog: the same color, with its spools
+            row = conn.execute("SELECT p.id, p.line_id, l.name FROM products p JOIN lines l ON l.id = p.line_id WHERE p.variant_id = ?",
+                               (c["variant_id"],)).fetchone()
+            if row:
+                conn.execute("UPDATE products SET bambu_no = ? WHERE id = ?", (c["bambu_no"], row["id"]))
+        if c["variant_id"]:                 # a chip number belongs to one color: never fail the start over two of them
+            conn.execute("UPDATE products SET variant_id = NULL WHERE variant_id = ? AND id IS NOT ?", (c["variant_id"], row["id"] if row else None))
         new_line = not conn.execute("SELECT 1 FROM lines WHERE name = ?", (c["line"],)).fetchone()
         conn.execute("INSERT OR IGNORE INTO lines (name, zone) VALUES (?, ?)",
                      (c["line"], ZONES.get(c["line"], DEFAULT_ZONE)))

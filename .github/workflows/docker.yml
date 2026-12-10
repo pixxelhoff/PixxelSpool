@@ -1,5 +1,5 @@
 # Docker image for every version tag (v*): built for amd64 and arm64 and pushed to the GitHub Container Registry
-# (ghcr.io/pixxelhoff/pixxelspool). Tags: the version (1.0.0-beta.4), "beta" for pre-releases, "latest" for final
+# (ghcr.io/pixxelhoff/pixxelspool). Tags: the version (1.0.0-beta.4), "alpha", "beta" for beta and rc, "latest" for final
 # releases. A push to main only builds (amd64, nothing is pushed) to catch a broken Dockerfile early.
 name: Docker image
 
@@ -28,6 +28,7 @@ jobs:
             [ "v$ver" = "${{ github.ref_name }}" ] || { echo "VERSION ($ver) does not match the tag (${{ github.ref_name }})"; exit 1; }
             tags="$img:$ver"
             case "$ver" in
+              *-alpha*) tags="$tags,$img:alpha" ;;      # not for everybody who follows "beta"
               *-*) tags="$tags,$img:beta" ;;
               *)   tags="$tags,$img:latest,$img:beta" ;;
             esac
@@ -60,5 +61,6 @@ jobs:
           push: ${{ steps.tags.outputs.push == 'true' }}
           tags: ${{ steps.tags.outputs.tags }}
           labels: org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+          build-args: BUILD_VERSION=${{ steps.tags.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

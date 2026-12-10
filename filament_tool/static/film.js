@@ -432,7 +432,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     // ------------------------------------------------------------ 0  the loading screen (one bar before 0 s)
     // as the app starts: a glass drop with a turning rim and the logo, the name, a bar that fills; then it lifts away
     const boot = mk("fl-boot", `<i class="fl-borb b1"></i><i class="fl-borb b2"></i><i class="fl-borb b3"></i>
-      <div class="fl-bbox"><div class="fl-bdrop"><i class="fl-brim"></i><img src="/static/logo-round.svg" alt=""></div>
+      <div class="fl-bbox"><div class="fl-bdrop"><i class="fl-brim"></i><img src="static/logo-round.svg" alt=""></div>
       <div class="fl-word fl-bname" translate="no">Pi<span class="xx">xx</span>elSpool</div><i class="fl-bbar"><i></i></i></div>`);
     track(boot, [[-2.4, { opacity: 1 }, "lin"], [-0.3, { opacity: 1 }, "soft"], [0.25, { opacity: 0 }]]);
     const bbox = boot.querySelector(".fl-bbox");
@@ -455,7 +455,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const look = mk("fl-h"); look.textContent = L("A new look."); look.style.top = `calc(46% + ${tall ? u(17) : u(13)})`; reveal(look, 1.4, 3.2);
 
     // ------------------------------------------------------------ 2  title (4 – 8 s)
-    const logo = mk("fl-logo", "", stage, "img"); logo.src = "/static/logo-round.svg"; logo.alt = "";
+    const logo = mk("fl-logo", "", stage, "img"); logo.src = "static/logo-round.svg"; logo.alt = "";
     track(logo, [[4.15, { opacity: 0, transform: "translate(-50%,-50%) scale(.8)", filter: "blur(16px)" }, "out"],
       [5.0, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", filter: "blur(0px)" }, "lin"],
       [7.35, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", filter: "blur(0px)" }, "in"],
@@ -663,7 +663,7 @@ function openDesignFilm({ version = "", poster = true } = {}) {
     const drop2 = mk("fl-drop"); mk("fl-rim", "", drop2); drop2.style.top = "40%";
     drop2.style.setProperty("--ds", tall ? 40 : 30);
     track(drop2, [[32.6, { opacity: 0, transform: "translate(-50%,-50%) scale(.5)", filter: "blur(18px)" }, "out"], [33.7, { opacity: 0.55, transform: "translate(-50%,-50%) scale(1)", filter: "blur(0px)" }]]);
-    const logo2 = mk("fl-logo", "", stage, "img"); logo2.src = "/static/logo-round.svg"; logo2.alt = ""; logo2.style.top = "40%";
+    const logo2 = mk("fl-logo", "", stage, "img"); logo2.src = "static/logo-round.svg"; logo2.alt = ""; logo2.style.top = "40%";
     track(logo2, [[32.75, { opacity: 0, transform: "translate(-50%,-50%) scale(.82)", filter: "blur(16px)" }, "out"], [33.55, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", filter: "blur(0px)" }]]);
     const end = mk("fl-end", `<div class="fl-word" style="position:static" translate="no">Pi<span class="xx">xx</span>elSpool</div>
       <div class="fl-s fl-shine" style="position:static;margin:0;width:auto;font-size:${u(tall ? 4.6 : 3.2)}">${esc(L("The new design."))}</div>

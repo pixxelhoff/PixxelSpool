@@ -36,7 +36,7 @@
 ## Features
 
 - **Storage:** scan a spool and PixxelSpool reads material, color and serial number from the Bambu Lab tag and
-  suggests a slot. Set up your own cabinets, shelves or rods, with reserve areas and a dry zone. Grid or list view,
+  suggests a slot. Set up your own cabinets, shelves or rods, with reserve areas, materials per storage, cans and dry boxes. Grid or list view,
   multi-select, bulk inventory and a guided stock check.
 - **AMS sync:** sees which spool sits in which AMS slot, with remaining filament and humidity. A new Bambu Lab spool
   in the AMS is added with one tap, and when you take one out PixxelSpool shows the slot it goes back to.
@@ -108,7 +108,7 @@ reboot once after installing.
 
 </details>
 
-### Wireless reader (β, experimental)
+### Wireless reader
 
 An ESP32 with a PN532 that reads the tag and sends it to PixxelSpool over Wi-Fi, on every platform. Tested with a
 Seeed XIAO ESP32-C3 with battery and an ESP32 DevKitC. Install the firmware from the browser under **Options › NFC
@@ -120,7 +120,7 @@ later updates come over Wi-Fi. Details: [`firmware/esphome-reader`](firmware/esp
 
 Create the line under **Options › Other brands** (colors, net weight, empty spool weight, price, drying) and add
 spools under **Options › Add spool manually**. With a cheap NFC sticker (NTAG213/215, 13.56 MHz) on the spool it is
-recognized at the reader like a Bambu spool. In the AMS such a spool can be assigned by hand (β): finished prints are
+recognized at the reader like a Bambu spool. In the AMS such a spool can be assigned by hand: finished prints are
 then counted off its remaining amount.
 
 ## Installation
@@ -182,7 +182,7 @@ open `http://<address>:8000`.
 - The compose file uses the host network; on Docker Desktop (Mac/Windows) use the `ports` lines instead of
   `network_mode: host`.
 - Update with `docker compose pull && docker compose up -d`. Image tags: the version, `beta` for the newest
-  pre-release.
+  beta, `alpha` for the newest alpha.
 - A reader on Linux (for tinkerers): see the `devices:` lines in `docker-compose.yml`. Stop a host `pcscd`
   and block `pn533_usb` for the ACR122U.
 - Not available in Docker: shutting down the computer, Tailscale setup, installing updates from the interface.
@@ -211,7 +211,7 @@ printer (IP, serial number and access code from the printer's display) and optio
 
 ## Updates and backups
 
-- PixxelSpool shows new versions in the bell. **Pi:** **Options › System › Updates › Install update** (with backup
+- PixxelSpool shows new versions in the bell. **Pi:** **Options › About › Install update** (with backup
   and rollback) or `cd ~/pixxelspool && git pull && ./install.sh`. **Windows/Mac:** install the new download over the
   old one. **Docker:** `docker compose pull && docker compose up -d`.
 - Downloads are checked by SHA-256. On the Pi, security releases install by themselves (can be switched off) and a
@@ -247,6 +247,11 @@ Logs: **Options › System › Log** (secrets redacted), on the Pi also `journal
 
 </details>
 
+## Languages
+
+PixxelSpool speaks English, German and Spanish. The translations are made with AI and may contain mistakes. If you
+find one, please [report it](../../issues/new/choose).
+
 ## For developers
 
 ```bash
@@ -281,7 +286,7 @@ Copyright (C) 2026 pixxelhoff. Released under the [GNU Affero General Public Lic
 [issues](https://github.com/pixxelhoff/pixxelspool/issues/new/choose); security issues privately, see
 [SECURITY.md](SECURITY.md).
 
-PixxelSpool is an independent hobby project, not affiliated with or endorsed by Bambu Lab. "Bambu Lab", "AMS" and
-the filament names are trademarks of their owners and only describe compatibility. PixxelSpool only reads spool
+PixxelSpool is an independent hobby project, not affiliated with or endorsed by Bambu Lab. "Bambu Lab" and the
+names of its devices and filaments are trademarks or designations of their owners and only describe compatibility. PixxelSpool only reads spool
 tags, it never writes them. Use at your own risk. Key derivation and tag layout based on the
 [RFID Tag Guide by the Bambu Research Group](https://github.com/Bambu-Research-Group/RFID-Tag-Guide).

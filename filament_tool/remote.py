@@ -31,16 +31,21 @@ def _ts() -> Optional[str]:
     if not found and sys.platform == "darwin":    # Mac app: the command line tool sits inside Tailscale.app
         app = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
         found = app if os.path.exists(app) else None
+    if not found and host.IS_WINDOWS:             # just installed: the running app still has the old PATH
+        app = os.path.join(os.environ.get("ProgramFiles") or r"C:\Program Files", "Tailscale", "tailscale.exe")
+        found = app if os.path.exists(app) else None
     return found
 
 
 # the Mac app's binary only acts as the command line tool when started from a terminal; without one it would
 # start the app instead and print nothing. TAILSCALE_BE_CLI makes it a command line tool anyway.
 _ENV = {**os.environ, "TAILSCALE_BE_CLI": "1"}
+_NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)      # Windows: no console window flashing up at every call
 
 
 def _run(*args: str, timeout: float = 20) -> subprocess.CompletedProcess:
-    return subprocess.run([_ts(), *args], capture_output=True, text=True, timeout=timeout, env=_ENV, stdin=subprocess.DEVNULL)
+    return subprocess.run([_ts(), *args], capture_output=True, text=True, timeout=timeout, env=_ENV, stdin=subprocess.DEVNULL,
+                          creationflags=_NOWIN)
 
 
 def _error(p: subprocess.CompletedProcess) -> str:
@@ -125,7 +130,9 @@ def status() -> dict:
     if state == "Running":
         out["https"] = serve_on()
         out["url"] = f"https://{dns}" if out["https"] and dns else ""
-    link = out["url"] or out["auth_url"]
+        if not out["https"] and _serve and _serve.poll() is None and _serve_url:
+            out["https_auth"] = _serve_url      # waiting until HTTPS is allowed in the Tailscale account
+    link = out["url"] or out.get("https_auth") or out["auth_url"]
     out["qr"] = qr_svg(link) if link else ""
     return out
 
@@ -138,7 +145,7 @@ def login() -> dict:
     with _lock:
         if _login is None or _login.poll() is not None:
             _login = subprocess.Popen([_ts(), "up", f"--hostname={HOSTNAME}", "--timeout=600s"],
-                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=_ENV)
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=_ENV, creationflags=_NOWIN)
     # wait briefly until Tailscale knows the sign-in link
     for _ in range(30):
         st = status()
@@ -155,17 +162,49 @@ HTTPS_OFF = ("HTTPS is still off in your Tailscale account. At https://login.tai
              )
 
 
+_serve: Optional[subprocess.Popen] = None
+_serve_url = ""
+
+
 def enable_https(port: int) -> dict:
-    """Serve PixxelSpool at https://<name>.ts.net (only reachable inside the user's own tailnet)."""
-    p = _run("serve", "--bg", "--https=443", f"http://127.0.0.1:{port}", timeout=30)
+    """Serve PixxelSpool at https://<name>.ts.net (only reachable inside the user's own tailnet). The first time
+    Tailscale shows a link to allow HTTPS in the account and waits: the command keeps running then (status() has the
+    link as "https_auth") and turns the address on by itself once it is allowed."""
+    global _serve, _serve_url
+    lines: list = []
+    with _lock:
+        if _serve and _serve.poll() is None:
+            _serve.kill()
+        _serve_url = ""
+        p = _serve = subprocess.Popen([_ts(), "serve", "--bg", "--https=443", f"http://127.0.0.1:{port}"], env=_ENV, text=True,
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=_NOWIN)
+    reader = threading.Thread(target=lambda: lines.extend(iter(p.stdout.readline, "")), daemon=True)
+    reader.start()
+    give_up = threading.Timer(600, lambda: p.poll() is None and p.kill())
+    give_up.daemon = True
+    give_up.start()
+    for _ in range(60):
+        try:
+            p.wait(0.5)
+            break
+        except subprocess.TimeoutExpired:
+            m = re.search(r"https://login\.tailscale\.com/\S+", "".join(lines))
+            if m:
+                _serve_url = m.group(0)
+                return status()
+    else:
+        p.kill()
+        raise ValueError(NOT_ANSWERING)
+    give_up.cancel()
+    reader.join(2)
     if p.returncode != 0:
-        text = (p.stdout or "") + (p.stderr or "")
+        text = "".join(lines)
         m = re.search(r"https://login\.tailscale\.com/\S+", text)
         if m:   # HTTPS certificates are not enabled in the Tailscale account yet
             raise ValueError(f"First allow HTTPS in your Tailscale account: {m.group(0)}")
         if re.search(r"https|cert", text, re.I) and re.search(r"not enabled|disabled|not configured", text, re.I):
             raise ValueError(HTTPS_OFF)
-        raise ValueError(_error(p))
+        raise ValueError(_error(subprocess.CompletedProcess([], p.returncode, "", text)))
     return status()
 
 

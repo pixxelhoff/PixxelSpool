@@ -1,8 +1,9 @@
 """Application log: an in-memory ring buffer for the log viewer plus a rotating file in data/logs/.
 
 Secrets never leave this module unredacted: the printer access code, the Home Assistant token, the network
-backup password (read from their config files) and anything that looks like a token or password is replaced
-by "•••" before a line is stored. The full serial number of the printer is shortened as well.
+backup password (read from their config files), the Supervisor token of the Home Assistant app and anything that
+looks like a token or password is replaced by "•••" before a line is stored. The full serial number of the printer
+is shortened as well. The console (stderr: the app log in Home Assistant, the journal on the Pi) is redacted too.
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import collections
 import json
 import logging
 import logging.handlers
+import os
 import re
 import threading
 import time
@@ -42,7 +44,7 @@ def _load_secrets() -> list[str]:
     global _secrets, _secrets_ts
     if time.time() - _secrets_ts < 60:
         return _secrets
-    found = []
+    found = [v for v in (os.environ.get("SUPERVISOR_TOKEN"), os.environ.get("HASSIO_TOKEN")) if v and len(v) >= 8]
     for name, keys in SECRET_FILES.items():
         try:
             cfg = json.loads((db.DATA_DIR / name).read_text(encoding="utf-8"))
@@ -70,6 +72,23 @@ class _Redacting(logging.Formatter):
         return redact(super().format(record))
 
 
+class _RedactWrap(logging.Formatter):
+    """Redacts what another formatter (the console's, uvicorn's) produces, keeping its format."""
+
+    def __init__(self, inner: logging.Formatter | None):
+        super().__init__()
+        self.inner = inner or logging.Formatter()
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(self.inner.format(record))
+
+
+def _redact_console(lg: logging.Logger) -> None:
+    for h in lg.handlers:
+        if not isinstance(h, (_Ring, logging.FileHandler)) and not isinstance(h.formatter, (_Redacting, _RedactWrap)):
+            h.setFormatter(_RedactWrap(h.formatter))
+
+
 class _Ring(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -82,11 +101,30 @@ class _Ring(logging.Handler):
             pass
 
 
+# the Docker HEALTHCHECK fetches this every 60 s from inside the container
+HEALTH_PATH = "/static/favicon-32.png"
+
+
+class _NoHealthcheck(logging.Filter):
+    """Keeps the healthcheck out of the access log (Home Assistant and `docker logs` show one line a minute otherwise)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        a = record.args
+        if isinstance(a, tuple) and len(a) >= 3 and a[2] == HEALTH_PATH:
+            return not str(a[0]).startswith(("127.0.0.1:", "[::1]:", "::1:"))
+        return True
+
+
 def setup() -> None:
     """Attach the ring buffer and the rotating file to the root logger (and to uvicorn's loggers)."""
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, _NoHealthcheck) for f in access.filters):
+        access.addFilter(_NoHealthcheck())
     root = logging.getLogger()
     if any(isinstance(h, _Ring) for h in root.handlers):
         return
+    for name in ("", "uvicorn", "uvicorn.error", "uvicorn.access"):
+        _redact_console(logging.getLogger(name))
     ring = _Ring(level=logging.INFO)
     handlers: list[logging.Handler] = [ring]
     try:

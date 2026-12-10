@@ -7,6 +7,8 @@
              new .dmg, data in ~/Library/Application Support/PixxelSpool
     docker   the Docker image (PIXXELSPOOL_DOCKER=1): data in the /data volume, restart = the container restarts
              (restart policy), updates by pulling the new image
+    haapp    the same image as a Home Assistant app: the Supervisor starts and restarts it, opens it in HA's sidebar
+             (ingress), connects it to Home Assistant and brings updates (supervisor.py)
     desktop  anything else (python run.py on a Mac or PC for development)
 
 The data folder can always be overridden with the environment variable PIXXELSPOOL_DATA.
@@ -28,7 +30,11 @@ IS_MAC = sys.platform == "darwin"
 SERVICE = bool(os.environ.get("INVOCATION_ID"))        # started by systemd
 APP = os.environ.get("PIXXELSPOOL_APP") == "1"         # started by winapp.py
 DOCKER = os.environ.get("PIXXELSPOOL_DOCKER") == "1"   # the Docker image
-KIND = ("docker" if DOCKER else "pi" if IS_LINUX and SERVICE else "windows" if IS_WINDOWS and (APP or FROZEN)
+# a Home Assistant app: the Supervisor hands every app a token or (Supervisor 2026.11 and newer) its own socket, and
+# writes the app's options to /data/options.json before each start. Checked first: the app is the Docker image too.
+HAAPP = bool(os.environ.get("SUPERVISOR_TOKEN") or os.environ.get("SUPERVISOR_SOCKET")) \
+    and (Path(os.environ.get("PIXXELSPOOL_DATA") or "/data") / "options.json").is_file()
+KIND = ("haapp" if HAAPP else "docker" if DOCKER else "pi" if IS_LINUX and SERVICE else "windows" if IS_WINDOWS and (APP or FROZEN)
         else "mac" if IS_MAC and (APP or FROZEN) else "desktop")
 DESKTOP_APP = KIND in ("windows", "mac")               # packaged app: updates come as a new installer / disk image
 SELF_UPDATE = KIND in ("pi", "desktop")                # can replace its own files (Docker: a new image instead)
@@ -52,12 +58,63 @@ def data_dir() -> Path:
 
 
 def can_restart() -> bool:
-    return SERVICE or APP or DOCKER      # Docker: the container's restart policy starts it again
+    return SERVICE or APP or DOCKER or HAAPP     # Docker: the container's restart policy starts it again
 
 
-def restart() -> None:
+def ha_panel() -> str:
+    """Path of the app's page in Home Assistant (its sidebar entry), e.g. /local_pixxelspool: the Supervisor names the
+    container after the app's slug, with "-" for "_". "" outside the app."""
+    if not HAAPP:
+        return ""
+    import re
+    import socket
+    slug = socket.gethostname().split(".")[0].replace("-", "_").lower()
+    return "/" + slug if re.fullmatch(r"[a-z0-9_]{1,64}", slug) else ""
+
+
+def ha_options() -> dict:
+    """The app's options from Home Assistant (Settings › Apps › PixxelSpool › Configuration); {} outside the app.
+    The Supervisor writes them before each start, so they only change with a restart."""
+    if not HAAPP:
+        return {}
+    import json
+    try:
+        opts = json.loads((data_dir() / "options.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return opts if isinstance(opts, dict) else {}
+
+
+def direct_access() -> bool:
+    """Reachable directly in the home network (port 8000: phone, label QR codes, wireless reader). Always outside
+    the Home Assistant app; in the app an option, on by default."""
+    return ha_options().get("direct_access", True) is not False
+
+
+def restart(must: bool = False) -> None:
     """Restart PixxelSpool. systemd starts the service again by itself (Restart=always); the Windows and Mac app
-    start a new copy of themselves, which waits until this process has released the port."""
+    start a new copy of themselves, which waits until this process has released the port. The Home Assistant app
+    asks the Supervisor, which stops this process and starts the container again. If the Supervisor refuses (another
+    job of the app is running) PixxelSpool keeps running, unless the restart is a must (factory reset): then it ends,
+    and the reset is done when the app is started again."""
+    if HAAPP:
+        import time
+        from . import supervisor
+        for _ in range(90 if must else 3):        # a must waits up to ~15 minutes, e.g. for a running backup
+            try:
+                status, body = supervisor.request("POST", "/addons/self/restart", timeout=90)
+                if status == 200:
+                    time.sleep(30)        # accepted: the Supervisor stops this process meanwhile
+                    why = "accepted, but this process was not stopped"
+                else:
+                    why = f"answer {status}: {body[:200].decode('utf-8', 'replace')}"
+            except Exception as e:  # noqa: BLE001
+                why = str(e)
+            print(f"Restart through the Home Assistant Supervisor did not happen: {why}", file=sys.stderr, flush=True)
+            time.sleep(10 if must else 5)
+        if must:
+            os._exit(1)
+        return
     if APP and not SERVICE:
         keep = [a for a in sys.argv[1:] if a != "--restarted"]     # e.g. --port
         args = [sys.executable] + ([] if FROZEN else ["-m", "filament_tool.winapp"]) + keep + ["--restarted"]
@@ -191,5 +248,7 @@ def secure_data_dir() -> None:
 
 def info() -> dict:
     """For the UI: which platform features exist here."""
-    return {"kind": KIND, "power": KIND == "pi", "restart": can_restart(), "pn532": IS_LINUX,   # PN532 over I2C (Pi); USB boards run as "USB reader"
-            "tailscale_setup": KIND == "pi", "self_update": SELF_UPDATE}
+    return {"kind": KIND, "power": KIND == "pi", "restart": can_restart(), "pn532": KIND == "pi",   # PN532 over I2C (only the Pi has the pins; #197: no I2C in the HA app); USB boards run as "USB reader"
+            "tailscale_setup": KIND == "pi", "self_update": SELF_UPDATE,
+            "remote": KIND != "haapp",          # Tailscale: not inside the Home Assistant app (HA has its own remote access)
+            "direct": direct_access()}

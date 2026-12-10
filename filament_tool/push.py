@@ -13,11 +13,13 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import logging
 import os
 import struct
 import threading
 import time
+import urllib.parse
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -218,22 +220,34 @@ def _tr(text: str) -> str:
             _dict_cache[lang] = json.loads((Path(__file__).parent / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             _dict_cache[lang] = {}
-    return _dict_cache[lang].get(text) or text
+    d = _dict_cache[lang]
+    if d.get(text):
+        return d[text]
+    for pat, key in ((r"(.+) \((.+)\)", "{} ({{0}})"), (r"(.+?): (.+)", "{}: {{0}}")):   # "Server not reachable (TimeoutError)"
+        m = re.fullmatch(pat, text, re.S)
+        if m and d.get(key.format(m[1])):
+            return d[key.format(m[1])].replace("{0}", m[2])
+    return text
 
 
-KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "update"]
-DEFAULT_OFF = {"removed", "newspool"}   # new kinds that start switched off
+KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "room", "reader", "backup", "update"]
+DEFAULT_OFF = {"removed", "newspool", "minstock", "room"}   # new kinds that start switched off
+ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 
 def kinds() -> list:
-    k = _load().get("kinds")
-    return [x for x in k if x in KINDS] if isinstance(k, list) else [x for x in KINDS if x not in DEFAULT_OFF]
+    d = _load()
+    k, known = d.get("kinds"), d.get("known") or []       # known: the kinds there were when the choice was saved
+    if not isinstance(k, list):
+        return [x for x in KINDS if x not in DEFAULT_OFF]
+    return [x for x in KINDS if x in k or (x in ADDED_ON and x not in known)]
 
 
 def set_kinds(k: list) -> list:
     with _lock:
         d = _load()
         d["kinds"] = [x for x in KINDS if x in (k or [])]
+        d["known"] = KINDS
         _save(d)
     return d["kinds"]
 
@@ -247,15 +261,17 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         text = _tr(title).format(*[_tr(a) if isinstance(a, str) else a for a in (args or [])])
     except (IndexError, KeyError, ValueError):
         text = title
-    title, body = _split(kind, text, level, key)
-    url = "/#" + link[5:] if link.startswith("slot:") else "/"
+    title, body = _split(kind, settings.unit_text(text), level, key)
+    # #191: a tap on the push opens what the bell entry opens (spool, drying list); the page reads the part after "#"
+    url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
+           else "/#dry" if link.startswith("dry:") else "/")
     threading.Thread(target=send, args=(title, body, url, key, "high" if level in ("bad", "warn") else "normal"),
                      daemon=True, name="push").start()
 
 
 # symbol in front of the headline; the operating system already shows the app name next to it
 ICONS = {"finish": "✅", "failed": "❌", "pause": "⏸️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
-         "climate": "💧", "dry": "♨️", "update": "⬆️"}
+         "climate": "💧", "dry": "♨️", "minstock": "🛒", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
 
 
 def _split(kind: str, text: str, level: str = "info", key: str = "") -> tuple:

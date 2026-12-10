@@ -500,8 +500,8 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
         opened = it["first_used"] or (it["registered"] if pct is not None and pct < 98 else None)
         cur = conn.execute(
             "INSERT INTO spools (product_id, tray_uid, tag_uid, weight_g, status, slot_id, in_cabinet, note, price, "
-            "remain_pct, received_at, opened_at, import_ref, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now', 'localtime')))",
+            "remain_pct, received_at, opened_at, import_ref, not_ordered, created_at) "      # older stock, not a delivery
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, COALESCE(?, datetime('now', 'localtime')))",
             (pid, tray_uid, tag_uid, weight, "empty" if empty else "stored", slot, in_cab, _note(it, labels),
              round(it["price"], 2) if it["price"] is not None and 0 <= it["price"] < 10000 else None,
              pct, it["registered"], opened, REF.format(it["sid"]),

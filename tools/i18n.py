@@ -24,6 +24,11 @@ LOCALES = ROOT / "locales"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
+    "The option “Reset password” is still on in Home Assistant. Please switch it off under Settings › Apps › PixxelSpool › Configuration.",
+    "counts normally", "counts normally (humidity above the limit)", "counts half as fast (dry place)",
+    "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
+    "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",
+    "Check the desiccant: {0}", "Drying finished: {0}",
     "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",
     "{0} {1} · slot {2}", "{0} {1} · slot {2} · back", "Level", "Rod", "No reader found",
     "(switch set to HSU/UART?)", "Error {0}", "Labels", "Network backup:", "No response from the printer", "PN532 not responding ({0})", "Reserve", "Tag not readable (not a Bambu tag, or slipped)", "The place has been taken in the meantime", "all", "{0} g · {1} g left", "{0} labels · QR opens {1}", "{0} products from {1}",
@@ -38,11 +43,11 @@ EXTRA = [
     "No camera image",
     "PixxelSpool is not allowed to control Tailscale. Run this once on the Pi: sudo tailscale set --operator=$USER",
     "HTTPS is still off in your Tailscale account. At https://login.tailscale.com/admin/dns turn on MagicDNS and click “Enable HTTPS” under “HTTPS Certificates”, then try again.",
-    "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty",
+    "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty", "Network backup failed", "Network backup failed: {0}",
     "Spool taken out of the AMS (with its storage slot)", "Taken out of the AMS: {0} goes back to slot {1}",
     "Taken out of the AMS: {0} has no storage slot yet",
     "New Bambu Lab spool in the AMS", "New spool in the AMS: {0} in {1}. Add it to storage?",
-    "Humidity in storage", "Spools to dry", "New version", "Push works", "This is how PixxelSpool messages look.",
+    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Room air too bad", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
     "Downloading", "Checking", "Backing up the database", "Backing up the current version", "Installing dependencies",
     "Replacing files", "Restarting", "Update source not found (repository private or renamed?)",
     "GitHub reported too many requests. Please check again in an hour.", "GitHub responded with error {0}",
@@ -79,8 +84,11 @@ EXTRA = [
     "Print finished on {1}: {0}", "Print failed on {1}: {0}", "Print paused on {1}: {0}", "Printer error {0} ({2}): {1}",
     "Printer error {0} ({1}) – please check the printer", "Cabinet {0}: humidity {1} % (limit {2} %)",
     "Spool almost empty: {0} ({1} %), no spare in storage", "Drying recommended: {0}",
-    "Not put back yet: {0} belongs on slot {1}", "Tailscale is not answering. Open the Tailscale app, sign in there and check again.", "AMS humidity {0} % (limit {1} %) – check the desiccant",
+    "Not put back yet: {0} belongs on slot {1}", "Tailscale is not answering. Open the Tailscale app, sign in there and check again.", "{3}: humidity {0} % (limit {1} %) – check the desiccant",
     "Drying recommended for {1} spools: {0}",
+    "{2}, {3}: humidity {0} % (limit {1} %) – check the desiccant",
+    "Air the room: {0}", "Below the minimum stock: {0}", "{1} colors below the minimum stock: {0}",
+    "Last restart of the Home Assistant server", "Last restart of the Mac", "Last restart of the PC", "Last restart of the server",
 ]
 # Texts that stay the same in every language
 SKIP = {"%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",

@@ -157,6 +157,23 @@ def set_password(password: str) -> str:
     return code
 
 
+def ha_user_trusted(uid: str) -> bool:
+    """#194: Home Assistant user (id from the Supervisor's ingress headers) who signed in once in the sidebar."""
+    return bool(uid) and uid in (_load().get("ha_users") or [])
+
+
+def trust_ha_user(uid: str) -> None:
+    """Remember a Home Assistant user after a sign-in in the sidebar (no cookie there). A new password or turning it
+    off forgets all of them, like it signs out all other devices."""
+    if not uid:
+        return
+    with _lock:
+        data = _load()
+        if data and uid not in (data.get("ha_users") or []):
+            data["ha_users"] = (data.get("ha_users") or [])[-49:] + [uid]
+            _save(data)
+
+
 def new_recovery_code() -> str:
     code = _new_code()
     with _lock:

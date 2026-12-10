@@ -7,25 +7,33 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
-from datetime import date
+import time
+from datetime import date, datetime
 from typing import Callable, Optional
 
-from . import db, insights, push, settings
+from . import bambu, db, insights, push, settings
 
 log = logging.getLogger(__name__)
 
 KEEP_DAYS = 90
 CHECK_EVERY = 30        # seconds
+LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
+MORNING = 8             # what went wrong at night is reported from this hour on
+EVENING = 22            # no shopping hints after this hour
+MIN_EVERY = 600         # seconds between two looks at the minimum stock
+ROOM_MINUTES = 10       # the room air has to be bad for this long
 
 
-def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "") -> bool:
-    """Store a new notification. Returns False if the key already exists."""
+def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
+        push_too: bool = True) -> bool:
+    """Store a new notification. Returns False if the key already exists. push_too=False: only in the bell."""
     with db.session() as conn:
         cur = conn.execute("INSERT OR IGNORE INTO notices (kind, key, level, title, args, link) VALUES (?, ?, ?, ?, ?, ?)",
                            (kind, key, level, title, json.dumps(args or [], ensure_ascii=False), link))
         new = cur.rowcount > 0
-    if new:
+    if new and push_too:
         push.notify(kind, title, args, level, link, key)
     return new
 
@@ -70,6 +78,19 @@ def clear() -> None:
         conn.execute("UPDATE notices SET read = 1, hidden = 1")
 
 
+def _stamp() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def ams_hum_limit(trays: list) -> int:
+    """Highest good humidity for what is loaded in one AMS (the page has the same rule: amsHumLimit)."""
+    lim = 50
+    for t in trays:
+        m = f"{t.get('type') or ''} {t.get('sub') or ''}".upper()
+        lim = min(lim, 20 if re.search(r"\b(PA|PC|TPU|PVA|PPA)", m) else 30 if re.search(r"\b(PET|ABS|ASA|HIPS)", m) else 50)
+    return lim
+
+
 def _spool_name(sp: dict) -> str:
     return " ".join(x for x in (sp.get("line"), sp.get("name_de") or sp.get("color_name") or sp.get("name_en")) if x)
 
@@ -84,8 +105,12 @@ class Watcher(threading.Thread):
         super().__init__(daemon=True, name="notices")
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
         self._job_state: dict = {}
+        self._job_start: dict = {}
         self._wake = threading.Event()
         self._last_daily = None
+        self._fine: set = set()      # see _lasting()
+        self._room_since: Optional[float] = None
+        self._min_at = 0.0
 
     def run(self) -> None:
         while True:
@@ -106,7 +131,11 @@ class Watcher(threading.Thread):
         new |= self._climate()
         new |= self._returns()
         new |= self._ams_humidity()
+        new |= self._reader_battery()
+        new |= self._room()
+        new |= self._min_stock()
         new |= self._rollback()
+        new |= self._offsite()
         new |= self._setup()
         today = date.today().isoformat()
         if self._last_daily != today or new:
@@ -123,18 +152,26 @@ class Watcher(threading.Thread):
             return False
         from . import bambu
         j = bambu.job(b.snapshot())
-        st, task, name = j["state"], j["task"] or j["name"], j["name"] or "Druck"
+        from . import jobnames
+        st, task, raw = j["state"], j["task"] or j["name"], j["name"]
+        name = jobnames.shown(raw) or "Druck"     # #192: readable, or the name the user gave it
         pn = self.get_pname(pid)
         # with several printers the texts name the printer: "Print finished on {1}: {0}"
         on = (lambda tpl: tpl.replace(": {0}", " on {1}: {0}")) if pn else (lambda tpl: tpl)
         args = [name, pn] if pn else [name]
         new = False
         prev, self._job_state[pid] = self._job_state.get(pid), st
+        if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
+            self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
+        if task.startswith("local:"):
+            # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
+            # (statistics, and the notices "finished", "failed", "file not readable" of each print)
+            task += "@" + self._job_start.get(pid, "")
         if prev is not None and prev != st:
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
-                self._record(pid, task, name, st, j.get("progress") or 0)
+                self._record(pid, task, name, st, j.get("progress") or 0, raw)
             if st == "finish":
                 new |= add("print", f"finish:{task}", on("Print finished: {0}"), args, "ok")
             elif st == "failed":
@@ -153,21 +190,53 @@ class Watcher(threading.Thread):
             new |= add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], "url:" + m["url"])
         return new
 
-    def _record(self, pid: str, task: str, name: str, state: str, progress: float) -> None:
-        """Record the print with usage and cost for the statistics (amount per AMS slot from the print file)."""
-        from . import bambu, stats
+    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "") -> None:
+        """Record the print with usage and cost for the statistics (amount per AMS slot from the print file).
+        raw: the file name as the printer reports it; a project given to the running print (#192) is taken over."""
+        from . import bambu, jobnames, stats
         try:
             jv = self.get_job(pid) or {}
             rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g")}
                     for r in jv.get("rows") or []]
+            key = f"{task}|{date.today().isoformat()}"
+            # "copy": the print file was not readable, the amounts come from an earlier print of the same file
+            note = ("copy" if jv.get("from") else "") if rows else "file"
             with db.session() as conn:
-                new = stats.record_print(conn, f"{task}|{date.today().isoformat()}", name, state, rows, progress,
-                                         bambu.name_of(pid), "" if rows else "file")
-            if new and not rows:
-                add("print", f"nofile:{task}", "Print file of {0} could not be read: amounts unknown. "
-                    "Add them in Statistics › Recent prints.", [name], "warn", "view:statsview")
+                new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
+                                         raw, jobnames.get(raw).get("project", ""),
+                                         getattr(self.get_printers().get(pid), "total_min", None))
+            if new and note in ("file", "copy"):
+                threading.Thread(target=self._late, args=(pid, task, key, name, 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))),
+                                 daemon=True, name="late-print-file").start()
         except Exception as e:
             log.warning("Print not recorded for statistics: %s", e)
+
+    def _late(self, pid: str, task: str, key: str, name: str, share: float) -> None:
+        """A print recorded without amounts (or with those of an earlier print): read its file once more now that the
+        printer is idle; tell only if that fails."""
+        from . import stats
+        raw_task = task.split("@", 1)[0] if task.startswith("local:") else task
+        try:
+            for wait in LATE_WAITS:
+                time.sleep(wait)
+                b = self.get_printers().get(pid)
+                if not b or not b.read_late(raw_task):
+                    continue
+                jv = self.get_job(pid) or {}
+                rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g")}
+                        for r in jv.get("rows") or []]
+                if rows and (jv.get("task") or raw_task) == raw_task:
+                    with db.session() as conn:
+                        stats.fill_print(conn, key, rows, share)
+                    return
+        except Exception as e:
+            log.warning("Print file read after the print: %s", e)
+        with db.session() as conn:
+            r = conn.execute("SELECT note FROM prints WHERE task = ?", (key,)).fetchone()
+        if r and r["note"] == "file":      # not filled in by hand or removed meanwhile
+            if add("print", f"nofile:{task}", "Print file of {0} could not be read: amounts unknown. "
+                   "Add them in Statistics › Recent prints.", [name], "warn", "view:statsview"):
+                self.on_new()
 
     # --- filament check for the running print
     def _job(self, pid: str) -> bool:
@@ -223,28 +292,118 @@ class Watcher(threading.Thread):
                        [_spool_name(sp), sp.get("slot_id") or "–"], "info", f"spool:{sp['id']}")
         return new
 
-    # --- AMS humidity above the limit from the options (settings.ams_hum_max, off by default), once a day per printer
-    def _ams_humidity(self) -> bool:
-        lim = int(settings.load().get("ams_hum_max") or 0)
-        if not lim:
+    # something that lasts (too humid, battery low …): reported when it starts, again only after `days`, and at once when
+    # it was fine in between. `ok` tells the two apart, so a value that hovers around the limit does not report each time.
+    def _lasting(self, prefix: str, bad: bool, ok: bool, days: float) -> bool:
+        if ok:
+            self._fine.add(prefix)
+        if not bad:
             return False
-        new, today = False, date.today().isoformat()
-        for pid, b in self.get_printers().items():
+        if prefix not in self._fine:
+            with db.session() as conn:
+                if conn.execute("SELECT 1 FROM notices WHERE substr(key, 1, ?) = ? AND ts > datetime('now', 'localtime', ?)",
+                                (len(prefix) + 1, prefix + ":", f"-{int(days * 1440)} minutes")).fetchone():
+                    return False
+        self._fine.discard(prefix)
+        return True
+
+    # --- AMS humidity above the limit: from the options, or by the loaded material (settings.ams_hum_max = 0)
+    def _ams_humidity(self) -> bool:
+        st = settings.load()
+        if not st.get("ams_hum_on", True):
+            return False
+        new, fixed = False, int(st.get("ams_hum_max") or 0)
+        printers = self.get_printers()
+        for pid, b in printers.items():
             if not b or b.state.get("status") != "connected":
                 continue
-            hums = [t.get("humidity") for t in b.state.get("trays") or [] if isinstance(t.get("humidity"), (int, float))]
-            if hums and max(hums) > lim:
-                new |= add("climate", f"amshum:{pid}:{today}", "AMS humidity {0} % (limit {1} %) – check the desiccant",
-                           [round(max(hums)), lim], "warn", "view:printerview")
+            units: dict = {}
+            for t in b.state.get("trays") or []:
+                if t.get("ams"):
+                    units.setdefault(str(t.get("name") or "").split(" · ")[0], []).append(t)
+            for unit, ts in units.items():
+                hum = next((t["humidity"] for t in ts if isinstance(t.get("humidity"), (int, float))), None)
+                if hum is None:
+                    continue
+                lim = fixed or ams_hum_limit(ts)
+                if self._lasting(f"amshum:{pid}:{unit}", hum > lim, hum < lim - 2, 7):
+                    many = len(printers) > 1     # two printers: say which one
+                    new |= add("climate", f"amshum:{pid}:{unit}:{_stamp()}", "{2}, {3}: humidity {0} % (limit {1} %) – check the desiccant"
+                               if many else "{3}: humidity {0} % (limit {1} %) – check the desiccant",
+                               [round(hum), lim, bambu.name_of(pid), unit], "warn", "view:printerview")
         return new
+
+    # --- wireless reader: battery at or below the limit from the options
+    def _reader_battery(self) -> bool:
+        lim = int(settings.load().get("reader_low_pct") or 0)
+        if not lim:
+            return False
+        from . import wireless_reader
+        new = False
+        for r in wireless_reader.listing()["readers"]:
+            bat = r["battery"]
+            if bat is not None and self._lasting(f"wrbat:{r['id']}", bat <= lim and not r["charging"], bat > lim + 10 or r["charging"], 14):
+                new |= add("reader", f"wrbat:{r['id']}:{_stamp()}", "Reader battery low: {0} ({1} %)", [r["name"], bat], "warn", "opt:readertool")
+        return new
+
+    # --- #175: CO₂ or fine dust in the room above the limit for ROOM_MINUTES (a short peak says nothing)
+    def _room(self) -> bool:
+        ha = self.get_ha()
+        r = (ha.state.get("room") if ha else None) or {}
+        if not settings.load().get("room_notice", True) or not r:
+            self._room_since = None
+            return False
+        co2, pm, co2_max, pm_max = r.get("co2"), r.get("pm25"), r.get("co2_max", 1000), r.get("pm25_max", 25)
+        over = [x for x in (f"CO₂ {round(co2)} ppm" if co2 is not None and co2 > co2_max else "",
+                            f"PM2.5 {round(pm)} µg/m³" if pm is not None and pm > pm_max else "") if x]
+        if not over:
+            self._room_since = None
+        elif self._room_since is None:
+            self._room_since = time.time()
+        long_enough = bool(over) and time.time() - self._room_since >= ROOM_MINUTES * 60
+        fine = (co2 is None or co2 < co2_max * .9) and (pm is None or pm < pm_max * .9)
+        if not self._lasting("room", long_enough, fine, .25):
+            return False
+        return add("room", f"room:{_stamp()}", "Air the room: {0}", [" · ".join(over)], "warn", "view:storage")
+
+    # --- colors below their minimum stock that are not on the shopping list yet: once until there is a new spool of the color
+    def _min_stock(self) -> bool:
+        if not settings.load().get("min_notice", True) or not MORNING <= datetime.now().hour < EVENING \
+                or time.time() - self._min_at < MIN_EVERY:
+            return False
+        self._min_at = time.time()
+        fresh = []
+        with db.session() as conn:
+            for p in insights.all_insights(conn)["shopping"]["below_min"]:
+                last = conn.execute("SELECT MAX(id) FROM spools WHERE product_id = ?", (p["id"],)).fetchone()[0] or 0
+                key = f"min:{p['id']}:{last}:{p['want']}"
+                if conn.execute("INSERT OR IGNORE INTO notices (kind, key, level, title, args, read, hidden) "
+                                "VALUES ('minstock', ?, 'info', '', '[]', 1, 1)", (key,)).rowcount:     # remembered without an entry of its own
+                    fresh.append(p)
+        if not fresh:
+            return False
+        names = ", ".join(_spool_name(p) for p in fresh[:3]) + (" …" if len(fresh) > 3 else "")
+        return add("minstock", f"mingrp:{_stamp()}", "Below the minimum stock: {0}" if len(fresh) == 1 else "{1} colors below the minimum stock: {0}",
+                   [names, len(fresh)], "warn", "shop:")
 
     # --- stock: spools almost empty, drying recommended (once per spool)
     def _stock(self) -> bool:
         st = settings.load()
         with db.session() as conn:
+            done = insights.dryer_done(conn)
             low = insights.shopping(conn, st)["low"]
             dry = insights.drying(conn, st)
         new = False
+        for sp in done:     # F: the time in the dryer is over (it counts as dried today)
+            new |= add("dry", f"dryerdone:{sp['id']}:{sp['dryer_until']}", "Drying finished: {0}", [_spool_name(sp)], "ok", f"spool:{sp['id']}",
+                       push_too=False)   # no immediate action needed, so only in the bell
+        # E: check the desiccant of cans and boxes every x weeks (only in the bell and under Today, never as push)
+        for c in st.get("containers") or []:
+            if c.get("check_weeks"):
+                last = c.get("checked_at") or ""
+                due = not last or (date.today() - date.fromisoformat(last)).days >= c["check_weeks"] * 7
+                if due:
+                    new |= add("care", f"desiccant:{c['id']}:{last}", "Check the desiccant: {0}", [c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can")], "info", "opt:layouttool")
         for sp in low:
             new |= add("stock", f"low:{sp['id']}", "Spool almost empty: {0} ({1} %), no spare in storage",
                        [_spool_name(sp), round(sp["remain_pct"])], "warn", f"spool:{sp['id']}")
@@ -257,7 +416,8 @@ class Watcher(threading.Thread):
             names = ", ".join(_spool_name(sp) for sp in fresh[:3]) + (" …" if len(fresh) > 3 else "")
             new |= add("dry", f"drygrp:{date.today().isoformat()}:{fresh[0]['id']}",
                        "Drying recommended: {0}" if len(fresh) == 1 else "Drying recommended for {1} spools: {0}",
-                       [names, len(fresh)], "info", "view:storage")
+                       # #191: a tap opens the spool; several: the list "Drying recommended" in the storage
+                       [names, len(fresh)], "info", f"spool:{fresh[0]['id']}" if len(fresh) == 1 else "dry:")
         return new
 
 
@@ -266,6 +426,8 @@ class Watcher(threading.Thread):
         if not settings.load().get("update_check", True):
             return False
         from . import host, updater
+        if host.KIND == "haapp":      # Home Assistant shows app updates itself, once the app repository has them
+            return False
         info = updater.check()
         if not info.get("available"):
             return False
@@ -291,6 +453,20 @@ class Watcher(threading.Thread):
         return add("update", f"setup:{host.SETUP_LEVEL}",
                    "Please refresh the setup once: run ./install.sh again in the PixxelSpool folder on the Pi.", [],
                    "warn", "opt:updatetool")
+
+    # --- the nightly network backup failed: once, and again every week while it keeps failing. It runs at night, so
+    # the message waits for the morning
+    def _offsite(self) -> bool:
+        from . import offsite
+        f = offsite.failed()
+        if not f or datetime.now().hour < MORNING:
+            return False
+        try:
+            days = (datetime.fromisoformat(f["ts"]) - datetime.fromisoformat(f["since"])).days
+        except (KeyError, ValueError):
+            return False
+        return add("backup", f"offsite:{f['since']}:{days // 7}", "Network backup failed: {0}", [f.get("error") or "?"],
+                   "warn", "opt:offsitetool")
 
     # --- the update guard went back to the old version (guard.py)
     def _rollback(self) -> bool:

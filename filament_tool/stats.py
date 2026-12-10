@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import date, datetime, timedelta
+from typing import Optional
 
 from . import db
 from .brands import DEFAULT_NET_G
@@ -50,34 +51,49 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
 
 def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1) -> None:
     """Spools assigned by hand to the AMS (no Bambu tag): the AMS doesn't measure them, so the print uses them up here."""
-    from .logic import use_grams
+    from .logic import get_spool, use_grams
     for d in detail:
         if d.get("spool_id") and (d.get("grams") or 0) > 0 and conn.execute(
                 "SELECT 1 FROM spools WHERE id = ? AND ams_bound = 1", (d["spool_id"],)).fetchone():
             if sign > 0:
                 use_grams(conn, d["spool_id"], d["grams"])
             else:   # amounts changed by hand: give back what was booked before
-                s = conn.execute("SELECT remain_pct, weight_g, (SELECT net_g FROM products WHERE id = product_id) AS net_g "
-                                 "FROM spools WHERE id = ?", (d["spool_id"],)).fetchone()
-                if s and s["remain_pct"] is not None:
+                s = get_spool(conn, d["spool_id"])
+                if s["remain_pct"] is not None:
                     net = float(s["weight_g"] or s["net_g"] or 1000)
                     conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?",
                                  (round(min(100.0, float(s["remain_pct"]) + d["grams"] * 100 / net), 1), d["spool_id"]))
 
 
 def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, rows: list, progress: float = 100,
-                 printer: str = "", note: str = "") -> bool:
+                 printer: str = "", note: str = "", file: str = "", project: str = "",
+                 minutes: Optional[float] = None) -> bool:
     """Record a finished or failed print once per task.
 
     rows: [{spool_id, slot, grams}] with the full amount from the print file; a failed print is scaled by progress.
-    note: "file" when the print file could not be read (no amounts).
+    note: "file" when the print file could not be read (no amounts). minutes: duration of the whole print, as announced.
     """
     if not task or conn.execute("SELECT 1 FROM prints WHERE task = ?", (task,)).fetchone():
         return False
     share = 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))
     detail, grams, cost = _book(conn, rows, share)
-    conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                 (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None))
+    conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                 (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes))
+    _use_bound(conn, detail)
+    return True
+
+
+def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1.0) -> bool:
+    """Amounts for a print recorded without them (note "file") or with those of an earlier print ("copy"), read from
+    its print file after the print."""
+    r = conn.execute("SELECT id, detail FROM prints WHERE task = ? AND note IN ('file', 'copy')", (task,)).fetchone()
+    if not r:
+        return False
+    _use_bound(conn, json.loads(r["detail"] or "[]"), -1)
+    detail, grams, cost = _book(conn, rows, share)
+    conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = NULL WHERE id = ?",
+                 (json.dumps(detail), grams, cost, r["id"]))
     _use_bound(conn, detail)
     return True
 
@@ -148,13 +164,26 @@ def _named(conn: sqlite3.Connection, detail: list) -> list:
     return out
 
 
-def prints_of(conn: sqlite3.Connection, month: str) -> list:
-    """Recorded prints of one month (YYYY-MM), newest first."""
+def _first_printer() -> str:
+    """Name of the first printer: prints recorded before PixxelSpool knew printer names belong to it."""
+    from . import bambu
+    return bambu.name_of("p1") if bambu.printers() else ""
+
+
+def _pf(printer: str) -> tuple:
+    """two printers: SQL condition and parameters for the printer filter of the statistics ("" = all printers)."""
+    if not printer:
+        return "", ()
+    return " AND COALESCE(printer, ?) = ?", (_first_printer(), printer)
+
+
+def prints_of(conn: sqlite3.Connection, month: str, printer: str = "") -> list:
+    """Recorded prints of one month (YYYY-MM), newest first; printer = only that printer's."""
     if len(month) != 7 or month[4] != "-" or not (month[:4] + month[5:]).isdigit():
         return []
-    out = []
-    for r in conn.execute("SELECT * FROM prints WHERE substr(ts, 1, 7) = ? ORDER BY ts DESC, id DESC", (month,)).fetchall():
-        p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note")}
+    out, (w, a) = [], _pf(printer)
+    for r in conn.execute("SELECT * FROM prints WHERE substr(ts, 1, 7) = ?" + w + " ORDER BY ts DESC, id DESC", (month, *a)).fetchall():
+        p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer")}
         try:
             p["detail"] = _named(conn, json.loads(r["detail"] or "[]"))
         except ValueError:
@@ -189,13 +218,14 @@ def price_history(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999") 
                   key=lambda b: -(len(b["points"]) + len(b["refill_points"])))
 
 
-def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999") -> list:
+def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", printer: str = "") -> list:
     """All projects with their prints counted together, newest first. cost is None if a print has no cost."""
+    w, a = _pf(printer)
     return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None and not r["unknown"] else None,
              "first": r["first"], "last": r["last"]}
             for r in conn.execute("SELECT project, COUNT(*) AS n, SUM(grams) AS g, SUM(cost) AS c, "
                                   "SUM(CASE WHEN cost IS NULL THEN 1 ELSE 0 END) AS unknown, MIN(ts) AS first, MAX(ts) AS last "
-                                  "FROM prints WHERE project IS NOT NULL AND ts >= ? AND ts <= ? GROUP BY project ORDER BY MAX(ts) DESC", (lo, hi))]
+                                  "FROM prints WHERE project IS NOT NULL AND ts >= ? AND ts <= ?" + w + " GROUP BY project ORDER BY MAX(ts) DESC", (lo, hi, *a))]
 
 
 def delete_print(conn: sqlite3.Connection, print_id: int) -> bool:
@@ -238,9 +268,11 @@ def _month_span(first: str, last: str) -> list:
     return out
 
 
-def overview(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
+def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str = "") -> dict:
     """Data for the statistics tab: stock (now), and for the chosen time range (#86; default the last 12 months)
-    usage/cost/spending per month, recent prints and totals."""
+    usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only
+    (stock and spending belong to no printer)."""
+    w, a = _pf(printer)
     custom = bool(_day(frm) or _day(to))
     frm, to = period(frm, to)
     lo, hi = frm or "0000-00-00", to + " 99"      # prints.ts is "YYYY-MM-DD HH:MM:SS"
@@ -271,7 +303,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
     span = _month_span(max(start, frm[:7]) if frm else start, to[:7]) if custom else [m for m in _months() if m >= start]
     months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0} for m in span}
     for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COALESCE(SUM(grams), 0) AS g, COALESCE(SUM(cost), 0) AS c "
-                          "FROM prints WHERE ts >= ? AND ts <= ? GROUP BY m", (lo, hi)):
+                          "FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
         if r["m"] in months:
             months[r["m"]]["grams"] += r["g"]
             months[r["m"]]["cost"] += r["c"]
@@ -281,14 +313,14 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
         m, p = d[:7], _price(s)
         if m in months and p is not None and lo <= d <= hi:
             months[m]["spent"] += p
-    for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COUNT(*) AS n FROM prints WHERE ts >= ? AND ts <= ? GROUP BY m", (lo, hi)):
+    for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COUNT(*) AS n FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
         if r["m"] in months:
             months[r["m"]]["prints"] = r["n"]
     for m in months.values():
         for k in ("grams", "cost", "spent"):
             m[k] = round(m[k], 2 if k != "grams" else 0)
     prints = []
-    for r in conn.execute("SELECT * FROM prints WHERE ts >= ? AND ts <= ? ORDER BY id DESC LIMIT ?", (lo, hi, 100 if custom else 30)):
+    for r in conn.execute("SELECT * FROM prints WHERE ts >= ? AND ts <= ?" + w + " ORDER BY id DESC LIMIT ?", (lo, hi, *a, 100 if custom else 30)):
         p = dict(r)
         try:
             p["detail"] = _named(conn, json.loads(p["detail"] or "[]"))
@@ -296,10 +328,9 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
             p["detail"] = []
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "
-                       "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok FROM prints WHERE ts >= ? AND ts <= ?", (lo, hi)).fetchone()
+                       "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
     # per printer (prints without a printer belong to the first one)
-    from . import bambu
-    first = bambu.name_of("p1") if bambu.printers() else ""
+    first = _first_printer()
     by_printer: dict = {}
     for r in conn.execute("SELECT printer, COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c FROM prints WHERE ts >= ? AND ts <= ? GROUP BY printer", (lo, hi)):
         name = r["printer"] or first or "–"
@@ -320,12 +351,15 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
         "prints": prints,
         "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "cost": round(tot["c"], 2) if tot["c"] is not None else None},
         "used_month": round(used30),
-        "projects": projects(conn, lo, hi),
+        "projects": projects(conn, lo, hi, printer),
         "price_history": price_history(conn, lo, hi),
         "range": {"from": frm, "to": to, "custom": custom},
         "this_month": dict(conn.execute("SELECT COUNT(*) AS prints, COALESCE(SUM(grams), 0) AS grams, SUM(cost) AS cost FROM prints "
-                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')").fetchone()),
-        "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost FROM prints").fetchone()),
+                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')" + w, a).fetchone()),
+        "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost FROM prints WHERE 1" + w, a).fetchone()),
+        # two printers: printers that printed anything (for the filter), the first one also for prints without a name
+        "printers": sorted({r[0] or first for r in conn.execute("SELECT DISTINCT printer FROM prints")} - {""}),
+        "printer": printer,
         "by_printer": sorted(({**b, "grams": round(b["grams"])} for b in by_printer.values()), key=lambda b: -b["grams"])
         if len(by_printer) > 1 else [],
     }

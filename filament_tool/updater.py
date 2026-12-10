@@ -140,6 +140,11 @@ def _notes_floor(low: tuple, version: str) -> tuple:
     return min(low, floor) if floor else low
 
 
+def _cut(text: str, limit: int = 60000) -> str:
+    """Release notes, at most `limit` characters, ending with a whole line."""
+    return text if len(text) <= limit else text[:limit].rsplit("\n", 1)[0]
+
+
 def _notes(tag: str, current: tuple) -> str:
     """CHANGELOG sections of the new version that are newer than the running one."""
     current = _notes_floor(current, tag)
@@ -154,7 +159,7 @@ def _notes(tag: str, current: tuple) -> str:
             keep = (_ver(m.group(1)) or (0,)) > current
         if keep:
             out.append(line)
-    return "\n".join(out).strip()[:12000]
+    return _cut("\n".join(out).strip())
 
 
 def local_notes(since: str) -> str:
@@ -177,7 +182,7 @@ def local_notes(since: str) -> str:
             keep = low < v <= cur
         if keep:
             out.append(line)
-    return "\n".join(out).strip()[:12000]
+    return _cut("\n".join(out).strip())
 
 
 def local_versions() -> list:
@@ -234,6 +239,7 @@ def _run_git(tag: str, restart, auto: bool = False) -> None:
             _requirements(WORK)
         _phase("Replacing files")
         _git("-c", "advice.detachedHead=false", "checkout", "--quiet", tag)
+        db.for_older_version(_ver(ver))
         shutil.rmtree(WORK, ignore_errors=True)
         _finish(ver, restart, "git", auto)
     except Exception as e:
@@ -403,6 +409,7 @@ def _backup_db(label: str) -> None:
         dst.close()
     finally:
         src.close()
+    db._keep_settings(target)
 
 
 def _save_current() -> None:
@@ -486,6 +493,7 @@ def _run(source: str, label: str, restart, auto: bool = False) -> None:
         _requirements(src)
         _phase("Replacing files")
         _swap(src)
+        db.for_older_version(_ver(ver))
         shutil.rmtree(WORK, ignore_errors=True)
         _finish(ver, restart, "copy" if source == "github" else "", auto)
     except Exception as e:
@@ -504,6 +512,10 @@ def start(target: str, restart, auto: bool = False) -> dict:
         raise ValueError("On the Mac please download the new version and replace the app")
     if host.KIND == "docker":
         raise ValueError("In Docker please pull the new image: docker compose pull && docker compose up -d")
+    if host.KIND == "haapp":
+        raise ValueError("Updates come through Home Assistant: Settings › Apps › PixxelSpool")
+    if not host.SELF_UPDATE:
+        raise ValueError("Updates are not possible here")
     if target == "latest":
         info = check(force=True)
         if info.get("error"):

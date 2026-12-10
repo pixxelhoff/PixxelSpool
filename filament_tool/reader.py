@@ -322,16 +322,67 @@ class PN532Backend:
 USB_UART_VIDS = {0x1A86, 0x10C4, 0x0403, 0x067B}
 HSU_WAKEUP = b"\x55\x55" + b"\x00" * 14
 
+# Radio sticks for Zigbee, Thread/Matter and Z-Wave use the same USB-serial chips. Opening such a port and sending
+# the PN532 wake-up to it can reset the stick and take Zigbee or Thread down in Home Assistant, Zigbee2MQTT or an
+# OpenThread border router, so "auto" never touches them. A port set in the options (pn532_port) is still used.
+# Matched against the product, manufacturer and /dev/serial/by-id names, e.g.
+# usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_…, usb-SONOFF_SONOFF_Dongle_Plus_MG24_…, usb-Nabu_Casa_SkyConnect_v1.0_…
+_W = r"(?<![a-z0-9]){}(?![a-z0-9])"      # a whole word; "_" counts as a separator (by-id names use it instead of spaces)
+_RADIO_STICK = re.compile("|".join(
+    [r"zigbee", r"z-?wave", r"openthread", r"sonoff", r"itead", r"zbdongle", r"dongle[ _-]?plus", r"skyconnect",
+     r"sky[ _-]connect", r"connect[ _-]zbt", r"nabu[ _-]?casa", r"conbee", r"raspbee", r"dresden", r"deconz", r"slzb",
+     r"smlight", r"z-?stack", r"electrolama", r"cc2531", r"cc2538", r"cc26\d\d", r"cc13\d\d", r"efr32", r"zooz",
+     r"aeotec", r"husbzb", r"xbee", r"rfxtrx", r"rfxcom", r"enocean", r"nrf52"]
+    + [_W.format(w) for w in (r"thread", r"matter", r"mg2[14]", r"zbt-?\d", r"zzh", r"ezsp", r"ember")]), re.I)
+_skipped: set = set()     # radio sticks already logged, so the log does not repeat them on every probe
+
+
+def _by_id_names() -> dict:
+    """Real device path -> its names under /dev/serial/by-id (Linux). They carry the product name of the stick."""
+    out: dict = {}
+    base = "/dev/serial/by-id"
+    try:
+        for name in os.listdir(base):
+            out.setdefault(os.path.realpath(os.path.join(base, name)), []).append(name)
+    except OSError:
+        pass
+    return out
+
+
+def is_radio_stick(port, by_id: Optional[dict] = None) -> bool:
+    """True for a Zigbee/Thread/Z-Wave stick (a list_ports entry), which must not be probed for a PN532."""
+    parts = [getattr(port, k, None) for k in ("description", "manufacturer", "product", "interface", "hwid")]
+    parts += (by_id or {}).get(os.path.realpath(port.device), [])
+    return bool(_RADIO_STICK.search(" ".join(str(p) for p in parts if p)))
+
 
 def serial_ports(configured: str = "") -> list:
-    """Serial ports that may hold a PN532: the configured one, else USB-UART adapters."""
+    """Serial ports that may hold a PN532: the configured one, else USB-UART adapters that are no radio stick."""
     if configured:
         return [configured]
+    from . import host
+    if host.HAAPP:          # a Home Assistant server is where radio sticks live, also ones with plain chip names
+        if "haapp" not in _skipped:
+            _skipped.add("haapp")
+            log.info("Home Assistant app: no automatic search for a PN532 on USB serial ports")
+        return []
     try:
         from serial.tools import list_ports
     except ImportError:
         return []
-    return [p.device for p in list_ports.comports() if p.vid in USB_UART_VIDS]
+    by_id = _by_id_names()
+    out = []
+    for p in list_ports.comports():
+        if p.vid not in USB_UART_VIDS:
+            continue
+        if is_radio_stick(p, by_id):
+            if p.device not in _skipped:
+                _skipped.add(p.device)
+                log.info("Not probing %s for a PN532: looks like a Zigbee/Thread/Z-Wave stick (%s)", p.device,
+                         p.product or p.description or "")
+            continue
+        out.append(p.device)
+    return out
 
 
 class PN532Serial(PN532I2C):

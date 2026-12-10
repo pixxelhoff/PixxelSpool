@@ -1,7 +1,7 @@
 # Wireless NFC reader – ESPHome version
 
 A small battery reader that reads a spool tag itself and sends it to PixxelSpool over Wi-Fi. It works next to a
-reader on a cable. **Experimental (β).** Built with [ESPHome](https://esphome.io): the whole setup is one readable
+reader on a cable. Built with [ESPHome](https://esphome.io): the whole setup is one readable
 YAML file plus one small component (`components/bambu_pn532`) that opens Bambu Lab spool tags. Tested on a XIAO
 ESP32-C3 with a PN532 V3 over I2C (pairing, Bambu spools, battery) and on an ESP32 DevKitC on a power supply.
 
@@ -36,7 +36,7 @@ Plain ESP32 dev board (ESP32 DevKitC / NodeMCU-32S with CP2102): `pixxelspool-re
 SCL -> GPIO22, button = the BOOT button (GPIO0), buzzer GPIO25. No battery: its page shows no battery values and it
 never goes to sleep. The browser installer offers the right firmware for both chips.
 
-`pixxelspool-reader-bt.yaml` (experimental): the DevKitC variant plus an ESPHome **Bluetooth proxy** for Home
+`pixxelspool-reader-bt.yaml`: the DevKitC variant plus an ESPHome **Bluetooth proxy** for Home
 Assistant. Only for a reader on a power supply, the proxy has to stay awake. The installer has its own button for it.
 
 Wiring diagrams for both boards (German and English): on the installer page, section "Parts and wiring".

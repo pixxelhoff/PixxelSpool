@@ -1,4 +1,5 @@
-"""Camera image of the Bambu printer (X1/H2 series: RTSPS on port 322) as small JPEG frames.
+"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A1/P1 series (#190)
+as single JPEG pictures over TLS on port 6000 (about one per second, passed on as they come, no PyAV needed).
 
 Only runs while someone is watching: every call to latest() keeps the stream alive, after IDLE seconds without
 viewers the connection to the printer is closed. Two modes:
@@ -32,6 +33,15 @@ HD_IDLE = 6  # seconds without a full-resolution viewer before those frames are 
 
 def available() -> bool:
     return av is not None
+
+
+JPEG_MODELS = ("A1", "A1 mini", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
+JPEG_PORT = 6000
+
+
+def jpeg_camera(cfg: Optional[dict]) -> bool:
+    from .bambu import model_name
+    return model_name((cfg or {}).get("serial") or "") in JPEG_MODELS
 
 
 class Camera:
@@ -81,12 +91,13 @@ class Camera:
     def _run(self) -> None:
         while time.time() - self._seen < IDLE:
             cfg, mode = self.get_cfg(), self.get_mode()
-            if not available():
-                return self._set("error", "PyAV missing (pip install av)")
             if not cfg or mode not in ("eco", "smooth", "max"):
                 return self._set("off")
+            jpeg = jpeg_camera(cfg)
+            if not jpeg and not available():
+                return self._set("error", "PyAV missing (pip install av)")
             try:
-                self._stream(cfg, mode)
+                (self._stream_jpeg if jpeg else self._stream)(cfg, mode)
             except Exception as e:  # connection error: wait a little and retry
                 msg = str(e).replace(cfg["code"], "***")
                 self._set("error", msg[:160] or type(e).__name__)
@@ -154,6 +165,51 @@ class Camera:
                     self._set("on")
         finally:
             ct.close()
+
+
+    def _stream_jpeg(self, cfg: dict, mode: str) -> None:
+        """#190: A1/P1 camera. After a 80-byte login (user bblp, the access code) the printer sends pictures one after
+        another, each with a 16-byte head whose first 4 bytes (little endian) are its length. They are passed on as
+        they are (the preview and the large window get the same picture); the modes don't change anything here."""
+        import socket
+        import ssl
+        import struct
+        self._set("starting")
+        ctx = ssl.create_default_context()
+        ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE    # the printer's own certificate
+        raw = socket.create_connection((cfg["ip"], JPEG_PORT), timeout=10)
+        s = ctx.wrap_socket(raw, server_hostname=cfg["ip"])
+        try:
+            s.sendall(struct.pack("<IIII", 0x40, 0x3000, 0, 0) + b"bblp".ljust(32, b"\0")
+                      + str(cfg["code"]).encode()[:32].ljust(32, b"\0"))
+            s.settimeout(15)
+
+            def recv(n: int) -> bytes:
+                buf = bytearray()
+                while len(buf) < n:
+                    chunk = s.recv(min(65536, n - len(buf)))
+                    if not chunk:
+                        raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
+                    buf += chunk
+                return bytes(buf)
+
+            while True:
+                if time.time() - self._seen > IDLE or self.get_mode() != mode or self.get_cfg() != cfg:
+                    return
+                size = struct.unpack("<I", recv(16)[:4])[0]
+                if not 0 < size < 8_000_000:
+                    raise ValueError("Unexpected camera data from the printer")
+                jpg = recv(size)
+                if not jpg.startswith(b"\xff\xd8"):
+                    continue
+                with self._new:
+                    self.frame, self.seq = jpg, self.seq + 1
+                    self.frame_hd, self.seq_hd = jpg, self.seq_hd + 1
+                    self._new.notify_all()
+                if self.status != "on":
+                    self._set("on")
+        finally:
+            s.close()
 
 
 class _Jpeg:

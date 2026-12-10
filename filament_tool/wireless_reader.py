@@ -33,7 +33,7 @@ CODE_TRIES = 5              # wrong codes in a row before the current code is dr
 ONLINE_SECONDS = 75         # a reader counts as online this long after its last hello or scan (hello every 30 s)
 SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))   # default idle minutes before a reader sleeps (env: tests)
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
-LOW_BATTERY = 20            # % at or below which "Today" warns (unless the reader is charging)
+LOW_BATTERY = 20            # % at or below which "Today" warns while the notice is off (settings.reader_low_pct = 0)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
 FW_LATEST = "0.5.3-esphome"
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
@@ -407,8 +407,10 @@ def summary() -> dict:
     # #104: no reader with a battery awake: the lowest last known value, shown greyed out
     old = [r["battery"] for r in rs if r["battery"] is not None]
     # last known battery, also of sleeping readers: a reader that went to sleep almost empty should still warn
+    from . import settings
+    limit = int(settings.load().get("reader_low_pct") or LOW_BATTERY)
     low = [{"id": r["id"], "name": r["name"], "battery": r["battery"]} for r in rs
-           if r["battery"] is not None and r["battery"] <= LOW_BATTERY and not r["charging"]]
+           if r["battery"] is not None and r["battery"] <= limit and not r["charging"]]
     # #126: offline readers that are set to sleep are asleep, the others are really gone (unplugged)
     return {"paired": len(rs), "online": len(on), "asleep": sum(1 for r in rs if r["asleep"]),
             "offline": sum(1 for r in rs if not r["online"] and not r["asleep"]),

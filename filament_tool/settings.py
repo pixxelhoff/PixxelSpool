@@ -2,14 +2,21 @@
 from __future__ import annotations
 
 import copy
+import functools
 import json
+import logging
+import os
 import re
+import sqlite3
 import threading
+import time
 from typing import Optional
 
 from . import __version__, db
 
 PATH = db.DATA_DIR / "settings.json"
+
+
 DEFAULTS = {
     "cabinets": db.DEFAULT_CABINETS,
     # #174/beta.18: reserves, each on its own: [{"key", "code", "name", "areas", "dry", "cab"}]; "cab" = key of the storage
@@ -18,10 +25,15 @@ DEFAULTS = {
     # letters in slot codes: {"res": reserve prefix, "back": back row, "front": front row}; fixed when the storage is
     # first saved (printed labels carry them). None: German (Ü/H/V) once set up, else by the chosen language
     "slot_letters": None,
+    "app_version": "",        # the version that ran on this data last
     "tips_seen": [],          # one-time notes already shown (on any device), e.g. "reserves"
     "low_remain_pct": 5,
     "tight_pct": 15,          # print check: "tight" when less than the need plus this many percent is left
-    "ams_hum_max": 0,         # AMS humidity limit in % (0 = by the loaded material); above it a notice once a day
+    "ams_hum_max": 0,         # AMS humidity limit in % (0 = by the loaded material)
+    "ams_hum_on": True,       # notice when an AMS is above that limit
+    "reader_low_pct": 20,     # wireless reader: notice (and "Today") at or below this battery level (0 = no notice)
+    "min_notice": True,       # notice when a color falls below its minimum stock
+    "room_notice": True,      # #175: notice when CO₂ or fine dust in the room stay above their limit
     "return_min": 0,          # remind after this many minutes that a spool taken out of the AMS is not back yet (0 = off)
     "min_stock_all": 0,       # minimum spools for every color you own (0 = off); min_stock per color wins
     "backup_keep_days": 30,
@@ -48,6 +60,9 @@ DEFAULTS = {
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
     "fit_warn": True,
     "show_reach": True,       # beta.19: "Lasts about …" for a color from the recent usage (spool card, shopping list)
+    "color_order": "hue",     # colors within a line on the levels: "hue" (light to dark, around the wheel) or "number" (Bambu no.)
+    "ams_frees": False,       # spools in the AMS give their storage slot free; back out of the AMS they get a slot proposed
+    "containers": [],         # cans, boxes, vacuum bags: see clean_containers()
     "space_warn": True,       # beta.18: after an order, say when the storage has too few free slots for the new colors
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
     "bulk": {"on": False, "per": "all", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
@@ -61,9 +76,16 @@ DEFAULTS = {
     "currency": "€",
     "date_fmt": "auto",       # auto (by language) | dmy. | dmy/ | mdy/ | ymd-
     "time_fmt": "auto",       # auto (by language) | 24 | 12
+    "country": "",            # ISO code of the country ("" = not chosen yet); suggests the values below, each can be changed
+    "store": "eu",            # Bambu Lab store for shop links: us ca eu uk au jp kr asia mx
+    "weight_unit": "g",       # g (g/kg) | oz (oz/lb); only shown and typed in like that, stored in grams
+    "temp_unit": "c",         # c | f; stored in °C
+    "decimal": "auto",        # auto (by language) | , | .
+    "paper": "a4",            # paper of the label sheets: a4 | letter
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
+    "credits_used_before": 0, # credits redeemed in orders that are not recorded here
     "parcels": [],            # #71: parcels of an order: [{"id", "order", "carrier", "tracking", "date"}]; shop_list entries point to one
     "min_stock": {},          # minimum number of spools per color: {"product id": n}; below it the color goes on the shopping list
     "shop_prices": "",        # date of the Bambu shop prices filled in as standard prices ("" = not yet)
@@ -71,15 +93,145 @@ DEFAULTS = {
     "donate_done": False,     # donation note shown (keys renamed in 1.1.0-beta.2, so it comes once more)
 }
 DONATE_AFTER_MIN = 120        # the donation note appears once after two hours of use
-_lock = threading.Lock()
+_lock = threading.RLock()      # held while settings are read, changed and written again (see changes())
+_log = logging.getLogger("settings")
+
+
+def changes(fn):
+    """For functions that read the settings, change them and save them: one after another, so that two devices saving at
+    the same moment don't undo each other (an order just recorded was gone). With a database connection the write lock
+    of the database comes first, always in this order: nobody waits for the other."""
+    @functools.wraps(fn)
+    def run(*a, **kw):
+        conn = a[0] if a and isinstance(a[0], sqlite3.Connection) else None
+        if conn is not None and not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        with _lock:
+            return fn(*a, **kw)
+    return run
+
+
+def _store(cur: dict) -> None:
+    """Write the settings in one step: a power cut while saving must never leave half a file (the storages, orders and
+    credits live here), and another thread never reads one."""
+    PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PATH.with_name("settings.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(cur, ensure_ascii=False, indent=2))
+        f.flush()
+        os.fsync(f.fileno())
+    for n in range(20):
+        try:
+            os.replace(tmp, PATH)
+            return
+        except PermissionError:         # Windows: another thread is reading the file right now
+            if n == 19:
+                raise
+            time.sleep(0.02)
+
+
+def _read() -> dict:
+    """The stored settings. A damaged file (older versions could leave one after a power cut) is replaced by the newest
+    copy kept with the backups, instead of starting with an empty storage."""
+    for n in range(20):
+        try:
+            text = PATH.read_text(encoding="utf-8")
+            break
+        except FileNotFoundError:
+            return {}
+        except UnicodeDecodeError:
+            text = ""
+            break
+        except PermissionError:         # Windows: the file is being replaced, or a virus scanner holds it for a moment.
+            if n == 19:                 # Never go on as if there were no settings: the next save would write them empty
+                raise
+            time.sleep(0.02)
+    try:
+        data = json.loads(text)
+        if isinstance(data, dict):
+            return data
+    except ValueError:
+        pass
+    for p in sorted((db.DATA_DIR / "backups").glob("inventory-*-settings.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and data:
+            _log.warning("settings.json is damaged, using the copy from %s", p.name)
+            try:
+                os.replace(PATH, PATH.with_name("settings.damaged.json"))
+                _store(data)
+            except OSError as e:
+                _log.warning("settings.json not repaired: %s", e)
+            return data
+    _log.warning("settings.json is damaged and there is no copy of it")
+    return {}
+
+
+def _bad(what: str) -> ValueError:
+    """Only for the log: the page shows "The settings in the backup are damaged"."""
+    return ValueError(what)
+
+
+def check(blob: bytes) -> dict:
+    """The settings of a backup, looked through before they replace anything: PixxelSpool would not start any more with
+    storages it can't read. Raises ValueError when they are unusable; a single odd value falls back to its default."""
+    data = json.loads(blob)
+    if not isinstance(data, dict):
+        raise _bad("settings")
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    for k, dflt in DEFAULTS.items():
+        v = data.get(k)
+        if v is None or dflt is None or type(v) is type(dflt) or number(v) and number(dflt):
+            continue
+        if isinstance(dflt, (list, dict)):
+            raise _bad(k)
+        data.pop(k)
+    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers"):
+        if not all(isinstance(x, dict) for x in data.get(k) or []):
+            raise _bad(k)
+    for c in list(data.get("cabinets") or []) + list(data.get("reserves") or []):
+        if not re.fullmatch(r"[^\W\d_]{1,6}", str(c.get("code") or "")) or not re.fullmatch(r"[\w-]{1,24}", str(c.get("key") or "")):
+            raise _bad("storage code")
+        for k, hi in (("rows", 100), ("per_row", 100), ("areas", 100), ("shelves", 100)):
+            if k in c and not (isinstance(c[k], int) and 0 <= c[k] <= hi):
+                raise _bad(k)
+    if any(not isinstance(c.get("rows"), int) or not isinstance(c.get("per_row"), int) for c in data.get("cabinets") or []):
+        raise _bad("storage size")
+    if "cabinets" in data and not data["cabinets"]:
+        raise _bad("cabinets")
+    if any(not str(e.get("id", "")).isdigit() for e in data.get("shop_list") or []):
+        raise _bad("shop_list")
+    if "containers" in data:
+        data["containers"] = clean_containers(data["containers"])
+    if data.get("min_stock"):
+        data["min_stock"] = {k: v for k, v in data["min_stock"].items() if str(k).isdigit() and isinstance(v, int)}
+    let = data.get("slot_letters")
+    if let and not all(re.fullmatch(r"[^\W\d_]{1,2}", str(x)) for x in let.values()):
+        data.pop("slot_letters")
+    return data
+
+
+def restore(blob: bytes) -> None:
+    """Take over the settings file of a backup."""
+    data = check(blob)
+    with _lock:
+        _store(data)
+
+
+def note_version(version: str) -> None:
+    """Remember which version ran on this data last (main.startup backs up before another one touches it)."""
+    with _lock:
+        cur = load()
+        if cur.get("app_version") != version:
+            cur["app_version"] = version
+            _store(cur)
 
 
 def load() -> dict:
     """Settings merged over DEFAULTS (missing keys get their default)."""
-    try:
-        data = json.loads(PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        data = {}
+    data = _read()
     out = copy.deepcopy(DEFAULTS)
     if "update_channel" not in data and data.get("update_pre"):
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
@@ -94,10 +246,11 @@ def load() -> dict:
         out["pre_auto"] = True
     if out["update_channel"] not in ("off", "beta", "alpha"):
         out["update_channel"] = "off"
+    _migrate_mats(out)
     return out
 
 
-UNITS = ("rod", "level")
+UNITS = ("rod", "level", "box")
 # Ü (Überlauf), H (hinten), V (vorne) mean nothing outside German. "RE" is not a valid storage code then, the
 # reserve slots (RE-S1) would start like the slots of such a storage (RE-1-1).
 SLOT_LETTERS = {"de": {"res": "Ü", "back": "H", "front": "V"},
@@ -153,7 +306,7 @@ def store_slot_letters(letters: dict) -> None:
     with _lock:
         cur = load()
         cur["slot_letters"] = dict(letters)
-        PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        _store(cur)
 
 
 def fix_slot_letters() -> dict:
@@ -162,9 +315,49 @@ def fix_slot_letters() -> dict:
         cur = load()
         if not (isinstance(cur.get("slot_letters"), dict) and cur["slot_letters"].get("res")):
             cur["slot_letters"] = dict(slot_letters(cur))
-            PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+            _store(cur)
         return cur["slot_letters"]
 LANGS = ("de", "en", "es")
+
+
+# the 9 Bambu Lab online stores (shop links and label QR codes lead there)
+STORES = ("us", "ca", "eu", "uk", "au", "jp", "kr", "asia", "mx")
+
+
+def store_url(q: str) -> str:
+    """Search page of the chosen Bambu Lab store."""
+    from urllib.parse import quote
+    st = load().get("store") or "eu"
+    return f"https://{st if st in STORES else 'eu'}.store.bambulab.com/search?q=" + quote(q)
+
+
+def decimal_sep() -> str:
+    d = load().get("decimal")
+    return d if d in (",", ".") else "." if lang() == "en" else ","
+
+
+def unit_text(text: str) -> str:
+    """A text with grams or °C (notices, history, push) in the units from the options: "850 g" -> "1.87 lb", "55 °C" -> "131 °F".
+    Stored values stay in grams and °C; only what is shown changes."""
+    cfg = load()
+    oz, fahr = cfg.get("weight_unit") == "oz", cfg.get("temp_unit") == "f"
+    if not (oz or fahr) or not isinstance(text, str):
+        return text
+    dec = decimal_sep()
+
+    def num(v: float, d: int) -> str:
+        return f"{v:.{d}f}".replace(".", dec)
+    if oz:
+        def w(m):
+            g = float(m.group(1).replace(",", ".")) * (1000 if m.group(2) == "kg" else 1)
+            o = g / 28.349523125
+            return num(o / 16, 2) + " lb" if o >= 16 else num(o, 0 if not o else 2 if o < 1 else 1 if o < 10 else 0) + " oz"
+        text = re.sub(r"(\d+(?:[.,]\d+)?)[ \u00a0]?(kg|g)\b", w, text)
+    if fahr:
+        f = lambda c: str(round(float(c) * 9 / 5 + 32))
+        text = re.sub(r"(\d+(?:[.,]\d+)?)(?:[ \u00a0]?[–-][ \u00a0]?(\d+(?:[.,]\d+)?))?[ \u00a0]?°C",
+                      lambda m: f(m.group(1).replace(",", ".")) + ("–" + f(m.group(2).replace(",", ".")) if m.group(2) else "") + " °F", text)
+    return text
 
 
 def lang(accept: str = "") -> str:
@@ -195,24 +388,43 @@ def clean_cabinets(raw) -> list:
         if code == slot_letters()["res"]:
             raise ValueError(f"Code “{code}” is used for the reserves, please choose another one")
         key = str(c.get("key") or "").strip()
-        if not key or key in keys:
+        if not re.fullmatch(r"[\w-]{1,24}", key) or key in keys:
             key = "K" + str(max([int(k[1:]) for k in keys if re.fullmatch(r"K\d+", k)] + [2]) + 1)
         keys.add(key)
         name = _clean_text(c.get("name"), code)
+        rows, per_row = _clamp(c.get("rows"), 1, 26, 5), _clamp(c.get("per_row"), 1, 40, 5)
+        levels = _levels(c.get("levels"), rows, per_row)
+        if levels:
+            per_row = max(levels)
+            if len(set(levels)) == 1:   # every level the same again: plain "slots per level"
+                levels = []
         out.append({
             "key": key, "code": code, "name": name,
             "label": str(c.get("label") or "").strip()[:24],
             "unit": c.get("unit") if c.get("unit") in UNITS else "rod",
-            "rows": _clamp(c.get("rows"), 1, 26, 5),
-            "per_row": _clamp(c.get("per_row"), 1, 40, 5),
+            "rows": rows,
+            "per_row": per_row,           # with "levels": the most slots of a level
+            # slots per level when they differ (empty = every level has per_row)
+            "levels": levels,
+            # options of single slots, "row-position" -> off (removed; with gap: the numbers go on without it), dry (dry box),
+            # mats (only these materials); with two rows per level they count for the front and the back slot, unless the
+            # back slot has its own ("row-<100 + position>")
+            "slot_opts": _slot_opts(c.get("slot_opts"), rows, levels or [per_row] * rows, str(c.get("depth")) == "2"),
             "numbering": "alpha" if c.get("numbering") == "alpha" else "num",
             "shelves": 0,       # beta.18: reserves are entries of their own ("reserves", "cab" = this storage)
-            "dry": bool(c.get("dry")),
+            "dry": bool(c.get("dry")),     # "dry place": closed, desiccant or dehumidifier (drying clock half as fast)
+            "mats": _mats(c.get("mats")),
             "lower_from": _clamp(c.get("lower_from"), 0, 26, 0),
             # show the part below the divider to the right of the upper part when the screen is wide enough
             "lower_beside": bool(c.get("lower_beside")),
             # #177: two rows per level (front and back), the back slots get a letter (S-1-3H, see SLOT_LETTERS)
             "depth": 2 if str(c.get("depth")) == "2" else 1,
+            # several spools of one color get slots here (next to each other) instead of going to the reserve
+            "multi": bool(c.get("multi")),
+            # tidy up / new spools: every line starts on a level of its own (a level holds one line)
+            "line_rows": bool(c.get("line_rows")),
+            # every slot stays with the color that lies there, also when the spool is empty (db.slot_locks)
+            "lock": bool(c.get("lock")),
         })
     codes = [c["code"] for c in out]
     if len(set(codes)) != len(codes):
@@ -224,6 +436,88 @@ def clean_cabinets(raw) -> list:
     names = [c["name"].lower() for c in out]
     if len(set(names)) != len(names):
         raise ValueError("Every storage unit needs its own name")
+    return out
+
+
+def _levels(v, rows: int, per_row: int) -> list:
+    """Slots per level, one number per level (empty: not given)."""
+    if not isinstance(v, list) or len(v) != rows:
+        return []
+    return [_clamp(x, 1, 40, per_row) for x in v]
+
+
+def _slot_opts(v, rows: int, levels: list, deep: bool = False) -> dict:
+    """Options of single slots: only slots that exist and only options that are set. A back slot (deep) is only stored
+    when it differs from the front slot, also when it has no options at all."""
+    out, back = {}, {}
+    if not isinstance(v, dict):
+        return out
+    for k, o in v.items():
+        m = re.fullmatch(r"(\d+)-(\d+)", str(k))
+        if not m or not isinstance(o, dict):
+            continue
+        r, p = int(m.group(1)), int(m.group(2))
+        behind = p > db.BACK
+        if not (1 <= r <= rows and 1 <= (p - db.BACK if behind else p) <= levels[r - 1]) or (behind and not deep):
+            continue
+        x = {}
+        if o.get("off"):
+            x["off"] = True
+            if o.get("gap"):
+                x["gap"] = True
+        if o.get("dry"):
+            x["dry"] = True
+        if _mats(o.get("mats")):
+            x["mats"] = _mats(o.get("mats"))
+        if behind:
+            back[f"{r}-{p}"] = x
+        elif x:
+            out[f"{r}-{p}"] = x
+    for k, x in back.items():
+        r, p = map(int, k.split("-"))
+        if x != out.get(f"{r}-{p - db.BACK}", {}):
+            out[k] = x
+    return out
+
+
+def _mats(v) -> list:
+    """What goes into a storage: material groups (db.MAT_GROUPS), empty = everything."""
+    if not isinstance(v, list):
+        return []
+    out = [g for g in db.MAT_GROUPS if g in v]
+    return [] if len(out) == len(db.MAT_GROUPS) else out
+
+
+def _migrate_mats(out: dict) -> None:
+    """beta: the dry zone becomes "what goes in here": a storage with the dry zone takes the moisture-sensitive
+    materials, one without it PLA if there is a dry zone besides, else everything. The dry switch stays as "dry place"."""
+    cabs, res = out.get("cabinets") or [], out.get("reserves") or []
+    if all("mats" in c for c in cabs) and all("mats" in r for r in res):
+        return
+    any_dry = any(c.get("dry") for c in cabs)
+    for c in list(cabs) + list(res):
+        if "mats" not in c:
+            c["mats"] = list(db.SENSITIVE) if c.get("dry") else (["PLA"] if any_dry and c in cabs else [])
+
+
+def clean_containers(raw) -> list:
+    """Cans, boxes and vacuum bags (Options › Set up storage): kind, name, how many, spools per container, desiccant,
+    reminder to check the desiccant every x weeks (0 = none) and when it was last checked."""
+    out, ids = [], set()
+    for c in raw if isinstance(raw, list) else []:
+        if not isinstance(c, dict) or len(out) >= 20:
+            continue
+        cid = str(c.get("id") or "")
+        if not re.fullmatch(r"c\d{1,4}", cid) or cid in ids:
+            cid = "c" + str(max([int(x[1:]) for x in ids] + [int(str(x.get("id"))[1:]) for x in raw if isinstance(x, dict) and re.fullmatch(r"c\d{1,4}", str(x.get("id") or ""))] + [0]) + 1)
+        ids.add(cid)
+        kind = c.get("kind") if c.get("kind") in ("can", "box", "vacuum") else "can"
+        checked = str(c.get("checked_at") or "")[:10]
+        out.append({"id": cid, "kind": kind, "name": _clean_text(c.get("name"), "")[:24],
+                    "count": _clamp(c.get("count"), 1, 99, 1), "per": _clamp(c.get("per"), 1, 20, 1),
+                    "desiccant": bool(c.get("desiccant")) and kind != "vacuum",
+                    "check_weeks": _clamp(c.get("check_weeks"), 0, 52, 0) if kind != "vacuum" else 0,
+                    "checked_at": checked if re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked) else ""})
     return out
 
 
@@ -246,16 +540,17 @@ def clean_reserves(raw, cabs: list) -> list:
             key = "U" + str(max([int(k[1:]) for k in keys if re.fullmatch(r"U\d+", k)] + [0]) + 1)
         keys.add(key)
         out.append({"key": key, "code": code, "name": _clean_text(c.get("name"), code),
-                    "areas": _clamp(c.get("areas"), 1, 9, 1), "dry": bool(c.get("dry")),
+                    "areas": _clamp(c.get("areas"), 1, 99, 1), "dry": bool(c.get("dry")), "mats": _mats(c.get("mats")),
+                    # also takes colors not printed for RARE_DAYS when the storage is full (idea with mohoel)
+                    "rare": bool(c.get("rare")),
+                    "rare_months": _clamp(c.get("rare_months"), 1, 12, 3),
                     "cab": c.get("cab") if c.get("cab") in cab_keys else ""})
     # a reserve may carry the code of a storage unit (its slots are Ü-<code><n>, the storage's <code>-…)
     codes = [c["code"] for c in out]
     if len(set(codes)) != len(codes):
         raise ValueError("Each code may only be used once")
-    for a in codes:
-        for b in codes:
-            if a != b and b.startswith(a):
-                raise ValueError(f"Codes “{a}” and “{b}” are too similar (one starts like the other)")
+    # #181: no check whether one code starts like another: codes are letters and the area numbers follow, so Ü-A11
+    # (reserve A, area 11) and Ü-AB1 (reserve AB, area 1) can't be mixed up
     names = [c["name"].lower() for c in cabs] + [c["name"].lower() for c in out]
     if len(set(names)) != len(names):
         raise ValueError("Every storage unit needs its own name")
@@ -268,8 +563,11 @@ def store_cabinets(cabs: list, reserves: Optional[list] = None) -> dict:
         cur["cabinets"] = cabs
         if reserves is not None:
             cur["reserves"] = reserves
+        # the sensor of a removed storage goes too: a new one may get its key
+        keys = {c["key"] for c in cabs} | {r["key"] for r in cur.get("reserves") or []}
+        cur["climate"] = {k: v for k, v in (cur.get("climate") or {}).items() if k in keys}
         cur.pop("cab_names", None); cur.pop("cab_labels", None)
-        PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        _store(cur)
         return cur
 
 
@@ -290,7 +588,8 @@ def save(patch: dict) -> dict:
         cur = load()
         if "low_remain_pct" in patch:
             cur["low_remain_pct"] = _clamp(patch["low_remain_pct"], 0, 50, 5)
-        for k, lo, hi, d in (("tight_pct", 0, 100, 15), ("ams_hum_max", 0, 90, 0), ("return_min", 0, 1440, 0), ("min_stock_all", 0, 9, 0)):
+        for k, lo, hi, d in (("tight_pct", 0, 100, 15), ("ams_hum_max", 0, 90, 0), ("return_min", 0, 1440, 0), ("min_stock_all", 0, 9, 0),
+                             ("reader_low_pct", 0, 50, 20)):
             if k in patch:
                 cur[k] = _clamp(patch[k], lo, hi, d)
         if "backup_keep_days" in patch:
@@ -322,9 +621,16 @@ def save(patch: dict) -> dict:
             cur["date_fmt"] = patch["date_fmt"]
         if str(patch.get("time_fmt")) in ("auto", "24", "12"):
             cur["time_fmt"] = str(patch["time_fmt"])
+        if "country" in patch and re.fullmatch(r"[A-Z]{2}|", str(patch["country"] or "")):
+            cur["country"] = str(patch["country"] or "")
+        for k, ok in (("store", STORES), ("weight_unit", ("g", "oz")), ("temp_unit", ("c", "f")), ("decimal", ("auto", ",", ".")), ("paper", ("a4", "letter"))):
+            if patch.get(k) in ok:
+                cur[k] = patch[k]
+        if patch.get("color_order") in ("hue", "number"):
+            cur["color_order"] = patch["color_order"]
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("ha_on", "update_check", "auto_security", "dry_on", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "show_reach"):
+        for k in ("ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "show_reach", "ams_frees"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
@@ -347,6 +653,8 @@ def save(patch: dict) -> dict:
                 c = "€"
             if c:
                 cur["currency"] = c
+        if "containers" in patch:
+            cur["containers"] = clean_containers(patch["containers"])
         if isinstance(patch.get("tips_seen"), list):
             cur["tips_seen"] = [str(x)[:30] for x in patch["tips_seen"] if isinstance(x, str)][:50]
         if isinstance(patch.get("today"), dict):
@@ -416,8 +724,9 @@ def save(patch: dict) -> dict:
                     o["items"] = []
                 return o
             cur["orders"] = [_order(o) for o in patch["orders"] if isinstance(o, dict)][-100:]
-        if "credits" in patch:
-            cur["credits"] = _clamp(patch.get("credits"), 0, 10 ** 7, 0)
+        for k in ("credits", "credits_used_before"):
+            if k in patch:
+                cur[k] = _clamp(patch.get(k), 0, 10 ** 7, 0)
         if isinstance(patch.get("parcels"), list):
             cur["parcels"] = [{"id": str(x.get("id") or "")[:20], "order": str(x.get("order") or "")[:20],
                                "carrier": str(x.get("carrier") or "")[:20], "tracking": str(x.get("tracking") or "").strip()[:60],
@@ -432,7 +741,7 @@ def save(patch: dict) -> dict:
                 if 1 <= v <= 99:
                     ms[k] = v
             cur["min_stock"] = dict(list(ms.items())[:500])
-        PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        _store(cur)
         return cur
 
 
@@ -445,5 +754,5 @@ def count_use(minutes, ready: bool) -> dict:
         cur["donate_use_min"] = _clamp(cur.get("donate_use_min"), 0, 10 ** 6, 0) + _clamp(minutes, 0, 5, 0)
         show = bool(ready) and cur["donate_use_min"] >= DONATE_AFTER_MIN
         cur["donate_done"] = show
-        PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        _store(cur)
         return {"done": show, "show": show}

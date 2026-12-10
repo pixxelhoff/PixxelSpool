@@ -20,11 +20,13 @@ def run(keep: int = 30) -> str:
         src.backup(dst)
     finally:
         dst.close(); src.close()
+    db._keep_settings(target)
     db.prune_backups(keep)                          # backups before actions (deleting, stock check …)
     day = f"{date.today() - timedelta(days=keep):%Y-%m-%d}"
     for old in folder.glob("inventory-????-??-??.db"):
         if old.name < f"inventory-{day}.db":
             old.unlink()
+            old.with_name(old.stem + "-settings.json").unlink(missing_ok=True)
     return target.name
 
 

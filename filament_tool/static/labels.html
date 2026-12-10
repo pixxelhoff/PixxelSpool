@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="__LANG__"><head><meta charset="utf-8"><title>__TITLE__</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/static/favicon-32.png">
+<link rel="icon" href="static/favicon-32.png">
 <style>
 :root { --accent: #d81b78; --ink: #1d1d1b; --quiet: #6b6a65; --line: #dddad3; --bg: #eceae5; --card: #fff; --blue: #1f6feb; }
 * { box-sizing: border-box; }
@@ -38,6 +38,7 @@ body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
 a.printbtn { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
 .copy { font: inherit; font-size: 14px; width: 100%; margin-top: 8px; padding: 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
 .hint { margin-top: 10px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+.hint.warn { color: #c2410c; }
 .reset { font: inherit; font-size: 13px; color: var(--quiet); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 10px; }
 .main { padding: 22px; overflow: auto; }
 .chip.busy { opacity: .6; cursor: progress; }
@@ -144,7 +145,13 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
   <main class="main"><div class="pick" id="pick"></div><p class="info" id="info"></p><div class="pages" id="pages"></div></main>
 </div>
 <script>
-const D = __DATA__, T = (k, ...a) => (D.T[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const D = __DATA__, T0 = (k, ...a) => (D.T[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+// the sheet paper from Options › Language, country and units: A4 or US Letter (texts say "A4" in every language)
+const LETTER = () => D.fmt?.paper === "letter", PW = () => LETTER() ? 215.9 : 210, PH = () => LETTER() ? 279.4 : 297;
+const T = (k, ...a) => LETTER() ? T0(k, ...a).replace(/\bA4\b/g, "Letter") : T0(k, ...a);
+// a day as set in the options (auto: by language)
+const fmtDay = (iso) => { const [Y, M, Dd] = String(iso).split("-"), f = D.fmt?.date_fmt && D.fmt.date_fmt !== "auto" ? D.fmt.date_fmt : document.documentElement.lang === "de" ? "dmy." : "dmy/";
+  return { "dmy.": `${Dd}.${M}.${Y}`, "dmy/": `${Dd}/${M}/${Y}`, "mdy/": `${M}/${Dd}/${Y}`, "ymd-": `${Y}-${M}-${Dd}` }[f]; };
 // Safari and other WebKit browsers on the Mac/iPhone (Chrome, Edge and Firefox there name themselves)
 const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|Android/.test(navigator.userAgent);
 document.documentElement.classList.toggle("webkit", WEBKIT);
@@ -155,7 +162,7 @@ const HOMESCREEN = navigator.standalone === true;
 const DEFS = {
   slots: { media: "a4", size: "m", w: 52, h: 26, head: true, purpose: false, pos: true, qr: true, strip: true, black: false,
     color: "#d81b78", cut: true, round: true, gap: 2, margin: 8, skip: 0, port: false },
-  spools: { media: "roll", size: "62x40", w: 62, h: 40, type: true, brand: false, colorName: true, swatch: true, no: false, hex: false,
+  spools: { media: "roll", size: "62x40", w: 62, h: 40, type: true, brand: false, colorName: true, swatch: true, no: false, hex: false, spno: true,
     place: true, cabinet: false, received: false, price: false, qr: true, strip: true, black: true, color: "#d81b78",
     cut: true, round: false, gap: 2, margin: 8, skip: 0, qrTo: "spool", port: false },
 };
@@ -222,7 +229,7 @@ async function loadQrs(items) {
     for (let i = 0; i < need.length; i += 60) {
       const part = need.slice(i, i + 60);
       try {
-        const u = new URL("/labels/qr", location.href);
+        const u = new URL("labels/qr", location.href);
         u.search = new URLSearchParams({ target: to, ids: part.join(","), logo: D.logo ? 1 : 0, addr: D.addr || "" });
         const r = await fetch(u, { cache: "no-store", credentials: "same-origin" });
         if (!r.ok) throw new Error(r.status);
@@ -254,7 +261,7 @@ function sizeGroup() {
 function qrGroup() {
   const tos = MODE === "spools" ? [["spool", T("The spool")], ["color", T("The color")], ["shop", T("Shop page")]]
     : MODE === "colors" ? [["color", T("The color")], ["shop", T("Shop page")]] : [];
-  return `${sw("qr", T("QR code"))}${S.qr && tos.length ? `<div class="row qraddr"><span>${esc(T("QR code leads to"))}</span></div>
+  return `${sw("qr", T("QR code"))}${S.qr && D.qr_blocked ? `<p class="hint warn">${esc(T("Direct access is switched off in Home Assistant: a phone can't open these QR codes. Switch on “Direct access” in the app's configuration in Home Assistant."))}</p>` : ""}${S.qr && tos.length ? `<div class="row qraddr"><span>${esc(T("QR code leads to"))}</span></div>
         <div class="chips">${tos.map(([k, l]) => `<button class="chip ${QRTO() === k ? "on" : ""}" data-qrto="${k}">${esc(l)}</button>`).join("")}</div>
         ${QRTO() === "color" ? `<p class="hint">${esc(T("Opens the color in PixxelSpool: stock, your spools, shopping list."))}</p>` : ""}` : ""}${S.qr && QRTO() !== "shop" && D.bases.length > 1 ? `<div class="row qraddr"><span>${esc(T("QR code opens"))}</span></div>
         <div class="chips">${D.bases.map((b) => `<button class="chip ${D.addr === b.key ? "on" : ""}" data-addr="${esc(b.key)}" title="${esc(b.url)}">${esc(b.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</button>`).join("")}</div>
@@ -284,12 +291,12 @@ function printGroup() {
 function drawSide() {
   const modes = `<div class="modes">${[["slots", T("Storage slots")], ["spools", T("Spools")], ["colors", T("Colors")]].map(([k, l]) =>
     `<button data-mode="${k}" class="${MODE === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
-  const head = `<a class="back" href="/" translate="no">‹ PixxelSpool</a><h1><img src="/static/logo.svg" alt="">${esc(T("Labels"))}</h1>${modes}`;
+  const head = `<a class="back" href="./" translate="no">‹ PixxelSpool</a><h1><img src="static/logo.svg" alt="">${esc(T("Labels"))}</h1>${modes}`;
   const content = SLOTS
     ? `${sw("head", T("Storage name"))}${sw("purpose", T("Purpose / label"), !S.head)}${sw("pos", T("Position (level and slot)"))}`
     : `${sw("type", T("Material"))}${sw("brand", T("Brand"))}${sw("colorName", T("Color name"))}${sw("swatch", T("Color dot"), S.black)}
       ${sw("no", T("Article number"))}${sw("hex", T("Hex code"))}
-      ${MODE === "spools" ? sw("cabinet", T("Storage name")) + sw("place", T("Storage slot")) + sw("received", T("Received")) + sw("price", T("Price")) : ""}`;
+      ${MODE === "spools" ? sw("spno", T("Spool number")) + sw("cabinet", T("Storage name")) + sw("place", T("Storage slot")) + sw("received", T("Received")) + sw("price", T("Price")) : ""}`;
   $side.innerHTML = `${head}
     <div class="grp"><b>${esc(T("Print on"))}</b><div class="chips"><button class="chip ${S.media === "roll" ? "on" : ""}" data-media="roll">${esc(T("Label printer"))}</button><button class="chip ${S.media === "a4" ? "on" : ""}" data-media="a4">${esc(T("A4 sheet"))}</button></div></div>
     ${sizeGroup()}
@@ -366,7 +373,7 @@ function frame(w, h) {
   return { port, pad, strip, qrs };
 }
 const stripHtml = (f) => f.strip ? `<span class="strip" style="${f.port ? "height" : "width"}:${f.strip.toFixed(2)}mm"></span>` : "";
-const qrHtml = (it, f) => S.qr ? `<div class="qr" style="width:${f.qrs.toFixed(2)}mm;height:${f.qrs.toFixed(2)}mm">${qrOf(it)}${D.logo && QRTO() !== "shop" && qrOf(it) ? `<img src="/static/logo-round${S.black ? "-bw" : ""}.svg" alt="">` : ""}</div>` : "";
+const qrHtml = (it, f) => S.qr ? `<div class="qr" style="width:${f.qrs.toFixed(2)}mm;height:${f.qrs.toFixed(2)}mm">${qrOf(it)}${D.logo && QRTO() !== "shop" && qrOf(it) ? `<img src="static/logo-round${S.black ? "-bw" : ""}.svg" alt="">` : ""}</div>` : "";
 const EMPTY = `<div class="slab empty" style="--pad:0"></div>`;   // a skipped field on an A4 sheet
 
 // ---------------------------------------------------------------- slot labels
@@ -382,7 +389,7 @@ function slotLabel(it) {
     ${stripHtml(f)}
     <div class="txt" style="gap:${(h * 0.03).toFixed(2)}mm">
       ${head ? `<span class="k" data-r=".36" style="font-size:${small.toFixed(2)}mm">${esc(head)}</span>` : ""}
-      <span class="c" style="font-size:${big.toFixed(2)}mm">${esc(it.id)}</span>
+      <span class="c" style="font-size:${big.toFixed(2)}mm">${esc(it.show || it.id)}</span>
       ${S.pos ? `<span class="d" data-r=".36" style="font-size:${small.toFixed(2)}mm">${esc(it.where)}</span>` : ""}</div>
     ${qrHtml(it, f)}</div>`;
 }
@@ -392,7 +399,7 @@ const swatchBg = (it) => {
   const cs = (String(it.colors || "").match(/#[0-9a-f]{6}/gi) || []);   // colors: '["#FF6A13", "#000000"]'
   return cs.length > 1 ? `conic-gradient(${cs.map((c, i) => `${c} ${(i / cs.length * 100).toFixed(1)}% ${((i + 1) / cs.length * 100).toFixed(1)}%`).join(",")})` : it.hex;
 };
-const money = (v) => v == null ? "" : Number(v).toFixed(2).replace(".", document.documentElement.lang === "en" ? "." : ",") + " " + (D.currency || "€");
+const money = (v) => v == null ? "" : Number(v).toFixed(2).replace(".", D.fmt?.dec || (document.documentElement.lang === "en" ? "." : ",")) + " " + (D.currency || "€");
 function spoolLabel(it) {
   if (!it) return EMPTY;
   const [w, h] = dims(), f = frame(w, h), { port, pad, strip } = f;
@@ -400,7 +407,7 @@ function spoolLabel(it) {
   const top = [S.brand ? it.brand : "", S.type ? it.line : ""].filter(Boolean).join(" · ");
   const name = S.colorName ? it.color : "";
   const sp = MODE === "spools";
-  const det = [S.no ? it.no : "", S.hex ? it.hex.toUpperCase() : "", sp && S.received && it.received ? it.received.split("-").reverse().join(".") : "", sp && S.price ? money(it.price) : ""].filter(Boolean).join(" · ");
+  const det = [sp && S.spno ? "#" + it.id : "", S.no ? it.no : "", S.hex ? it.hex.toUpperCase() : "", sp && S.received && it.received ? fmtDay(it.received) : "", sp && S.price ? money(it.price) : ""].filter(Boolean).join(" · ");
   // #124: only the storage slot, never the AMS position (that changes all the time)
   const place = sp ? [S.cabinet ? it.cabName : "", S.place ? it.slot || "" : ""].filter(Boolean).join(" · ") : "";
   const lines = [top, name, det, place].filter(Boolean).length || 1;
@@ -460,14 +467,14 @@ function pageStyle(css) {
 }
 function a4Pages(items, cell) {
   const m = S.margin, g = S.gap, [w, h] = dims();
-  const cols = Math.max(1, Math.floor((210 - 2 * m + g) / (w + g))), rows = Math.max(1, Math.floor((297 - 2 * m + g) / (h + g)));
+  const cols = Math.max(1, Math.floor((PW() - 2 * m + g) / (w + g))), rows = Math.max(1, Math.floor((PH() - 2 * m + g) / (h + g)));
   const per = cols * rows, cells = [...Array(S.skip).fill(null), ...items];
   const pages = [];
   for (let i = 0; i < cells.length; i += per) pages.push(cells.slice(i, i + per));
   if (!pages.length) pages.push([]);
-  const left = (210 - (cols * w + (cols - 1) * g)) / 2;      // centered horizontally, so the margins are even
+  const left = (PW() - (cols * w + (cols - 1) * g)) / 2;      // centered horizontally, so the margins are even
   const rowsOf = (pg) => { const out = []; for (let i = 0; i < pg.length; i += cols) out.push(pg.slice(i, i + cols)); return out; };
-  $pages.innerHTML = pages.map((pg, i) => `<div class="sheet"><div class="grid" style="left:${left}mm;top:${m}mm;gap:${g}mm">
+  $pages.innerHTML = pages.map((pg, i) => `<div class="sheet" style="width:${PW()}mm;height:${PH()}mm"><div class="grid" style="left:${left}mm;top:${m}mm;gap:${g}mm">
     ${rowsOf(pg).map((r) => `<div class="lrow" style="gap:${g}mm;height:${h}mm">${r.map((it) => `<div style="width:${w}mm;height:${h}mm;display:flex">${cell(it)}</div>`).join("")}</div>`).join("")}</div><span class="pno">${i + 1} / ${pages.length}</span></div>`).join("");
   return { per, pages: pages.length };
 }
@@ -491,7 +498,7 @@ function drawPages() {
     $info.textContent = (items.length ? [T("Preview of the first label"), n, `${lw} × ${lh} mm`, qrInfo] : [T("Example"), tick]).filter(Boolean).join(" · ");
     $pages.querySelector("#gen").onclick = () => makeAll();
   } else if (S.media === "a4") {
-    pageStyle(`@page { size: A4 portrait; margin: ${S.margin}mm; }`);
+    pageStyle(`@page { size: ${LETTER() ? "letter" : "A4"} portrait; margin: ${S.margin}mm; }`);
     const r = a4Pages(items, cell);
     $info.textContent = [n, T("{0} per page", r.per), r.pages === 1 ? T("1 page") : T("{0} pages", r.pages), qrInfo].filter(Boolean).join(" · ");
   } else {   // label printer: every label is a page of its own, exactly as large as the label
@@ -644,7 +651,7 @@ async function pdfOf(pages, w, h, grey) {
 }
 // #144: an A4 page of the PDF: every label drawn as above, put where it sits on the sheet (about 250 dpi)
 function sheetCanvas(sh, logo) {
-  const PXA = 10, cv = document.createElement("canvas"); cv.width = 210 * PXA; cv.height = 297 * PXA;
+  const PXA = 10, cv = document.createElement("canvas"); cv.width = Math.round(PW() * PXA); cv.height = Math.round(PH() * PXA);
   const ctx = cv.getContext("2d"), R0 = sh.getBoundingClientRect(), s = cv.width / R0.width;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
   sh.querySelectorAll(".slab").forEach((el) => {
@@ -663,7 +670,7 @@ async function labelsPdf() {
   // Safari may lock a canvas with an SVG picture on it (the logo): then without the logo
   let logo = true;
   try { draw(els[0], true).getContext("2d").getImageData(0, 0, 1, 1); } catch (e) { logo = false; }
-  return a4 ? pdfOf(els.map((el) => () => draw(el, logo)), 210, 297, S.black) : pdfOf(els.map((el) => draw(el, logo)), w, h, S.black);
+  return a4 ? pdfOf(els.map((el) => () => draw(el, logo)), PW(), PH(), S.black) : pdfOf(els.map((el) => draw(el, logo)), w, h, S.black);
 }
 let pdfUrl = "";
 async function sharePdf(download, btn) {

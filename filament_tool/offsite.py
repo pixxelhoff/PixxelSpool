@@ -108,6 +108,8 @@ def make_zip() -> tuple:
             z.write(tmpdb, "inventory.db")
             if settings.PATH.exists():
                 z.write(settings.PATH, "settings.json")
+            if (db.DATA_DIR / "job_names.json").exists():
+                z.write(db.DATA_DIR / "job_names.json", "job_names.json")
             z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
                                                       "with_ha": False}))
     finally:
@@ -238,5 +240,15 @@ def run(force: bool = False) -> Optional[dict]:
         result["error"] = (str(e).strip().splitlines() or [e.__class__.__name__])[0][:200]
     c = load()
     c["last"] = result
+    if result["ok"]:
+        c.pop("fail", None)
+    elif not force:      # a nightly run nobody watched: notices.py reports it. "since": the first failed night in a row
+        c["fail"] = {"since": (c.get("fail") or {}).get("since") or result["ts"], "ts": result["ts"], "error": result["error"]}
     _write(c)
     return result
+
+
+def failed() -> dict:
+    """The failed nightly backups since the last good one ({} when all is well or the backup is switched off)."""
+    c = load()
+    return (c.get("fail") or {}) if c.get("host") and c.get("on") else {}

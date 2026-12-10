@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import subprocess
 import threading
 import time
@@ -22,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import settings, insights
-from . import db, logic
+from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
 from . import auth, bambu, brands, camera, hms, host, logs, notices, offsite, push, remote, stats, updater
@@ -49,6 +50,36 @@ async def no_stale_cache(request: Request, call_next):
     return resp
 
 _OPEN_PATHS = ("/static/", "/api/auth")
+
+
+def ingress_prefix(request: Request) -> str:
+    """Path prefix when opened through Home Assistant's sidebar (ingress), e.g. /api/hassio_ingress/<token>; else "".
+    The Supervisor strips it before the request arrives, so routes stay the same; only redirects and links need it."""
+    p = request.headers.get("x-ingress-path", "")
+    return p.rstrip("/") if p.startswith("/api/hassio_ingress/") and "\n" not in p and "\r" not in p else ""
+
+
+SUPERVISOR_PEER = "172.30.32.2"   # Home Assistant's Supervisor: the only sender of ingress (sidebar) requests
+
+
+def from_ha_sidebar(request: Request) -> bool:
+    """True only for requests through Home Assistant's sidebar while PixxelSpool runs as a Home Assistant app.
+    Needs all three, so a header alone from the network never counts."""
+    return host.HAAPP and (request.client.host if request.client else "") == SUPERVISOR_PEER \
+        and bool(ingress_prefix(request))
+
+
+def ha_user(request: Request) -> str:
+    """Id of the Home Assistant user behind a sidebar request (set by the Supervisor), else ""."""
+    uid = request.headers.get("x-remote-user-id", "") if from_ha_sidebar(request) else ""
+    return uid if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", uid) else ""
+
+
+def sidebar_signed_in(request: Request) -> bool:
+    """#194: Home Assistant signed the user in, but any Home Assistant user may open the sidebar (also one who is no
+    administrator). With an app password, a Home Assistant user therefore signs in once with it; PixxelSpool then
+    remembers that user. Without a password the sidebar is open, like the home network."""
+    return from_ha_sidebar(request) and (not auth.enabled() or auth.ha_user_trusted(ha_user(request)))
 # calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
 _READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan")
 _api_log = logging.getLogger("api")
@@ -99,10 +130,29 @@ async def local_names_only(request: Request, call_next):
     PixxelSpool as if it were its own site, the browser lets it read the answers. Without an app password that would
     be everything (data, backups with the printer's access code, factory reset). So without a password only names of
     the home network are accepted. With a password the foreign name has no login cookie and gets nowhere anyway."""
-    if not auth.enabled() and not _local_host(request.headers.get("host", "")):
+    if not auth.enabled() and not _local_host(request.headers.get("host", "")) and not from_ha_sidebar(request):
         text = ("PixxelSpool: this address is not accepted without an app password. Open PixxelSpool by its IP "
                 "address or its local name, or set an app password (Options › System), or add the name to "
                 "PIXXELSPOOL_HOSTS.")
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"error": text}, status_code=403)
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(text, status_code=403)
+    return await call_next(request)
+
+
+_DIRECT = host.direct_access()
+
+
+@app.middleware("http")
+async def ha_direct_access(request: Request, call_next):
+    """Home Assistant app with "Direct access" switched off in its options: only Home Assistant's sidebar gets in.
+    The port in the home network answers with a note; the page's files stay open (Docker's health check fetches one).
+    #196: wireless readers stay allowed: they sign in with their own token (or the pairing code) and only reach this port."""
+    if not _DIRECT and not request.url.path.startswith("/static/") and request.url.path not in _READER_PATHS \
+            and (request.client.host if request.client else "") != SUPERVISOR_PEER:
+        text = ("PixxelSpool: direct access is switched off. Open PixxelSpool from the Home Assistant sidebar, or "
+                "switch on “Direct access” in Home Assistant under Settings › Apps › PixxelSpool › Configuration.")
         if request.url.path.startswith("/api/"):
             return JSONResponse({"error": text}, status_code=403)
         from fastapi.responses import PlainTextResponse
@@ -180,12 +230,12 @@ async def require_login(request: Request, call_next):
     valid login cookie. Without a password nothing changes."""
     path = request.url.path
     if path in ("/", "/sw.js", "/favicon.ico") or path in _READER_PATHS or path.startswith(_OPEN_PATHS) \
-            or auth.valid(request.cookies.get(auth.COOKIE, "")):
+            or sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")):
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"error": "login", "login": True}, status_code=401)
     from fastapi.responses import RedirectResponse
-    return RedirectResponse("/")
+    return RedirectResponse(ingress_prefix(request) + "/")
 
 
 app.add_middleware(BodyGuard)
@@ -200,8 +250,9 @@ def _login_cookie(request: Request, resp, remember: bool = True):
 
 @app.get("/api/auth")
 def auth_state(request: Request):
-    on = auth.enabled()
-    return {"enabled": on, "ok": auth.valid(request.cookies.get(auth.COOKIE, "")),
+    on, sidebar = auth.enabled(), from_ha_sidebar(request)
+    return {"enabled": on, "ok": sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")),
+            "sidebar": sidebar,  # opened in Home Assistant's sidebar: no cookie, no passkeys; one sign-in per HA user
             "host": host.KIND,   # the sign-in screen shows only the reset way that fits this platform
             "passkeys": auth.passkeys_count() if on else 0, "passkey_lib": auth.passkeys_available()}
 
@@ -216,6 +267,9 @@ def auth_login(request: Request, payload: dict = Body(...)):
         raise logic.InventoryError(str(e))
     if not ok:
         raise logic.InventoryError("Wrong password")
+    if ha_user(request):     # #194: no cookie for Home Assistant's address, PixxelSpool remembers the HA user
+        auth.trust_ha_user(ha_user(request))
+        return {"ok": True}
     return _login_cookie(request, JSONResponse({"ok": True}), bool(payload.get("remember", True)))
 
 
@@ -227,9 +281,11 @@ def auth_logout():
 
 
 def _auth_change_allowed(request: Request, payload: dict) -> None:
-    """Changing the password needs a valid login and, when one is set, the current password."""
+    """Changing the password needs a valid login and, when one is set, the current password (also in Home Assistant's
+    sidebar). A forgotten password is reset with the app option "Reset password" (supervisor.on_start)."""
     try:
-        if auth.enabled() and not (auth.valid(request.cookies.get(auth.COOKIE, "")) and auth.check_password(str(payload.get("current") or ""))):
+        signed_in = sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, ""))
+        if auth.enabled() and not (signed_in and auth.check_password(str(payload.get("current") or ""))):
             raise logic.InventoryError("Wrong password")
     except auth.Locked as e:
         raise logic.InventoryError(str(e))
@@ -243,6 +299,9 @@ def auth_password(request: Request, payload: dict = Body(...)):
         code = auth.set_password(str(payload.get("password") or ""))
     except ValueError as e:
         raise logic.InventoryError(str(e))
+    if ha_user(request):     # no cookie for Home Assistant's address: remember the HA user instead
+        auth.trust_ha_user(ha_user(request))
+        return {"ok": True, "code": code}
     return _login_cookie(request, JSONResponse({"ok": True, "code": code}))
 
 
@@ -353,13 +412,17 @@ def auth_recover(request: Request, payload: dict = Body(...)):
         code = auth.recover(str(payload.get("code") or ""), str(payload.get("password") or ""))
     except ValueError as e:
         raise logic.InventoryError(str(e))
+    if ha_user(request):
+        auth.trust_ha_user(ha_user(request))
+        return {"ok": True, "code": code}
     return _login_cookie(request, JSONResponse({"ok": True, "code": code}))
 
 
 _subscribers: "set[asyncio.Queue]" = set()
 _loop: Optional[asyncio.AbstractEventLoop] = None
 _watch = None
-_reader_state = {"status": "simulated" if MOCK else "starting", "detail": "", "kind": None}
+# as a Home Assistant app there is no reader on a cable, only wireless ones
+_reader_state = {"status": "simulated" if MOCK else "missing" if host.HAAPP else "starting", "detail": "", "kind": None}
 _reader: Optional[ReaderThread] = None
 _last_scan: Optional[dict] = None
 
@@ -478,7 +541,7 @@ def on_tag(tag: dict) -> None:
         broadcast({"type": "batch", **_batch_state()})
         return
     with db.session() as conn:
-        result = logic.handle_scan(conn, tag)
+        result = logic.handle_scan(conn, tag, ask_order=True)
     _last_scan = result
     broadcast({"type": "scan", "result": result})
 
@@ -496,11 +559,17 @@ async def startup() -> None:
     global _loop
     _loop = asyncio.get_running_loop()
     host.secure_data_dir()
+    from . import __version__
+    db.before_version(__version__)
     db.init()
+    settings.note_version(__version__)
+    if host.HAAPP:
+        from . import supervisor
+        supervisor.on_start()
     with db.session() as conn:
         brands.fill_shop_prices(conn)
     global _reader
-    if not MOCK:
+    if not MOCK and not host.HAAPP:
         _reader = ReaderThread(on_tag, on_status, settings.load)
         _reader.start()
     global _ha
@@ -566,6 +635,9 @@ async def inventory_error(_: Request, exc: logic.InventoryError):
 @app.exception_handler(TypeError)
 @app.exception_handler(ValueError)
 @app.exception_handler(AttributeError)
+@app.exception_handler(OverflowError)            # a number larger than the database can hold
+@app.exception_handler(sqlite3.InterfaceError)    # a list or object where a text or number belongs
+@app.exception_handler(sqlite3.ProgrammingError)
 async def bad_request(request: Request, exc: Exception):
     _api_log.warning("Bad request %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
     return JSONResponse({"error": str(logic.InventoryError("Invalid request"))}, status_code=400)   # (InventoryError: so i18n.py finds the text)
@@ -595,8 +667,8 @@ def index(request: Request):
             lang, words = "en", {}
     donate = {k: v for k, v in DONATE_LINKS.items() if v}
     boot = "<script>window.PS_LANG=%s;window.PS_DICT=%s;window.PS_DONATE=%s;</script>" % (
-        json.dumps(lang), json.dumps(words, ensure_ascii=False).replace("</", "<\\/"), json.dumps(donate))
-    html = html.replace('<html lang="en">', f'<html lang="{lang}">').replace("<script src=\"/static/app.js", boot + "<script src=\"/static/app.js", 1)
+        json.dumps(lang), json.dumps(words, ensure_ascii=False).replace("<", "\\u003c"), json.dumps(donate))
+    html = html.replace('<html lang="en">', f'<html lang="{lang}">').replace("<script src=\"static/app.js", boot + "<script src=\"static/app.js", 1)
     return HTMLResponse(html.replace("VERSION", ver), headers={"Cache-Control": "no-cache"})
 
 
@@ -609,6 +681,7 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "Reset settings", "1 label", "{0} labels", "{0} per page", "1 page", "{0} pages", "QR opens {0}",
                "Safari: switch off “Print headers and footers” in the print dialog, otherwise the labels do not fit on the page.",
                "QR code opens", "The .local name keeps working when the router gives PixxelSpool a new IP address.",
+               "Direct access is switched off in Home Assistant: a phone can't open these QR codes. Switch on “Direct access” in the app's configuration in Home Assistant.",
                "Printing does not work in the Home Screen app. Copy the link and open it in Safari to print.",
                "Copy link", "Link copied", "Storage slots", "Spools",
                "Labels to stick on your spools. The QR code opens the spool in PixxelSpool.", "Print on", "Label printer",
@@ -626,7 +699,7 @@ LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the s
                "For label printers with their own app (e.g. Niimbot): open the PDF and share it to the app. One page per label, in exactly the label size.",
                "Generate labels ({0})", "Preview of the first label", "Example", "Back to the preview", "1 slot selected",
                "{0} slots selected", "Tick the slots you want labels for.", "Reserve",
-               "A PDF with the A4 pages, to print or keep."]
+               "A PDF with the A4 pages, to print or keep.", "Spool number", "Box {0} · {1} spools"]
 
 
 def _label_bases(request: Request, addr_choice: str):
@@ -637,6 +710,10 @@ def _label_bases(request: Request, addr_choice: str):
     name, _, port = addr.partition(":") if addr.count(":") <= 1 else (addr, "", "")
     if name in ("localhost", "127.0.0.1"):   # opened on the PC or Mac itself: a phone can't reach that address
         addr = host.lan_ip() + (f":{port}" if port else "")
+    elif ingress_prefix(request):   # opened in Home Assistant's sidebar: the host header is the internal proxy address
+        own = (request.scope.get("server") or (None, None))[1]
+        addr, scheme = host.lan_ip() + (f":{own}" if own and str(own) != "80" else ""), "http"
+        name = addr.partition(":")[0]
     here = f"{scheme}://{addr}/"
     # the QR code may also open the device's .local name: it stays valid when the router hands out a new IP address
     mdns = host.mdns_name()
@@ -654,7 +731,7 @@ def _shop_url(brand: str, shop_url: str, line: str, name_en: str, color_name: st
     from urllib.parse import quote
     if brand:
         return shop_url or "https://www.google.com/search?q=" + quote(f"{line} {color_name or ''} filament")
-    return "https://eu.store.bambulab.com/search?q=" + quote(f"{line} {name_en or color_name or ''}")
+    return settings.store_url(f"{line} {name_en or color_name or ''}")
 
 
 def _color_targets(conn, ids: list) -> dict:
@@ -703,16 +780,26 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
     def where_of(c: dict, kind: str, row: int, pos: int) -> str:
         if kind != "cabinet":
             return _t("Reserve")
-        unit = _t("Rod") if c.get("unit") == "rod" else _t("Level")
+        unit = _t("Rod") if c.get("unit") == "rod" else _t("Box") if c.get("unit") == "box" else _t("Level")
+        n = db.slot_number(c, row, pos)
         if pos > db.BACK:      # #177: back row
-            return _t("{0} {1} · slot {2} · back").format(unit, db.row_label(c, row) if c else row, pos - db.BACK)
-        return _t("{0} {1} · slot {2}").format(unit, db.row_label(c, row) if c else row, pos)
+            return _t("{0} {1} · slot {2} · back").format(unit, db.row_label(c, row) if c else row, n)
+        return _t("{0} {1} · slot {2}").format(unit, db.row_label(c, row) if c else row, n)
 
     items = []
     with db.session() as conn:
         if mode == "slots":
+            boxes_seen = set()
             for r in conn.execute("SELECT * FROM slots ORDER BY cabinet, kind, row, pos"):
                 c = cabs.get(r["cabinet"], {})
+                if c.get("unit") == "box" and r["kind"] == "cabinet":
+                    # a box is the place: one label per box ("B-3", Box 3 · 4 spools); its QR code opens the first slot
+                    if (r["cabinet"], r["row"]) not in boxes_seen:
+                        boxes_seen.add((r["cabinet"], r["row"]))
+                        items.append({"id": r["id"], "show": f"{c.get('code')}-{db.row_label(c, r['row'])}", "cab": r["cabinet"],
+                                      "cabName": str(c.get("name") or r["cabinet"]), "purpose": str(c.get("label") or ""),
+                                      "where": _t("Box {0} · {1} spools").format(db.row_label(c, r["row"]), db.usable_slots(c, r["row"]) if c.get("per_row") else 1), "res": False})
+                    continue
                 items.append({"id": r["id"], "cab": r["cabinet"], "cabName": str(c.get("name") or r["cabinet"]),
                               "purpose": str(c.get("label") or ""), "where": where_of(c, r["kind"], r["row"], r["pos"]),
                               "res": r["kind"] != "cabinet"})
@@ -729,7 +816,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                               "owned": r["owned"], "disc": bool(r["discontinued"])})
         else:
             lang = settings.lang()
-            rows = conn.execute(logic.SPOOL_SELECT.replace("sl.kind AS slot_kind", "sl.kind AS slot_kind, sl.cabinet AS slot_cab, "
+            rows = conn.execute(logic.SPOOL_SELECT.replace("sl.cabinet AS slot_cab", "sl.cabinet AS slot_cab, "
                                                            "sl.row AS slot_row, sl.pos AS slot_pos")
                                 + " WHERE s.status != 'empty' ORDER BY sl.cabinet IS NULL, sl.cabinet, sl.kind, sl.row, sl.pos, s.id")
             for r in rows:
@@ -748,17 +835,20 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                     "hex": "#" + str(r["hex"] or "888888").lstrip("#")[:6], "colors": r["colors"] or "",
                     "left": left, "net": net, "received": (r["received_at"] or "")[:10],
                     "price": r["price"] if r["price"] is not None else r["line_price"],
-                    "dry": f"{r['dry_temp']} °C · {r['dry_hours']:g} h" if r["dry_temp"] and r["dry_hours"] else "",
+                    "dry": settings.unit_text(f"{r['dry_temp']} °C · {r['dry_hours']:g} h") if r["dry_temp"] and r["dry_hours"] else "",
                     "refill": bool(r["is_refill"]), "pid": r["product_id"]})
     data = {"mode": mode, "spool": spool, "base": base, "bases": bases, "addr": "local" if base == local and local else "",
+            "qr_blocked": host.HAAPP and not _DIRECT,    # #196: the QR codes lead to the port that is switched off
             "logo": bool(logo), "cab": cab if cab in cabs else "", "items": items, "currency": settings.load().get("currency") or "€",
+            # how the page shows dates, numbers, weights and temperatures, and the paper of the sheets
+            "fmt": {k: settings.load().get(k) for k in ("date_fmt", "weight_unit", "temp_unit", "paper")} | {"dec": settings.decimal_sep()},
             "cabs": [{"key": k, "name": str(c.get("name") or k)} for k, c in cabs.items()],
             "T": {k: _t(k) for k in LABEL_TEXTS}}
     if fmt == "json":   # the page switches the QR address, logo or mode without reloading itself
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
     page = (Path(__file__).parent / "static" / "labels.html").read_text(encoding="utf-8")
     page = (page.replace("__LANG__", settings.lang()).replace("__TITLE__", escape("PixxelSpool " + _t("Labels")))
-            .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
+            .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
@@ -814,10 +904,16 @@ def overview():
 
 
 @app.get("/api/phone")
-def phone_link(request: Request):
+def phone_link(request: Request, home: bool = False, addr: str = ""):
     """The address a phone opens PixxelSpool at, with a QR code: the remote access address (HTTPS) when it runs,
-    otherwise the local one, which only works in the home network."""
-    st = remote.status() if remote._ts() else {}
+    otherwise (or with home) the local one, which only works in the home network. addr: a Tailscale address typed in
+    by hand (Docker, where Tailscale runs on the server and PixxelSpool cannot ask it)."""
+    if addr:
+        m = re.fullmatch(r"(?:https?://)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net)/?", addr.strip().lower())
+        if not m:
+            raise logic.InventoryError("Please enter the address that ends in .ts.net")
+        return {"url": f"https://{m[1]}/", "local": False, "qr": remote.qr_svg(f"https://{m[1]}/", omitsize=True)}
+    st = {} if home or not remote._ts() else remote.status()
     if st.get("url"):
         url, local = st["url"].rstrip("/") + "/", False
     else:
@@ -856,6 +952,20 @@ def whatsnew(since: str = ""):
     """Release notes between the version a device saw last and the running one."""
     from . import __version__
     return {"version": __version__, "notes": updater.local_notes(since)}
+
+
+@app.get("/api/upgrade")
+def upgrade_info():
+    """For the welcome after the step to 1.2: what was taken over and when the copy of the old state was made."""
+    from . import __version__
+    st = settings.load()
+    with db.session() as conn:
+        one = lambda q: conn.execute(q).fetchone()[0]
+        spools, prints = one("SELECT COUNT(*) FROM spools WHERE status != 'empty'"), one("SELECT COUNT(*) FROM prints")
+    copy = next((b for b in db.list_backups() if b["kind"] == "before-update" and b["detail"] == __version__), None)
+    return {"version": __version__, "spools": spools, "prints": prints, "storages": len(st["cabinets"]), "reserves": len(st.get("reserves") or []),
+            "orders": len(st.get("orders") or []), "backup": copy["time"] if copy else "",
+            "credits": any(int(o.get("credits_earned") or 0) for o in st.get("orders") or []) or bool(st.get("credits"))}
 
 
 @app.get("/api/system")
@@ -1021,16 +1131,27 @@ def spool_weigh(spool_id: int, payload: dict = Body(...)):
 
 
 @app.get("/api/stats")
-def stats_get(frm: str = Query("", alias="from"), to: str = ""):
+def stats_get(frm: str = Query("", alias="from"), to: str = "", printer: str = ""):
     with db.session() as conn:
-        return stats.overview(conn, frm, to)
+        return stats.overview(conn, frm, to, printer[:80])
+
+
+@app.post("/api/job/name")
+def job_name(payload: dict = Body(...)):
+    """#192: name and project for a print while it runs (or for its file next time). {"file", "name", "project"}."""
+    try:
+        r = jobnames.put(str(payload.get("file") or ""), str(payload.get("name") or ""), str(payload.get("project") or ""))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return r
 
 
 @app.get("/api/prints")
-def prints_get(month: str = ""):
+def prints_get(month: str = "", printer: str = ""):
     """Recorded prints of one month (YYYY-MM), e.g. to remove a wrong value from the statistics."""
     with db.session() as conn:
-        return stats.prints_of(conn, month)
+        return stats.prints_of(conn, month, printer[:80])
 
 
 @app.patch("/api/prints/{print_id}")
@@ -1166,10 +1287,14 @@ def api_logs_download():
 
 
 @app.get("/sw.js")
-def service_worker():
-    """Service worker for push notifications; served from the root so its scope covers the whole app."""
-    return FileResponse(STATIC / "sw.js", media_type="application/javascript",
-                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+def service_worker(request: Request):
+    """Service worker for push notifications; served from the root so its scope covers the whole app. #195: in Home
+    Assistant's sidebar the app lives inside HA's page, so a tap on a notification opens that page."""
+    from fastapi.responses import Response
+    js = (STATIC / "sw.js").read_text(encoding="utf-8")
+    if from_ha_sidebar(request) and host.ha_panel():
+        js = js.replace('const PANEL = "";', f"const PANEL = {json.dumps(host.ha_panel())};", 1)
+    return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
 def _push_state() -> dict:
@@ -1309,8 +1434,8 @@ def _current_job(pid: str) -> Optional[dict]:
     weights = st.get("weights") or {}
     if not weights or st.get("weights_task") != j.get("task"):
         return None
-    return {"weights": weights, "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
-            "name": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
+    return {"weights": weights, "from": st.get("weights_from"), "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
+            "name": jobnames.shown(j.get("name")), "file": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
 
 
 def _line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) -> list:
@@ -1429,7 +1554,8 @@ def _job_view(pid: str) -> Optional[dict]:
                          "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup})
     return {"printer": pid, "printer_name": _pname(pid), "status": job.get("status"), "progress": job.get("progress"),
             "active": active, "rows": rows, "task": job.get("task"), "fit": _fit_issues(pid, list(job["weights"]), by_name), "name": job.get("name"), "remaining_min": job.get("remaining_min"),
-            "layer": job.get("layer"), "layers": job.get("layers")}
+            "layer": job.get("layer"), "layers": job.get("layers"), "from": job.get("from"), "file": job.get("file"),
+            "project": jobnames.get(job.get("file")).get("project", "")}
 
 
 def _ams_match(conn, tray: dict) -> Optional[dict]:
@@ -1495,6 +1621,12 @@ def ha_status():
 def reorg(mode: str = "zones"):
     with db.session() as conn:
         return logic.sort_plan(conn) if mode == "sort" else logic.reorg_plan(conn)
+
+
+@app.get("/api/tidy")
+def tidy(cab: str = "", keep: int = 0):
+    with db.session() as conn:
+        return logic.tidy_plan(conn, cab, bool(keep))
 
 
 @app.get("/api/catalog")
@@ -1564,20 +1696,37 @@ def map_variant(payload: dict = Body(...)):
             product_id = logic.create_product(conn, np["line"], np["color_name"],
                                               np.get("bambu_no"), "#" + tag["color_rgba"][:6])
         logic.map_variant(conn, tag["variant_id"], int(product_id))
-        result = logic.handle_scan(conn, tag)
+        result = logic.handle_scan(conn, tag, ask_order=True)
     broadcast({"type": "scan", "result": result})
     return result
+
+
+def _order_arg(payload: dict) -> Optional[str]:
+    """The order a page names for a spool ("order"), None when it leaves the choice to PixxelSpool."""
+    return str(payload["order"])[:20] if payload.get("order") is not None else None
 
 
 @app.post("/api/spools")
 def store(payload: dict = Body(...)):
     with db.session() as conn:
+        if payload.get("link"):      # not from the open order: it is the unscanned spool of this color already in storage
+            r = logic.handle_scan(conn, _client_tag(payload["tag"]))
+            if r["kind"] == "linked":
+                broadcast({"type": "changed"})
+                return {**r["spool"], "linked": True}
         price = brands._price(payload.get("price"))
-        if price is None:       # #64: no price typed: the price from a recorded order of this color, if there is one
-            price = insights.order_price(int(payload["product_id"]))[0]
+        # #64: no price typed: the price from the recorded order the spool came with (the oldest one unless the page says which)
+        o = None if payload.get("not_ordered") else insights.next_order(conn, int(payload["product_id"]), _order_arg(payload))
+        if price is None and o:
+            price = o["price"]
+        sw = payload.get("swap")   # storage full: a rarely used color goes into the reserve first, its slot is free
+        if isinstance(sw, dict) and sw.get("spool_id") and sw.get("slot_id") == payload.get("slot_id"):
+            row = conn.execute("SELECT slot_id FROM spools WHERE id = ? AND in_cabinet = 1", (int(sw["spool_id"]),)).fetchone()
+            if row and row["slot_id"] == payload["slot_id"]:
+                logic.rare_out(conn, int(sw["spool_id"]), str(sw["reserve_id"]))
         s = logic.store_new(conn, _client_tag(payload["tag"]), int(payload["product_id"]),
                             payload["slot_id"], bool(payload.get("is_refill")), price,
-                            bool(payload.get("manual")))
+                            bool(payload.get("manual")), bool(payload.get("not_ordered")), (o or {}).get("order") or "", bool(payload.get("force")))
     broadcast({"type": "changed"})
     return s
 
@@ -1619,7 +1768,19 @@ def delete_spool(spool_id: int):
 
 @app.post("/api/spools/{spool_id}/move")
 def move(spool_id: int, payload: dict = Body(...)):
-    return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")))
+    return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
+
+
+@app.post("/api/slots/lock")
+def slots_lock(payload: dict = Body(...)):
+    """Keep slots for what lies there: {"slots": [ids], "for": "color" | "line" | null (unlock)}."""
+    ids, what = payload.get("slots"), payload.get("for")
+    if not isinstance(ids, list) or not ids or len(ids) > 2000 or what not in ("color", "line", None):
+        raise logic.InventoryError("Invalid request")
+    with db.session() as conn:
+        n = logic.lock_slots(conn, [str(x) for x in ids], what)
+    broadcast({"type": "changed"})
+    return {"ok": True, "count": n}
 
 
 @app.post("/api/spools/{spool_id}/refill-on-spool")
@@ -1659,7 +1820,7 @@ def batch_cancel():
 def batch_finish(payload: dict = Body(default={})):
     db.backup("before-audit")
     with db.session() as conn:
-        result = logic.batch_commit(conn, _batch["tags"], bool((payload or {}).get("reserve")))
+        result = logic.batch_commit(conn, _batch["tags"], bool((payload or {}).get("reserve")), bool((payload or {}).get("from_order")))
     _batch.update(active=False, tags=[], items=[])
     broadcast({"type": "changed"})
     broadcast({"type": "batch", **_batch_state()})
@@ -1702,6 +1863,13 @@ def climate(days: int = 7):
                     "ok_hum": cfg.get("ok_hum", cfg.get("max_hum", 50) - 10),
                     "now": now.get(c["key"]), "series": series.get(c["key"], []), "last": last.get(c["key"])})
     return {"days": days, "cabinets": out, "room": (_ha.state.get("room") if _ha else None) or {}}
+
+
+@app.get("/api/ha/region")
+def ha_region():
+    """Country, currency and units from Home Assistant, as a suggestion for Land und Einheiten."""
+    from . import homeassistant
+    return homeassistant.region()
 
 
 @app.get("/api/ha/config")
@@ -1916,7 +2084,7 @@ def factory_reset(payload: dict = Body(...)):
         raise logic.InventoryError(f"Please type {logic.RESET_WORD} to confirm")
     db.RESET_MARKER.write_text("reset requested\n", encoding="utf-8")
     if host.can_restart():
-        threading.Timer(1.0, host.restart).start()
+        threading.Timer(1.0, host.restart, kwargs={"must": True}).start()
         return {"restart": True}
     return {"restart": False}
 
@@ -1973,6 +2141,10 @@ def put_settings(payload: dict = Body(...)):
     if cur.get("currency") != old.get("currency"):
         with db.session() as conn:
             brands.currency_changed(conn, old.get("currency"), cur.get("currency"))
+    if cur.get("containers") != old.get("containers"):      # a removed can: its spools lie open again (a new can may get its number)
+        ids = [c["id"] for c in cur.get("containers") or []]
+        with db.session() as conn:
+            conn.execute(f"UPDATE spools SET container = NULL WHERE container IS NOT NULL AND container NOT IN ({','.join('?' * len(ids))})", ids)
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
@@ -1988,10 +2160,12 @@ def put_settings(payload: dict = Body(...)):
 
 @app.get("/api/backup/download")
 def backup_download(ha: int = 0):
-    """Backup as ZIP: database and settings (Home Assistant credentials only on request)."""
+    """Backup as ZIP: database and settings. Credentials only go into the file with a password (POST below)."""
     from datetime import datetime
     from starlette.background import BackgroundTask
-    tmpzip = _backup_zip(ha)
+    if ha:
+        raise logic.InventoryError("Credentials are only backed up with a password")
+    tmpzip = _backup_zip(0)
     return FileResponse(tmpzip, media_type="application/zip", filename=_backup_name(datetime.now(), ".zip"),
                         background=BackgroundTask(os.unlink, tmpzip))
 
@@ -2032,6 +2206,8 @@ def _backup_zip(ha: int) -> str:
         z.write(tmpdb, "inventory.db")
         if settings.PATH.exists():
             z.write(settings.PATH, "settings.json")
+        if (db.DATA_DIR / "job_names.json").exists():
+            z.write(db.DATA_DIR / "job_names.json", "job_names.json")
         ha_file = db.DATA_DIR / "homeassistant.json"
         if ha and ha_file.exists():
             z.write(ha_file, "homeassistant.json")
@@ -2065,7 +2241,7 @@ async def backup_restore(request: Request):
     if blob[:4] == b"PK\x03\x04":
         try:
             with zipfile.ZipFile(io.BytesIO(blob)) as z:
-                for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json"):
+                for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
                     if name in z.namelist():
                         # a tiny ZIP can unpack to gigabytes and take the device down: check the size first
                         if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
@@ -2105,6 +2281,7 @@ def backups_restore(payload: dict = Body(...)):
 def _restore(files: dict) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first."""
     import sqlite3, tempfile
+    from . import __version__
     if "inventory.db" not in files:
         raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
     fd, tmp = tempfile.mkstemp(suffix=".db"); os.close(fd)
@@ -2116,19 +2293,21 @@ def _restore(files: dict) -> dict:
         chk.close()
         if not {"spools", "slots", "products"} <= tables or not ok:
             raise logic.InventoryError("The database in the backup is incomplete or damaged")
-        for name in ("settings.json", "homeassistant.json", "bambu.json"):
-            if name in files:
-                json.loads(files[name])
+        for name in ("settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
+            if name in files and not isinstance(json.loads(files[name]), dict):
+                raise ValueError(name)
+        if "settings.json" in files:
+            settings.check(files["settings.json"])       # before anything is replaced
         pre = db.backup("before-restore")
-        if settings.PATH.exists():
-            pre.with_name(f"{pre.stem}-settings.json").write_bytes(settings.PATH.read_bytes())
         srcc, dstc = sqlite3.connect(tmp), db.connect()
         try:
             srcc.backup(dstc)
         finally:
             srcc.close(); dstc.close()
         if "settings.json" in files:
-            settings.PATH.write_bytes(files["settings.json"])
+            settings.restore(files["settings.json"])
+        if "job_names.json" in files:
+            (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
         if "homeassistant.json" in files:
             ha_file = db.DATA_DIR / "homeassistant.json"
             ha_file.write_bytes(files["homeassistant.json"]); ha_file.chmod(0o600)
@@ -2143,7 +2322,21 @@ def _restore(files: dict) -> dict:
             for t in _printers.values():
                 t.reload()
             _sync_printers()
-        db.init()
+        try:
+            db.init()
+        except Exception as e:      # a backup PixxelSpool can't work with: everything as it was, instead of an app that does not start
+            logging.getLogger("backup").warning("Restored backup not usable: %r", e, exc_info=e)
+            srcc, dstc = sqlite3.connect(pre), db.connect()
+            try:
+                srcc.backup(dstc)
+            finally:
+                srcc.close(); dstc.close()
+            kept = pre.with_name(pre.stem + "-settings.json")
+            if "settings.json" in files and kept.exists():
+                settings.PATH.write_bytes(kept.read_bytes())
+            db.init()
+            raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
+        settings.note_version(__version__)
     except ValueError:
         raise logic.InventoryError("The settings in the backup are damaged")
     finally:
@@ -2290,10 +2483,15 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
     return {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
 
 
+UPGRADE_TIPS = ("reserves2", "local1", "up12")      # one-time notes in app.js tips(): only for installations from before
+
+
 @app.post("/api/setup/done")
 def setup_done():
     settings.fix_slot_letters()     # before setup_done: unsaved letters would fall back to the German ones after it
-    cur = settings.save({"setup_done": True})
+    # notes about a change are for people who used an older version: a new installation has never seen the old way
+    seen = list(settings.load().get("tips_seen") or [])
+    cur = settings.save({"setup_done": True, "tips_seen": seen + [t for t in UPGRADE_TIPS if t not in seen]})
     broadcast({"type": "changed"})
     return cur
 
@@ -2380,8 +2578,10 @@ def camera_snapshot(printer: str = ""):
 
 
 @app.get("/api/camera/stream")
-def camera_stream(printer: str = "", hd: int = 0):
-    """MJPEG stream for an <img>. Ends after 10 minutes; the page reconnects. hd=1: full resolution (large window)."""
+def camera_stream(printer: str = "", hd: int = 0, raw: int = 0):
+    """MJPEG stream for an <img>. Ends after 10 minutes; the page reconnects. hd=1: full resolution (large window).
+    raw=1: the same bytes with a neutral type, read by the page itself in Home Assistant's sidebar. Home Assistant cuts
+    the boundary off a multipart type, and Safari refuses to hand a multipart answer to a script."""
     pid = _pid(printer)
     cfg = bambu.get(pid)
     if settings.load().get("camera", "off") == "off" or not cfg or not cfg.get("on", True):
@@ -2401,7 +2601,7 @@ def camera_stream(printer: str = "", hd: int = 0):
                 continue
             yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n"
 
-    return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame",
+    return StreamingResponse(gen(), media_type="application/octet-stream" if raw else "multipart/x-mixed-replace; boundary=frame",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
@@ -2470,7 +2670,7 @@ def _printer_card(pid: str, t) -> dict:
     if t.state.get("status") != "connected":
         return {**head, "connected": False}
     snap = t.snapshot()
-    pv = bambu.printer_view(snap)
+    pv = bambu.printer_view(snap, bambu.model_name(t._serial))
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
@@ -2485,6 +2685,9 @@ def _printer_card(pid: str, t) -> dict:
         for n in pv["mounted"] + pv["rack"]:
             n["filament"] = names.get(n.get("filament_id"), n.get("filament_id") or "")
     pv["model"] = pv.get("model") or bambu.model_name(t._serial)
+    # #192: readable name, or the one given while it ran; "file" is what the printer reports (renaming is keyed by it)
+    pv["file"] = pv.get("name") or ""
+    pv["name"], pv["project"] = jobnames.shown(pv["file"]), jobnames.get(pv["file"]).get("project", "")
     # a finished or cancelled print stays on the printer until the next one starts; hide it after a while
     if pv.get("state") in ("finish", "failed"):
         key = (pv["state"], pv.get("name") or "")
@@ -2556,7 +2759,12 @@ def layout_apply(payload: dict = Body(...)):
     try:
         cabs = settings.clean_cabinets(payload.get("cabinets"))
         # #174: reserves without storage unit (left out = keep the saved ones)
-        resv = settings.clean_reserves(payload["reserves"] if "reserves" in payload else settings.load().get("reserves"), cabs)
+        resv = payload["reserves"] if "reserves" in payload else settings.load().get("reserves")
+        # a reserve in a storage that is saved together with it: "tmp" stands for the key the storage has just got
+        new = {str(c["tmp"]): k["key"] for c, k in zip(payload["cabinets"], cabs) if c.get("tmp") and not c.get("key")}
+        if new and isinstance(resv, list):
+            resv = [{**r, "cab": new.get(str(r.get("cab")), r.get("cab"))} if isinstance(r, dict) else r for r in resv]
+        resv = settings.clean_reserves(resv, cabs)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     pre = db.backup("before-layout-change")
@@ -2565,6 +2773,7 @@ def layout_apply(payload: dict = Body(...)):
         if not res["ok"]:
             conn.rollback()
             pre.unlink(missing_ok=True)
+            pre.with_name(pre.stem + "-settings.json").unlink(missing_ok=True)
             return res
         settings.store_cabinets(cabs, resv)
     broadcast({"type": "changed"})
@@ -2591,6 +2800,8 @@ def shoplist_toggle(payload: dict = Body(...)):
             if "state" in payload or "refill" in payload:     # #58/#62: only status / refill of a listed color change
                 r = payload.get("refill")
                 insights.set_entry(pid, payload.get("state") if "state" in payload else None, bool(r) if r is not None else None, o)
+                if o and payload.get("state") is not None and payload["state"] != "ordered":     # no order any more: its spools count for the color
+                    conn.execute("UPDATE spools SET order_id = NULL WHERE order_id = ? AND product_id = ?", (o, pid))
             else:
                 insights.toggle_noted(conn, pid, bool(payload.get("on", True)), int(q) if q is not None else None, o)
         except ValueError as e:
@@ -2662,23 +2873,39 @@ def order_other(payload: dict = Body(...)):
 
 
 @app.post("/api/orders/{oid}/arrived")
-def order_other_arrived(oid: str):
+def order_arrived(oid: str, payload: dict = Body(default={})):
     try:
-        insights.other_arrived(oid[:20])
+        insights.order_arrived(oid[:20], str(payload.get("day") or "")[:10])
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
     return {"ok": True}
+
+
+@app.patch("/api/orders/{oid}")
+def order_edit(oid: str, payload: dict = Body(...)):
+    """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned"}."""
+    totals = payload.get("totals")
+    with db.session() as conn:
+        try:
+            res = insights.edit_order(conn, oid[:20], payload.get("date"), totals if isinstance(totals, list) else None, payload.get("shipping"),
+                                      payload.get("credits_used"), payload.get("credits_earned"))
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return res
 
 
 @app.delete("/api/orders/{oid}")
-def order_other_delete(oid: str):
-    try:
-        insights.delete_other(oid[:20])
-    except ValueError as e:
-        raise logic.InventoryError(str(e))
+def order_delete(oid: str, keep: bool = False):
+    """Remove a recorded order; keep: what is still on the way goes back on the shopping list as not ordered."""
+    with db.session() as conn:
+        try:
+            n = insights.delete_order(conn, oid[:20], keep)
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
-    return {"ok": True}
+    return {"ok": True, "open": n}
 
 
 @app.get("/api/spending")
@@ -2692,9 +2919,22 @@ def spending_get(frm: str = Query("", alias="from"), to: str = ""):
 def orders_get():
     if insights.book_credits():
         broadcast({"type": "changed"})
-    st = settings.load()
-    return {"orders": list(reversed(st.get("orders") or [])), "credits": st.get("credits") or 0,
-            "pending": insights.pending_credits(st)}
+    with db.session() as conn:
+        # newest first by their date (an older one can be added later)
+        orders = sorted(reversed(settings.load().get("orders") or []), key=lambda o: str(o.get("date") or ""), reverse=True)
+        return {"orders": orders, **insights.credits_view(conn)}
+
+
+@app.post("/api/credits")
+def credits_reconcile(payload: dict = Body(...)):
+    """Compare the credits with Bambu Lab's page: available, pending and redeemed as shown there."""
+    try:
+        with db.session() as conn:
+            res = insights.reconcile_credits(conn, payload.get("available"), payload.get("pending"), payload.get("redeemed"))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return res
 
 
 @app.post("/api/minstock")
@@ -2712,6 +2952,55 @@ def min_stock(payload: dict = Body(...)):
         res = insights.all_insights(conn)
     broadcast({"type": "changed"})
     return res
+
+
+@app.post("/api/spools/{spool_id}/container")
+def spool_container(spool_id: int, payload: dict = Body(...)):
+    """B: the can, box or vacuum bag a spool lies in ("" = open). Its storage slot stays."""
+    cid = str(payload.get("container") or "")
+    if cid and cid not in {c["id"] for c in settings.load().get("containers") or []}:
+        raise logic.InventoryError("Container not found")
+    with db.session() as conn:
+        if not conn.execute("UPDATE spools SET container = ? WHERE id = ?", (cid or None, spool_id)).rowcount:
+            raise logic.InventoryError("Spool not found")
+        name = next((c.get("name") or c["kind"] for c in settings.load().get("containers") or [] if c["id"] == cid), "")
+        logic.log(conn, spool_id, "container", name or "open")
+        sp = logic.get_spool(conn, spool_id)
+    broadcast({"type": "changed"})
+    return sp
+
+
+@app.post("/api/spools/{spool_id}/dryer")
+def spool_dryer(spool_id: int, payload: dict = Body(...)):
+    """F: the spool goes into the filament dryer for so many hours (0 = taken out early). No device is controlled:
+    PixxelSpool only keeps the time and marks the spool as dried when it is over."""
+    try:
+        hours = float(str(payload.get("hours") or 0).replace(",", "."))
+    except ValueError:
+        raise logic.InventoryError("Please enter the hours")
+    if not 0 <= hours <= 48:
+        raise logic.InventoryError("Please enter the hours")
+    from datetime import datetime, timedelta
+    until = (datetime.now() + timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S") if hours else None
+    with db.session() as conn:
+        if not conn.execute("UPDATE spools SET dryer_until = ? WHERE id = ?", (until, spool_id)).rowcount:
+            raise logic.InventoryError("Spool not found")
+        logic.log(conn, spool_id, "dryer", f"{hours:g} h" if hours else "stopped")
+        sp = logic.get_spool(conn, spool_id)
+    broadcast({"type": "changed"})
+    return sp
+
+
+@app.post("/api/containers/{cid}/checked")
+def container_checked(cid: str):
+    """E: the desiccant of these cans or boxes was checked or renewed today."""
+    from datetime import date
+    conts = settings.load().get("containers") or []
+    if not any(c["id"] == cid for c in conts):
+        raise logic.InventoryError("Container not found")
+    settings.save({"containers": [{**c, "checked_at": date.today().isoformat()} if c["id"] == cid else c for c in conts]})
+    broadcast({"type": "changed"})
+    return {"ok": True}
 
 
 @app.post("/api/spools/{spool_id}/dried")
@@ -2734,19 +3023,23 @@ def ams_adopt(payload: dict = Body(...)):
         raise logic.InventoryError("AMS slot not found")
     pid = payload.get("product_id")
     with db.session() as conn:
-        sp = logic.adopt_ams(conn, tray, int(pid) if pid else None)
+        fo = payload.get("from_order")      # the answer to "did it come with your order?", missing when no order is open
+        sp = logic.adopt_ams(conn, tray, int(pid) if pid else None, fo if isinstance(fo, bool) else None, _order_arg(payload))
     broadcast({"type": "changed"})
     return sp
 
 
 @app.get("/api/ams/assign")
 def ams_assign_list(entity: str, printer: str = ""):
-    """Experimental: spools from storage to choose from for an AMS slot without a Bambu tag."""
+    """Spools from storage to choose from for an AMS slot without a Bambu tag."""
     tray = next((t for t in _ams_view() if t.get("entity") == entity and (not printer or t["printer"] == printer)), None)
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
+    # refilled during a print: the AMS reads the chip only later, so a Bambu spool from the reserve is the likely one
+    pid = tray.get("printer") or "p1"
+    printing = _direct(pid) and ((_printers[pid].state.get("job") or {}).get("state") or "") in ACTIVE_JOB
     with db.session() as conn:
-        return {"tray": tray, "spools": logic.assign_candidates(conn, tray)}
+        return {"tray": tray, "printing": bool(printing), "spools": logic.assign_candidates(conn, tray, refill=bool(printing))}
 
 
 @app.post("/api/ams/assign")
@@ -2782,7 +3075,7 @@ def ams_candidates(entity: str, printer: str = ""):
 @app.post("/api/spools/{spool_id}/swapwith")
 def swap_with(spool_id: int, body: dict):
     with db.session() as conn:
-        res = logic.swap_spools(conn, spool_id, int(body.get("other") or 0))
+        res = logic.swap_spools(conn, spool_id, int(body.get("other") or 0), bool(body.get("force")))
     broadcast({"type": "changed"})
     return res
 
@@ -2879,6 +3172,8 @@ def spools_bulk_undo(payload: dict = Body(...)):
 @app.post("/api/spools/manual")
 def add_manual(payload: dict = Body(...)):
     with db.session() as conn:
-        sp = logic.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")))
+        fo = payload.get("from_order")
+        sp = logic.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")),
+                              fo if isinstance(fo, bool) else None, _order_arg(payload))
     broadcast({"type": "changed"})
     return sp
