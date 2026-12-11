@@ -1745,6 +1745,12 @@ def store(payload: dict = Body(...)):
             if r["kind"] == "linked":
                 broadcast({"type": "changed"})
                 return {**r["spool"], "linked": True}
+        if payload.get("auto"):      # delivery scan, "store automatically": slot, price and refill are chosen here
+            s, new = logic.store_auto(conn, _client_tag(payload["tag"]), int(payload["product_id"]), payload["auto"] == "reserve",
+                                      str(payload.get("prefer") or "")[:20])
+            if new:
+                broadcast({"type": "changed"})
+            return s
         price = brands._price(payload.get("price"))
         # #64: no price typed: the price from the recorded order the spool came with (the oldest one unless the page says which)
         o = None if payload.get("not_ordered") else insights.next_order(conn, int(payload["product_id"]), _order_arg(payload))

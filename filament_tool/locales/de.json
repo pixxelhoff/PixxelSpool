@@ -2700,5 +2700,19 @@
  "Lies inside": "Liegt drin",
  "All lie inside": "Alle liegen drin",
  "Opened spools that suffer most from moisture and are rarely used. If one is already in there, tap “Lies inside”.": "Offene Rollen, die am meisten unter Feuchte leiden und selten genutzt werden. Liegt eine schon in einer Dose, tippe auf „Liegt drin“.",
- "Yours use German letters (Ü, H, V). You can change them to: {0}.": "Deine nutzen deutsche Buchstaben (Ü, H, V). Du kannst sie ändern in: {0}."
+ "Yours use German letters (Ü, H, V). You can change them to: {0}.": "Deine nutzen deutsche Buchstaben (Ü, H, V). Du kannst sie ändern in: {0}.",
+ "Cancel bulk inventory?": "Masseninventur abbrechen?",
+ "Every scanned spool of this delivery goes to the suggested slot right away, without a tap": "Jede gescannte Rolle dieser Lieferung kommt sofort auf den vorgeschlagenen Platz, ohne Tippen",
+ "Keep scanning": "Weiter scannen",
+ "No NFC reader is connected.": "Es ist kein NFC-Leser verbunden.",
+ "Stop scanning?": "Scannen beenden?",
+ "Store": "Einlagern",
+ "Store automatically": "Automatisch einlagern",
+ "The wireless reader is asleep. Press its button to wake it.": "Der Funkleser ist im Standby. Drücke seinen Knopf, um ihn zu wecken.",
+ "The wireless reader is offline.": "Der Funkleser ist offline.",
+ "{0} scanned spool is not stored yet. It is dropped.": "{0} gescannte Rolle ist noch nicht eingelagert. Sie wird verworfen.",
+ "{0} scanned spools are not stored yet. They are dropped.": "{0} gescannte Rollen sind noch nicht eingelagert. Sie werden verworfen.",
+ "{0} spool was not stored yet:": "{0} Rolle ist noch nicht eingelagert:",
+ "{0} spools were not stored yet:": "{0} Rollen sind noch nicht eingelagert:",
+ "{0} was not stored. Scan the spool again.": "{0} wurde nicht eingelagert. Scanne die Rolle noch einmal."
 }

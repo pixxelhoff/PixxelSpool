@@ -2700,5 +2700,19 @@
  "Lies inside": "Está dentro",
  "All lie inside": "Todas están dentro",
  "Opened spools that suffer most from moisture and are rarely used. If one is already in there, tap “Lies inside”.": "Bobinas abiertas que más sufren con la humedad y se usan poco. Si una ya está en un bote, toca «Está dentro».",
- "Yours use German letters (Ü, H, V). You can change them to: {0}.": "Los tuyos usan letras alemanas (Ü, H, V). Puedes cambiarlas por: {0}."
+ "Yours use German letters (Ü, H, V). You can change them to: {0}.": "Los tuyos usan letras alemanas (Ü, H, V). Puedes cambiarlas por: {0}.",
+ "Cancel bulk inventory?": "¿Cancelar el inventario masivo?",
+ "Every scanned spool of this delivery goes to the suggested slot right away, without a tap": "Cada bobina escaneada de esta entrega va directamente al hueco propuesto, sin tocar nada",
+ "Keep scanning": "Seguir escaneando",
+ "No NFC reader is connected.": "No hay ningún lector NFC conectado.",
+ "Stop scanning?": "¿Terminar de escanear?",
+ "Store": "Guardar",
+ "Store automatically": "Guardar automáticamente",
+ "The wireless reader is asleep. Press its button to wake it.": "El lector inalámbrico está dormido. Despiértalo con su botón.",
+ "The wireless reader is offline.": "El lector inalámbrico está desconectado.",
+ "{0} scanned spool is not stored yet. It is dropped.": "{0} bobina escaneada aún no está guardada. Se descarta.",
+ "{0} scanned spools are not stored yet. They are dropped.": "{0} bobinas escaneadas aún no están guardadas. Se descartan.",
+ "{0} spool was not stored yet:": "{0} bobina aún no está guardada:",
+ "{0} spools were not stored yet:": "{0} bobinas aún no están guardadas:",
+ "{0} was not stored. Scan the spool again.": "{0} no se ha guardado. Escanea la bobina otra vez."
 }

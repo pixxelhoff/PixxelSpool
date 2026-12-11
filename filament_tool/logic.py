@@ -772,6 +772,18 @@ def store_new(conn: sqlite3.Connection, tag: dict, product_id: int, slot_id: str
     return get_spool(conn, cur.lastrowid)
 
 
+def store_auto(conn: sqlite3.Connection, tag: dict, product_id: int, reserve: bool = False, prefer: str = "") -> tuple:
+    """Store a scanned spool without asking (spool, newly stored). The slot is chosen now, not when it was scanned: two spools
+    scanned quickly one after the other would get the same one. prefer: the order being scanned, before all others."""
+    old = conn.execute(SPOOL_SELECT + " WHERE s.tray_uid = ?", (tag["tray_uid"],)).fetchone()
+    if old is not None:         # scanned twice (both sides of a spool), or another screen was faster
+        return dict(old), False
+    from . import insights
+    o = (insights.next_order(conn, product_id, prefer) if prefer else None) or insights.next_order(conn, product_id) or {}
+    slot = reserve_slot(conn, db.home_cabinet(_line_of(conn, product_id))) if reserve else propose_slot(conn, product_id)[0]
+    return store_new(conn, tag, product_id, slot, bool(o.get("refill")), o.get("price"), order=o.get("order") or ""), True
+
+
 def _check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,
                   spool_id: Optional[int], force: bool = False) -> int:
     slot = conn.execute("SELECT * FROM slots WHERE id = ?", (slot_id,)).fetchone()

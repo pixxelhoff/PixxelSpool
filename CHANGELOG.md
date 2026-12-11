@@ -8,6 +8,19 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+### Added
+- **Scan a delivery without a tap:** with the new switch "Store automatically" in the delivery bar, every scanned spool goes to its slot right away. The bar shows which one, and with "Other slot" you change it.
+
+### Changed
+- **Colors in the delivery bar are readable:** the color comes first now, the material below it. Before, only the beginning of the material was left when a delivery had several.
+- **No reader, clear message:** when no NFC reader is connected, or the wireless reader is asleep, the delivery bar and the bulk inventory say so.
+- **Bulk inventory:** "Cancel" asks first when spools have been scanned already, and for ordered colors "Yes, from the order" is the highlighted answer.
+
+### Fixed
+- **No scanned spool gets lost any more:** if you scanned the next spool before storing the one before, that one disappeared without a word. Now the delivery bar remembers it and you can store it later.
+
 ## [1.2.0-alpha.3] – 2026-12-11
 
 ### Changed

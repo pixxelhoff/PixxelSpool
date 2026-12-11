@@ -8,6 +8,19 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [Unreleased]
+
+### Neu
+- **Lieferung ohne Tippen einscannen:** Mit dem neuen Schalter „Automatisch einlagern“ in der Lieferleiste kommt jede gescannte Rolle sofort auf ihren Platz. Die Leiste zeigt, welcher es ist, und mit „Anderen Platz“ änderst du ihn.
+
+### Geändert
+- **Farben in der Lieferleiste lesbar:** Die Farbe steht jetzt zuerst, das Material darunter. Vorher war bei mehreren Materialien nur dessen Anfang zu sehen.
+- **Kein Leser, klare Meldung:** Ist kein NFC-Leser verbunden oder der Funkleser im Standby, sagen das die Lieferleiste und die Masseninventur.
+- **Masseninventur:** „Abbrechen“ fragt nach, wenn schon Rollen gescannt sind, und bei bestellten Farben ist „Ja, aus der Bestellung“ die hervorgehobene Antwort.
+
+### Behoben
+- **Keine gescannte Rolle geht mehr verloren:** Wer die nächste Rolle scannte, bevor die vorige eingelagert war, verlor diese ohne Hinweis. Jetzt merkt sich die Lieferleiste die Rolle, und du kannst sie nachträglich einlagern.
+
 ## [1.2.0-alpha.3] – 2026-12-11
 
 ### Geändert

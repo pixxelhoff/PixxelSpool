@@ -1546,13 +1546,19 @@ function drawBatch() {
   document.body.classList.toggle("batching", !!batch.active);
   $("#batchstart").disabled = batch.active;
   if (!batch.active) return;
-  bar.innerHTML = `<span class="grow">${T("batchRunning", batch.items.length)}</span>
+  const gap = readerGap();
+  bar.innerHTML = `<span class="grow">${T("batchRunning", batch.items.length)}${gap ? `<small class="bgap">${esc(gap.text)} <button data-gap>${esc(gap.go)}</button></small>` : ""}</span>
     <button id="bfinish" style="background:#fff;color:var(--accent);font-weight:600">${T("batchFinish")}</button>
     <button id="breserve" style="background:transparent;color:#fff;border-color:#fff8">${L("All to reserve")}</button>
     <button id="bcancel" style="background:transparent;color:#fff;border-color:#fff8">${T("batchCancel")}</button>`;
+  bar.querySelector("[data-gap]")?.addEventListener("click", () => openOpt("readertool"));
   $("#bfinish").onclick = () => finishBatch(false);
   $("#breserve").onclick = () => finishBatch(true);
-  $("#bcancel").onclick = async () => { batch = await api("api/batch/cancel", { method: "POST" }); drawBatch(); };
+  $("#bcancel").onclick = async () => {
+    const n = batch.items.length;
+    if (n && !(await ask(Lp(n, "{0} scanned spool is not stored yet. It is dropped.", "{0} scanned spools are not stored yet. They are dropped."),
+      { title: L("Cancel bulk inventory?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
+    batch = await api("api/batch/cancel", { method: "POST" }); drawBatch(); };
   const kind = { new: T("bNew"), linked: T("bLinked"), known: T("bKnown"), unmapped: T("bUnknown"), duplicate: T("bDuplicate") };
   const seen = new Set();
   const rows = batch.items.map((r) => {
@@ -1581,9 +1587,9 @@ async function finishBatch(reserve) {
   if (ord.length) {
     const a = await ask(`<p>${esc(L("You have ordered these colors and scanned spools of them now:"))}</p><ul class="batchlist">${ord.map((o) => `<li>${sw(o)}<span>${title(o)}</span></li>`).join("")}</ul>
       <p>${esc(L("Did these spools come with the order?"))}</p><p class="sub">${esc(L("If so, PixxelSpool ticks them off in the order and takes over the price."))}</p>`,
-      { block: true, cls: "stack", title: L("From your order?"), ok: L("No, I had them before"), cancel: L("Not now"), extra: [{ label: L("Yes, from the order"), value: "yes" }] });
-    if (a !== true && a !== "yes") return;
-    from = a === "yes";
+      { block: true, cls: "stack", title: L("From your order?"), ok: L("Yes, from the order"), cancel: L("Not now"), extra: [{ label: L("No, I had them before"), value: "had" }] });
+    if (a !== true && a !== "had") return;
+    from = a === true;
   }
   try { res = await api("api/batch/finish", { method: "POST", body: { reserve: !!reserve, from_order: from } }); } catch (e) { toast(tr(e.message)); return; }
   batch = { active: false, items: [] }; drawBatch(); showView("tools");
@@ -3850,7 +3856,7 @@ function renderNew(el, p) {
       // delivery scan: remember where each spool went, the bar lists it
       if (s.linked) return showSpool(s, t, () => esc(T("linked")), "linkedNote");
       if (deliv && (from?.order || "") === deliv.order) delivWhere(pr.id, s.slot_id || slotId);
-      showSpool(s, t); toast(T("storedIn", s.slot_id || slotId));
+      delivStored(s, t); toast(T("storedIn", s.slot_id || slotId));
     } catch (e) { panel.msg = e.message; render(); }
   };
   $("#store").onclick = () => doStore(slot);
@@ -3911,7 +3917,51 @@ function renderUnmapped(el, p) {
   };
 }
 
+// "Store automatically" in the delivery bar: one spool after the other, each gets its slot when it is its turn
+let autoQ = Promise.resolve();
+const autoDone = new Map();      // chip -> when it was stored: both sides of a spool scanned quickly are one spool
+async function autoStore(tag, product) {
+  const s = await api("api/spools", { method: "POST", body: { tag, product_id: product.id, auto: deliv?.reserve ? "reserve" : "slot", prefer: deliv?.order || "" } });
+  autoDone.set(tag.tray_uid, Date.now());
+  if (deliv) {
+    if (deliv.missed) deliv.missed = deliv.missed.filter((m) => m.tag.tray_uid !== tag.tray_uid);
+    if ((s.order_id || "") === deliv.order && !deliv.where?.[product.id]?.includes(s.slot_id)) delivWhere(product.id, s.slot_id);
+    setPref("deliv", JSON.stringify(deliv));
+  }
+  insights = await api("api/insights").catch(() => insights);
+  delivStored(s, tag);
+}
+// a spool was stored: its card. Phones stay on the delivery bar, the sheet would cover the storage after every spool
+let delivLast = null;
+function delivStored(s, tag) {
+  if (deliv) delivLast = { id: s.id, slot: s.slot_id, name: cname(s), hex: s.hex, colors: s.colors };
+  if (deliv && sheetMode($("#panel"))) { panel = null; render(); highlight(s.slot_id); drawDelivery(); } else showSpool(s, tag);
+}
+const delivMissing = (pid) => (insights?.shopping?.noted || []).some((x) => x.id === pid && x.state === "ordered" && (x.order || "") === deliv?.order);
+// the next spool was scanned before this one was stored: it must not get lost without a word
+function missedNew(tag) {
+  const p = panel; if (p?.kind !== "new" || p.tag.tray_uid === tag?.tray_uid) return;
+  if (!deliv) return toast(L("{0} was not stored. Scan the spool again.", cname(p.product)));
+  deliv.missed = [...(deliv.missed || []).filter((m) => m.tag.tray_uid !== p.tag.tray_uid), { tag: p.tag, product: { id: p.product.id, line: p.product.line, name_de: p.product.name_de, name_en: p.product.name_en, color_name: p.product.color_name } }];
+  setPref("deliv", JSON.stringify(deliv)); beep(false);
+}
+
 function handleScan(r) {
+  if (r.kind === "new" && deliv?.auto && !r.proposal.swap) {      // a spool that has to make room first is a question for the user
+    const at = Date.now();
+    autoQ = autoQ.then(async () => {
+      if (autoDone.get(r.tag.tray_uid) >= at) return;        // stored while this scan was waiting
+      if (!deliv?.auto || !delivMissing(r.product.id)) return showScan(r);       // not (or no longer) missing from this delivery
+      missedNew(r.tag);
+      try { await autoStore(r.tag, r.product); } catch (e) { showScan(r); panel.msg = tr(e.message); render(); }
+    });
+    return;
+  }
+  showScan(r);
+}
+function showScan(r) {
+  missedNew(r.tag);
+  if (deliv?.missed?.length && r.tag) { deliv.missed = deliv.missed.filter((m) => m.tag.tray_uid !== r.tag.tray_uid); setPref("deliv", JSON.stringify(deliv)); }
   pick = null; markPick();
   if (view !== "storage") showView("storage");
   if (r.kind === "known") showSpool(r.spool, r.tag, "", "known");
@@ -4040,6 +4090,14 @@ $("#q").addEventListener("keydown", (e) => {
   items[i].scrollIntoView({ block: "nearest" });
 });
 
+// nothing can be scanned right now: what is missing, and the button to it (Options › NFC reader). null when a reader is ready
+function readerGap() {
+  const r = overview?.reader, w = overview?.wreaders;
+  if (!r || r.status === "ready" || w?.online) return null;
+  return w?.paired ? { text: L(w.asleep ? "The wireless reader is asleep. Press its button to wake it." : "The wireless reader is offline."), go: L("Show") }
+    : { text: L("No NFC reader is connected."), go: L("Set up") };
+}
+let gapWas = null;
 function setReader(r) {
   const el = $("#reader"), cls = hostKind() === "haapp" ? "" : { ready: "ok", disconnected: "bad", missing: "bad" }[r.status] || "";
   el.textContent = L(I18N.en.reader[r.status] || r.status); el.className = `pill ${cls}`; el.title = tr(r.detail || "");
@@ -4062,6 +4120,9 @@ function setReader(r) {
   // #104: the battery of the wireless reader right in the status (greyed out: last known value while it sleeps)
   if (wr?.battery != null) el.insertAdjacentHTML("beforeend", ` <span class="pbat ${wr.battery_old ? "old" : ""} ${wr.battery <= 20 && !wr.charging ? "low" : ""}">· ${wr.charging ? "⚡" : ""}${wr.battery} %</span>`);
   if (overview) { overview.reader = { ...overview.reader, ...r }; drawReaderTool(); drawStats(); wizSync(); }
+  const gap = readerGap()?.text || "";
+  if (gap !== gapWas) { gapWas = gap; if (batch.active) drawBatch(); }
+  if (deliv) drawDelivery();
 }
 
 function connectLive() {
@@ -4487,7 +4548,8 @@ function startDelivery(order, parcel, pname) {
   const came = (insights.shopping.arrived || []).filter((x) => (x.order || "") === order && (!parcel || x.parcel?.id === parcel));
   const before = (id) => came.filter((x) => x.id === id).reduce((a, x) => a + (x.qty || 1), 0);
   its.push(...came.filter((x) => !its.some((y) => y.id === x.id)).map((x) => ({ ...x, qty: 0 })));
-  deliv = { order, parcel: parcel || "", title: pname || L("Delivery"),
+  delivLast = null;
+  deliv = { order, parcel: parcel || "", title: pname || L("Delivery"), auto: pref("delivAuto", "0") === "1",
     items: its.map((x) => ({ id: x.id, line: x.line, cn: cname(x), name: `${x.line} ${cname(x)}`, hex: x.hex, colors: x.colors, want: (x.qty ?? 1) + before(x.id), refill: !!x.refill, price: x.price })), seen: {} };
   deliv.seen = Object.fromEntries(deliv.items.map((it) => [it.id, before(it.id)]));
   deliv.where = Object.fromEntries(came.filter((x) => x.slots?.some(Boolean)).map((x) => [x.id, x.slots.filter(Boolean)]));
@@ -4514,6 +4576,7 @@ function drawDelivery() {
   const nameOf = (r) => r.cn || r.name;
   const placed = (r) => deliv.where?.[r.id]?.length ? deliv.where[r.id] : null;     // slots the spools of this color went to
   const last = rows.find((r) => r.id === deliv.last);
+  const gap = done ? null : readerGap(), missed = deliv.missed || [];
   // a spool of this delivery that was just scanned but not stored yet: marked, counted once it is stored
   const wait = panel?.kind === "new" ? rows.find((r) => r.id === panel.product?.id && r.got < r.want) : null;
   document.body.classList.toggle("delivwait", !!wait);     // phones: the bar has the store buttons, the sheet stays hidden
@@ -4521,17 +4584,44 @@ function drawDelivery() {
   const ring = `<svg class="dbring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" stroke-dasharray="${(97.4 * got / Math.max(1, all)).toFixed(1)} 97.4"/></svg>`;
   setHtml(bar, `<div class="dbhead" data-dbmin role="button" tabindex="0" aria-expanded="${!deliv.min}">
       <span class="dbcount">${ring}<b>${got}</b><span>/${all}</span></span>
-      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized – store it, then scan the next one")) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
+      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized – store it, then scan the next one")) : gap && deliv.min ? esc(gap.text) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
       <span class="chev">›</span></div>
-    ${wait ? `<div class="dbstore"><span class="dbsw">${sw(wait)}</span><span class="grow"><b>${esc(nameOf(wait))}</b> → <b class="dbslot">${esc((deliv.reserve && panel.in_cabinet && panel.reserve_id) || panel.slot_id || "–")}</b></span>
+    ${missed.length ? `<div class="dbstore dbmiss"><span class="grow"><b>${esc(Lp(missed.length, "{0} spool was not stored yet:", "{0} spools were not stored yet:"))}</b> ${esc(missed.map((m) => cname(m.product)).join(", "))}</span>
+      <button class="small" data-dbdrop>${L("Discard")}</button><button class="small primary" data-dbmissed>${L("Store")}</button></div>` : ""}
+    ${gap && !wait ? `<div class="dbstore dbgap"><span class="grow">${esc(gap.text)}</span><button class="small" data-gap>${esc(gap.go)}</button></div>` : ""}
+    ${!wait && deliv.auto && delivLast ? `<div class="dbstore dbin"><span class="dbsw">${sw(delivLast)}</span><span class="grow"><b>${esc(delivLast.name)}</b> → <b class="dbslot">${esc(delivLast.slot || "–")}</b></span>
+      <button class="small" data-dbmove>${T("otherSlot")}</button></div>` : ""}
+    ${wait ? `<div class="dbstore"><span class="dbsw">${sw(wait)}</span><span class="grow"><b>${esc(nameOf(wait))}</b>${lines.length > 1 ? ` <span class="sub">${esc(wait.line)}</span>` : ""} → <b class="dbslot">${esc((deliv.reserve && panel.in_cabinet && panel.reserve_id) || panel.slot_id || "–")}</b></span>
       <button class="small" data-dbother>${T("otherSlot")}</button>${panel.in_cabinet && panel.reserve_id && !deliv.reserve ? `<button class="small" data-dbres>${L("To reserve")}</button>` : ""}<button class="small primary" data-dbstore>${T("storeHere")}</button></div>` : ""}
     <div class="dbbody">
       ${lines.length === 1 ? `<p class="sub dbline">${esc(lines[0])}${done ? "" : " · " + esc(L("price and refill come from the order"))}</p>` : ""}
       <div class="dbgrid">${rows.sort((a, b) => (a.got >= a.want) - (b.got >= b.want)).map((r) => `<div class="dbt${r.got >= r.want ? " ok" : ""}${r === wait ? " wait" : r.id === deliv.last ? " last" : ""}${placed(r) ? " placed" : ""}" title="${esc(r.name)}"${placed(r) ? ` data-dbgo="${esc(placed(r).at(-1))}"` : ""}>
-        <span class="dbsw">${sw(r)}${r.got >= r.want ? `<i>✓</i>` : r === wait ? `<i>…</i>` : ""}</span><span class="dbn">${esc(lines.length === 1 ? nameOf(r) : r.name)}${r.refill || placed(r) ? `<small>${placed(r) ? `<b class="dbat">→ ${placed(r).map(esc).join(", ")}</b>${r.refill ? " · " : ""}` : ""}${r.refill ? L("Refill") : ""}</small>` : ""}</span>${r.want > 1 ? `<b>${r.got}/${r.want}</b>` : ""}</div>`).join("")}</div>
-      <div class="actions">${done ? "" : `<label class="tgl" title="${esc(L("Spares: every spool scanned now goes to the reserve instead of a free slot"))}"><input type="checkbox" role="switch" data-dbres-all ${deliv.reserve ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("All into the reserve")}</label>`}<span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
+        <span class="dbsw">${sw(r)}${r.got >= r.want ? `<i>✓</i>` : r === wait ? `<i>…</i>` : ""}</span><span class="dbn">${esc(nameOf(r))}${((t) => (t ? `<small>${t}</small>` : ""))([placed(r) ? `<b class="dbat">→ ${placed(r).map(esc).join(", ")}</b>` : "", r.refill ? L("Refill") : "", lines.length > 1 ? esc(r.line) : ""].filter(Boolean).join(" · "))}</span>${r.want > 1 ? `<b>${r.got}/${r.want}</b>` : ""}</div>`).join("")}</div>
+      <div class="actions">${done ? "" : `<label class="tgl" title="${esc(L("Every scanned spool of this delivery goes to the suggested slot right away, without a tap"))}"><input type="checkbox" role="switch" data-dbauto ${deliv.auto ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Store automatically")}</label><label class="tgl" title="${esc(L("Spares: every spool scanned now goes to the reserve instead of a free slot"))}"><input type="checkbox" role="switch" data-dbres-all ${deliv.reserve ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("All into the reserve")}</label>`}<span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
     </div>`);
-  bar.querySelector("[data-dbx]").onclick = () => { deliv = null; setPref("deliv", "null"); drawDelivery(); };
+  const on = (q, f) => { const b = bar.querySelector(q); if (b) b.onclick = f; };
+  on("[data-gap]", () => openOpt("readertool"));
+  on("[data-dbmove]", async () => { try { showSpool(await api(`api/spools/${delivLast.id}`)); $("#panel [data-act=move]")?.click(); } catch (e) { toast(tr(e.message)); } });
+  on("[data-dbdrop]", () => { delete deliv.missed; setPref("deliv", JSON.stringify(deliv)); drawDelivery(); });
+  on("[data-dbmissed]", (e) => {
+    e.target.disabled = true;
+    autoQ = autoQ.then(async () => {
+      const wasNew = panel?.kind === "new" ? panel : null;
+      for (const m of [...(deliv?.missed || [])]) try { await autoStore(m.tag, m.product); } catch (err) { toast(tr(err.message)); break; }
+      if (wasNew) { panel = wasNew; render(); }         // the spool scanned last still waits for its own tap
+      drawDelivery();
+    });
+  });
+  const au = bar.querySelector("[data-dbauto]");
+  if (au) au.onchange = () => {
+    deliv.auto = au.checked; setPref("delivAuto", au.checked ? "1" : "0"); setPref("deliv", JSON.stringify(deliv));
+    if (au.checked && wait && !panel.swap) { const p = panel; autoQ = autoQ.then(async () => { try { await autoStore(p.tag, p.product); } catch (e) { toast(tr(e.message)); } }); }
+    drawDelivery();
+  };
+  bar.querySelector("[data-dbx]").onclick = async () => {
+    if (deliv.missed?.length && !(await ask(Lp(deliv.missed.length, "{0} scanned spool is not stored yet. It is dropped.", "{0} scanned spools are not stored yet. They are dropped."),
+      { title: L("Stop scanning?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
+    deliv = null; setPref("deliv", "null"); drawDelivery(); };
   // store right from the bar: the same as the buttons of the new spool on the left (price and refill from there)
   const st = bar.querySelector("[data-dbstore]"), ot = bar.querySelector("[data-dbother]");
   if (st) st.onclick = () => $("#store")?.click();
