@@ -18,7 +18,7 @@ function setLang(l) {
   draw();
 }
 
-// configurator: the default (no battery, with a buzzer)
+// configurator: the default (no battery, with a buzzer) suits most people
 let C = { board: "xiao", bz: 1, bat: 0, sw: 1, bt: 0 };
 try { C = { ...C, ...JSON.parse(store.get("readerCfg2") || "{}") }; } catch (e) {}
 function facts() {
