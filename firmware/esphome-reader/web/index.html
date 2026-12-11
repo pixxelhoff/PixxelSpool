@@ -156,7 +156,7 @@
     </div>
     <h3 data-t="wireH">Then: the wires</h3>
     <div class="wiregrid"><div class="stage"><svg id="wire" role="img"></svg></div><div><ol class="conns" id="conns"></ol>
-      <p class="tip" data-if="bz|bat"><span data-t="share">GND goes to several parts. Join these wires; the dots in the picture show where.</span></p>
+      <p class="tip" data-if="xiao&amp;bz|bat"><span data-t="gnd">The XIAO has only one GND pin, but the PN532 has two that are connected to each other. That's how GND gets to the other parts. If your PN532 has only one, join the GND wires.</span></p>
       <p class="tip" data-if="bz"><span data-t="bzPlus">On most buzzers, S and − are enough and the middle pin stays free. If yours is marked VCC, I/O and GND, also connect VCC to 3V3.</span></p></div></div>
     <p class="sub" style="margin-top:14px"><span data-t="print">What counts is the name printed next to each pin: the order can differ from the picture.</span> <span data-if="dev" data-t="printD">Some boards print G21 or IO21 instead of 21.</span></p>
     <div data-if="bat">

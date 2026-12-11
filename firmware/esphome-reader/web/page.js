@@ -42,16 +42,20 @@ function path(pts) {
   return d + `L${pts[pts.length - 1]}`;
 }
 // one connection: lines, joints and its number
+let NUM = {};      // wire -> number in the list ("g": the ground wire to the buzzer)
+const color = (n) => `var(--w${n === "g" ? 2 : n})`;
 function wire(n, lines, num, dots = []) {
-  const col = `var(--w${n})`;
+  const col = color(n);
   return `<g class="w" data-w="${n}">${lines.map((l) => `<path class="halo" d="${path(l)}"/>`).join("")}${lines.map((l) => `<path class="core" stroke="${col}" d="${path(l)}"/>`).join("")}
-    ${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${col}"/>`).join("")}<circle cx="${num[0]}" cy="${num[1]}" r="11" fill="${col}"/>${txt(num[0], num[1] + 4.6, n, "num", "middle")}</g>`;
+    ${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${col}"/>`).join("")}<circle cx="${num[0]}" cy="${num[1]}" r="11" fill="${col}"/>${txt(num[0], num[1] + 4.6, NUM[n], "num", "middle")}</g>`;
 }
 const board = (x, y, w, h, r = 12) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--pcb)"/>`;
 
 function drawWire(f) {
   const top = f.dev ? 66 : 0, V = 268 + top, G = 290 + top, Y = 332 + top;        // rails, pins of the parts below
   const P = { SCL: 258, SDA: 292, VCC: 326, GND: 360 }, B = { S: 128, "+": 156, "−": 184 };
+  const G2 = Y + 113;       // GND in the long pin row of the PN532 (SCK MISO MOSI SS VCC GND IRQ RSTO)
+  NUM = Object.fromEntries([1, 2, 3, 4, (f.bz || f.bat) && "g", f.bz && 5, f.bat && 6, 7, 8, 9].filter(Boolean).map((k, i) => [k, i + 1]));
   let b = "", w = "";
   if (f.xiao) {
     b += `<rect x="216" y="10" width="48" height="26" rx="6" fill="var(--pcbline)"/>${txt(274, 22, "USB", "s")}${board(185, 24, 110, 172, 16)}<rect x="217" y="62" width="46" height="54" rx="6" fill="var(--pcb2)"/>`;
@@ -59,8 +63,10 @@ function drawWire(f) {
     ["D0", "D1", "D2", "D3", "D4", "D5", "D6"].forEach((p, i) => { const y = 52 + i * 21; b += pad(185, y, used[p]) + txt(194, y + 5, p, used[p] ? "in" : "off"); });
     ["5V", "GND", "3V3", "D10", "D9", "D8", "D7"].forEach((p, i) => { const y = 52 + i * 21; b += pad(295, y, used[p]) + txt(286, y + 5, p, used[p] ? "in" : "off", "end"); });
     b += txt(306, 48, "XIAO");
-    w += wire(2, [[[295, 73], [416, 73], [416, G], [f.bat ? 76 : f.bz ? B["−"] : P.GND, G]], [[P.GND, G], [P.GND, Y]], ...(f.bz ? [[[B["−"], G], [B["−"], Y]]] : []), ...(f.bat ? [[[76, G], [76, Y]]] : [])],
-      [416, 160], [[P.GND, G], ...(f.bz ? [[B["−"], G]] : [])]);
+    w += wire(2, [[[295, 73], [416, 73], [416, G], [P.GND, G], [P.GND, Y]]], [416, 160]);
+    // the second GND of the PN532 (long row) goes on to the buzzer and the button
+    const ends = [f.bz && B["−"], f.bat && 76].filter(Boolean);
+    if (ends.length) w += wire("g", [[[240, G2], [219, G2], [219, G], [ends[ends.length - 1], G], [ends[ends.length - 1], Y]], ...(ends[1] ? [[[ends[0], G], [ends[0], Y]]] : [])], [219, Y + 50], ends[1] ? [[ends[0], G]] : []);
     w += wire(1, [[[295, 94], [388, 94], [388, V], [P.VCC, V], [P.VCC, Y]]], [388, 130]);
     w += wire(3, [[[185, 136], [146, 136], [146, 240], [P.SDA, 240], [P.SDA, Y]]], [196, 240]);
     w += wire(4, [[[185, 157], [165, 157], [165, 215], [P.SCL, 215], [P.SCL, Y]]], [226, 215]);
@@ -68,12 +74,13 @@ function drawWire(f) {
     if (f.bat) w += wire(6, [[[185, 73], [36, 73], [36, Y]]], [36, 180]);
   } else {
     b += `<rect x="216" y="266" width="48" height="20" rx="5" fill="var(--pcbline)"/>${txt(212, 292, "USB", "s", "end")}${board(185, 14, 110, 260, 10)}<rect x="207" y="20" width="66" height="62" rx="5" fill="var(--pcb2)"/><path d="M214 30h52M214 30v10h10V30M234 30v10h10V30M254 30v10h12V30" fill="none" stroke="var(--pcbline)" stroke-width="2.5"/>`;
-    const L = { 0: "3V3", 8: f.bz ? "25" : "" }, R = { 0: "GND", 2: "22", 5: "21" };
+    const L = { 0: "3V3", 8: f.bz ? "25" : "", 13: f.bz ? "GND" : "" }, R = { 0: "GND", 2: "22", 5: "21" };
     for (let i = 0; i < 19; i++) { const y = 34 + i * 12; b += pad(185, y, L[i]) + pad(295, y, R[i]); }
     for (const i in L) if (L[i]) b += txt(i === "0" ? 172 : 196, 34 + i * 12 + (i === "0" ? -8 : 5), L[i], i === "0" ? "" : "in", i === "0" ? "end" : "start");
     b += txt(308, 26, "GND") + txt(304, 53, "22") + txt(286, 99, "21", "in", "end");
     b += `<rect x="250" y="238" width="18" height="18" rx="4" fill="var(--pcb2)"/><circle cx="259" cy="247" r="5" fill="var(--pin)"/>${txt(259, 230, "BOOT", "in", "middle")}` + txt(20, 28, "ESP32") + txt(20, 46, "DevKitC", "s");
-    w += wire(2, [[[295, 34], [416, 34], [416, G], [f.bz ? B["−"] : P.GND, G]], [[P.GND, G], [P.GND, Y]], ...(f.bz ? [[[B["−"], G], [B["−"], Y]]] : [])], [416, 160], [[P.GND, G]]);
+    w += wire(2, [[[295, 34], [416, 34], [416, G], [P.GND, G], [P.GND, Y]]], [416, 160]);
+    if (f.bz) w += wire("g", [[[185, 190], [158, 190], [158, 304], [B["−"], 304], [B["−"], Y]]], [158, 248]);
     w += wire(1, [[[185, 34], [92, 34], [92, V], [P.VCC, V], [P.VCC, Y]]], [92, 130]);
     w += wire(3, [[[295, 94], [322, 94], [322, 300], [P.SDA, 300], [P.SDA, Y]]], [322, 160]);
     w += wire(4, [[[295, 58], [360, 58], [360, 316], [P.SCL, 316], [P.SCL, Y]]], [360, 130]);
@@ -83,7 +90,10 @@ function drawWire(f) {
   b += board(232, Y - 12, 216, 174, 14);
   for (const p in P) b += pad(P[p], Y, true) + txt(P[p], Y + 21, p, "in pin", "middle");
   [0, 8, 16].forEach((i) => { b += `<rect x="${326 + i}" y="${Y + 42 + i}" width="${104 - 2 * i}" height="${100 - 2 * i}" rx="${12 - i / 2}" fill="none" stroke="var(--pcbline)" stroke-width="2.5"/>`; });
-  b += txt(378, Y + 90, "PN532", "in", "middle") + txt(378, Y + 107, "NFC", "off", "middle") + dip(246, Y + 50, 66, 48);
+  b += txt(378, Y + 90, "PN532", "in", "middle") + txt(378, Y + 107, "NFC", "off", "middle") + dip(256, Y + 44, 60, 46);
+  const two = f.xiao && (f.bz || f.bat);
+  for (let i = 0; i < 8; i++) b += pad(240, Y + 28 + i * 17, two && i === 5);
+  if (two) b += txt(250, G2 + 5, "GND", "in pin");
   if (f.bz) {
     b += board(106, Y - 12, 100, 116, 14) + `<circle cx="156" cy="${Y + 62}" r="27" fill="#111"/><circle cx="156" cy="${Y + 62}" r="6" fill="var(--pcbline)"/>` + txt(156, Y + 126, T("buzzer"), "", "middle");
     for (const p in B) b += pad(B[p], Y, p !== "+") + txt(B[p], Y + 22, p, p === "+" ? "off" : "in", "middle");
@@ -91,12 +101,13 @@ function drawWire(f) {
   if (f.bat) b += `<rect x="18" y="${Y + 4}" width="76" height="66" rx="10" fill="var(--pcb)"/><circle cx="56" cy="${Y + 37}" r="17" fill="var(--pcbline)"/>` + pad(36, Y, true) + pad(76, Y, true) + txt(56, Y + 92, T("button"), "", "middle");
   const s = $("#wire");
   s.setAttribute("viewBox", `0 0 460 ${Y + 172}`); s.setAttribute("aria-label", T("wireH")); s.innerHTML = b + w;
-  const bd = f.dev ? "ESP32" : "XIAO", to = (a, c) => `<b>${a}</b> → <b>${c}</b>`, both = (a) => a.filter(Boolean).join(", ");
+  const bd = f.dev ? "ESP32" : "XIAO", to = (a, c) => `<b>${a}</b> → <b>${c}</b>`;
   list("#conns", s, [
     [1, to(`${bd} 3V3`, "PN532 VCC"), T("cPlus")],
-    [2, to(`${bd} GND`, "PN532 GND"), both([T("cMinus"), f.bz && T("cBzMinus"), f.bat && T("cBtnGnd")])],
+    [2, to(`${bd} GND`, "PN532 GND"), T("cMinus")],
     [3, to(f.dev ? "ESP32 21" : "XIAO D4", "PN532 SDA"), T("cData")],
     [4, to(f.dev ? "ESP32 22" : "XIAO D5", "PN532 SCL"), T("cClock")],
+    (f.bz || f.bat) && ["g", to(f.dev ? "ESP32 GND" : "PN532 GND", f.bz ? `${T("buzzer")} −` : T("button")), f.dev ? T("cGndDev") : T("cGnd2") + (f.bz && f.bat ? ", " + T("cGndBtn") : "")],
     f.bz && [5, to(f.dev ? "ESP32 25" : "XIAO D3", `${T("buzzer")} S`), T("cSignal")],
     f.bat && [6, to("XIAO D1", T("button")), T("cBtn")]]);
 }
@@ -127,7 +138,7 @@ function drawBattery(f) {
 function list(sel, svg, rows) {
   const el = $(sel), stage = svg.parentElement;
   stage.classList.remove("focus");
-  el.innerHTML = rows.filter(Boolean).map(([n, head, sub]) => `<li><button type="button" data-n="${n}" aria-pressed="false"><span class="n" style="background:var(--w${n})">${n}</span><span>${head}<span class="sub">${sub}</span></span></button></li>`).join("");
+  el.innerHTML = rows.filter(Boolean).map(([n, head, sub]) => `<li><button type="button" data-n="${n}" aria-pressed="false"><span class="n" style="background:${color(n)}">${NUM[n]}</span><span>${head}<span class="sub">${sub}</span></span></button></li>`).join("");
   el.querySelectorAll("button").forEach((b) => (b.onclick = () => {
     const on = !b.classList.contains("on");
     el.querySelectorAll("button").forEach((o) => { o.classList.toggle("on", on && o === b); o.setAttribute("aria-pressed", on && o === b); });
