@@ -75,18 +75,21 @@ function pn532(T, second) {
 // push button from above, 4 legs: the two facing each other (left and right) are one piece of metal inside
 const key = (x, y) => [[0, 0], [78, 0], [0, 34], [78, 34]].map(([a, c]) => `<rect x="${x + a - 7}" y="${y + c - 4}" width="18" height="8" rx="2" fill="#b9bcc2"/>`).join("")
   + `<rect x="${x + 10}" y="${y - 13}" width="58" height="60" rx="8" fill="var(--pcb)"/><circle cx="${x + 39}" cy="${y + 17}" r="16" fill="var(--pcbline)"/>`;
-function button(y) {     // legs at x 26 and 104, y and y + 34; used: top right (D1) and bottom left (GND)
-  return key(26, y) + pad(104, y, true) + pad(26, y + 34, true) + txt(65, y - 22, T("button"), "", "middle");
+function button(y) {     // legs at x 26 and 104, y and y + 34; used: the two on the right, D1 and GND
+  return key(26, y) + pad(104, y, true) + pad(104, y + 34, true) + txt(65, y - 22, T("button"), "", "middle");
 }
-// right: two legs diagonally opposite; wrong: two legs that are connected inside anyway
+// right: two legs on the same side, or diagonally opposite; wrong: two facing each other, they are connected inside anyway
 function drawBtn(f) {
   const s = $("#btn"); if (!f.bat) { s.innerHTML = ""; return; }
   const line = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   const mark = (x, ok) => `<circle cx="${x}" cy="22" r="13" fill="var(${ok ? "--good" : "--w1"})"/><path d="${ok ? `M${x - 6} 22l4 5 8-9` : `M${x - 5} 17l10 10M${x + 5} 17l-10 10`}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const one = (x, ok) => line(`M${x + 78} 68h34`, "var(--w6)") + line(ok ? `M${x} 102h-34` : `M${x} 68h-34`, "var(--w2)") + key(x, 68)
-    + (ok ? "" : `<path d="M${x} 68h78" stroke="var(--w1)" stroke-width="5" stroke-dasharray="7 6"/>`) + pad(x + 78, 68, true) + pad(x, ok ? 102 : 68, true)
-    + txt(x + 112, 58, "D1", "s", "end") + txt(x - 34, ok ? 92 : 58, "GND", "s") + mark(x - 22, ok) + txt(x - 2, 27, T(ok ? "btnOk" : "btnNo"));
-  s.setAttribute("viewBox", "18 4 366 112"); s.setAttribute("aria-label", T("btnTip")); s.innerHTML = one(60, true) + one(262, false);
+  const one = (x, gx, gy) => {      // gx, gy: the leg for GND; D1 is always at the top right
+    const ok = gy > 68, out = gx > x ? 34 : -34;
+    return line(`M${x + 78} 68h34`, "var(--w6)") + line(`M${gx} ${gy}h${out}`, "var(--w2)") + key(x, 68)
+      + (ok ? "" : `<path d="M${x} 68h78" stroke="var(--w1)" stroke-width="5" stroke-dasharray="7 6"/>`) + pad(x + 78, 68, true) + pad(gx, gy, true)
+      + txt(x + 112, 58, "D1", "s", "end") + txt(gx + out, out > 0 ? gy + 20 : gy - 10, "GND", "s", out > 0 ? "end" : "start") + mark(x + 6, ok) + txt(x + 25, 27, T(ok ? "btnOk" : "btnNo"));
+  };
+  s.setAttribute("viewBox", "8 4 470 124"); s.setAttribute("aria-label", T("btnTip")); s.innerHTML = one(22, 100, 102) + one(196, 196, 102) + one(358, 358, 68);
 }
 function buzzer(y) {     // S, +, − at y, y + 22, y + 44
   return board(16, y - 22, 96, 90, 14) + `<circle cx="50" cy="${y + 23}" r="25" fill="#111"/><circle cx="50" cy="${y + 23}" r="5" fill="var(--pcbline)"/>`
@@ -108,7 +111,8 @@ function drawWire(f) {
     w += wire(2, [[[325, 73], [376, 73], [376, 236], [230, 236], [230, n("GND")], [X, n("GND")]]], [376, 176]);
     // the second GND of the PN532 (row of 8) goes on to the buzzer and the button
     if (two) {
-      w += wire("g", [[[SPI(5), Y + 34], [SPI(5), 256], [130, 256], ...(f.bat ? [[130, 128], [26, 128], [26, 107]] : [[130, 214], [104, 214]])], ...(f.bz && f.bat ? [[[130, 214], [104, 214]]] : [])], [310, 256], f.bz && f.bat ? [[130, 214]] : []);
+      const leg = f.bat ? 107 : 214;
+      w += wire("g", [[[SPI(5), Y + 34], [SPI(5), 256], [130, 256], [130, leg], [104, leg]], ...(f.bz && f.bat ? [[[130, 214], [104, 214]]] : [])], [310, 256], f.bz && f.bat ? [[130, 214]] : []);
     }
     w += wire(3, [[[215, 136], [176, 136], [176, n("SDA")], [X, n("SDA")]]], [176, 300]);
     w += wire(4, [[[215, 157], [194, 157], [194, n("SCL")], [X, n("SCL")]]], [194, 332]);
