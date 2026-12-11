@@ -171,6 +171,22 @@ function drawBattery(f) {
   list("#bconns", s, [[7, `<b>2 × 220 kΩ</b> → <b>XIAO D0</b>`, T(f.sw ? "cDivSw" : "cDiv")], [8, `<b>${T("battery")} +</b> → <b>BAT+</b>`, T(f.sw ? "cBatSw" : "cBat")], [9, `<b>${T("battery")} −</b> → <b>BAT−</b>`, T("cBatMinus")]]);
 }
 
+// where to measure on the battery reader, and what the multimeter should show
+function drawMeasure(f) {
+  const s = $("#meas"); if (!f.bat) { s.innerHTML = $("#mlist").innerHTML = ""; return; }
+  const num = (v) => lang === "en" ? v : v.replace(/\./g, ","), X = 330;
+  const P = [["A", "BAT+", `3.0 ${T("meTo")} 4.2 V`, 1], ["B", "3V3", `${T("meAbout")} 3.3 V`, 1], ["C", "D0", `1.5 ${T("meTo")} 2.1 V`, 7], ["D", "D1", `${T("meAbout")} 3.3 V`, 6]].map(([l, p, v, c]) => [l, p, num(v), c]);
+  const badge = (x, y, l) => `<circle cx="${x}" cy="${y}" r="12" fill="var(--accent)"/>${txt(x, y + 4.8, l, "num", "middle")}`;
+  let b = board(X, 26, 112, 244, 16) + txt(X + 56, 16, "XIAO", "", "middle");
+  // the multimeter
+  b += `<rect x="16" y="62" width="104" height="172" rx="14" fill="#d9a400"/><rect x="28" y="76" width="80" height="42" rx="6" fill="#cfd8c8"/><text x="68" y="104" text-anchor="middle" style="fill:#222;font-size:20px">V ⎓</text><circle cx="68" cy="158" r="25" fill="#333"/><path d="M68 158l12-14" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="214" r="7" fill="#111"/><circle cx="90" cy="214" r="7" fill="#d02a20"/>`;
+  P.forEach(([l, p, v], i) => { const y = 58 + i * 44; b += pad(X, y, true) + txt(X + 12, y + 5, p, "in") + badge(X - 24, y, l) + txt(X - 44, y + 5, v, "", "end"); });
+  b += pad(X, 244, true) + txt(X + 12, 249, "BAT−", "in") + `<path d="M46 214V252Q46 262 56 262H280Q296 262 300 252L${X - 6} 244" fill="none" stroke="var(--w2)" stroke-width="4.5" stroke-linecap="round"/>` + txt(176, 254, T("meBlack"), "s", "middle");
+  b += `<path d="M90 214V228Q90 238 100 238H148Q158 238 158 228V58H174M158 102H174M158 146H174M158 190H174" fill="none" stroke="var(--w1)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` + txt(158, 42, T("meRed"), "s", "middle");
+  s.setAttribute("viewBox", "0 0 460 282"); s.setAttribute("aria-label", T("meH")); s.innerHTML = b;
+  $("#mlist").innerHTML = P.map(([l, p, v]) => `<li><div><span class="n" style="background:var(--accent)">${l}</span><span><b>${p}: ${v}</b><span class="sub">${T("me" + l)}</span></span></div></li>`).join("");
+}
+
 function list(sel, svg, rows) {
   const el = $(sel), stage = svg.parentElement;
   stage.classList.remove("focus");
@@ -190,7 +206,7 @@ function draw() {
   $$("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => { const on = String(C[g.dataset.q]) === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }));
   $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
   $$("[data-way]").forEach((b) => { const w = b.dataset.way, on = C.way === w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = joints(facts(on ? C : { ...C, way: w, board: BOARD[w] })); });
-  drawDip(); drawWire(f); drawBtn(f); drawBattery(f);
+  drawDip(); drawWire(f); drawBtn(f); drawBattery(f); drawMeasure(f);
 }
 $$("[data-lang]").forEach((b) => (b.onclick = () => { store.set("readerLang2", b.dataset.lang); setLang(b.dataset.lang); }));
 const save = () => { store.set("readerCfg3", JSON.stringify(C)); draw(); };
