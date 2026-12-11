@@ -29,7 +29,8 @@
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.2 is a beta version.** It adds the [Home Assistant app](#home-assistant) and a redesigned storage.
+> **PixxelSpool 1.2 is a beta version** (1.2.0-beta.1). It adds the [Home Assistant app](#home-assistant), a redesigned storage
+> and a [wireless reader](#wireless-reader) to build yourself.
 > It is in daily use, but you may still find a rough edge: keep a backup and please [report what you find](../../issues/new/choose).
 > Everything that changed is in the [changelog](CHANGELOG.md).
 
@@ -37,7 +38,7 @@
 
 | Area | What PixxelSpool does |
 | --- | --- |
-| **Storage** | Reads material, color and serial number from the Bambu Lab tag and suggests a slot. Cabinets, shelves, rods and boxes are set up in pictures, with reserves, materials per storage and locked slots. Guided sorting, bulk inventory and stock check. |
+| **Storage** | Reads material, color and serial number from the Bambu Lab tag and suggests a slot. Cabinets, shelves, rods and boxes are set up in pictures, with reserves, materials per storage and locked slots. Guided sorting with the colors in a sensible row, deliveries scanned without a tap, bulk inventory and stock check. |
 | **Drying** | Counts how long an open spool takes up moisture, knows dry places, cans, dry boxes and vacuum bags, and tells you when a spool should be dried. |
 | **AMS sync** | Shows which spool sits in which AMS slot, with remaining filament and humidity. New Bambu Lab spools are added with one tap, and a spool you take out is guided back to its slot. |
 | **Printers** | Progress, remaining time, grams per filament, camera image and printer light for one or several printers. Directly over the local network, without a Bambu account or developer mode, or via Home Assistant. |
@@ -136,11 +137,16 @@ reboot once after installing.
 
 ### Wireless reader
 
-An ESP32 with a PN532 that reads the tag and sends it to PixxelSpool over Wi-Fi, on every platform. Tested with a
-Seeed XIAO ESP32-C3 with battery and an ESP32 DevKitC. Install the firmware from the browser under **Options › NFC
-reader › Install reader firmware** (or [pixxelhoff.github.io/PixxelSpool/reader](https://pixxelhoff.github.io/PixxelSpool/reader/)),
-then pair it with the 6-digit code from **Pair wireless reader**. The installer page lists the parts and the wiring;
-later updates come over Wi-Fi. Details: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+An ESP32 with a PN532 that reads the tag and sends it to PixxelSpool over Wi-Fi, on every platform. The
+[build page](https://pixxelhoff.github.io/PixxelSpool/reader/) offers three ways to build it: **little soldering**
+(from 4 solder joints, the wires are plugged), **compact** (a Seeed XIAO ESP32-C3, our recommendation) or **with
+battery** as a handheld reader. It shows the parts list, the wiring for your choice, a print sheet and, for the
+battery, what to check with a multimeter. A little soldering is always needed: the PN532 comes without soldered pins.
+
+Install the firmware from the browser under **Options › NFC reader › Install reader firmware** (Chrome or Edge on
+a computer), then pair it with the 6-digit code from **Pair wireless reader**. Later updates come over Wi-Fi. If the
+reader drops out, PixxelSpool shows "Loose contact", and **Wiring test** on the reader's page beeps at every dropout
+while you move the wires. Details: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
 ## Spools from other brands
 

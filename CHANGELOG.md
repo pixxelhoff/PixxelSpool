@@ -8,17 +8,25 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [Unreleased]
+## [1.2.0-beta.1] – 2026-12-11
+
+**This is the beta of 1.2.** Coming from 1.1.0-beta.4? 1.2 brings PixxelSpool to Home Assistant, sets up storages
+graphically (locked slots, several spools of one color, a reserve for rarely used colors, "Storage in order"), adds
+cans, dry boxes and drying, two printers, deliveries scanned without a tap and a wireless reader to build yourself.
+Your spools, storages and settings stay; PixxelSpool makes a backup by itself before the update. The details are in
+the alpha entries below.
 
 ### Added
 - **Wireless reader finds a loose wire:** PixxelSpool shows "Loose contact" when the NFC module keeps dropping out. "Wiring test" on the reader's page then beeps at every dropout while you move one wire after the other (reader firmware 0.5.4).
 
 ### Changed
-- **New page for building the wireless reader:** clearer pictures with numbered wires, step-by-step instructions, help when something doesn't work, and Spanish. Preselected is a reader without a battery and with a buzzer.
+- **New page for building the wireless reader:** three ways to build it (little soldering, compact, with battery) with a solder joint counter, the full parts list, clearer pictures with numbered wires, a print sheet, checks with the multimeter for the battery, help when something doesn't work, and Spanish. Thanks to @mohoel for the idea of a reader with little soldering.
+- **Tidying up, colors in a sensible row:** white and pale tones first, then the colors, the browns, the metals (gold, bronze, copper, silver) and grey to black. Beige, brown and bronze no longer end up between yellow, orange and red.
 - **Code at hand:** if you open the reader page with "Install reader firmware", it shows your PixxelSpool address and the pairing code to copy.
 - **New wireless readers start without a battery:** for a handheld reader, switch on "Battery fitted" on its page. Readers that are already set up keep their setting.
 
 ### Fixed
+- **Storage changes not applied by mistake:** leaving "Set up storage" in any way now asks whether to apply the changes, and the Apply button stays in sight at the bottom while there are some.
 - **Reader showed "ready" but read nothing:** after a short power dropout, the NFC module stayed silent until the reader was restarted. The reader now notices and sets it up again by itself.
 
 ## [1.2.0-alpha.4] – 2026-12-11

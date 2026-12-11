@@ -8,17 +8,25 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [Unreleased]
+## [1.2.0-beta.1] – 2026-12-11
+
+**Das ist die Beta von 1.2.** Du kommst von 1.1.0-beta.4? 1.2 bringt PixxelSpool in Home Assistant, richtet Lager
+grafisch ein (feste Plätze, mehrere Rollen einer Farbe, eine Reserve für selten genutzte Farben, „Lager in Ordnung“),
+dazu Dosen, Trockenboxen und Trocknen, zwei Drucker, Lieferungen ohne Tippen scannen und einen Funkleser zum
+Selberbauen. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung. Die
+Einzelheiten stehen in den Alpha-Einträgen darunter.
 
 ### Neu
 - **Funkleser findet den Wackelkontakt:** PixxelSpool zeigt „Wackelkontakt“, wenn der NFC-Baustein immer wieder aussetzt. Mit „Wiring test“ auf der Seite des Lesers piept es dann bei jedem Aussetzer, während du ein Kabel nach dem anderen bewegst (Leser-Firmware 0.5.4).
 
 ### Geändert
-- **Neue Seite für den Bau des Funklesers:** klarere Bilder mit nummerierten Kabeln, Anleitung Schritt für Schritt, Hilfe bei Problemen und jetzt auch Spanisch. Vorausgewählt ist ein Leser ohne Akku und mit Summer.
+- **Neue Seite für den Bau des Funklesers:** drei Bauweisen (wenig löten, kompakt, mit Akku) mit Lötpunktzähler, vollständiger Teileliste, klareren Bildern mit nummerierten Kabeln, Druckblatt, Messpunkten fürs Multimeter beim Akku, Hilfe bei Problemen und jetzt auch Spanisch. Danke an @mohoel für die Idee eines Lesers mit wenig Löten.
+- **Aufräumen, Farben in sinnvoller Reihe:** zuerst Weiß und blasse Töne, dann die Farben, die Brauntöne, die Metalltöne (Gold, Bronze, Kupfer, Silber) und Grau bis Schwarz. Beige, Braun und Bronze landen nicht mehr zwischen Gelb, Orange und Rot.
 - **Code griffbereit:** Öffnest du die Leser-Seite über „Leser-Firmware installieren“, stehen dort deine PixxelSpool-Adresse und der Kopplungscode zum Kopieren.
 - **Neue Funkleser starten ohne Akku:** Bei einem Handleser schaltest du auf seiner Seite „Battery fitted“ ein. Bereits eingerichtete Leser behalten ihre Einstellung.
 
 ### Behoben
+- **Lager-Änderungen versehentlich nicht übernommen:** Wer „Lager einrichten“ auf irgendeinem Weg verlässt, wird jetzt gefragt, ob die Änderungen übernommen werden sollen. Solange es welche gibt, bleibt der Knopf „Übernehmen“ unten im Bild.
 - **Leser zeigte „bereit“, las aber nichts:** Nach einem kurzen Stromaussetzer blieb der NFC-Baustein stumm, bis der Leser neu gestartet wurde. Der Leser merkt das jetzt und richtet ihn selbst neu ein.
 
 ## [1.2.0-alpha.4] – 2026-12-11
