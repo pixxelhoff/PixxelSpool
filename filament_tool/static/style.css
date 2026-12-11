@@ -75,6 +75,9 @@ aside h3 { margin: 0 0 4px; font-size: 18px; }
 .badge.info { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
 .badge.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+/* changes to the storages not applied yet: the buttons stay in sight at the bottom while scrolling through the editor */
+#layouttool > .actions:has(#cabapply:not(:disabled)) { position: sticky; bottom: 12px; z-index: 4; margin: 14px -10px 0; padding: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
 button { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
          background: var(--bg); color: var(--ink); cursor: pointer; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
@@ -2655,6 +2658,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 @media (max-width: 700px) {
   body:not(.rail) .tabbar { display: flex; align-items: flex-end; gap: 8px; position: fixed; z-index: 25; pointer-events: none;
     left: 12px; right: 12px; bottom: max(12px, calc(var(--sa-bottom) - 8px)); container-type: inline-size; }   /* cqw: the bar's width without a scrollbar */
+  body:not(.rail) #layouttool > .actions:has(#cabapply:not(:disabled)) { bottom: calc(max(12px, calc(var(--sa-bottom) - 8px)) + 72px); }
   #tabbar .tabcap, #tabmore { pointer-events: auto; position: relative; isolation: isolate; height: 62px;
     background: var(--lg-fill); border: 1px solid var(--lg-edge);
     -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);

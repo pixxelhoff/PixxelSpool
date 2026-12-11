@@ -1094,17 +1094,24 @@ const cabOpenEdits = () => !wiz.open && view === "tools" && !!(cabDraft || resDr
 const sortOpenEdits = () => view === "storage" && SORT.on && !SORT.target && sortMoved().length > 0;
 let leaveOk = false;
 document.addEventListener("click", async (e) => {
-  const sorting = sortOpenEdits();
-  if (leaveOk || !(sorting || cabOpenEdits()) || e.target.closest(".dlgwrap")) return;
+  if (leaveOk || !(sortOpenEdits() || cabOpenEdits()) || e.target.closest(".dlgwrap")) return;
   const t = e.target.closest(`button[data-view]:not([data-view="${view}"]), #optnav button:not(.on), a[href]:not([target="_blank"]):not([href^="#"])`); if (!t) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const v = await ask(sorting ? L("You have moved spools in the storage, but not applied it yet.") : L("Your changes to the storage are not applied yet."), { title: L("Apply changes?"), ok: L("Apply"), cancel: L("Keep editing"), cls: "stack", extra: [{ label: L("Discard changes"), value: "drop", danger: true }] });
+  leaveAsk(() => t.click());
+}, true);
+// also every other way to another view (dragging along the tab bar, a jump from a note, a scan): showView asks the same
+async function leaveAsk(go) {
+  if (leaveAsk.busy) return;
+  const sorting = sortOpenEdits();
+  leaveAsk.busy = true;
+  let v;
+  try { v = await ask(sorting ? L("You have moved spools in the storage, but not applied it yet.") : L("Your changes to the storage are not applied yet."), { title: L("Apply changes?"), ok: L("Apply"), cancel: L("Keep editing"), cls: "stack", extra: [{ label: L("Discard changes"), value: "drop", danger: true }] }); } finally { leaveAsk.busy = false; }
   if (!v) return;
   if (sorting) await sortEnd(v === true);
   else if (v === "drop") $("#cabreset").click();
   else if (!await applyCabs()) return;           // e.g. slots that still hold spools: the message says what to do
-  leaveOk = true; try { t.click(); } finally { leaveOk = false; }
-}, true);
+  leaveOk = true; try { go(); } finally { leaveOk = false; }
+}
 addEventListener("beforeunload", (e) => { if (!leaveOk && (cabOpenEdits() || sortOpenEdits())) { e.preventDefault(); e.returnValue = ""; } });
 document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
 // press and drag along the capsule: the lens lifts under the finger and follows it, letting go picks the tab below
@@ -1276,6 +1283,7 @@ new MutationObserver(() => { if (!segRaf) segRaf = requestAnimationFrame(syncSeg
 addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(syncSegKnobs); });
 function showView(v) {
   if (v === "shop") v = "catalog";   // the shopping list lives in the catalog since 1.0.0-alpha.6
+  if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }
   view = v;
   if (v !== "catalog") closeListDlg(true);
   document.body.dataset.view = v;

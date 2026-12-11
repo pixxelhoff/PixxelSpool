@@ -225,31 +225,42 @@ def propose_slot(conn: sqlite3.Connection, product_id: int) -> tuple:
     return reserve_slot(conn, home), 0
 
 
-def _hue_key(hex_: str) -> tuple:
-    """Colors in a line as on a color strip: white first, then the colors around the wheel from yellow over orange,
-    red, pink, purple, blue to green, then grey to black. No color known: at the end."""
+# colors that stand for a metal: together in a line, whatever their hue (gold, silver, bronze, copper ...)
+_METAL = re.compile(r"\b(gold|golden|silver|bronze|copper|brass|titan|titanium|chrome|aluminium|aluminum|steel)\b", re.I)
+
+
+def _hue_key(hex_: str, name: str = "") -> tuple:
+    """Colors in a line as on a color strip: white and the pale tones first, then the colors around the wheel from
+    yellow over orange, red, pink, purple, blue to green, then the browns, the metals (by name: gold, bronze, copper,
+    silver ...), grey and black. No color known: at the end."""
     h = str(hex_ or "").lstrip("#")[:6]
-    if len(h) != 6:
-        return (4, 0, 0)
     try:
-        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)) if len(h) == 6 else (None,) * 3
     except ValueError:
-        return (4, 0, 0)
+        r = None
+    if r is None:
+        return (6, 0, 0)
     import colorsys
-    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
-    if sat < 0.15 or light < 0.1 or light > 0.93:     # white, grey, black
-        return (0, 0, -light) if light > 0.85 else (3, 0, -light)
-    return (1, round(((60 - hue * 360) % 360) / 15), -light)   # yellow first, in steps of 15°
+    hue, sat, val = colorsys.rgb_to_hsv(r, g, b)
+    deg, light = hue * 360, colorsys.rgb_to_hls(r, g, b)[1]
+    if name and _METAL.search(name):
+        return (4, 0 if sat >= 0.15 else 1, round(((60 - deg) % 360) / 15) if sat >= 0.15 else 0, -light)
+    if sat < 0.15:          # white, grey, black; a slightly warm pale tone (beige, ivory, bone white) counts as white
+        warm = sat >= 0.04 and 15 <= deg <= 70
+        return (0, 0, -light) if val > 0.93 or (warm and val > 0.75) else (5, 0, -light)
+    if 10 <= deg <= 60 and (val < 0.65 or (sat < 0.3 and val < 0.88)):
+        return (3, round(((60 - deg) % 360) / 15), -light)      # brown: cocoa, chocolate, latte ...
+    return (1, round(((60 - deg) % 360) / 15), -light)      # yellow first, in steps of 15°
 
 
-def _spool_key(line: str, bambu_no, product_id, hex_=None, by_hue=None) -> tuple:
+def _spool_key(line: str, bambu_no, product_id, hex_=None, by_hue=None, name: str = "") -> tuple:
     """Order on the levels: line (LINE_ORDER), then color (by hue or Bambu number, see the option), spools of one
     color together."""
     if by_hue is None:
         from . import settings
         by_hue = settings.load().get("color_order", "hue") != "number"
     k = db.sort_key(line or "", bambu_no)
-    return k[:2] + ((_hue_key(hex_),) if by_hue else ()) + k[2:] + (product_id or 0,)
+    return k[:2] + ((_hue_key(hex_, name),) if by_hue else ()) + k[2:] + (product_id or 0,)
 
 
 def _levels(conn: sqlite3.Connection, cab: str) -> dict:
@@ -261,7 +272,7 @@ def _levels(conn: sqlite3.Connection, cab: str) -> dict:
 def _in_order(conn: sqlite3.Connection, product_id: int, free: list) -> str:
     """Of these free slots of one storage, the one where a spool of this product keeps line and color order best:
     fewest spools on the wrong side of it, then closest to its own line. Slots that name the material come first."""
-    p = conn.execute("SELECT p.bambu_no, p.hex, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?",
+    p = conn.execute("SELECT p.bambu_no, p.hex, p.name_en, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?",
                      (product_id,)).fetchone()
     if not p or len(free) == 1:
         return free[0]
@@ -272,9 +283,9 @@ def _in_order(conn: sqlite3.Connection, product_id: int, free: list) -> str:
     order = [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' AND cabinet = ? ORDER BY "
                                            + db.SLOT_ORDER, (cab,))]
     pos = {x: i for i, x in enumerate(order)}
-    key = _spool_key(p["line"], p["bambu_no"], product_id, p["hex"])
+    key = _spool_key(p["line"], p["bambu_no"], product_id, p["hex"], name=p["name_en"] or "")
     rows = [r for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1 AND sl.cabinet = ?", (cab,)) if r["slot_id"] in pos]
-    occ = [(pos[r["slot_id"]], _spool_key(r["line"], r["bambu_no"], r["product_id"], r["hex"]), r["line"]) for r in rows]
+    occ = [(pos[r["slot_id"]], _spool_key(r["line"], r["bambu_no"], r["product_id"], r["hex"], name=r["name_en"] or ""), r["line"]) for r in rows]
     # option "each line on a level of its own": a level with another line counts as a mix
     lv = _levels(conn, cab) if next((c for c in db.cabinets() if c["key"] == cab), {}).get("line_rows") else {}
     lines_on = {}
@@ -327,7 +338,7 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
         if left is not None:
             left.extend(new[room:])
         mov = sorted(stay + new[:room],
-                     key=lambda s: (_spool_key(s["line"], s["bambu_no"], s["product_id"], s["hex"]), idx.get(s["slot_id"], 0)))
+                     key=lambda s: (_spool_key(s["line"], s["bambu_no"], s["product_id"], s["hex"], name=s.get("name_en") or ""), idx.get(s["slot_id"], 0)))
         if not mov or len(mov) > len(seq):
             continue
         lv = _levels(conn, c["key"])
