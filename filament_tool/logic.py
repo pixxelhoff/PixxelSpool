@@ -142,7 +142,29 @@ def ams_free_slot(conn: sqlite3.Connection, spool_id: int) -> None:
         row = conn.execute("SELECT slot_id, product_id FROM spools WHERE id = ?", (spool_id,)).fetchone()
         if row and lock_fit(db.slot_locks(conn).get(row["slot_id"]), row["product_id"], _line_id(conn, row["product_id"])) > 1:
             return          # locked for it: the slot waits
-        conn.execute("UPDATE spools SET slot_id = NULL, in_cabinet = 0 WHERE id = ? AND ams_slot IS NOT NULL", (spool_id,))
+        conn.execute("UPDATE spools SET ams_from = slot_id, slot_id = NULL, in_cabinet = 0 "
+                     "WHERE id = ? AND ams_slot IS NOT NULL AND slot_id IS NOT NULL", (spool_id,))
+
+
+def ams_frees_switched(conn: sqlite3.Connection, on: bool) -> int:
+    """The option was switched: it counts at once for the spools that are in the AMS already. On: their slots become
+    free (returns how many). Off: they get their old slot back if nobody took it, else a free one or the reserve."""
+    if on:
+        rows = conn.execute("SELECT id FROM spools WHERE ams_slot IS NOT NULL AND slot_id IS NOT NULL").fetchall()
+        for r in rows:
+            ams_free_slot(conn, r["id"])
+        return sum(conn.execute("SELECT slot_id IS NULL FROM spools WHERE id = ?", (r["id"],)).fetchone()[0] for r in rows)
+    rows = conn.execute("SELECT id, product_id, ams_from FROM spools WHERE ams_slot IS NOT NULL AND slot_id IS NULL").fetchall()
+    for r in rows:              # first all old slots, then a place for those whose slot is taken
+        if r["ams_from"]:
+            try:
+                conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ?, ams_from = NULL WHERE id = ?",
+                             (r["ams_from"], _check_target(conn, r["product_id"], r["ams_from"], r["id"]), r["id"]))
+            except InventoryError:
+                pass
+    for r in rows:
+        ams_back_slot(conn, r["id"])
+    return 0
 
 
 def ams_back_slot(conn: sqlite3.Connection, spool_id: int) -> None:
@@ -157,7 +179,7 @@ def ams_back_slot(conn: sqlite3.Connection, spool_id: int) -> None:
             slot, in_cab = reserve_slot(conn, db.home_cabinet(_line_of(conn, row["product_id"]))), 0
         except InventoryError:
             return
-    conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ? WHERE id = ?", (slot, in_cab, spool_id))
+    conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ?, ams_from = NULL WHERE id = ?", (slot, in_cab, spool_id))
 
 
 def _kept(conn: sqlite3.Connection, product_id: int, free: list) -> list:

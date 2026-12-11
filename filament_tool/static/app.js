@@ -278,7 +278,11 @@ function drawStoreOpts() {
   box.innerHTML = `<h4>${L("Spools in the AMS")}</h4>
     <label class="tgl cerow"><span class="cerowt"><span>${withI(L("Spools in the AMS give their slot free"), ihelp(L("Example: 20 slots, 24 spools. While 4 spools are in the AMS, 4 others use their slots. When a spool comes out of the AMS, PixxelSpool suggests a free slot, or the reserve."), "amsfree"))}</span><small>${esc(L("Why? If you have fewer slots than spools: while a spool is in the AMS, another one can use its slot. When it comes out, PixxelSpool suggests a free slot (if all are taken, the reserve). Off: each spool keeps its slot."))}</small></span>
       <input type="checkbox" role="switch" id="amsfrees" ${s.ams_frees ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`;
-  $("#amsfrees").onchange = (e) => saveSettings({ ams_frees: e.target.checked });
+  $("#amsfrees").onchange = async (e) => {
+    await saveSettings({ ams_frees: e.target.checked });
+    const n = overview.settings?.slots_freed;        // counts at once for the spools that are in the AMS already
+    if (n) toast(n === 1 ? L("Saved. 1 slot is free now.") : L("Saved. {0} slots are free now.", n));
+  };
   box.insertAdjacentHTML("beforeend", `<h4>${L("Order in the storage")}</h4>
     <label class="cerow"><span class="cerowt">${L("Colors within a line")}<small>${L("For new spools and when tidying up. By color: white, then yellow, orange, red … blue, green, then grey to black. By number: as the Bambu number on the label.")}</small></span>
       <select id="colororder"><option value="hue"${s.color_order !== "number" ? " selected" : ""}>${L("By color")}</option><option value="number"${s.color_order === "number" ? " selected" : ""}>${L("By Bambu number")}</option></select></label>`);

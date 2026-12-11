@@ -8,6 +8,11 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [Unreleased]
+
+### Behoben
+- **„Rollen im AMS geben ihren Platz frei“ wirkt sofort:** Der Schalter galt bisher nur für Rollen, die danach ins AMS kamen. Jetzt werden auch die Plätze der Rollen frei, die schon im AMS sind, und PixxelSpool sagt, wie viele es sind. War der Schalter schon an, holt das Update es nach. Beim Ausschalten bekommen sie ihren alten Platz zurück, wenn er noch frei ist. Danke an @mohoel für den Hinweis.
+
 ## [1.2.0-alpha.2] – 2026-12-10
 
 ### Neu

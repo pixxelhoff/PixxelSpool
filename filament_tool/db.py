@@ -623,7 +623,12 @@ def init(path: Path | None = None) -> None:
         conn.executescript(SCHEMA)
         migrate_reserves(conn)
         _ensure_slots(conn)
+        before = {r["name"] for r in conn.execute("PRAGMA table_info(spools)")}
         _migrate(conn)
+        if "ams_from" not in before:       # alpha.3: until now "ams_frees" missed the spools that were in the AMS when it was switched on
+            from . import logic, settings
+            if settings.load().get("ams_frees"):
+                logic.ams_frees_switched(conn, True)
         if CATALOG_JSON.exists():
             sync_catalog(conn, CATALOG_JSON)
 
@@ -710,6 +715,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for name, typ in (("order_id", "TEXT"),           # the recorded order this spool came with (two orders of one color)
                       ("empty_ams", "TEXT"),          # marked empty while still in this AMS slot: the AMS keeps reporting it
                       ("empty_counted", "INTEGER"),   # marked empty: whether an empty spool was added to the counter
+                      ("ams_from", "TEXT"),          # the slot it gave free in the AMS (option "ams_frees"), for switching the option off
                       ("counted_since", "TEXT")):     # in an AMS that can't measure (AMS lite) since then: prints are counted off here
         if name not in scols:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")

@@ -8,6 +8,11 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+### Fixed
+- **"Spools in the AMS give their slot free" takes effect right away:** so far the switch only counted for spools that went into the AMS afterwards. Now the slots of spools that are already in the AMS become free too, and PixxelSpool says how many. If the switch was on already, the update catches up on it. When you switch it off, they get their old slot back if it is still free. Thanks to @mohoel for the report.
+
 ## [1.2.0-alpha.2] – 2026-12-10
 
 ### Added

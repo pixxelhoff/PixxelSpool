@@ -2176,6 +2176,10 @@ def put_settings(payload: dict = Body(...)):
         ids = [c["id"] for c in cur.get("containers") or []]
         with db.session() as conn:
             conn.execute(f"UPDATE spools SET container = NULL WHERE container IS NOT NULL AND container NOT IN ({','.join('?' * len(ids))})", ids)
+    freed = 0
+    if bool(cur.get("ams_frees")) != bool(old.get("ams_frees")):
+        with db.session() as conn:
+            freed = logic.ams_frees_switched(conn, bool(cur.get("ams_frees")))
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
@@ -2186,7 +2190,7 @@ def put_settings(payload: dict = Body(...)):
         broadcast({"type": "reader", **_reader_state})
         _reader.reload()
     broadcast({"type": "changed"})
-    return {**cur, "slot_letters": settings.slot_letters(cur)}
+    return {**cur, "slot_letters": settings.slot_letters(cur), **({"slots_freed": freed} if freed else {})}
 
 
 @app.get("/api/backup/download")
