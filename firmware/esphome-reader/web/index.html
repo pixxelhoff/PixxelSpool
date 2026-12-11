@@ -162,8 +162,6 @@
       <p class="tip warn" data-if="bat" style="margin:14px 0"><span data-t="batSafe"><b>Avoid a short circuit:</b> before you connect the battery for the first time, check every solder joint and every wire. A battery that is shorted or connected the wrong way round can catch fire.</span></p>
       <div class="row" data-if="bat"><div><b data-t="qSw">On/off switch</b><span class="sub" data-t="qSwS">Switched off, the reader uses no power at all. It only charges while switched on.</span></div>
         <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div></div>
-      <div class="row" data-if="dev"><div><b data-t="qBt">Bluetooth proxy for Home Assistant</b><span class="sub" data-t="qBtS">Also forwards Bluetooth devices nearby to Home Assistant.</span></div>
-        <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div></div>
     </div>
     <div class="rsum"><div><span data-t="yourReader">Your reader:</span> <b id="rsum"></b></div><button type="button" class="plain noprint" id="printIt" data-t="printIt">Print parts and wiring</button></div>
   </section>
@@ -231,6 +229,10 @@
       <li data-t="i3">The same window then asks for your Wi-Fi. The reader needs 2.4 GHz.</li>
     </ol>
     <div id="nobrowser" class="hide"><p class="tip warn"><span data-t="nb">This step needs Chrome or Edge on a computer. Safari, Firefox and phones can't do it. Copy the link and open it there.</span></p><div class="install"><button class="plain" id="copyLink" data-t="copyLink">Copy link</button></div></div>
+    <div class="rows" id="fwopt" data-if="dev&amp;serial">
+      <div class="row"><div><b data-t="qBt">Bluetooth proxy for Home Assistant</b><span class="sub" data-t="qBtS">Also forwards Bluetooth devices nearby to Home Assistant.</span></div>
+        <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div></div>
+    </div>
     <div class="install" id="inst">
       <esp-web-install-button manifest="manifest.json" data-if="!bt"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
       <esp-web-install-button manifest="manifest-bt.json" data-if="bt"><button slot="activate" data-t="install">Install</button></esp-web-install-button>

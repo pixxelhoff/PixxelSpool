@@ -25,7 +25,7 @@ try { C = { ...C, ...JSON.parse(store.get("readerCfg3") || "{}") }; } catch (e) 
 if (!BOARD[C.way]) C.way = "small";
 function facts(c = C) {
   const bat = c.way === "bat", dev = !bat && c.board === "dev";
-  return { easy: c.way === "easy", small: c.way === "small", bat, dev, xiao: !dev, sw: bat && !!c.sw, bt: dev && !!c.bt, bz: !!c.bz };
+  return { easy: c.way === "easy", small: c.way === "small", bat, dev, xiao: !dev, sw: bat && !!c.sw, bt: dev && !!c.bt, bz: !!c.bz, serial: "serial" in navigator };
 }
 // places to solder, as in the pictures (a place where two wires meet counts once)
 function joints(f) {
@@ -188,7 +188,7 @@ function draw() {
   const f = facts();
   $$("[data-if]").forEach((e) => e.classList.toggle("hide", !test(e.dataset.if, f)));
   $$("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => { const on = String(C[g.dataset.q]) === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }));
-  $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), f.bt && T("sumBt"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
+  $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
   $$("[data-way]").forEach((b) => { const w = b.dataset.way, on = C.way === w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = joints(facts(on ? C : { ...C, way: w, board: BOARD[w] })); });
   drawDip(); drawWire(f); drawBtn(f); drawBattery(f);
 }
