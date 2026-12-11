@@ -72,8 +72,21 @@ function pn532(T, second) {
   b += `<rect x="${PX + 98}" y="${T + 80}" width="46" height="46" rx="4" fill="#222"/>` + txt(PX + 121, T + 146, "PN532", "in", "middle");
   return b + dip(PX + 28, T + 147, 46, 32) + txt(PX + 79, T + 160, "ON", "in pin");
 }
-function button(y) {     // legs at y and y + 34
-  return `<rect x="16" y="${y - 14}" width="96" height="62" rx="10" fill="var(--pcb)"/><circle cx="54" cy="${y + 17}" r="17" fill="var(--pcbline)"/>` + pad(104, y, true) + pad(104, y + 34, true) + txt(64, y + 64, T("button"), "", "middle");
+// push button from above, 4 legs: the two facing each other (left and right) are one piece of metal inside
+const key = (x, y) => [[0, 0], [78, 0], [0, 34], [78, 34]].map(([a, c]) => `<rect x="${x + a - 7}" y="${y + c - 4}" width="18" height="8" rx="2" fill="#b9bcc2"/>`).join("")
+  + `<rect x="${x + 10}" y="${y - 13}" width="58" height="60" rx="8" fill="var(--pcb)"/><circle cx="${x + 39}" cy="${y + 17}" r="16" fill="var(--pcbline)"/>`;
+function button(y) {     // legs at x 26 and 104, y and y + 34; used: top right (D1) and bottom left (GND)
+  return key(26, y) + pad(104, y, true) + pad(26, y + 34, true) + txt(65, y - 22, T("button"), "", "middle");
+}
+// right: two legs diagonally opposite; wrong: two legs that are connected inside anyway
+function drawBtn(f) {
+  const s = $("#btn"); if (!f.bat) { s.innerHTML = ""; return; }
+  const line = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const mark = (x, ok) => `<circle cx="${x}" cy="22" r="13" fill="var(${ok ? "--good" : "--w1"})"/><path d="${ok ? `M${x - 6} 22l4 5 8-9` : `M${x - 5} 17l10 10M${x + 5} 17l-10 10`}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const one = (x, ok) => line(`M${x + 78} 68h34`, "var(--w6)") + line(ok ? `M${x} 102h-34` : `M${x} 68h-34`, "var(--w2)") + key(x, 68)
+    + (ok ? "" : `<path d="M${x} 68h78" stroke="var(--w1)" stroke-width="5" stroke-dasharray="7 6"/>`) + pad(x + 78, 68, true) + pad(x, ok ? 102 : 68, true)
+    + txt(x + 112, 58, "D1", "s", "end") + txt(x - 34, ok ? 92 : 58, "GND", "s") + mark(x - 22, ok) + txt(x - 2, 27, T(ok ? "btnOk" : "btnNo"));
+  s.setAttribute("viewBox", "18 4 366 112"); s.setAttribute("aria-label", T("btnTip")); s.innerHTML = one(60, true) + one(262, false);
 }
 function buzzer(y) {     // S, +, − at y, y + 22, y + 44
   return board(16, y - 22, 96, 90, 14) + `<circle cx="50" cy="${y + 23}" r="25" fill="#111"/><circle cx="50" cy="${y + 23}" r="5" fill="var(--pcbline)"/>`
@@ -95,8 +108,7 @@ function drawWire(f) {
     w += wire(2, [[[325, 73], [376, 73], [376, 236], [230, 236], [230, n("GND")], [X, n("GND")]]], [376, 176]);
     // the second GND of the PN532 (row of 8) goes on to the buzzer and the button
     if (two) {
-      const leg = f.bat ? 107 : 214;
-      w += wire("g", [[[SPI(5), Y + 34], [SPI(5), 256], [130, 256], [130, leg], [104, leg]], ...(f.bz && f.bat ? [[[130, 214], [104, 214]]] : [])], [310, 256], f.bz && f.bat ? [[130, 214]] : []);
+      w += wire("g", [[[SPI(5), Y + 34], [SPI(5), 256], [130, 256], ...(f.bat ? [[130, 128], [26, 128], [26, 107]] : [[130, 214], [104, 214]])], ...(f.bz && f.bat ? [[[130, 214], [104, 214]]] : [])], [310, 256], f.bz && f.bat ? [[130, 214]] : []);
     }
     w += wire(3, [[[215, 136], [176, 136], [176, n("SDA")], [X, n("SDA")]]], [176, 300]);
     w += wire(4, [[[215, 157], [194, 157], [194, n("SCL")], [X, n("SCL")]]], [194, 332]);
@@ -174,7 +186,7 @@ function draw() {
   $$("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => { const on = String(C[g.dataset.q]) === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }));
   $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), f.bt && T("sumBt"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
   $$("[data-way]").forEach((b) => { const w = b.dataset.way, on = C.way === w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = joints(facts(on ? C : { ...C, way: w, board: BOARD[w] })); });
-  drawDip(); drawWire(f); drawBattery(f);
+  drawDip(); drawWire(f); drawBtn(f); drawBattery(f);
 }
 $$("[data-lang]").forEach((b) => (b.onclick = () => { store.set("readerLang2", b.dataset.lang); setLang(b.dataset.lang); }));
 const save = () => { store.set("readerCfg3", JSON.stringify(C)); draw(); };

@@ -75,6 +75,7 @@
   .stage .num { font-size:13px; font-weight:700; fill:#fff; text-anchor:middle; }
   .stage .w path { fill:none; stroke-linecap:round; stroke-linejoin:round; } .stage .w .halo { stroke:var(--stage); stroke-width:9; } .stage .w .core { stroke-width:4.5; }
   .stage .w { transition:opacity .2s; } .stage.focus .w { opacity:.13; } .stage.focus .w.hot { opacity:1; } .stage.focus .w.hot .core { stroke-width:6.5; }
+  #btnfig { margin-top:14px; }
   .conns { list-style:none; margin:0; padding:0; }
   .conns button { width:100%; text-align:left; border:0; background:none; border-radius:14px; display:flex; gap:13px; align-items:center; padding:10px 10px; cursor:pointer; }
   .conns li + li { border-top:1px solid var(--line); } .conns button:hover { background:var(--track); } .conns button.on { background:var(--knob); box-shadow:0 1px 6px var(--shade); }
@@ -113,7 +114,7 @@
     .card { border:0; border-radius:0; padding:0; margin:0 0 12px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
     h1 { font-size:20px; margin:0 0 2px; } h2 { font-size:15px; } h3 { font-size:12.5px; margin:10px 0 4px; break-after:avoid; }
     .parts { grid-template-columns:repeat(4, 1fr); gap:5px; margin-top:5px; } .part { padding:5px 7px; gap:6px; border-radius:8px; break-inside:avoid; } .part .sub { line-height:1.25; } .part svg { width:22px; height:22px; }
-    .wiregrid { grid-template-columns:1.05fr 1fr; gap:14px; margin-top:6px; break-inside:avoid; } .tip .sub, .tip p { margin:2px 0; } .stage { position:static; border-radius:10px; padding:4px; } .stage.focus .w { opacity:1; } #dip { max-width:200px; } #wire { max-width:245px; margin:0 auto; } #batt { max-width:320px; margin:0 auto; }
+    .wiregrid { grid-template-columns:1.05fr 1fr; gap:14px; margin-top:6px; break-inside:avoid; } .tip .sub, .tip p { margin:2px 0; } .stage { position:static; border-radius:10px; padding:4px; } .stage.focus .w { opacity:1; } #dip { max-width:200px; } #btnfig { display:flex; gap:10px; align-items:center; margin-top:4px; } #btnfig .stage { flex:0 0 165px; } #batt { max-width:270px !important; } #wire { max-width:245px; margin:0 auto; } #batt { max-width:320px; margin:0 auto; }
     .conns button { padding:4px 2px; } .conns button.on { background:none; box-shadow:none; } .conns .n { width:20px; height:20px; font-size:10px; }
     .tip { padding:6px 9px; margin-top:6px; border-radius:8px; break-inside:avoid; } .tip::before { width:15px; height:15px; font-size:9px; }
   }
@@ -199,6 +200,7 @@
     </div>
     <h3 data-t="wireH">Then: the wires</h3>
     <div class="wiregrid"><div class="stage"><svg id="wire" role="img"></svg></div><div><ol class="conns" id="conns"></ol>
+      <div data-if="bat" id="btnfig"><div class="stage" style="position:static"><svg id="btn" role="img"></svg></div><p class="sub" data-t="btnTip">The button has four legs. Use two that are diagonally opposite: legs facing each other are connected inside, and the button would always be pressed.</p></div>
       <p class="tip" data-if="xiao&amp;bz|bat"><span data-t="gnd">The XIAO has only one GND pin, but the PN532 has two that are connected to each other. That's how GND gets to the other parts. If your PN532 has only one, join the GND wires.</span></p>
       <p class="tip" data-if="bz"><span data-t="bzPlus">On most buzzers, S and − are enough and the middle pin stays free. If yours is marked VCC, I/O and GND, also connect its VCC to the VCC next to GND in the PN532's row of 8 pins.</span></p></div></div>
     <p class="tip" data-if="easy"><span data-t="plugTip">Push every plug on all the way and pull it gently. A drop of hot glue keeps them from working loose.</span></p>
