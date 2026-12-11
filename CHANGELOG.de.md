@@ -8,10 +8,12 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [Unreleased]
+## [1.2.0-alpha.4] – 2026-12-11
 
 ### Neu
 - **Lieferung ohne Tippen einscannen:** Mit dem neuen Schalter „Automatisch einlagern“ in der Lieferleiste kommt jede gescannte Rolle sofort auf ihren Platz. Die Leiste zeigt, welcher es ist, und mit „Anderen Platz“ änderst du ihn.
+- **Erst alles scannen, dann in einem Rutsch einsortieren:** Mit „Später einsortieren“ bleiben neue Rollen erst mal in der Reserve. „Ordnung vorschlagen“ nimmt Rollen aus der Reserve jetzt mit, wenn ihre Farbe noch keinen Platz im Lager hat. So räumst du alte und neue Rollen nur einmal um.
+- **„Alles erledigt“ beim Aufräumen:** Bei vielen Rollen nimmst du alle heraus, füllst das Lager nach der Liste und bestätigst einmal statt Rolle für Rolle.
 
 ### Geändert
 - **Farben in der Lieferleiste lesbar:** Die Farbe steht jetzt zuerst, das Material darunter. Vorher war bei mehreren Materialien nur dessen Anfang zu sehen.
@@ -20,6 +22,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ### Behoben
 - **Keine gescannte Rolle geht mehr verloren:** Wer die nächste Rolle scannte, bevor die vorige eingelagert war, verlor diese ohne Hinweis. Jetzt merkt sich die Lieferleiste die Rolle, und du kannst sie nachträglich einlagern.
+- **Leere Seite nach dem Aufräumen:** War die letzte Rolle umgeräumt, blieb die Seite leer, bis man sie neu lud.
 
 ## [1.2.0-alpha.3] – 2026-12-11
 

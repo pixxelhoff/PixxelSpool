@@ -2472,6 +2472,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .delivbar.min .dbbody { display: none; }
 .delivbar .dbbody { padding: 0 14px 12px; max-height: 42vh; overflow: auto; }
 .delivbar .dbline { margin: 0 0 8px; }
+.delivbar .dbhint { margin: 10px 0 0; }
 .delivbar .dbgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 6px; }
 .delivbar .dbt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent);
   border: 1px solid transparent; font-size: 13px; min-width: 0; transition: background-color .3s, border-color .3s; }

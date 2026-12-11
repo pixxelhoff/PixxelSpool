@@ -1506,7 +1506,7 @@ async function loadReorg() {
   reorgData = await api("api/reorg");
   const left = TIDY ? TIDY.steps.length - TIDY.done.length : 0;
   $("#reorgcount").textContent = reorgData.length + left || "";
-  document.querySelector('[data-view="reorg"]').hidden = !reorgData.length && !TIDY;
+  document.querySelectorAll('button[data-view="reorg"]').forEach((b) => (b.hidden = !reorgData.length && !TIDY));   // only the button: <body> has data-view too
   if (view === "reorg") { if (reorgData.length || TIDY) drawReorg(); else { showView("storage"); toast(T("reorgEmpty")); } }
 }
 function drawReorg() {
@@ -1549,7 +1549,7 @@ function drawBatch() {
   const gap = readerGap();
   bar.innerHTML = `<span class="grow">${T("batchRunning", batch.items.length)}${gap ? `<small class="bgap">${esc(gap.text)} <button data-gap>${esc(gap.go)}</button></small>` : ""}</span>
     <button id="bfinish" style="background:#fff;color:var(--accent);font-weight:600">${T("batchFinish")}</button>
-    <button id="breserve" style="background:transparent;color:#fff;border-color:#fff8">${L("All to reserve")}</button>
+    <button id="breserve" style="background:transparent;color:#fff;border-color:#fff8" title="${esc(L("Every spool scanned now goes to the reserve first. Afterwards PixxelSpool sorts them in together with your storage."))}">${L("Sort in later")}</button>
     <button id="bcancel" style="background:transparent;color:#fff;border-color:#fff8">${T("batchCancel")}</button>`;
   bar.querySelector("[data-gap]")?.addEventListener("click", () => openOpt("readertool"));
   $("#bfinish").onclick = () => finishBatch(false);
@@ -1599,7 +1599,7 @@ async function finishBatch(reserve) {
   $("#batchresult").innerHTML = `<p><b>${T("batchDone", res.length)}</b> <button id="bprint">${T("bPrint")}</button></p>${list}`;
   $("#bprint").onclick = () => window.print();
   if (res.length) ask(`<p>${T("batchDone", res.length)}</p>${list}`,
-    { block: true, noCancel: true, title: L("Where the spools go"), ok: L("Got it") });
+    { block: true, noCancel: true, title: L("Where the spools go"), ok: L("Got it"), extra: reserve ? [{ label: L("Suggest order"), value: "sort" }] : [] }).then((v) => { if (v === "sort") sortIn(); });
 }
 $("#batchstart").onclick = async () => { batch = await api("api/batch/start", { method: "POST" }); $("#batchresult").innerHTML = ""; drawBatch(); };
 $("#resetword").addEventListener("input", (e) => ($("#resetbtn").disabled = e.target.value.trim() !== "RESET"));
@@ -2631,7 +2631,8 @@ function drawSortBar() {
   const tightNames = (SORT.tight || []).join(", ");
   bar.innerHTML = !SORT.on ? "" : SORT.target
     ? `<span class="grow">${n ? esc(Lp(n, "{0} spool moves, then the lines stand together and the colors in order.", "{0} spools move, then the lines stand together and the colors in order."))
-        : esc(L("Everything is already in order."))}${SORT.tight?.length ? `<br><span class="sub">${esc(L("{0}: not enough levels for one line each, lines share levels there.", tightNames))}</span>` : ""}</span>
+        : esc(L("Everything is already in order."))}${SORT.tight?.length ? `<br><span class="sub">${esc(L("{0}: not enough levels for one line each, lines share levels there.", tightNames))}</span>` : ""}${SORT.res ? `<br><span class="sub">${esc(Lp(SORT.res, "{0} of them comes from the reserve.", "{0} of them come from the reserve."))}${SORT.left ? " " + esc(Lp(SORT.left, "{0} more does not fit in and stays there.", "{0} more do not fit in and stay there.")) : ""}</span>` : ""}</span>
+      ${SORT.waiting ? `<label class="tgl" title="${esc(L("Spools in the reserve whose color is not in the storage yet get a place there"))}"><input type="checkbox" role="switch" data-tidyres ${SORT.noRes ? "" : "checked"}><span class="tglui" aria-hidden="true"></span>${L("Include the reserve")}</label>` : ""}
       <button class="small" data-sortx>${n ? L("Discard") : L("Done")}</button>${n ? `<button class="small primary" data-tidygo>${L("Move step by step")}</button>` : ""}`
     : `<span class="grow">${n ? esc(Lp(n, "{0} change planned", "{0} changes planned"))
         : esc(DRAG.matches ? L("Let PixxelSpool suggest an order, or drag a spool onto a free slot to move it, or onto another spool to swap.")
@@ -2664,7 +2665,17 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-tidy]")) tidySuggest($("[data-tidycab]")?.value || "");
   if (e.target.closest("[data-tidygo]")) tidyGo();
 });
-document.addEventListener("change", (e) => { if (e.target.closest("[data-tidycab]")) SORT.cab = e.target.value; });
+document.addEventListener("change", (e) => {
+  if (e.target.closest("[data-tidycab]")) SORT.cab = e.target.value;
+  if (e.target.closest("[data-tidyres]")) { SORT.noRes = !e.target.checked; tidySuggest(SORT.cab || ""); }
+});
+// new spools were scanned into the reserve: put the whole storage in order with them, every spool is moved only once
+async function sortIn() {
+  panel = null; render(); if (view !== "storage") showView("storage");
+  SORT.on = true; SORT.ops = []; SORT.noRes = false; SORT.cab = "";
+  SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id])));
+  await tidySuggest(""); $("#sortbar")?.scrollIntoView({ block: "center", behavior: CALM.matches ? "auto" : "smooth" });
+}
 
 // ------------------------------------------------------------ tidy up: lines together, colors in order
 // The suggestion comes from the server (fewest moves); it is shown on the grid first, then carried out step by step
@@ -2673,13 +2684,13 @@ let TIDY = (() => { try { return JSON.parse(pref("tidy", "") || "null"); } catch
 const tidySave = () => setPref("tidy", TIDY ? JSON.stringify(TIDY) : "");
 async function tidySuggest(cab) {
   try {
-    const q = (keep) => `api/tidy?cab=${encodeURIComponent(cab || "")}${keep ? "&keep=1" : ""}`;
+    const q = (keep) => `api/tidy?cab=${encodeURIComponent(cab || "")}${keep ? "&keep=1" : ""}${SORT.noRes ? "" : "&reserve=1"}`;
     let r = await api(q(false));
     // spools you put on their slot yourself: ask whether they move along
     if (r.manual && !await ask(Lp(r.manual, "You put {0} spool on its slot yourself. Should it move along when tidying up?",
       "You put {0} spools on their slots yourself. Should they move along when tidying up?"),
       { title: L("Tidy up"), ok: L("Move them along"), cancel: L("Leave them") })) r = await api(q(true));
-    SORT.ops = []; SORT.target = r.target; SORT.plan = r.steps; SORT.cab = cab; SORT.tight = r.tight || [];
+    SORT.ops = []; SORT.target = r.target; SORT.plan = r.steps; SORT.cab = cab; SORT.tight = r.tight || []; SORT.waiting = r.waiting || 0; SORT.res = r.reserve || 0; SORT.left = r.left || 0;
     await refresh(); drawSortBar();
   } catch (err) { toast(err.message); }
 }
@@ -2730,6 +2741,25 @@ async function tidyDo(i) {
   if (panel?.kind === "spool" && panel.spool.id === st.id) { panel.spool = { ...panel.spool, slot_id: st.to }; render(); }
 }
 function tidyEnd() { TIDY = null; tidySave(); refresh(); }
+// everything was put away in one go (a big clean-up: all spools out, then filled along the list): all steps at once
+async function tidyAll() {
+  const open = TIDY.steps.map((st, i) => [st, i]).filter(([, i]) => !TIDY.done.includes(i));
+  if (!open.length || !await ask(L("Have you put all spools where the list says? PixxelSpool then notes the new places."),
+    { title: L("Everything done?"), ok: L("Yes, all done"), cancel: L("Not yet") })) return;
+  const held = new Set(tidyHeld()), move = (id, slot_id) => api(`api/spools/${id}/move`, { method: "POST", body: { slot_id } });
+  try {
+    for (const id of held) {        // held in the hand, in the data still on its old slot
+      const h = TIDY.steps.find((x) => x.hold && x.id === id); if (h?.park && slotOf(id)?.id === h.from) await move(id, h.park);
+    }
+    for (const [st, i] of open) {
+      if (!st.hold) await move(st.id, st.to); else if (st.park) await move(st.id, st.park);
+      TIDY.done.push(i); TIDY.held = tidyHeld().filter((x) => x !== st.id); tidySave();
+    }
+    TIDY = null; toast(L("Storage tidied up."));
+  } catch (err) { toast(tr(err.message)); }
+  tidySave(); await refresh();
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-tidyall]") && TIDY) tidyAll(); });
 function tidyHtml() {
   if (!TIDY) return "";
   const n = TIDY.steps.length, d = TIDY.done.length;
@@ -2738,9 +2768,9 @@ function tidyHtml() {
   const lost = !ready.length && open.length;
   return `<div class="tidyhead"><b>${L("Tidy up")}</b> <span class="sub">${esc(L("{0} of {1} done", d, n))}</span>
       <span class="dbar"><i style="width:${Math.round(d / n * 100)}%"></i></span>
-      <span class="sub">${esc(L("Take a spool out and hold it to the reader: PixxelSpool shows where it goes. Or work through the list from the top."))}</span>
+      <span class="sub">${esc(L("Take a spool out and hold it to the reader: PixxelSpool shows where it goes. Or work through the list from the top."))} ${d || n < 15 ? "" : esc(L("Quicker with many spools: take them all out, fill the storage along the list and then press “All done”."))}</span>
       ${lost ? `<span class="msg">${esc(L("Something was moved in between. Let PixxelSpool work out the rest again."))}</span>` : ""}
-      <div class="actions"><button class="small" data-tidyend>${L("Stop tidying")}</button><button class="small${lost ? " primary" : ""}" data-tidyredo>${L("Work out again")}</button></div></div>
+      <div class="actions"><button class="small" data-tidyall>${L("All done")}</button><button class="small" data-tidyend>${L("Stop tidying")}</button><button class="small${lost ? " primary" : ""}" data-tidyredo>${L("Work out again")}</button></div></div>
     <ol class="reorg tidylist">${open.map(([st, i]) => `<li class="${tidyReady(i) ? "" : "wait"}">
       ${sw(st.sp)}<span>${title(st.sp)}<br><span class="sub">${esc(st.sp.bambu_no ?? "")}${st.hold ? " · " + esc(L("take it out and hold it for a moment")) : ""}</span></span>
       <span class="path">${esc(tidyPlace(st.from))} → ${esc(tidyPlace(st.to))}</span>
@@ -4576,6 +4606,7 @@ function drawDelivery() {
   const nameOf = (r) => r.cn || r.name;
   const placed = (r) => deliv.where?.[r.id]?.length ? deliv.where[r.id] : null;     // slots the spools of this color went to
   const last = rows.find((r) => r.id === deliv.last);
+  const inRes = overview.slots.some((sl) => sl.kind !== "cabinet" && sl.spools.some((s) => s.order_id === deliv.order));
   const gap = done ? null : readerGap(), missed = deliv.missed || [];
   // a spool of this delivery that was just scanned but not stored yet: marked, counted once it is stored
   const wait = panel?.kind === "new" ? rows.find((r) => r.id === panel.product?.id && r.got < r.want) : null;
@@ -4597,10 +4628,13 @@ function drawDelivery() {
       ${lines.length === 1 ? `<p class="sub dbline">${esc(lines[0])}${done ? "" : " · " + esc(L("price and refill come from the order"))}</p>` : ""}
       <div class="dbgrid">${rows.sort((a, b) => (a.got >= a.want) - (b.got >= b.want)).map((r) => `<div class="dbt${r.got >= r.want ? " ok" : ""}${r === wait ? " wait" : r.id === deliv.last ? " last" : ""}${placed(r) ? " placed" : ""}" title="${esc(r.name)}"${placed(r) ? ` data-dbgo="${esc(placed(r).at(-1))}"` : ""}>
         <span class="dbsw">${sw(r)}${r.got >= r.want ? `<i>✓</i>` : r === wait ? `<i>…</i>` : ""}</span><span class="dbn">${esc(nameOf(r))}${((t) => (t ? `<small>${t}</small>` : ""))([placed(r) ? `<b class="dbat">→ ${placed(r).map(esc).join(", ")}</b>` : "", r.refill ? L("Refill") : "", lines.length > 1 ? esc(r.line) : ""].filter(Boolean).join(" · "))}</span>${r.want > 1 ? `<b>${r.got}/${r.want}</b>` : ""}</div>`).join("")}</div>
-      <div class="actions">${done ? "" : `<label class="tgl" title="${esc(L("Every scanned spool of this delivery goes to the suggested slot right away, without a tap"))}"><input type="checkbox" role="switch" data-dbauto ${deliv.auto ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Store automatically")}</label><label class="tgl" title="${esc(L("Spares: every spool scanned now goes to the reserve instead of a free slot"))}"><input type="checkbox" role="switch" data-dbres-all ${deliv.reserve ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("All into the reserve")}</label>`}<span class="grow"></span><button class="small${done ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
+      ${done ? (inRes ? `<p class="sub dbhint">${esc(L("The spools in the reserve have no place in the storage yet. PixxelSpool can put everything in order in one go, and each spool is moved only once."))}</p>` : "")
+        : deliv.reserve ? `<p class="sub dbhint">${esc(L("Leave the spools in the box: they count as reserve for now. When all deliveries are scanned, PixxelSpool sorts them in together with your storage."))}</p>` : ""}
+      <div class="actions">${done ? "" : `<label class="tgl" title="${esc(L("Every scanned spool of this delivery goes to the suggested slot right away, without a tap"))}"><input type="checkbox" role="switch" data-dbauto ${deliv.auto ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Store automatically")}</label><label class="tgl" title="${esc(L("Every spool scanned now goes to the reserve first. Afterwards PixxelSpool sorts them in together with your storage."))}"><input type="checkbox" role="switch" data-dbres-all ${deliv.reserve ? "checked" : ""}><span class="tglui" aria-hidden="true"></span>${L("Sort in later")}</label>`}<span class="grow"></span>${done && inRes ? `<button class="small primary" data-dbsort>${L("Suggest order")}</button>` : ""}<button class="small${done && !inRes ? " primary" : ""}" data-dbx>${L(done ? "Done" : "Stop scanning")}</button></div>
     </div>`);
   const on = (q, f) => { const b = bar.querySelector(q); if (b) b.onclick = f; };
   on("[data-gap]", () => openOpt("readertool"));
+  on("[data-dbsort]", () => { deliv = null; setPref("deliv", "null"); drawDelivery(); sortIn(); });
   on("[data-dbmove]", async () => { try { showSpool(await api(`api/spools/${delivLast.id}`)); $("#panel [data-act=move]")?.click(); } catch (e) { toast(tr(e.message)); } });
   on("[data-dbdrop]", () => { delete deliv.missed; setPref("deliv", JSON.stringify(deliv)); drawDelivery(); });
   on("[data-dbmissed]", (e) => {

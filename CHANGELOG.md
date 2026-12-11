@@ -8,10 +8,12 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [Unreleased]
+## [1.2.0-alpha.4] – 2026-12-11
 
 ### Added
 - **Scan a delivery without a tap:** with the new switch "Store automatically" in the delivery bar, every scanned spool goes to its slot right away. The bar shows which one, and with "Other slot" you change it.
+- **Scan everything first, then sort it in once:** with "Sort in later", new spools stay in the reserve for now. "Suggest order" now includes spools from the reserve whose color has no place in the storage yet, so old and new spools are moved only once.
+- **"All done" when tidying up:** with many spools, take them all out, fill the storage along the list and confirm once instead of spool by spool.
 
 ### Changed
 - **Colors in the delivery bar are readable:** the color comes first now, the material below it. Before, only the beginning of the material was left when a delivery had several.
@@ -20,6 +22,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ### Fixed
 - **No scanned spool gets lost any more:** if you scanned the next spool before storing the one before, that one disappeared without a word. Now the delivery bar remembers it and you can store it later.
+- **Empty page after tidying up:** once the last spool was moved, the page stayed empty until it was reloaded.
 
 ## [1.2.0-alpha.3] – 2026-12-11
 

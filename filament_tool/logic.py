@@ -290,10 +290,24 @@ def _in_order(conn: sqlite3.Connection, product_id: int, free: list) -> str:
     return min(cand, key=cost)
 
 
-def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] = None, keep_manual: bool = False) -> dict:
+def _waiting(conn: sqlite3.Connection, keep_manual: bool = False) -> list:
+    """Spools in the reserve whose color has no place in the storage yet (a delivery scanned into the reserve, say): one
+    per color, an opened one first. Not colors in the AMS: their spool comes back to the storage."""
+    has = {r[0] for r in conn.execute("SELECT product_id FROM spools WHERE in_cabinet = 1 OR status = 'in_use' OR ams_slot IS NOT NULL")}
+    out: dict = {}
+    for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 0 AND s.status = 'stored' AND s.slot_id IS NOT NULL ORDER BY s.opened_at IS NULL, s.id"):
+        if r["product_id"] not in has and not (keep_manual and r["manual_place"]):
+            out.setdefault(r["product_id"], dict(r))
+    return list(out.values())
+
+
+def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] = None, keep_manual: bool = False,
+                reserve: bool = False, left: Optional[list] = None) -> dict:
     """Storage in order: in every storage (or only this one) the lines one after another, in a line the colors,
     with as few moves as possible: of all arrangements in this order the one where most spools stay where they are.
-    Spools in use (AMS) stay, and so do dry boxes, locked slots and slots kept for certain materials with what lies in them."""
+    Spools in use (AMS) stay, and so do dry boxes, locked slots and slots kept for certain materials with what lies in them.
+    reserve: spools waiting in the reserve get their place in the same go, as many as fit (left: those that don't)."""
+    wait = _waiting(conn, keep_manual) if reserve else []
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
     target: dict = {}
     for c in db.cabinets():
@@ -307,7 +321,12 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
                  or (keep_manual and s.get("manual_place"))}     # spools put there by hand stay, if wanted
         seq = [x for x in slots if x not in special and x not in fixed]
         idx = {x: i for i, x in enumerate(slots)}
-        mov = sorted((s for s in here if s["slot_id"] not in fixed),
+        stay = [s for s in here if s["slot_id"] not in fixed]
+        new = [s for s in wait if db.home_cabinet(s["line"]) == c["key"]]
+        room = max(0, len(seq) - len(stay))
+        if left is not None:
+            left.extend(new[room:])
+        mov = sorted(stay + new[:room],
                      key=lambda s: (_spool_key(s["line"], s["bambu_no"], s["product_id"], s["hex"]), idx.get(s["slot_id"], 0)))
         if not mov or len(mov) > len(seq):
             continue
@@ -364,15 +383,16 @@ def _arrange(mov: list, seq: list, lv: Optional[dict]) -> Optional[dict]:
     return out
 
 
-def tidy_plan(conn: sqlite3.Connection, cab: str = "", keep_manual: bool = False) -> dict:
+def tidy_plan(conn: sqlite3.Connection, cab: str = "", keep_manual: bool = False, reserve: bool = False) -> dict:
     """The moves that put the storage in order (see tidy_layout), to carry out one after another."""
     tight: list = []
-    target = tidy_layout(conn, cab, tight, keep_manual)
-    spools = {r["id"]: dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1")}
+    left: list = []
+    target = tidy_layout(conn, cab, tight, keep_manual, reserve, left)
+    spools = {r["id"]: dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1 OR s.slot_id IS NOT NULL")}
     cur = {sid: s["slot_id"] for sid, s in spools.items()}
     order = {x: i for i, x in enumerate(free_slots_ordered(conn))}
     pending = {sid: t for sid, t in target.items() if cur.get(sid) != t}
-    occ = {slot: sid for sid, slot in cur.items()}
+    occ = {slot: sid for sid, slot in cur.items() if slot in order}
     steps = []
     while pending:
         moved = False
@@ -385,7 +405,7 @@ def tidy_plan(conn: sqlite3.Connection, cab: str = "", keep_manual: bool = False
         if moved:
             continue
         # only rings are left (each spool waits for the next one's slot): one spool comes out and is held in the hand
-        sid = min(pending, key=lambda x: order.get(cur[x], 0))
+        sid = min((x for x in pending if cur[x] in order), key=lambda x: order[cur[x]])
         try:
             park = reserve_slot(conn, db.home_cabinet(spools[sid]["line"]))
         except InventoryError:
@@ -394,7 +414,9 @@ def tidy_plan(conn: sqlite3.Connection, cab: str = "", keep_manual: bool = False
         occ.pop(cur[sid], None); cur[sid] = "hand"
     # spools put on their slot by hand that would move: the page asks whether they move along
     manual = sum(1 for sid, t in target.items() if spools.get(sid, {}).get("manual_place") and spools[sid]["slot_id"] != t)
-    return {"steps": steps, "target": {str(k): v for k, v in target.items()}, "tight": tight, "manual": manual}
+    return {"steps": steps, "target": {str(k): v for k, v in target.items()}, "tight": tight, "manual": manual,
+            "reserve": sum(1 for sid in target if not spools[sid]["in_cabinet"]), "left": len(left),
+            "waiting": len(_waiting(conn))}
 
 
 def _multi_slot(conn: sqlite3.Connection, product_id: int, line: str) -> Optional[str]:

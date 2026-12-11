@@ -1655,9 +1655,9 @@ def reorg(mode: str = "zones"):
 
 
 @app.get("/api/tidy")
-def tidy(cab: str = "", keep: int = 0):
+def tidy(cab: str = "", keep: int = 0, reserve: int = 0):
     with db.session() as conn:
-        return logic.tidy_plan(conn, cab, bool(keep))
+        return logic.tidy_plan(conn, cab, bool(keep), bool(reserve))
 
 
 @app.get("/api/catalog")
