@@ -18,12 +18,21 @@ function setLang(l) {
   draw();
 }
 
-// configurator: the default (no battery, with a buzzer) suits most people
-let C = { board: "xiao", bz: 1, bat: 0, sw: 1, bt: 0 };
-try { C = { ...C, ...JSON.parse(store.get("readerCfg2") || "{}") }; } catch (e) {}
-function facts() {
-  const dev = C.board === "dev", bat = !dev && !!C.bat;
-  return { dev, xiao: !dev, bat, sw: bat && !!C.sw, bt: dev && !!C.bt, bz: !!C.bz };
+// configurator: three ways to build it. "easy" = plugged wires, "small" = soldered on, "bat" = soldered on, with a battery
+const BOARD = { easy: "dev", small: "xiao", bat: "xiao" };       // where each way starts
+let C = { way: "small", board: "xiao", bz: 1, sw: 1, bt: 0 };
+try { C = { ...C, ...JSON.parse(store.get("readerCfg3") || "{}") }; } catch (e) {}
+if (!BOARD[C.way]) C.way = "small";
+function facts(c = C) {
+  const bat = c.way === "bat", dev = !bat && c.board === "dev";
+  return { easy: c.way === "easy", small: c.way === "small", bat, dev, xiao: !dev, sw: bat && !!c.sw, bt: dev && !!c.bt, bz: !!c.bz };
+}
+// places to solder, as in the pictures (a place where two wires meet counts once)
+function joints(f) {
+  if (f.easy) return 4 + (f.xiao && f.bz ? 1 : 0);               // the pins of the PN532; the XIAO needs its second GND for the buzzer
+  let n = 8 + (f.bz ? 4 : 0);                                    // wires 1-4; GND and signal of the buzzer
+  if (f.bat) n += (f.bz ? 1 : 2) + 2 + 2 + (f.sw ? 3 : 1) + 1;   // button GND, button D1, resistors + D0, battery plus, battery minus
+  return n;
 }
 // data-if="bat", "xiao&!bat", "dev|bat": & binds tighter than |
 const test = (expr, f) => expr.split("|").some((part) => part.split("&").every((t) => t.startsWith("!") ? !f[t.slice(1)] : !!f[t]));
@@ -163,13 +172,17 @@ function draw() {
   const f = facts();
   $$("[data-if]").forEach((e) => e.classList.toggle("hide", !test(e.dataset.if, f)));
   $$("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => { const on = String(C[g.dataset.q]) === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }));
-  $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), f.bt && T("sumBt")].filter(Boolean).join(", ");
+  $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), f.bt && T("sumBt"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
+  $$("[data-way]").forEach((b) => { const w = b.dataset.way, on = C.way === w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = joints(facts(on ? C : { ...C, way: w, board: BOARD[w] })); });
   drawDip(); drawWire(f); drawBattery(f);
 }
 $$("[data-lang]").forEach((b) => (b.onclick = () => { store.set("readerLang2", b.dataset.lang); setLang(b.dataset.lang); }));
+const save = () => { store.set("readerCfg3", JSON.stringify(C)); draw(); };
+$$("[data-way]").forEach((b) => (b.onclick = () => { if (C.way !== b.dataset.way) { C.way = b.dataset.way; C.board = BOARD[C.way]; } save(); }));
+$("#printIt").onclick = () => window.print();
 $$("[data-q] button").forEach((b) => (b.onclick = () => {
   const v = b.dataset.v; C[b.parentElement.dataset.q] = /^\d+$/.test(v) ? +v : v;
-  store.set("readerCfg2", JSON.stringify(C)); draw();
+  save();
 }));
 function copied(b, text) {
   const done = () => { b.textContent = T("copied"); setTimeout(() => { b.textContent = T(b.dataset.t); }, 1600); };
