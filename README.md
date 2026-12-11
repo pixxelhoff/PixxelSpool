@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="AGPL-3.0 license"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.2_alpha-d81b78" alt="Status: 1.2 alpha"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.2_beta-d81b78" alt="Status: 1.2 beta"></a>
   <img src="https://img.shields.io/badge/runs_on-Windows_·_Mac_·_Home_Assistant_·_Raspberry_Pi_·_Docker-1d1d1b" alt="Windows, Mac, Home Assistant, Raspberry Pi, Docker">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES-6b6a65" alt="English, German, Spanish">
 </p>
@@ -29,8 +29,8 @@
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.2 is an alpha version.** It adds the [Home Assistant app](#home-assistant) and a redesigned storage.
-> Expect some rough edges, keep a backup and please [report what you find](../../issues/new/choose).
+> **PixxelSpool 1.2 is a beta version.** It adds the [Home Assistant app](#home-assistant) and a redesigned storage.
+> It is in daily use, but you may still find a rough edge: keep a backup and please [report what you find](../../issues/new/choose).
 > Everything that changed is in the [changelog](CHANGELOG.md).
 
 ## Features
@@ -177,8 +177,7 @@ Home Assistant** (from 1.2 on) shows step by step how your data comes along. Det
    cd ~/pixxelspool && ./install.sh
    ```
 
-   This installs the newest version, at the moment the alpha. For the last beta, add `--branch v1.1.0-beta.4` after
-   `git clone`.
+   This installs the newest version.
 
    An assistant asks for language, reader, remote access and port, installs everything as a service with a daily
    backup and shows the address and a QR code at the end. With a PN532 on I2C, `sudo reboot` once.
@@ -224,8 +223,8 @@ open `http://<address>:8000`.
 - Data lives in `data` next to `docker-compose.yml` (`/data` in the container).
 - The compose file uses the host network; on Docker Desktop (Mac/Windows) use the `ports` lines instead of
   `network_mode: host`.
-- Update with `docker compose pull && docker compose up -d`. Image tags: the version, `beta` for the newest
-  beta, `alpha` for the newest alpha.
+- Update with `docker compose pull && docker compose up -d`. Image tags: the version, or `beta` for the newest
+  beta.
 - A reader on Linux (for tinkerers): see the `devices:` lines in `docker-compose.yml`. Stop a host `pcscd`
   and block `pn533_usb` for the ACR122U.
 - Not available in Docker: shutting down the computer, Tailscale setup, installing updates from the interface.
@@ -258,7 +257,7 @@ printer (IP, serial number and access code from the printer's display) and optio
 ## Updates and backups
 
 - PixxelSpool shows new versions in the bell. **Pi:** **Options › About › Install update** (with backup
-  and rollback) or `cd ~/pixxelspool && git pull && ./install.sh` (this always takes the newest version, also an alpha). **Windows/Mac:** install the new download over the
+  and rollback) or `cd ~/pixxelspool && git pull && ./install.sh` (this always takes the newest version). **Windows/Mac:** install the new download over the
   old one. **Docker:** `docker compose pull && docker compose up -d`.
   **Home Assistant:** updates come under **Settings › Apps**.
 - Downloads are checked by SHA-256. On the Pi, security releases install by themselves (can be switched off) and a
