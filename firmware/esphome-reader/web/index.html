@@ -140,8 +140,9 @@
       <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="11" y="13" width="16" height="12" rx="3"/><path d="M3 19h8M27 19h8M16 13v12M22 13v12"/></svg><div><b data-t="pRes">2 resistors 220 kΩ</b><span class="sub" data-t="pResN">To show the battery level in PixxelSpool.</span></div></div>
       <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="8" y="10" width="22" height="20" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M12 10V6M26 10V6M12 34v-4M26 34v-4"/></svg><div><b data-t="pBtn">Push button 6×6 mm</b><span class="sub" data-t="pBtnN">Wakes the reader up.</span></div></div>
       <div class="part" data-if="sw"><svg viewBox="0 0 38 38"><rect x="4" y="12" width="30" height="14" rx="7"/><circle cx="27" cy="19" r="4"/></svg><div><b data-t="pSw">Slide switch</b><span class="sub" data-t="pSwN">Goes into the red battery wire.</span></div></div>
+      <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="10" y="13" width="18" height="12" rx="6"/><path d="M2 19h8M28 19h8"/></svg><div><b data-t="pShr">Heat-shrink tubing</b><span class="sub" data-t="pShrN">Insulates the solder joints at the battery and the resistors.</span></div></div>
       <div class="part"><svg viewBox="0 0 38 38"><rect x="13" y="4" width="12" height="11" rx="2"/><path d="M11 15h16v7a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5zM19 27v7M17 9v.01M21 9v.01"/></svg><div><b data-t="pCable">USB data cable</b><span class="sub"><span data-t="pCableN">Charging-only cables don't work for the installation.</span> <span data-if="!bat" data-t="pPsuN">Plus a USB power supply (5 V, 1 A).</span></span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><path d="M4 12c9 0 9 14 18 14h12M4 19c7 0 9 0 12-3s6-4 10-4h8"/></svg><div><b data-t="pWire">Thin wires</b><span class="sub"><span data-t="pWireN">Plug-in (Dupont) wires if the parts have pins, otherwise solder them on.</span></span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><path d="M4 12c9 0 9 14 18 14h12M4 19c7 0 9 0 12-3s6-4 10-4h8"/></svg><div><b data-t="pWire">Thin wires</b><span class="sub"><span data-t="pWireN">To try it out, plug-in (Dupont) wires on pin headers. For the finished reader, better solder them on: that holds firmly and takes less space.</span></span></div></div>
     </div>
   </section>
 
@@ -161,7 +162,8 @@
     <p class="sub" style="margin-top:14px"><span data-t="print">What counts is the name printed next to each pin: the order can differ from the picture.</span> <span data-if="dev" data-t="printD">Some boards print G21 or IO21 instead of 21.</span></p>
     <div data-if="bat">
       <h3 data-t="batH">Last: the battery</h3>
-      <div class="wiregrid"><div class="stage"><svg id="batt" role="img"></svg></div><div><ol class="conns" id="bconns"></ol></div></div>
+      <div class="wiregrid"><div class="stage"><svg id="batt" role="img"></svg></div><div><ol class="conns" id="bconns"></ol>
+        <p class="tip"><span data-t="shr">Slide the heat-shrink tubing onto the wire before you solder, afterwards it no longer fits. Cover every bare joint at the switch and the resistors with it.</span></p></div></div>
       <p class="tip warn"><span data-t="batW">Check plus and minus before you solder: swapped, the board breaks. The wires must never touch each other. Plug colours are not always reliable, so measure if you can.</span></p>
     </div>
     <p class="tip"><span data-t="rewire">Only connecting it again? Then you're done here: firmware, Wi-Fi and pairing stay saved in the reader. Plug it in, and on the reader's page <b>NFC module</b> should have a tick.</span></p>

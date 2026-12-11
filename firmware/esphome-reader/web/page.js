@@ -133,15 +133,17 @@ function drawDip() {
 
 function drawBattery(f) {
   const s = $("#batt"); if (!f.bat) { s.innerHTML = ""; return; }
-  const X = 330, rows = { "BAT+": 56, D0: 138, GND: 220, "BAT−": 262 };
+  const X = 330, rows = { "BAT+": 56, D0: 138, "BAT−": 262 };
   const res = (y) => `<rect x="214" y="${y}" width="20" height="38" rx="7" fill="#dfc79b" stroke="rgba(0,0,0,.25)"/><path d="M214 ${y + 9}h20M214 ${y + 16}h20M214 ${y + 27}h20" stroke="#8b3a2a" stroke-width="3"/>` + txt(204, y + 24, "220 kΩ", "s", "end");
   let b = board(X, 26, 112, 264, 16) + txt(X + 56, 16, "XIAO", "", "middle") + `<rect x="16" y="92" width="76" height="136" rx="12" fill="var(--pcb2)"/>` + txt(54, 156, T("battery"), "in", "middle") + txt(54, 176, "3.7 V", "off", "middle") + txt(54, 114, "+", "in", "middle") + txt(54, 220, "−", "in", "middle");
   for (const p in rows) b += pad(X, rows[p], true) + txt(X + 12, rows[p] + 5, p, "in");
+  // the lower resistor ends at the GND leg of the button: no second wire on the XIAO's only GND pin
+  b += `<rect x="248" y="200" width="66" height="40" rx="9" fill="var(--pcb)"/><circle cx="292" cy="220" r="12" fill="var(--pcbline)"/>` + pad(258, 220, true) + txt(281, 193, `${T("button")} GND`, "s", "middle");
   const w = wire(8, [[[54, 92], [54, 56], [X, 56]]], [282, 56]) + wire(9, [[[54, 228], [54, 262], [X, 262]]], [200, 262])
-    + wire(7, [[[224, 56], [224, 220], [X, 220]], [[224, 138], [X, 138]]], [282, 138], [[224, 138], [224, 56]]);
+    + wire(7, [[[224, 56], [224, 220], [258, 220]], [[224, 138], [X, 138]]], [282, 138], [[224, 138], [224, 56]]);
   const sw = f.sw ? `<rect x="112" y="41" width="62" height="30" rx="15" fill="var(--pcb)"/><circle cx="159" cy="56" r="11" fill="#fff"/>` + txt(143, 30, T("sSwitch"), "s", "middle") : "";
   s.setAttribute("viewBox", "0 0 460 304"); s.setAttribute("aria-label", T("batH")); s.innerHTML = b + w + res(80) + res(162) + sw;
-  list("#bconns", s, [[7, `<b>2 × 220 kΩ</b> → <b>XIAO D0</b>`, T("cDiv")], [8, `<b>${T("battery")} +</b> → <b>BAT+</b>`, T(f.sw ? "cBatSw" : "cBat")], [9, `<b>${T("battery")} −</b> → <b>BAT−</b>`, T("cBatMinus")]]);
+  list("#bconns", s, [[7, `<b>2 × 220 kΩ</b> → <b>XIAO D0</b>`, T(f.sw ? "cDivSw" : "cDiv")], [8, `<b>${T("battery")} +</b> → <b>BAT+</b>`, T(f.sw ? "cBatSw" : "cBat")], [9, `<b>${T("battery")} −</b> → <b>BAT−</b>`, T("cBatMinus")]]);
 }
 
 function list(sel, svg, rows) {

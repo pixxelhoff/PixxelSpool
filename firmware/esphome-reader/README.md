@@ -28,7 +28,7 @@ Attach the external antenna of the XIAO: without it the Wi-Fi range is very shor
 | VCC / GND | 3V3 / GND |
 | Button (to GND) | D1 (GPIO 3), also wakes the reader |
 | Buzzer signal | D3 (GPIO 5) |
-| Battery divider middle | D0 (GPIO 2): BAT+ – 220k – D0 – 220k – GND |
+| Battery divider middle | D0 (GPIO 2): BAT+ – 220k – D0 – 220k – GND (easiest: the GND leg of the button) |
 
 If I2C does not work with your board, the fallback is SPI (`pn532_spi`, 4 data wires, SW1 OFF, SW2 ON).
 
