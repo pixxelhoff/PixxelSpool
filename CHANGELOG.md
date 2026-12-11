@@ -8,7 +8,7 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [Unreleased]
+## [1.2.0-alpha.3] – 2026-12-11
 
 ### Changed
 - **"Lies in" is clearer:** cans, boxes and "Open" are listed together now, "Cancel" is below them, and the place where the spool lies at the moment is highlighted. In other windows too, "Cancel" is no longer between the answers.

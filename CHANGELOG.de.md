@@ -8,7 +8,7 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [Unreleased]
+## [1.2.0-alpha.3] – 2026-12-11
 
 ### Geändert
 - **„Liegt in“ übersichtlicher:** Dosen, Boxen und „Offen“ stehen jetzt zusammen, „Abbrechen“ darunter, und hervorgehoben ist, wo die Rolle gerade liegt. Auch in anderen Fenstern steht „Abbrechen“ nicht mehr zwischen den Antworten.
