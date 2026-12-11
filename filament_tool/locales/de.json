@@ -2726,5 +2726,9 @@
  "Everything done?": "Alles erledigt?",
  "Yes, all done": "Ja, alles erledigt",
  "All done": "Alles erledigt",
- "Quicker with many spools: take them all out, fill the storage along the list and then press “All done”.": "Bei vielen Rollen geht es schneller so: alle herausnehmen, das Lager nach der Liste füllen und dann „Alles erledigt“ drücken."
+ "Quicker with many spools: take them all out, fill the storage along the list and then press “All done”.": "Bei vielen Rollen geht es schneller so: alle herausnehmen, das Lager nach der Liste füllen und dann „Alles erledigt“ drücken.",
+ "Loose contact": "Wackelkontakt",
+ "The wires to the NFC module (PN532) have a loose contact.": "Die Kabel zum NFC-Baustein (PN532) haben einen Wackelkontakt.",
+ "Wireless reader: loose contact": "Funkleser: Wackelkontakt",
+ "To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.": "So findest du das Kabel: Drück auf der Seite des Lesers „Wiring test“ und beweg ein Kabel nach dem anderen. Bei jedem Aussetzer piept er."
 }

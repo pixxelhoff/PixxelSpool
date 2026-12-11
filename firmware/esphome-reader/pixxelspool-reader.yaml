@@ -8,7 +8,7 @@
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
-#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping","nfc"} -> {"sleep_min","update"}
+#   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping","nfc","shaky"} -> {"sleep_min","update"}
 #                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
 #                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
@@ -16,10 +16,10 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.3-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.4-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
-  battery_default: RESTORE_DEFAULT_ON   # "Battery fitted" on the reader's page (off: a XIAO on a cable)
+  battery_default: RESTORE_DEFAULT_OFF  # "Battery fitted" on the reader's page (on: a handheld reader); kept over updates
   battery_switch_internal: "false"      # boards without a battery input hide that switch
   pin_sda: GPIO6        # XIAO D4
   pin_scl: GPIO7        # XIAO D5
@@ -261,6 +261,9 @@ bambu_pn532:
                 - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
   on_read_error:
     - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+  # wiring test: a low note for every dropout, a high one when the contact is back
+  on_contact:
+    - lambda: 'id(buzzer).play(ok ? "back:d=16,o=6,b=200:c7" : "drop:d=8,o=4,b=200:c");'
 
 output:
   - platform: ledc
@@ -285,8 +288,17 @@ binary_sensor:
     lambda: return id(reader).is_present();
     on_state:
       - script.execute: say_hello
+  # it answers with dropouts. PixxelSpool shows "loose contact"
+  - platform: template
+    id: nfc_shaky
+    name: "Loose contact"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: return id(reader).is_shaky();
+    on_state:
+      - script.execute: say_hello
   - platform: gpio
-    id: button
+    id: wake_button
     name: "Button"
     pin:
       number: ${pin_button}
@@ -308,7 +320,41 @@ binary_sensor:
           - lambda: id(token).make_call().set_value("").perform();
           - rtttl.play: "reset:d=16,o=5,b=160:c6,g,e,c"
 
+# finds a loose wire: for 60 s the reader asks the NFC module many times a second and beeps at every dropout
+button:
+  - platform: template
+    id: wire_test
+    name: "Wiring test"
+    icon: mdi:connection
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(last_activity) = millis();
+          id(reader).start_test(60000);
+
 text_sensor:
+  - platform: template
+    id: wire_result
+    name: "Wiring test result"
+    icon: mdi:connection
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: |-
+      static bool ran = false;
+      static std::string last;
+      std::string s = "Not run yet";
+      int n = id(reader).test_drops();
+      std::string drops = n == 1 ? "1 dropout" : to_string(n) + " dropouts";
+      if (id(reader).is_testing()) {
+        ran = true;
+        s = std::string(id(reader).test_contact() ? "Contact OK" : "NO CONTACT") + ", " + drops + ". Move one wire after the other ("
+            + to_string(id(reader).test_left_s()) + " s)";
+      } else if (ran) {
+        s = !id(reader).is_present() ? "NFC module not found: check all four wires" : n ? "Loose contact: " + drops : "All good, no dropouts";
+      }
+      if (s == last) return {};
+      last = s;
+      return s;
   - platform: template
     id: pair_state
     name: "Status"
@@ -393,7 +439,8 @@ interval:
     then:
       - if:
           condition:
-            lambda: 'return !id(updating) && id(sleep_min) > 0 && millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
+            # not paired and no battery: stay awake, it may have no button to wake it (paired: PixxelSpool sends 0)
+            lambda: 'return !id(updating) && (id(has_battery).state || !id(token).state.empty()) && id(sleep_min) > 0 && millis() - id(last_activity) > (uint32_t) id(sleep_min) * 60000UL;'
           then:
             # #127: say goodbye first, so PixxelSpool shows "asleep" at once (not only after 75 s of silence)
             - lambda: id(going_to_sleep) = true;
@@ -430,7 +477,7 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
-                  char buf[300];
+                  char buf[340];
                   float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
                   bool bat = id(has_battery).state;
                   int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}%s\"", bat ? "" : ", no battery");
@@ -440,6 +487,7 @@ script:
                   if (id(going_to_sleep)) n += snprintf(buf + n, sizeof buf - n, ",\"sleeping\":true");
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   n += snprintf(buf + n, sizeof buf - n, ",\"nfc\":%s", id(reader).is_present() ? "true" : "false");
+                  if (id(reader).is_shaky()) n += snprintf(buf + n, sizeof buf - n, ",\"shaky\":true");
                   snprintf(buf + n, sizeof buf - n, "}");
                   return std::string(buf);
                 capture_response: true

@@ -8,6 +8,19 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+### Added
+- **Wireless reader finds a loose wire:** PixxelSpool shows "Loose contact" when the NFC module keeps dropping out. "Wiring test" on the reader's page then beeps at every dropout while you move one wire after the other (reader firmware 0.5.4).
+
+### Changed
+- **New page for building the wireless reader:** clearer pictures with numbered wires, step-by-step instructions, help when something doesn't work, and Spanish. Preselected is a reader without a battery and with a buzzer.
+- **Code at hand:** if you open the reader page with "Install reader firmware", it shows your PixxelSpool address and the pairing code to copy.
+- **New wireless readers start without a battery:** for a handheld reader, switch on "Battery fitted" on its page. Readers that are already set up keep their setting.
+
+### Fixed
+- **Reader showed "ready" but read nothing:** after a short power dropout, the NFC module stayed silent until the reader was restarted. The reader now notices and sets it up again by itself.
+
 ## [1.2.0-alpha.4] – 2026-12-11
 
 ### Added

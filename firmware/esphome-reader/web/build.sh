@@ -26,7 +26,7 @@ for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt; d
   cp "$OTA" "web/out/$NAME.ota.bin"
   (cd web/out && { command -v md5sum >/dev/null && md5sum "$NAME.ota.bin" || md5 -r "$NAME.ota.bin"; } | cut -d' ' -f1 > "$NAME.ota.bin.md5")
 done
-cp web/index.html web/out/index.html
+cp web/index.html web/page.js web/lang.js web/out/
 # logo and font colours of PixxelSpool for the page
 cp ../../filament_tool/static/logo.svg web/out/logo.svg
 cat > web/out/manifest.json <<JSON

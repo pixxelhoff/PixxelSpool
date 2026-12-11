@@ -39,7 +39,7 @@ never goes to sleep. The browser installer offers the right firmware for both ch
 `pixxelspool-reader-bt.yaml`: the DevKitC variant plus an ESPHome **Bluetooth proxy** for Home
 Assistant. Only for a reader on a power supply, the proxy has to stay awake. The installer has its own button for it.
 
-Wiring diagrams for both boards (German and English): on the installer page, section "Parts and wiring".
+Wiring pictures for both boards (English, German, Spanish): on the installer page, step 3.
 
 ## Build and flash
 
@@ -81,8 +81,9 @@ Wi-Fi coming back; firmware 0.5.3).
   (`sleep_min`; 0 = never, the default for boards without a battery). It can be set in PixxelSpool (Options › NFC
   reader) or on the reader's page (**Sleep after**): a change on the page is sent with `"sleep_local": true` and
   wins, otherwise the reader takes the value PixxelSpool answers with.
-- **Battery fitted** (XIAO only, on by default): switch it off for a XIAO on a power supply without a battery. The
-  reader then sends no battery values and reports itself as "no battery", so it never sleeps unless you set a time.
+- **Battery fitted** (XIAO only, off by default since 0.5.4, the setting survives updates): switch it on for a handheld
+  reader. While it is off, the reader sends no battery values and reports itself as "no battery", so it never sleeps
+  unless you set a time.
 - The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
   only in English.
 - Right before deep sleep the reader sends one more hello with `"sleeping": true`, so PixxelSpool shows "asleep" at
@@ -96,4 +97,8 @@ Wi-Fi coming back; firmware 0.5.3).
 - **NFC module check** (0.5.3): a PN532 that is not found at start (or stops answering, e.g. a loose contact) is
   looked for again every 3 seconds, no restart needed. Each hello sends `"nfc": true/false`; PixxelSpool then shows
   "NFC module not found" instead of "ready". The reader's page has the same as **NFC module** (connected or not).
+- **Loose contact** (0.5.4): a poll without a proper answer counts as a fault. After 3 in a row the PN532 is set up again
+  (after a short power loss it still takes commands but never answers), 3 within 5 minutes are reported as
+  `"shaky": true`. **Wiring test** on the reader's page asks the PN532 many times a second for 60 s: a low note for
+  every dropout, a high one when the contact is back, the count under **Wiring test result**.
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.

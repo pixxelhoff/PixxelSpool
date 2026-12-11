@@ -2726,5 +2726,9 @@
  "Everything done?": "¿Todo hecho?",
  "Yes, all done": "Sí, todo hecho",
  "All done": "Todo hecho",
- "Quicker with many spools: take them all out, fill the storage along the list and then press “All done”.": "Con muchas bobinas es más rápido así: sácalas todas, llena el almacén siguiendo la lista y pulsa «Todo hecho»."
+ "Quicker with many spools: take them all out, fill the storage along the list and then press “All done”.": "Con muchas bobinas es más rápido así: sácalas todas, llena el almacén siguiendo la lista y pulsa «Todo hecho».",
+ "Loose contact": "Falso contacto",
+ "The wires to the NFC module (PN532) have a loose contact.": "Los cables del módulo NFC (PN532) hacen falso contacto.",
+ "Wireless reader: loose contact": "Lector inalámbrico: falso contacto",
+ "To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.": "Para encontrar el cable, pulsa «Wiring test» en la página del lector y mueve un cable tras otro: pita en cada corte."
 }

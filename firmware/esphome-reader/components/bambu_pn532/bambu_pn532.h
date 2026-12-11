@@ -26,6 +26,15 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   bool power_down();
   // the PN532 answers (found at start, or again after a loose contact); the reader tells PixxelSpool
   bool is_present() const { return this->present_; }
+  // it answers, but with dropouts: a loose contact (3 or more polls without an answer within 5 minutes)
+  bool is_shaky() const;
+  // wiring test: ask the PN532 many times a second, on_contact reports every dropout (false) and return (true)
+  void start_test(uint32_t ms);
+  bool is_testing() const { return this->test_until_ != 0; }
+  uint32_t test_left_s() const { return this->is_testing() ? (this->test_until_ - millis()) / 1000 + 1 : 0; }
+  uint16_t test_drops() const { return this->test_drops_; }
+  bool test_contact() const { return this->test_contact_; }
+  void add_on_contact_callback(std::function<void(bool)> &&cb) { this->on_contact_.add(std::move(cb)); }
 
  protected:
   // PN532 frame protocol over I2C (user manual UM0701-02, chapter 6.2)
@@ -40,6 +49,8 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   void handle_target_(const std::vector<uint8_t> &resp);
   bool init_();                  // find the PN532 and set it up
   void set_present_(bool on);
+  void fault_();                // a poll without a proper answer
+  void test_step_();
 
   bool waiting_{false};          // InListPassiveTarget sent, answer pending
   uint32_t sent_at_{0};
@@ -51,6 +62,11 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   bool present_{false};
   uint32_t last_init_{0};        // millis() of the last attempt to find the PN532
   uint8_t poll_fails_{0};        // polls in a row the PN532 did not take or answer
+  uint32_t faults_[3]{0, 0, 0};  // millis() of the last three faults, newest first (0 = none)
+  uint32_t test_until_{0}, test_last_{0};
+  uint16_t test_drops_{0};
+  bool test_contact_{true};
+  CallbackManager<void(bool)> on_contact_;
   CallbackManager<void(std::string, std::string)> on_spool_;
   CallbackManager<void(std::string)> on_error_;
 };
@@ -66,6 +82,13 @@ class ReadErrorTrigger : public Trigger<std::string> {
  public:
   explicit ReadErrorTrigger(BambuPN532 *parent) {
     parent->add_on_read_error_callback([this](std::string uid) { this->trigger(uid); });
+  }
+};
+
+class ContactTrigger : public Trigger<bool> {
+ public:
+  explicit ContactTrigger(BambuPN532 *parent) {
+    parent->add_on_contact_callback([this](bool ok) { this->trigger(ok); });
   }
 };
 

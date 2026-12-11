@@ -113,7 +113,8 @@ bool BambuPN532::command_(const std::vector<uint8_t> &cmd, std::vector<uint8_t> 
 // it again every few seconds, and a PN532 that stops answering is set up again. The reader reports the state to
 // PixxelSpool (hello "nfc"), so it shows "NFC module not found" instead of "ready".
 static const uint32_t RETRY_MS = 3000;
-static const uint8_t MAX_POLL_FAILS = 10;   // polls in a row (a few seconds) the PN532 did not take or answer
+static const uint8_t MAX_POLL_FAILS = 3;    // polls in a row (about 2 s) the PN532 did not take or answer
+static const uint32_t SHAKY_MS = 300000;    // this long after the last of three faults "loose contact" goes away
 
 bool BambuPN532::init_() {
   std::vector<uint8_t> r;
@@ -169,6 +170,8 @@ void BambuPN532::dump_config() {
 }
 
 void BambuPN532::update() {
+  if (this->is_testing())
+    return;
   if (!this->present_) {
     if (millis() - this->last_init_ < RETRY_MS)
       return;
@@ -179,30 +182,90 @@ void BambuPN532::update() {
     }
     return;
   }
+  this->loop();  // a slow web request may have held everything up: take an answer that is there before calling it late
+  if (!this->present_)
+    return;
   if (this->waiting_ && millis() - this->sent_at_ < 500)
     return;
   bool failed = this->waiting_;  // the last poll got no answer
   this->waiting_ = false;
   if (!failed && this->send_command_({CMD_IN_LIST_PASSIVE_TARGET, 0x01, 0x00})) {  // 1 tag, ISO14443A
-    this->poll_fails_ = 0;
-    this->waiting_ = true;
-    this->sent_at_ = millis();
+    this->waiting_ = true;       // poll_fails_ goes back to 0 only with the answer: after a short power loss the
+    this->sent_at_ = millis();   // PN532 still takes commands, but has lost its setup and never answers them
     return;
   }
-  if (++this->poll_fails_ >= MAX_POLL_FAILS) {
-    ESP_LOGW(TAG, "PN532 stopped answering (loose contact?). Setting it up again.");
+  this->fault_();
+}
+
+void BambuPN532::fault_() {
+  this->faults_[2] = this->faults_[1];
+  this->faults_[1] = this->faults_[0];
+  this->faults_[0] = millis() | 1;  // never 0 (= none)
+  if (++this->poll_fails_ < MAX_POLL_FAILS)
+    return;
+  ESP_LOGW(TAG, "PN532 stopped answering (loose contact?). Setting it up again.");
+  this->poll_fails_ = 0;
+  this->last_init_ = millis();
+  if (!this->init_())
     this->set_present_(false);
-    this->last_init_ = millis() - RETRY_MS;  // try at once
+}
+
+bool BambuPN532::is_shaky() const {
+  return this->present_ && this->faults_[2] != 0 && millis() - this->faults_[0] < SHAKY_MS &&
+         this->faults_[0] - this->faults_[2] < SHAKY_MS;
+}
+
+// ------------------------------------------------------------------------------------------------ wiring test
+
+void BambuPN532::start_test(uint32_t ms) {
+  this->waiting_ = false;
+  this->test_drops_ = 0;
+  this->test_contact_ = true;
+  this->test_until_ = (millis() + ms) | 1;
+  ESP_LOGI(TAG, "Wiring test started: move one wire after the other");
+}
+
+void BambuPN532::test_step_() {
+  if (int32_t(millis() - this->test_until_) >= 0) {
+    this->test_until_ = 0;
+    for (uint32_t &f : this->faults_)
+      f = 0;  // the test result counts now
+    this->poll_fails_ = 0;
+    this->last_init_ = millis();
+    this->set_present_(this->init_());  // a dropout of the power wire has cleared its setup
+    ESP_LOGI(TAG, "Wiring test done: %u dropouts", this->test_drops_);
+    return;
   }
+  if (millis() - this->test_last_ < 40)
+    return;
+  std::vector<uint8_t> r;
+  bool ok = this->command_({CMD_GET_FIRMWARE}, r, 40) && r.size() >= 4;
+  this->test_last_ = millis();
+  if (ok == this->test_contact_)
+    return;
+  this->test_contact_ = ok;
+  if (!ok) {
+    this->test_drops_++;
+    ESP_LOGW(TAG, "Dropout %u", this->test_drops_);
+  }
+  this->on_contact_.call(ok);
 }
 
 void BambuPN532::loop() {
+  if (this->is_testing()) {
+    this->test_step_();
+    return;
+  }
   if (!this->waiting_ || !this->is_ready_())
     return;
   this->waiting_ = false;
   std::vector<uint8_t> resp;
-  if (!this->read_response_(CMD_IN_LIST_PASSIVE_TARGET, resp))
+  if (this->read_response_(CMD_IN_LIST_PASSIVE_TARGET, resp)) {
+    this->poll_fails_ = 0;
+  } else {
     resp.clear();
+    this->fault_();  // garbled
+  }
   this->handle_target_(resp);
 }
 

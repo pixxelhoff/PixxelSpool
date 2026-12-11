@@ -2,348 +2,217 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PixxelSpool wireless reader</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
 <style>
-  /* colours of the PixxelSpool app */
-  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --quiet:#6b6a65; --line:#dddad3; --empty:#ecebe7;
-    --accent:#1f6feb; --pink:#d81b78; --good:#1a7f37; --warn:#b26b00;
-    --vcc:#d93025; --gnd:#5f6368; --sda:#1f6feb; --scl:#e0a800; --btn:#1a7f37; --bz:#8e44ad; --bat:#e8710a; color-scheme: light; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#22221f; --ink:#ecebe7; --quiet:#a3a29c; --line:#3a3934;
-    --empty:#2b2a27; --accent:#4c8dff; --good:#3fb950; --warn:#e3a32b; --gnd:#9aa0a6; color-scheme: dark; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 48px; }
-  header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:22px; }
-  header img { width:52px; height:52px; }
-  .brand { font-size:1.55rem; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
-  .brand .xx { color:var(--pink); }
-  .brand small { display:block; font-size:1rem; font-weight:600; color:var(--quiet); letter-spacing:0; }
-  .grow { flex:1; }
-  .pill { display:inline-block; font-size:.78rem; font-weight:700; padding:3px 10px; border-radius:99px; background:var(--pink); color:#fff; vertical-align:middle; }
-  .lang { display:flex; border:1px solid var(--line); border-radius:99px; overflow:hidden; }
-  .lang button { font:inherit; font-size:.85rem; border:0; background:none; color:var(--quiet); padding:4px 12px; cursor:pointer; }
-  .lang button.on { background:var(--ink); color:var(--bg); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px 22px; margin-bottom:16px; }
-  h2 { font-size:1.15rem; margin:0 0 8px; display:flex; align-items:center; gap:10px; }
-  h2 .n { width:28px; height:28px; border-radius:50%; background:var(--pink); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.9rem; flex:none; }
-  h3 { font-size:1rem; margin:18px 0 6px; }
-  p { margin:6px 0; } .sub, small { color:var(--quiet); }
-  code { background:var(--empty); padding:1px 6px; border-radius:5px; font-size:.9em; }
-  .boards { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; margin:10px 0 4px; }
-  .board { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
-  .board b { display:block; }
-  .install { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0 6px; }
-  esp-web-install-button button[slot=activate] { background:var(--accent); color:#fff; border:0; border-radius:99px;
-    padding:12px 28px; font:600 1rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; cursor:pointer; }
-  esp-web-install-button.alt button[slot=activate] { background:none; color:var(--accent); border:1px solid var(--accent); padding:10px 20px; font-size:.95rem; }
-  .note { border-left:3px solid var(--warn); padding:6px 12px; background:color-mix(in srgb, var(--warn) 8%, transparent); border-radius:0 8px 8px 0; margin:10px 0; }
-  .tabs { display:flex; gap:6px; margin:10px 0 12px; flex-wrap:wrap; }
-  .tabs button { font:inherit; font-size:.95rem; border:1px solid var(--line); background:none; color:var(--ink); border-radius:99px; padding:6px 14px; cursor:pointer; }
-  .tabs button.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
-  table { width:100%; border-collapse:collapse; font-size:.95rem; margin:6px 0 10px; }
-  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); font-weight:600; }
-  .dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
-  .opt { font-size:.8rem; color:var(--quiet); }
-  .scroll { overflow-x:auto; }
-  svg.wire { width:100%; height:auto; max-width:720px; display:block; margin:6px auto 4px; }
-  svg.wire text { font:600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill:var(--ink); }
-  svg.wire .lbl { font-weight:500; font-size:12px; fill:var(--quiet); }
-  svg.wire .box { fill:var(--card); stroke:var(--ink); stroke-width:1.6; }
-  svg.wire .pin { fill:var(--empty); stroke:var(--quiet); }
-  svg.wire path { fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
-  ul.tips { margin:6px 0; padding-left:20px; } ul.tips li { margin:3px 0; }
-  [data-de], [data-en] { }
-  footer { text-align:center; color:var(--quiet); font-size:.9rem; margin-top:24px; }
-  footer a { color:var(--accent); }
-  @media (max-width:560px) { .card { padding:16px; } .brand { font-size:1.3rem; } }
-  .warnbox { border:2px solid var(--vcc); background:color-mix(in srgb, var(--vcc) 10%, transparent); color:var(--ink); border-radius:12px; padding:12px 16px; margin:10px 0; font-weight:600; }
-  .warnbox b { color:var(--vcc); }
-  .q { margin:14px 0 4px; }
-  .q > b { display:block; margin-bottom:6px; }
-  .seg { display:inline-flex; flex-wrap:wrap; gap:6px; }
-  .seg button { font:inherit; font-size:.95rem; border:1px solid var(--line); background:none; color:var(--ink); border-radius:99px; padding:7px 16px; cursor:pointer; }
-  .seg button.on { background:var(--pink); border-color:var(--pink); color:#fff; }
-  .q .sub { display:block; font-size:.88rem; margin-top:4px; }
-  .result { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
-  .result .big { font-size:1.1rem; font-weight:700; }
-  .tag { display:inline-block; font-size:.8rem; border:1px solid var(--line); border-radius:99px; padding:1px 9px; margin:2px 4px 2px 0; color:var(--quiet); }
-  [data-if] { }
+  /* colours and surfaces of the PixxelSpool app */
+  :root { --bg:#f6f5f2; --ink:#1d1d1b; --quiet:#6b6a65; --line:rgba(0,0,0,.09); --accent:#1f6feb; --pink:#d81b78; --good:#1a7f37; --warn:#b26b00;
+    --fill:rgba(255,255,255,.62); --strong:rgba(255,255,255,.85); --edge:rgba(255,255,255,.75); --hi:rgba(255,255,255,.95); --shade:rgba(40,30,20,.07);
+    --track:rgba(0,0,0,.055); --knob:#fff; --wash1:rgba(255,95,126,.16); --wash2:rgba(31,111,235,.13); --wash3:rgba(255,196,80,.10);
+    --stage:#fbfaf8; --pcb:#2a2a2e; --pcb2:#3d3d43; --pcbline:#55555d; --pin:#d9b45b;
+    --w1:#e0352b; --w2:#6d7278; --w3:#1f6feb; --w4:#c98a00; --w5:#8e44ad; --w6:#1a8f4a; --w7:#e8710a; --w8:#e0352b; --w9:#6d7278; color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --ink:#ecebe7; --quiet:#a3a29c; --line:rgba(255,255,255,.1); --accent:#4c8dff; --pink:#ff4d9d; --good:#3fb950; --warn:#e3a32b;
+    --fill:rgba(42,42,38,.62); --strong:rgba(58,57,52,.8); --edge:rgba(255,255,255,.09); --hi:rgba(255,255,255,.14); --shade:rgba(0,0,0,.35);
+    --track:rgba(255,255,255,.08); --knob:#5b5a54; --wash1:rgba(255,95,126,.10); --wash2:rgba(76,141,255,.10); --wash3:rgba(255,196,80,.04);
+    --stage:#1e1e1c; --pcb:#34343a; --pcb2:#4a4a52; --pcbline:#6a6a74;
+    --w1:#ff5a50; --w2:#a4a9af; --w3:#5a97ff; --w4:#f0b429; --w5:#bb7ad6; --w6:#3fc276; --w7:#ff9340; --w8:#ff5a50; --w9:#a4a9af; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:76px; -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(900px 700px at -5% -10%, var(--wash1), transparent 65%), radial-gradient(1000px 800px at 105% 110%, var(--wash2), transparent 65%), radial-gradient(700px 500px at 60% 40%, var(--wash3), transparent 70%); }
+  .bar { position:sticky; top:0; z-index:5; border-bottom:1px solid var(--line); background:var(--fill); -webkit-backdrop-filter:blur(30px) saturate(190%); backdrop-filter:blur(30px) saturate(190%); }
+  .bar > div { max-width:1020px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:11px; }
+  .bar img { width:34px; height:34px; }
+  .brand { font-size:1.12rem; font-weight:700; letter-spacing:-.02em; flex:1; } .brand i { font-style:normal; color:var(--pink); }
+  main { max-width:1020px; margin:0 auto; padding:0 20px 64px; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset:2px; }
+  .hero { text-align:center; padding:52px 0 34px; }
+  .hero svg { width:250px; max-width:70%; height:auto; display:block; margin:0 auto 20px; }
+  .hero h1 { font-size:clamp(2.1rem, 6vw, 3.3rem); line-height:1.07; letter-spacing:-.035em; margin:0 0 12px; text-wrap:balance; }
+  .hero p { font-size:1.16rem; color:var(--quiet); max-width:560px; margin:0 auto; text-wrap:balance; }
+  .wave { opacity:.25; animation:wave 2.4s infinite; } .wave:nth-of-type(2) { animation-delay:.25s; } .wave:nth-of-type(3) { animation-delay:.5s; }
+  @keyframes wave { 0%,60%,100% { opacity:.2; } 25% { opacity:1; } }
+  .card { background:var(--fill); border:1px solid var(--edge); border-radius:26px; padding:30px 32px; margin-bottom:20px;
+    -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%); box-shadow:inset 0 1px 0 var(--hi), 0 10px 34px var(--shade); }
+  .eyebrow { color:var(--pink); font-weight:650; font-size:.9rem; margin:0; }
+  h2 { font-size:1.7rem; letter-spacing:-.025em; line-height:1.15; margin:2px 0 6px; }
+  h3 { font-size:1.08rem; letter-spacing:-.01em; margin:26px 0 8px; }
+  p { margin:6px 0; } .sub { color:var(--quiet); font-size:.95rem; }
+  code { background:var(--track); padding:2px 7px; border-radius:7px; font:.9em ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap:anywhere; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  /* segmented controls */
+  .seg, .lang { display:inline-flex; background:var(--track); border-radius:99px; padding:3px; gap:2px; }
+  .seg button, .lang button { border:0; background:none; border-radius:99px; padding:7px 18px; cursor:pointer; font-size:.95rem; transition:background .2s; }
+  .lang button { padding:4px 12px; font-size:.84rem; min-height:30px; }
+  .seg button.on, .lang button.on { background:var(--knob); font-weight:600; box-shadow:0 1px 4px rgba(0,0,0,.14); }
+  .rows { margin-top:14px; border-top:1px solid var(--line); }
+  .row { display:flex; align-items:center; gap:10px 24px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .row > div:first-child { flex:1; min-width:0; } .row b { font-weight:600; } .row .sub { display:block; font-size:.9rem; line-height:1.4; }
+  .rsum { margin:18px 0 0; font-weight:600; } .rsum span { color:var(--quiet); font-weight:400; }
+  /* parts */
+  .parts { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; margin-top:16px; }
+  .part { display:flex; gap:14px; padding:15px 16px; border-radius:18px; background:var(--strong); border:1px solid var(--edge); }
+  .part svg { width:38px; height:38px; flex:none; fill:none; stroke:var(--pink); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .part b { display:block; font-weight:600; line-height:1.3; } .part .sub { font-size:.89rem; line-height:1.4; }
+  /* wiring */
+  .wiregrid { display:grid; grid-template-columns:minmax(0, 1.08fr) minmax(0, 1fr); gap:26px; align-items:start; margin-top:16px; }
+  .stage { background:var(--stage); border:1px solid var(--line); border-radius:20px; padding:10px; position:sticky; top:72px; }
+  .stage svg { display:block; width:100%; height:auto; }
+  .stage text { font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill:var(--ink); }
+  .stage .pin { font-size:12.5px; } .stage .s { font-size:13.5px; font-weight:500; fill:var(--quiet); } .stage .in { fill:#fff; } .stage .off { fill:#fff; opacity:.38; font-weight:500; }
+  .stage .num { font-size:13px; font-weight:700; fill:#fff; text-anchor:middle; }
+  .stage .w path { fill:none; stroke-linecap:round; stroke-linejoin:round; } .stage .w .halo { stroke:var(--stage); stroke-width:9; } .stage .w .core { stroke-width:4.5; }
+  .stage .w { transition:opacity .2s; } .stage.focus .w { opacity:.13; } .stage.focus .w.hot { opacity:1; } .stage.focus .w.hot .core { stroke-width:6.5; }
+  .conns { list-style:none; margin:0; padding:0; }
+  .conns button { width:100%; text-align:left; border:0; background:none; border-radius:14px; display:flex; gap:13px; align-items:center; padding:10px 10px; cursor:pointer; }
+  .conns li + li { border-top:1px solid var(--line); } .conns button:hover { background:var(--track); } .conns button.on { background:var(--knob); box-shadow:0 1px 6px var(--shade); }
+  .conns .n { width:28px; height:28px; border-radius:50%; color:#fff; font-weight:700; font-size:.88rem; display:grid; place-items:center; flex:none; }
+  .conns b { font-weight:600; } .conns .sub { display:block; font-size:.89rem; line-height:1.35; }
+  .tip { display:flex; gap:12px; border-radius:16px; padding:13px 16px; margin:14px 0 0; background:var(--track); font-size:.95rem; }
+  .tip::before { content:"i"; flex:none; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:#fff; font-weight:700; font-size:.8rem; margin-top:1px; }
+  .tip.warn { background:color-mix(in srgb, var(--warn) 13%, transparent); } .tip.warn::before { content:"!"; background:var(--warn); }
+  /* steps */
+  ol.steps { list-style:none; counter-reset:s; margin:14px 0 0; padding:0; }
+  ol.steps li { counter-increment:s; position:relative; padding:0 0 16px 44px; } ol.steps li:last-child { padding-bottom:0; }
+  ol.steps li::before { content:counter(s); position:absolute; left:0; top:-2px; width:29px; height:29px; border-radius:50%; background:var(--track); display:grid; place-items:center; font-weight:650; font-size:.9rem; }
+  .primary, esp-web-install-button button { background:var(--accent); color:#fff; border:0; border-radius:99px; padding:13px 30px; font-weight:600; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+  .plain { background:var(--strong); border:1px solid var(--line); border-radius:99px; padding:8px 18px; cursor:pointer; font-size:.95rem; }
+  .install { margin:20px 0 10px; display:flex; gap:12px; flex-wrap:wrap; }
+  .copy { display:inline-flex; align-items:center; gap:8px; margin:6px 8px 0 0; } .copy code { font-size:1.05rem; padding:7px 12px; }
+  details { border-top:1px solid var(--line); } details:last-child { border-bottom:1px solid var(--line); }
+  summary { cursor:pointer; padding:14px 0; font-weight:600; list-style:none; display:flex; justify-content:space-between; gap:12px; } summary::-webkit-details-marker { display:none; }
+  summary::after { content:""; width:8px; height:8px; border:solid var(--quiet); border-width:0 2px 2px 0; transform:rotate(45deg); flex:none; margin:6px 6px 0; transition:transform .2s; } details[open] summary::after { transform:rotate(225deg); margin-top:11px; }
+  details > div { padding:0 0 16px; } details ul { margin:0; padding-left:20px; } details li { margin:5px 0; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:8px 22px; margin:0; } dt { font-weight:600; } dd { margin:0; color:var(--quiet); }
+  footer { text-align:center; color:var(--quiet); font-size:.9rem; margin-top:34px; }
   .hide { display:none !important; }
+  @media (max-width:780px) { .wiregrid { grid-template-columns:minmax(0, 1fr); gap:14px; } .stage { top:60px; z-index:2; max-width:520px; margin:0 auto; width:100%; position:static; } }
+  @media (max-width:620px) { main { padding:0 12px 48px; } .card { padding:22px 18px; border-radius:22px; } .hero { padding:34px 8px 26px; } .bar > div { padding:9px 14px; }
+    .row { flex-direction:column; align-items:stretch; } .row .seg button { flex:1; padding:8px 8px; } h2 { font-size:1.45rem; } .lang button { padding:4px 9px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; transition:none !important; } html { scroll-behavior:auto; } .wave { opacity:.7; } }
 </style>
 </head>
 <body>
+<div class="bar"><div><img src="logo.svg" alt=""><div class="brand">Pi<i>xx</i>elSpool</div>
+  <div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-label="English">EN</button><button data-lang="de" aria-label="Deutsch">DE</button><button data-lang="es" aria-label="Español">ES</button></div></div></div>
 <main>
-  <header>
-    <img src="logo.svg" alt="">
-    <div class="brand">Pi<span class="xx">xx</span>elSpool<small data-t="sub">Wireless NFC reader</small></div>
-    <span class="grow"></span>
-    <div class="lang" role="group" aria-label="Language"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
-  </header>
-
-  <div class="warnbox hide" id="nobrowser"><b data-t="nbH">This browser can't install the reader.</b> <span data-t="nbP">Please use Chrome or Edge on a computer. Safari, Firefox and phones don't work.</span></div>
-
-  <div class="card">
-    <p data-t="intro">Build your own NFC reader: it reads a spool's tag and sends it to PixxelSpool over Wi-Fi, alongside a reader on a cable.</p>
+  <div class="hero">
+    <svg viewBox="0 0 250 150" aria-hidden="true">
+      <circle cx="66" cy="72" r="56" fill="var(--pink)"/><circle cx="66" cy="72" r="56" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10"/><circle cx="66" cy="72" r="36" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/><circle cx="66" cy="72" r="21" fill="var(--bg)"/>
+      <g fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"><path class="wave" d="M136 58a22 22 0 0 1 0 28"/><path class="wave" d="M147 48a38 38 0 0 1 0 48"/><path class="wave" d="M158 38a54 54 0 0 1 0 68"/></g>
+      <rect x="182" y="32" width="56" height="80" rx="15" fill="var(--pcb)"/><rect x="194" y="46" width="32" height="32" rx="8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5"/><rect x="200" y="52" width="20" height="20" rx="5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><circle cx="210" cy="96" r="4.5" fill="#3fb950"/>
+    </svg>
+    <h1 data-t="title">Build your own NFC reader.</h1>
+    <p data-t="intro">Hold a spool to it, and PixxelSpool knows which one it is. Over Wi-Fi, with parts that cost little.</p>
   </div>
 
-  <div class="card">
-    <h2><span class="n">1</span><span data-t="h1">Your reader</span></h2>
-    <p class="sub" data-t="h1s">Answer a few questions. Parts, wiring and the right firmware follow below.</p>
-    <div class="q"><b data-t="qBt">Use it as a Bluetooth proxy for Home Assistant?</b>
-      <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div>
-      <span class="sub" data-t="qBtS">Forwards Bluetooth devices nearby to Home Assistant. The reader then runs on a power supply and never sleeps.</span></div>
-    <div class="q" data-if="!bt"><b data-t="qBat">Fit a battery?</b>
-      <div class="seg" data-q="bat"><button data-v="1" data-t="batYes">Yes, a handheld reader</button><button data-v="0" data-t="batNo">No, it runs on a power supply</button></div></div>
-    <div class="q" data-if="!bt&amp;bat"><b data-t="qSw">An on/off switch for the battery?</b>
-      <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div>
-      <span class="sub" data-t="qSwS">Off, it uses no power at all, so the battery lasts much longer. It only charges while the switch is on.</span></div>
-    <div class="q" data-if="!bt&amp;!bat"><b data-t="qBoard">Which board?</b>
-      <div class="seg" data-q="board"><button data-v="xiao">XIAO ESP32-C3</button><button data-v="dev">ESP32 DevKitC</button></div>
-      <span class="sub" data-t="qBoardS">Both are cheap. The XIAO is much smaller but needs its small Wi-Fi antenna. The DevKitC is bigger, has the antenna on board and a BOOT button you can use.</span></div>
-    <div class="q"><b data-t="qBz">Should the reader beep?</b>
-      <div class="seg" data-q="bz"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div>
-      <span class="sub" data-t="qBzS">A short beep for each spool, two for “look at PixxelSpool”. Needs a small buzzer.</span></div>
-    <div class="result"><span class="sub" data-t="yourReader">Your reader:</span> <span class="big" id="rsum"></span></div>
-  </div>
-
-  <div class="card">
-    <h2><span class="n">2</span><span data-t="h2">Parts</span></h2>
-    <div class="scroll"><table>
-      <tr><th data-t="thPart">Part</th><th data-t="thNote">Note</th></tr>
-      <tr data-if="xiao"><td>Seeed XIAO ESP32-C3</td><td data-t="xAnt">Plug in the small Wi-Fi antenna that comes with it. Without it the range is very short.</td></tr>
-      <tr data-if="dev"><td>ESP32 DevKitC</td><td data-t="dBoard">Any plain ESP32 dev board (e.g. AZDelivery, NodeMCU-32S with CP2102). Powered by a USB power supply.</td></tr>
-      <tr><td>PN532 NFC module V3</td><td><span data-t="pn">Set its switches to SW1 ON, SW2 OFF (I2C).</span> <span data-if="bat" data-t="pnLed">Tip: remove its power LED, it drains the battery.</span></td></tr>
-      <tr data-if="bat"><td data-t="pBat">LiPo battery 3.7 V</td><td data-t="pBatN">e.g. 2000 mAh (103454). Soldered to the BAT pads under the XIAO, it charges over USB.</td></tr>
-      <tr data-if="sw"><td data-t="pSw">Slide switch</td><td data-t="pSwN">In the battery's plus line.</td></tr>
-      <tr data-if="bat"><td data-t="pRes">2 resistors 220 kΩ</td><td data-t="pResN">So PixxelSpool can show the battery level.</td></tr>
-      <tr data-if="xiao"><td data-t="pBtn">Push button 6×6 mm</td><td><span data-if="bat" data-t="pBtnN">Wakes the reader up.</span><span data-if="!bat" data-t="pBtnO">Optional: it only wakes the reader, and on a power supply it doesn't need to sleep.</span></td></tr>
-      <tr data-if="bz"><td data-t="pBz">Passive buzzer module</td><td data-t="pBzN">For the beeps.</td></tr>
-      <tr data-if="!bat"><td data-t="pPsu">USB power supply</td><td data-t="pPsuN">5 V, at least 1 A, with a USB plug that fits the board.</td></tr>
-      <tr><td data-t="pCable">USB data cable</td><td data-t="pCableN">A charging-only cable doesn't work for the installation.</td></tr>
-    </table></div>
-  </div>
-
-  <div class="card" id="wiring">
-    <h2><span class="n">3</span><span data-t="h3">Wiring</span></h2>
-    <div data-if="xiao">
-      <svg class="wire" viewBox="0 0 720 330" role="img" aria-label="Wiring XIAO ESP32-C3">
-        <rect class="box" x="270" y="40" width="170" height="250" rx="12"/>
-        <text x="355" y="30" text-anchor="middle">XIAO ESP32-C3</text>
-        <g class="lbl">
-          <text x="282" y="80" data-if="bat">D0</text><text x="282" y="115">D1</text><text x="282" y="150" data-if="bz">D3</text><text x="282" y="185">D4 SDA</text><text x="282" y="220">D5 SCL</text>
-          <text x="428" y="115" text-anchor="end">GND</text><text x="428" y="150" text-anchor="end">3V3</text><text x="428" y="255" text-anchor="end" data-if="bat">BAT+ / BAT−</text>
-        </g>
-        <rect class="box" x="520" y="120" width="170" height="130" rx="12"/>
-        <text x="605" y="110" text-anchor="middle">PN532 V3</text>
-        <g class="lbl"><text x="532" y="150">VCC</text><text x="532" y="175">GND</text><text x="532" y="200">SDA</text><text x="532" y="225">SCL</text></g>
-        <path d="M440 145 H480 V145 H520" style="stroke:var(--vcc)"/>
-        <path d="M440 110 H490 V170 H520" style="stroke:var(--gnd)"/>
-        <path d="M270 180 H250 V300 H500 V195 H520" style="stroke:var(--sda)"/>
-        <path d="M270 215 H258 V310 H510 V220 H520" style="stroke:var(--scl)"/>
-        <g data-if="bat|xiao"><rect class="box" x="40" y="88" width="120" height="44" rx="10"/><text x="100" y="115" text-anchor="middle" data-t="svgBtn">Button</text>
-        <path d="M160 110 H270" style="stroke:var(--btn)"/><text class="lbl" x="100" y="150" text-anchor="middle" data-t="svgToGnd">other leg → GND</text></g>
-        <g data-if="bz"><rect class="box" x="40" y="168" width="120" height="44" rx="10"/><text x="100" y="195" text-anchor="middle" data-t="svgBz">Buzzer</text>
-        <path d="M160 190 H215 V145 H270" style="stroke:var(--bz)"/><text class="lbl" x="100" y="230" text-anchor="middle">+ 3V3 · − GND</text></g>
-        <g data-if="bat"><rect class="box" x="40" y="10" width="120" height="44" rx="10"/><text x="100" y="37" text-anchor="middle" data-t="svgDiv">Divider</text>
-        <path d="M160 32 H230 V75 H270" style="stroke:var(--bat)"/>
-        <text class="lbl" x="100" y="70" text-anchor="middle">BAT+ – 220k – D0 – 220k – GND</text>
-        <rect class="box" x="40" y="258" width="120" height="44" rx="10"/><text x="100" y="285" text-anchor="middle"><tspan data-if="sw" data-t="svgBatSw">Battery + switch</tspan><tspan data-if="!sw" data-t="svgBat">Battery</tspan></text>
-        <path d="M160 280 H245 V250 H270" style="stroke:var(--bat)"/></g>
-      </svg>
-      <div class="scroll"><table>
-        <tr><th>PN532 / <span data-t="thPart">Part</span></th><th>XIAO</th></tr>
-        <tr><td><span class="dot" style="background:var(--vcc)"></span>VCC</td><td>3V3</td></tr>
-        <tr><td><span class="dot" style="background:var(--gnd)"></span>GND</td><td>GND</td></tr>
-        <tr><td><span class="dot" style="background:var(--sda)"></span>SDA</td><td>D4 (GPIO 6)</td></tr>
-        <tr><td><span class="dot" style="background:var(--scl)"></span>SCL</td><td>D5 (GPIO 7)</td></tr>
-        <tr><td><span class="dot" style="background:var(--btn)"></span><span data-t="tBtn">Button (other leg to GND)</span><span data-if="!bat" class="opt"> · <span data-t="optional">optional</span></span></td><td>D1 (GPIO 3)</td></tr>
-        <tr data-if="bz"><td><span class="dot" style="background:var(--bz)"></span><span data-t="tBz">Buzzer signal (+ to 3V3, − to GND)</span></td><td>D3 (GPIO 5)</td></tr>
-        <tr data-if="bat"><td><span class="dot" style="background:var(--bat)"></span><span data-t="tDiv">Divider middle (BAT+ – 220k – D0 – 220k – GND)</span></td><td>D0 (GPIO 2)</td></tr>
-        <tr data-if="bat"><td><span class="dot" style="background:var(--bat)"></span><span data-if="sw" data-t="tBatSw">Battery via the slide switch</span><span data-if="!sw" data-t="tBat">Battery</span></td><td data-t="tBatPads">BAT+ / BAT− pads (underside)</td></tr>
-      </table></div>
+  <section class="card">
+    <p class="eyebrow" data-t="e1">Step 1</p><h2 data-t="h1">Choose your reader</h2>
+    <p class="sub" data-t="h1s">A good choice is already set. Parts and wiring below match your choice.</p>
+    <div class="rows">
+      <div class="row"><div><b data-t="qBoard">Board</b><span class="sub" data-if="xiao" data-t="qBoardX">Tiny. You solder the wires on, and its Wi-Fi antenna must be plugged in.</span><span class="sub" data-if="dev" data-t="qBoardD">Bigger, often with pins already fitted for plug-in wires. The antenna is built in.</span></div>
+        <div class="seg" data-q="board"><button data-v="xiao">XIAO ESP32-C3</button><button data-v="dev">ESP32 DevKitC</button></div></div>
+      <div class="row"><div><b data-t="qBz">Beeps</b><span class="sub" data-t="qBzS">You hear at once whether the spool was read. Needs a small buzzer.</span></div>
+        <div class="seg" data-q="bz"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div></div>
+      <div class="row" data-if="xiao"><div><b data-t="qBat">Battery</b><span class="sub" data-t="qBatS">For a handheld reader. More soldering; without a battery it simply runs on a USB power supply.</span></div>
+        <div class="seg" data-q="bat"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div></div>
+      <div class="row" data-if="bat"><div><b data-t="qSw">On/off switch</b><span class="sub" data-t="qSwS">Switched off, the reader uses no power at all. It only charges while switched on.</span></div>
+        <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div></div>
+      <div class="row" data-if="dev"><div><b data-t="qBt">Bluetooth proxy for Home Assistant</b><span class="sub" data-t="qBtS">Also forwards Bluetooth devices nearby to Home Assistant.</span></div>
+        <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div></div>
     </div>
-    <div data-if="dev">
-      <svg class="wire" viewBox="0 0 720 280" role="img" aria-label="Wiring ESP32 DevKitC">
-        <rect class="box" x="230" y="30" width="190" height="230" rx="12"/>
-        <text x="325" y="22" text-anchor="middle">ESP32 DevKitC</text>
-        <g class="lbl">
-          <text x="408" y="75" text-anchor="end">3V3</text><text x="408" y="105" text-anchor="end">GND</text>
-          <text x="408" y="135" text-anchor="end">GPIO21 SDA</text><text x="408" y="165" text-anchor="end">GPIO22 SCL</text>
-          <text x="242" y="200" data-if="bz">GPIO25</text><text x="242" y="240" data-t="svgBoot">BOOT (built in)</text>
-        </g>
-        <rect class="box" x="510" y="55" width="170" height="130" rx="12"/>
-        <text x="595" y="45" text-anchor="middle">PN532 V3</text>
-        <g class="lbl"><text x="522" y="85">VCC</text><text x="522" y="110">GND</text><text x="522" y="135">SDA</text><text x="522" y="160">SCL</text></g>
-        <path d="M420 70 H465 V80 H510" style="stroke:var(--vcc)"/>
-        <path d="M420 100 H475 V105 H510" style="stroke:var(--gnd)"/>
-        <path d="M420 130 H510" style="stroke:var(--sda)"/>
-        <path d="M420 160 H465 V155 H510" style="stroke:var(--scl)"/>
-        <g data-if="bz"><rect class="box" x="30" y="173" width="120" height="44" rx="10"/><text x="90" y="200" text-anchor="middle" data-t="svgBz">Buzzer</text>
-        <path d="M150 195 H230" style="stroke:var(--bz)"/><text class="lbl" x="90" y="235" text-anchor="middle">+ 3V3 · − GND</text></g>
-      </svg>
-      <div class="scroll"><table>
-        <tr><th>PN532 / <span data-t="thPart">Part</span></th><th>ESP32 DevKitC</th></tr>
-        <tr><td><span class="dot" style="background:var(--vcc)"></span>VCC</td><td>3V3</td></tr>
-        <tr><td><span class="dot" style="background:var(--gnd)"></span>GND</td><td>GND</td></tr>
-        <tr><td><span class="dot" style="background:var(--sda)"></span>SDA</td><td>GPIO 21</td></tr>
-        <tr><td><span class="dot" style="background:var(--scl)"></span>SCL</td><td>GPIO 22</td></tr>
-        <tr data-if="bz"><td><span class="dot" style="background:var(--bz)"></span><span data-t="tBz">Buzzer signal (+ to 3V3, − to GND)</span></td><td>GPIO 25</td></tr>
-        <tr><td><span class="dot" style="background:var(--btn)"></span><span data-t="tBoot">Button</span></td><td data-t="tBootPin">BOOT (GPIO 0, built in)</td></tr>
-      </table></div>
-    </div>
-    <p class="sub" data-t="pnNote">The PN532 reads its switches only when it gets power: set them first, then connect it.</p>
-  </div>
+    <p class="rsum"><span data-t="yourReader">Your reader:</span> <b id="rsum"></b></p>
+  </section>
 
-  <div class="card">
-    <h2><span class="n">4</span><span data-t="h4">Install</span></h2>
-    <p data-t="s4">Connect the reader to the computer with the USB cable, click <b>Install</b> and pick its port. Afterwards the same window asks for your Wi-Fi.</p>
-    <div class="install">
-      <esp-web-install-button manifest="manifest.json" data-if="!bt"><button slot="activate" data-t="install">Install</button><span slot="unsupported" class="warnbox" data-t="nbShort">Please use Chrome or Edge on a computer. Safari, Firefox and phones don't work.</span></esp-web-install-button>
-      <esp-web-install-button manifest="manifest-bt.json" data-if="bt"><button slot="activate" data-t="installBt">Install with Bluetooth proxy</button><span slot="unsupported" class="warnbox" data-t="nbShort">Please use Chrome or Edge on a computer. Safari, Firefox and phones don't work.</span></esp-web-install-button>
+  <section class="card">
+    <p class="eyebrow" data-t="e2">Step 2</p><h2 data-t="h2">Get the parts</h2>
+    <div class="parts">
+      <div class="part" data-if="xiao"><svg viewBox="0 0 38 38"><rect x="10" y="6" width="18" height="27" rx="4"/><path d="M15 6V3h8v3M14 14h10v9H14zM6 12h4M6 19h4M6 26h4M28 12h4M28 19h4M28 26h4"/></svg><div><b>Seeed XIAO ESP32-C3</b><span class="sub" data-t="xAnt">Plug in the small antenna from the pack. Without it, Wi-Fi hardly reaches anywhere.</span></div></div>
+      <div class="part" data-if="dev"><svg viewBox="0 0 38 38"><rect x="10" y="4" width="18" height="30" rx="3"/><path d="M14 9h10v8H14zM15 34v-4h8v4M6 11h4M6 17h4M6 23h4M28 11h4M28 17h4M28 23h4"/></svg><div><b>ESP32 DevKitC</b><span class="sub" data-t="dBoard">Or another plain ESP32 board, such as a NodeMCU-32S.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="5" width="28" height="28" rx="5"/><rect x="13" y="10" width="15" height="18" rx="3"/><path d="M17 14h7v10h-7zM9 11v.01M9 16v.01M9 21v.01M9 26v.01"/></svg><div><b data-t="pPn">PN532 NFC module V3</b><span class="sub"><span data-t="pn">The square board with two tiny switches.</span> <span data-if="bat" data-t="pnLed">Remove its power LED, it drains the battery.</span></span></div></div>
+      <div class="part" data-if="bz"><svg viewBox="0 0 38 38"><circle cx="16" cy="19" r="10"/><circle cx="16" cy="19" r="2.5"/><path d="M29 13a9 9 0 0 1 0 12M33 9a15 15 0 0 1 0 20"/></svg><div><b data-t="pBz">Passive buzzer module</b><span class="sub" data-t="pBzN">With 3 pins. An active buzzer can't play the melodies.</span></div></div>
+      <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="4" y="11" width="27" height="16" rx="4"/><path d="M34 16v6M10 19h6M13 16v6M21 19h5"/></svg><div><b data-t="pBat">LiPo battery 3.7 V</b><span class="sub" data-t="pBatN">With a protection circuit, e.g. 2000 mAh (103454). It charges over USB.</span></div></div>
+      <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="11" y="13" width="16" height="12" rx="3"/><path d="M3 19h8M27 19h8M16 13v12M22 13v12"/></svg><div><b data-t="pRes">2 resistors 220 kΩ</b><span class="sub" data-t="pResN">To show the battery level in PixxelSpool.</span></div></div>
+      <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="8" y="10" width="22" height="20" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M12 10V6M26 10V6M12 34v-4M26 34v-4"/></svg><div><b data-t="pBtn">Push button 6×6 mm</b><span class="sub" data-t="pBtnN">Wakes the reader up.</span></div></div>
+      <div class="part" data-if="sw"><svg viewBox="0 0 38 38"><rect x="4" y="12" width="30" height="14" rx="7"/><circle cx="27" cy="19" r="4"/></svg><div><b data-t="pSw">Slide switch</b><span class="sub" data-t="pSwN">Goes into the red battery wire.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><rect x="13" y="4" width="12" height="11" rx="2"/><path d="M11 15h16v7a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5zM19 27v7M17 9v.01M21 9v.01"/></svg><div><b data-t="pCable">USB data cable</b><span class="sub"><span data-t="pCableN">Charging-only cables don't work for the installation.</span> <span data-if="!bat" data-t="pPsuN">Plus a USB power supply (5 V, 1 A).</span></span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><path d="M4 12c9 0 9 14 18 14h12M4 19c7 0 9 0 12-3s6-4 10-4h8"/></svg><div><b data-t="pWire">Thin wires</b><span class="sub"><span data-if="xiao" data-t="pWireX">And a soldering iron. Different colours make it much easier.</span><span data-if="dev" data-t="pWireD">Plug-in (Dupont) wires, if all parts have pins.</span></span></div></div>
     </div>
-    <p><small><span data-t="bootH">Not found?</span> <span data-if="xiao" data-t="bootX">Hold the B button on the XIAO while you plug in the cable.</span><span data-if="dev" data-t="bootD">Hold BOOT on the board while you click Install.</span> <span data-t="bootA">Then try again.</span></small></p>
-    <p class="sub" data-if="bt" data-t="btHa">Home Assistant finds the reader by itself (ESPHome integration).</p>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2><span class="n">5</span><span data-t="h5">Pair with PixxelSpool</span></h2>
-    <ol class="tips">
-      <li data-t="p1">In PixxelSpool tap <b>Options › NFC reader › Pair wireless reader</b>. You get a 6-digit code.</li>
-      <li data-t="p2">Open the reader's page: <b>Visit device</b> in the install window, or the reader's address in your browser (your router shows it, the name starts with <code>pixxelspool-reader</code>).</li>
-      <li data-t="p3">Enter the <b>PixxelSpool address</b> (e.g. <code>http://192.168.1.20</code>), then the <b>Pairing code</b>. Press Enter after each.</li>
-      <li data-t="p4">A rising melody means paired. The reader's page then shows <b>Paired with PixxelSpool</b>.</li>
+  <section class="card" id="wiring">
+    <p class="eyebrow" data-t="e3">Step 3</p><h2 data-t="h3">Connect the wires</h2>
+    <p class="sub" data-t="h3s">One wire after the other. Tap a line to see just that wire in the picture.</p>
+    <p class="tip warn"><span><span data-t="off">Unplug the USB cable first.</span> <span data-if="bat" data-t="offBat">Solder the battery on last.</span></span></p>
+    <h3 data-t="dipH">First: the two switches on the PN532</h3>
+    <div class="wiregrid">
+      <div class="stage" style="position:static"><svg id="dip" viewBox="0 0 460 150" role="img"></svg></div>
+      <div><p><b data-t="dip1">Switch 1 to ON, switch 2 stays off.</b></p><p class="sub" data-t="dip2">The module only looks at them when it gets power. If you change them later, unplug the reader briefly.</p></div>
+    </div>
+    <h3 data-t="wireH">Then: the wires</h3>
+    <div class="wiregrid"><div class="stage"><svg id="wire" role="img"></svg></div><div><ol class="conns" id="conns"></ol>
+      <p class="tip"><span data-t="share">3V3 and GND go to several parts. Join these wires, for example by soldering them together; the coloured lines in the picture show where.</span></p></div></div>
+    <p class="sub" style="margin-top:14px"><span data-t="print">What counts is the name printed next to each pin: the order can differ from the picture.</span> <span data-if="dev" data-t="printD">Some boards print G21 or IO21 instead of 21.</span></p>
+    <div data-if="bat">
+      <h3 data-t="batH">Last: the battery</h3>
+      <div class="wiregrid"><div class="stage"><svg id="batt" role="img"></svg></div><div><ol class="conns" id="bconns"></ol></div></div>
+      <p class="tip warn"><span data-t="batW">Check plus and minus before you solder: swapped, the board breaks. The wires must never touch each other. Plug colours are not always reliable, so measure if you can.</span></p>
+    </div>
+    <p class="tip"><span data-t="rewire">Only connecting it again? Then you're done here: firmware, Wi-Fi and pairing stay saved in the reader. Plug it in, and on the reader's page <b>NFC module</b> should have a tick.</span></p>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow" data-t="e4">Step 4</p><h2 data-t="h4">Install the firmware</h2>
+    <ol class="steps">
+      <li data-t="i1">Connect the reader to your computer with the USB cable.</li>
+      <li data-t="i2">Click <b>Install</b> and choose its port, for example “USB JTAG” or “CP2102”.</li>
+      <li data-t="i3">The same window then asks for your Wi-Fi. The reader needs 2.4 GHz.</li>
     </ol>
-    <p class="sub" data-t="p5">No computer at hand? A reader without Wi-Fi opens its own network <b>PixxelSpool-Reader</b>.</p>
-  </div>
+    <div id="nobrowser" class="hide"><p class="tip warn"><span data-t="nb">This step needs Chrome or Edge on a computer. Safari, Firefox and phones can't do it. Copy the link and open it there.</span></p><div class="install"><button class="plain" id="copyLink" data-t="copyLink">Copy link</button></div></div>
+    <div class="install" id="inst">
+      <esp-web-install-button manifest="manifest.json" data-if="!bt"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
+      <esp-web-install-button manifest="manifest-bt.json" data-if="bt"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
+    </div>
+    <p class="sub"><span data-t="bootH">No port to choose?</span> <span data-if="xiao" data-t="bootX">Hold the B button on the XIAO while you plug in the cable.</span><span data-if="dev" data-t="bootD">Hold BOOT on the board while you click Install.</span> <span data-t="bootA">Or try another cable.</span></p>
+  </section>
 
-  <div class="card">
-    <h2><span class="n">6</span><span data-t="h6">Settings</span></h2>
-    <ul class="tips">
-      <li data-t="set1"><b>Name, sleep time, remove:</b> in PixxelSpool under <b>Options › NFC reader</b>. PixxelSpool also shows the battery there and links to the reader's page.</li>
-      <li data-t="set2">The sleep time can also be changed on the reader's own page (<b>Sleep after</b>). The newer change counts.</li>
-      <li data-if="xiao&amp;!bat" data-t="set3">XIAO without a battery: on the reader's page switch <b>Battery fitted</b> off, then it shows no battery values and stays awake.</li>
-    </ul>
-  </div>
+  <section class="card">
+    <p class="eyebrow" data-t="e5">Step 5</p><h2 data-t="h5">Pair with PixxelSpool</h2>
+    <ol class="steps">
+      <li data-t="p2">Open the reader's page: <b>Visit device</b> in the install window, or the reader's address in your browser. Your router shows it as <code>pixxelspool-reader</code>.</li>
+      <li data-if="bat" data-t="pBatOn">Switch on <b>Battery fitted</b> there, so the reader shows its battery level and goes to sleep by itself.</li>
+      <li><span data-t="p1">In PixxelSpool, open <b>Options › NFC reader</b> and press <b>Pair wireless reader</b>. You get a 6-digit code.</span>
+        <div id="fromApp" class="hide"><p class="sub" data-t="fromApp">You came from PixxelSpool, so here is everything already (the code is valid for 10 minutes):</p><span class="copy"><code id="fServer"></code><button class="plain" data-copy="fServer" data-t="copy">Copy</button></span><span class="copy"><code id="fCode"></code><button class="plain" data-copy="fCode" data-t="copy">Copy</button></span></div></li>
+      <li data-t="p3">On the reader's page, enter the <b>PixxelSpool address</b> and press Enter, then the <b>Pairing code</b> and press Enter.</li>
+      <li><span data-t="p4">Done when it says <b>Paired with PixxelSpool</b>.</span> <span data-if="bz" data-t="p4b">You also hear a rising melody.</span></li>
+    </ol>
+    <p class="sub" data-if="bt" data-t="btHa">Home Assistant finds the reader by itself (ESPHome integration).</p>
+  </section>
 
-  <div class="card" data-if="bz|xiao|dev">
-    <h2><span class="n">7</span><span data-t="h7">Sounds and button</span></h2>
-    <div class="scroll"><table>
-      <tr data-if="bz"><td data-t="snd1">Short click</td><td data-t="snd1d">Button pressed or woken up</td></tr>
-      <tr data-if="bz"><td data-t="snd2">One high beep</td><td data-t="snd2d">Spool booked</td></tr>
-      <tr data-if="bz"><td data-t="snd3">Two high beeps</td><td data-t="snd3d">Look at PixxelSpool (new or unknown spool)</td></tr>
-      <tr data-if="bz"><td data-t="snd4">Two low beeps</td><td data-t="snd4d">Error, or not paired yet</td></tr>
-      <tr data-if="bz"><td data-t="snd5">Rising melody</td><td data-t="snd5d">Paired</td></tr>
-      <tr data-if="bz"><td data-t="snd6">Two falling notes</td><td data-t="snd6d">Going to sleep</td></tr>
-      <tr><td data-t="snd7">Hold the button for 10 s</td><td data-t="snd7d">Forget the pairing</td></tr>
-    </table></div>
-  </div>
-
-  <footer><span data-t="foot">Source and details:</span> <a href="https://github.com/pixxelhoff/PixxelSpool/tree/main/firmware/esphome-reader">firmware/esphome-reader</a> · <a href="https://github.com/pixxelhoff/PixxelSpool">PixxelSpool</a></footer>
+  <section class="card">
+    <h2 data-t="h6">If something doesn't work</h2>
+    <div style="margin-top:14px">
+      <details id="loose"><summary data-t="f0">Loose contact: which wire is it?</summary><div><ol class="steps"><li data-t="f0a">Press <b>Wiring test</b> on the reader's page.</li><li data-t="f0b">For 60 seconds, move one wire after the other very slightly.</li><li data-t="f0c">If you hear a low note, the contact was lost: solder or plug in that wire again. Without a buzzer, <b>Wiring test result</b> shows the dropouts.</li></ol></div></details>
+      <details><summary data-t="f1">NFC module not found</summary><div><ul>
+        <li data-t="f1a">Are SDA and SCL swapped? That's the most common mistake.</li><li data-t="f1b">Switch 1 ON, switch 2 off? Then unplug the reader briefly.</li><li data-t="f1c">Are 3V3 and GND connected firmly? The reader looks for the module again every few seconds.</li></ul></div></details>
+      <details><summary data-t="f2">The code is not accepted (403)</summary><div data-t="f2a">Only the newest code counts. Get a new one in PixxelSpool, and copy it instead of typing it. It is valid for 10 minutes.</div></details>
+      <details><summary data-t="f3">The reader has no Wi-Fi</summary><div><ul><li data-if="xiao" data-t="f3a">Is the small antenna plugged in on the XIAO?</li><li data-t="f3b">Without Wi-Fi, the reader opens its own network called <b>PixxelSpool-Reader</b>. Join it with your phone and enter your Wi-Fi there.</li></ul></div></details>
+      <details data-if="xiao&amp;!bat"><summary data-t="f4">The reader falls asleep on the power supply</summary><div data-t="f4a">Switch off <b>Battery fitted</b> on the reader's page. In PixxelSpool you can set sleep to “never” under <b>Options › NFC reader</b>.</div></details>
+      <details data-if="bz"><summary data-t="f5">What the sounds mean</summary><div><dl>
+        <dt data-t="s7">Three low rising notes</dt><dd data-t="s7d">Switched on</dd><dt data-t="s8">Two rising notes</dt><dd data-t="s8d">Connected to PixxelSpool</dd><dt data-t="s5">Rising melody</dt><dd data-t="s5d">Paired</dd>
+        <dt data-t="s2">One high beep</dt><dd data-t="s2d">Spool booked</dd><dt data-t="s3">Two high beeps</dt><dd data-t="s3d">Look at PixxelSpool</dd><dt data-t="s4">Two low beeps</dt><dd data-t="s4d">Error, or not paired yet</dd>
+        <dt data-t="s6">Two falling notes</dt><dd data-t="s6d">Going to sleep</dd></dl></div></details>
+      <details data-if="dev|bat"><summary data-t="f6">Forget the pairing</summary><div><span data-if="dev" data-t="f6d">Hold the BOOT button on the board for 10 seconds.</span><span data-if="bat" data-t="f6b">Hold the button for 10 seconds.</span></div></details>
+    </div>
+  </section>
+  <footer><a href="https://github.com/pixxelhoff/PixxelSpool">PixxelSpool</a> · <a href="https://github.com/pixxelhoff/PixxelSpool/tree/main/firmware/esphome-reader" data-t="foot">Source and details</a></footer>
 </main>
-<script>
-const DE = {
-  sub: "Kabelloser NFC-Leser",
-  nbH: "Mit diesem Browser lässt sich der Leser nicht installieren.",
-  nbP: "Bitte Chrome oder Edge an einem Computer nehmen. Safari, Firefox und Handys gehen nicht.",
-  nbShort: "Bitte Chrome oder Edge an einem Computer nehmen. Safari, Firefox und Handys gehen nicht.",
-  intro: "Bau dir deinen eigenen NFC-Leser: Er liest den Chip einer Rolle und schickt ihn per WLAN an PixxelSpool, auch neben einem Leser am Kabel.",
-  h1: "Dein Leser", h1s: "Ein paar Fragen, dann stehen unten die passenden Teile, die Verkabelung und die richtige Firmware.",
-  yes: "Ja", no: "Nein",
-  qBt: "Als Bluetooth-Proxy für Home Assistant nutzen?",
-  qBtS: "Leitet Bluetooth-Geräte in der Nähe an Home Assistant weiter. Der Leser hängt dann am Netzteil und schläft nie.",
-  qBat: "Mit Akku?", batYes: "Ja, als Handleser", batNo: "Nein, er hängt am Netzteil",
-  qSw: "Ein/Aus-Schalter für den Akku?",
-  qSwS: "Ausgeschaltet braucht er gar keinen Strom, der Akku hält viel länger. Laden geht nur bei eingeschaltetem Schalter.",
-  qBoard: "Welches Board?",
-  qBoardS: "Beide sind günstig. Der XIAO ist viel kleiner, braucht aber seine kleine WLAN-Antenne. Der DevKitC ist größer, hat die Antenne auf dem Board und eine BOOT-Taste, die du nutzen kannst.",
-  qBz: "Soll der Leser piepen?",
-  qBzS: "Ein kurzer Ton bei jeder Rolle, zwei bei „schau auf PixxelSpool“. Dafür brauchst du einen kleinen Summer.",
-  yourReader: "Dein Leser:",
-  h2: "Teile", thPart: "Teil", thNote: "Hinweis",
-  xAnt: "Die kleine WLAN-Antenne aus der Packung anstecken. Ohne sie ist die Reichweite sehr kurz.",
-  dBoard: "Ein normales ESP32-Board (z. B. AZDelivery, NodeMCU-32S mit CP2102). Strom über ein USB-Netzteil.",
-  pn: "Schalter auf SW1 ON, SW2 OFF (I2C).", pnLed: "Tipp: Die Strom-LED entfernen, sie leert den Akku.",
-  pBat: "LiPo-Akku 3,7 V", pBatN: "z. B. 2000 mAh (103454). An die BAT-Pads unter dem XIAO gelötet, er lädt über USB.",
-  pSw: "Schiebeschalter", pSwN: "In die Plus-Leitung des Akkus.",
-  pRes: "2 Widerstände 220 kΩ", pResN: "Damit PixxelSpool den Akkustand zeigen kann.",
-  pPsu: "USB-Netzteil", pPsuN: "5 V, mindestens 1 A, mit passendem USB-Stecker für das Board.",
-  pBtn: "Taster 6×6 mm", pBtnN: "Weckt den Leser auf.", pBtnO: "Optional: Er weckt den Leser nur, und am Netzteil muss er nicht schlafen.",
-  pBz: "Passives Summer-Modul", pBzN: "Für die Töne.",
-  pCable: "USB-Datenkabel", pCableN: "Ein reines Ladekabel geht für die Installation nicht.",
-  h3: "Verkabelung", optional: "optional",
-  svgBtn: "Taster", svgToGnd: "anderes Bein → GND", svgBz: "Summer", svgDiv: "Teiler", svgBatSw: "Akku + Schalter", svgBat: "Akku", svgBoot: "BOOT (eingebaut)",
-  tBtn: "Taster (anderes Bein an GND)", tBz: "Summer Signal (+ an 3V3, − an GND)", tDiv: "Mitte Spannungsteiler (BAT+ – 220k – D0 – 220k – GND)",
-  tBatSw: "Akku über den Schiebeschalter", tBat: "Akku", tBatPads: "BAT+ / BAT− Pads (Unterseite)",
-  tBoot: "Taster", tBootPin: "BOOT (GPIO 0, eingebaut)",
-  pnNote: "Der PN532 liest seine Schalter nur, wenn er Strom bekommt: erst die Schalter stellen, dann anschließen.",
-  h4: "Installieren",
-  s4: "Schließ den Leser mit dem USB-Kabel an den Computer an, klick auf <b>Installieren</b> und wähle seinen Anschluss. Danach fragt dasselbe Fenster nach deinem WLAN.",
-  install: "Installieren", installBt: "Mit Bluetooth-Proxy installieren",
-  bootH: "Wird er nicht gefunden?", bootX: "Halte die B-Taste am XIAO gedrückt, während du das Kabel einsteckst.", bootD: "Halte BOOT am Board gedrückt, während du auf Installieren klickst.", bootA: "Dann noch einmal versuchen.",
-  btHa: "Home Assistant findet den Leser von selbst (ESPHome-Integration).",
-  h5: "Mit PixxelSpool koppeln",
-  p1: "Tippe in PixxelSpool auf <b>Optionen › NFC-Leser › Kabellosen Leser koppeln</b>. Du bekommst einen 6-stelligen Code.",
-  p2: "Öffne die Seite des Lesers: <b>Visit device</b> im Installationsfenster oder die Adresse des Lesers im Browser (dein Router zeigt sie, der Name beginnt mit <code>pixxelspool-reader</code>).",
-  p3: "Gib die <b>PixxelSpool address</b> ein (z. B. <code>http://192.168.1.20</code>), dann den <b>Pairing code</b>. Nach jedem Feld Enter drücken.",
-  p4: "Eine aufsteigende Melodie heißt: gekoppelt. Auf der Seite des Lesers steht dann <b>Paired with PixxelSpool</b>.",
-  p5: "Kein Computer zur Hand? Ein Leser ohne WLAN öffnet sein eigenes Netz <b>PixxelSpool-Reader</b>.",
-  h6: "Einstellungen",
-  set1: "<b>Name, Schlafzeit, Entfernen:</b> in PixxelSpool unter <b>Optionen › NFC-Leser</b>. Dort zeigt PixxelSpool auch den Akkustand und verlinkt die Seite des Lesers.",
-  set2: "Die Schlafzeit lässt sich auch auf der Seite des Lesers ändern (<b>Sleep after</b>). Es gilt die neuere Änderung.",
-  set3: "XIAO ohne Akku: Auf der Seite des Lesers <b>Battery fitted</b> ausschalten, dann zeigt er keine Akkuwerte und bleibt wach.",
-  h7: "Töne und Taste",
-  snd1: "Kurzer Klick", snd1d: "Taste gedrückt oder aufgewacht", snd2: "Ein hoher Ton", snd2d: "Rolle gebucht",
-  snd3: "Zwei hohe Töne", snd3d: "Schau auf PixxelSpool (neue oder unbekannte Rolle)", snd4: "Zwei tiefe Töne", snd4d: "Fehler oder noch nicht gekoppelt",
-  snd5: "Aufsteigende Melodie", snd5d: "Gekoppelt", snd6: "Zwei fallende Töne", snd6d: "Geht schlafen",
-  snd7: "Taste 10 s halten", snd7d: "Kopplung vergessen",
-  foot: "Quelltext und Details:",
-  sumXiaoBat: "XIAO ESP32-C3, Handleser mit Akku", sumXiaoCable: "XIAO ESP32-C3 am Netzteil", sumDev: "ESP32 DevKitC am Netzteil",
-  sumBt: "ESP32 DevKitC am Netzteil, mit Bluetooth-Proxy", sumSw: "mit Ein/Aus-Schalter", sumBz: "mit Summer", sumNoBz: "ohne Summer",
-};
-const EN = { sumXiaoBat: "XIAO ESP32-C3, handheld with battery", sumXiaoCable: "XIAO ESP32-C3 on a power supply", sumDev: "ESP32 DevKitC on a power supply",
-  sumBt: "ESP32 DevKitC on a power supply, with Bluetooth proxy", sumSw: "with on/off switch", sumBz: "with buzzer", sumNoBz: "without buzzer" };
-document.querySelectorAll("[data-t]").forEach((e) => { if (!(e.dataset.t in EN)) EN[e.dataset.t] = e.innerHTML; });
-let lang = "en";
-try { lang = localStorage.getItem("readerLang") || ""; } catch (e) {}
-if (!lang) lang = (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
-const T = (k) => (lang === "de" ? DE : EN)[k] ?? EN[k] ?? k;
-function setLang(l) {
-  lang = l; document.documentElement.lang = l;
-  document.querySelectorAll("[data-t]").forEach((e) => { const v = T(e.dataset.t); if (v != null) e.innerHTML = v; });
-  document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === l));
-  document.title = l === "de" ? "PixxelSpool Funkleser" : "PixxelSpool wireless reader";
-  try { localStorage.setItem("readerLang", l); } catch (e) {}
-  draw();
-}
-document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
-// #107: Web Serial only exists in Chrome and Edge on a computer
-if (!("serial" in navigator)) document.getElementById("nobrowser").classList.remove("hide");
-// #108: configurator. Bluetooth proxy => DevKitC on a cable; battery => XIAO; switch only with a battery
-let C = { bt: 0, bat: 1, sw: 1, board: "xiao", bz: 1 };
-try { C = { ...C, ...JSON.parse(localStorage.getItem("readerCfg") || "{}") }; } catch (e) {}
-function facts() {
-  const bt = !!C.bt, bat = !bt && !!C.bat, board = bt ? "dev" : bat ? "xiao" : C.board === "dev" ? "dev" : "xiao";
-  return { bt, bat, sw: bat && !!C.sw, xiao: board === "xiao", dev: board === "dev", bz: !!C.bz };
-}
-// data-if="bat", "!bt&bat", "bz|xiao": & binds tighter than |
-const test = (expr, f) => expr.split("|").some((part) => part.split("&").every((t) => t.startsWith("!") ? !f[t.slice(1)] : !!f[t]));
-function draw() {
-  const f = facts();
-  document.querySelectorAll("[data-if]").forEach((e) => e.classList.toggle("hide", !test(e.dataset.if, f)));
-  document.querySelectorAll("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", String(C[g.dataset.q]) === b.dataset.v)));
-  document.getElementById("rsum").textContent = [f.bt ? T("sumBt") : f.bat ? T("sumXiaoBat") : f.xiao ? T("sumXiaoCable") : T("sumDev"),
-    f.sw ? T("sumSw") : "", f.bz ? T("sumBz") : T("sumNoBz")].filter(Boolean).join(", ");
-}
-document.querySelectorAll("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => (b.onclick = () => {
-  const v = b.dataset.v; C[g.dataset.q] = /^\d+$/.test(v) ? +v : v;
-  try { localStorage.setItem("readerCfg", JSON.stringify(C)); } catch (e) {}
-  draw();
-})));
-setLang(lang);
-</script>
+<script src="lang.js"></script>
+<script src="page.js"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@ SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))  
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
 LOW_BATTERY = 20            # % at or below which "Today" warns while the notice is off (settings.reader_low_pct = 0)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
-FW_LATEST = "0.5.3-esphome"
+FW_LATEST = "0.5.4-esphome"
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
@@ -166,7 +166,7 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
     rid = reader["id"]
     st = _live.setdefault(rid, {})
     was_online = online(rid)
-    old = (st.get("battery"), st.get("charging"), st.get("nfc"))
+    old = (st.get("battery"), st.get("charging"), st.get("nfc"), st.get("shaky"))
     pct, mv, rssi = _num(payload.get("battery"), 0, 100), _num(payload.get("mv"), 0, 6000), _num(payload.get("rssi"), -120, 0)
     # #127 (firmware 0.5.1): the reader says goodbye right before it goes to sleep: show "asleep" at once
     sleeping = payload.get("sleeping") is True
@@ -174,7 +174,9 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
               rssi=None if rssi is None else int(rssi), charging=payload.get("charging") is True,
               fw=str(payload.get("fw") or reader.get("fw") or "")[:20],
               # firmware 0.5.2: false = the NFC module (PN532) does not answer (loose contact); None = older firmware
-              nfc=payload["nfc"] if isinstance(payload.get("nfc"), bool) else None)
+              nfc=payload["nfc"] if isinstance(payload.get("nfc"), bool) else None,
+              # firmware 0.5.4: it answers, but with dropouts (loose contact)
+              shaky=payload.get("shaky") is True)
     hw = str(payload.get("hw") or "")[:60]       # sent since firmware 0.4.0 (board can change after reflashing)
     ip = _ip(payload.get("ip")) or _ip(client_ip)   # #106: link to the reader's own page
     # #105 (firmware 0.5.0): the sleep time was changed on the reader's own page: that change is the newest
@@ -216,7 +218,7 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
         st["ota_result"] = ("failed", time.time())
         log.warning("wireless reader %s: firmware update did not arrive, still %s", rid, st["fw"])
         _on_change()
-    elif sleeping or not was_online or old != (st.get("battery"), st.get("charging"), st.get("nfc")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
+    elif sleeping or not was_online or old != (st.get("battery"), st.get("charging"), st.get("nfc"), st.get("shaky")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
         _on_change()
     out = {"ok": True, "name": reader["name"], "sleep_min": sleep_minutes(reader)}
     if ota and not sleeping:
@@ -391,6 +393,7 @@ def listing() -> dict:
                     "asleep": not on and sleep_minutes(r) > 0,
                     "ip": r.get("ip", ""), "fw_update": fw_outdated(fw), "fw_ota": ota_capable(fw),
                     "updating": st.get("ota_until", 0) > time.time(), "nfc_missing": on and st.get("nfc") is False,
+                    "nfc_shaky": on and st.get("nfc") is not False and st.get("shaky") is True,
                     # "waiting" until the reader picked the order up, then "installing" (since ota_sent)
                     "update_phase": ("installing" if st.get("ota_sent") else "waiting") if st.get("ota_until", 0) > time.time() else None,
                     "update_since": int(st.get("ota_sent") or st.get("ota_at") or 0) or None,
@@ -417,6 +420,7 @@ def summary() -> dict:
             "battery": min(bats) if bats else min(old) if old else None,
             "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low,
             "nfc_missing": [r["name"] for r in on if r["nfc_missing"]],
+            "nfc_shaky": [r["name"] for r in on if r["nfc_shaky"]],
             # beta.18: a newer firmware can be installed (shown under "Today"); not while an update runs
             "fw_update": [r["name"] for r in rs if r["fw_update"] and not r["updating"]]}
 

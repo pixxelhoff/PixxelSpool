@@ -8,6 +8,19 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [Unreleased]
+
+### Neu
+- **Funkleser findet den Wackelkontakt:** PixxelSpool zeigt „Wackelkontakt“, wenn der NFC-Baustein immer wieder aussetzt. Mit „Wiring test“ auf der Seite des Lesers piept es dann bei jedem Aussetzer, während du ein Kabel nach dem anderen bewegst (Leser-Firmware 0.5.4).
+
+### Geändert
+- **Neue Seite für den Bau des Funklesers:** klarere Bilder mit nummerierten Kabeln, Anleitung Schritt für Schritt, Hilfe bei Problemen und jetzt auch Spanisch. Vorausgewählt ist ein Leser ohne Akku und mit Summer.
+- **Code griffbereit:** Öffnest du die Leser-Seite über „Leser-Firmware installieren“, stehen dort deine PixxelSpool-Adresse und der Kopplungscode zum Kopieren.
+- **Neue Funkleser starten ohne Akku:** Bei einem Handleser schaltest du auf seiner Seite „Battery fitted“ ein. Bereits eingerichtete Leser behalten ihre Einstellung.
+
+### Behoben
+- **Leser zeigte „bereit“, las aber nichts:** Nach einem kurzen Stromaussetzer blieb der NFC-Baustein stumm, bis der Leser neu gestartet wurde. Der Leser merkt das jetzt und richtet ihn selbst neu ein.
+
 ## [1.2.0-alpha.4] – 2026-12-11
 
 ### Neu

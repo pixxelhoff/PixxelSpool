@@ -15,12 +15,14 @@ DEPENDENCIES = ["i2c"]
 
 CONF_ON_SPOOL = "on_spool"
 CONF_ON_READ_ERROR = "on_read_error"
+CONF_ON_CONTACT = "on_contact"
 CONF_RETRIES = "retries"
 
 bambu_ns = cg.esphome_ns.namespace("bambu_pn532")
 BambuPN532 = bambu_ns.class_("BambuPN532", cg.PollingComponent, i2c.I2CDevice)
 SpoolTrigger = bambu_ns.class_("SpoolTrigger", automation.Trigger.template(cg.std_string, cg.std_string))
 ReadErrorTrigger = bambu_ns.class_("ReadErrorTrigger", automation.Trigger.template(cg.std_string))
+ContactTrigger = bambu_ns.class_("ContactTrigger", automation.Trigger.template(cg.bool_))
 PowerDownAction = bambu_ns.class_("PowerDownAction", automation.Action)
 
 CONFIG_SCHEMA = (
@@ -33,6 +35,9 @@ CONFIG_SCHEMA = (
             ),
             cv.Optional(CONF_ON_READ_ERROR): automation.validate_automation(
                 {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(ReadErrorTrigger)}
+            ),
+            cv.Optional(CONF_ON_CONTACT): automation.validate_automation(
+                {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(ContactTrigger)}
             ),
         }
     )
@@ -52,3 +57,6 @@ async def to_code(config):
     for conf in config.get(CONF_ON_READ_ERROR, []):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
         await automation.build_automation(trigger, [(cg.std_string, "uid")], conf)
+    for conf in config.get(CONF_ON_CONTACT, []):
+        trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
+        await automation.build_automation(trigger, [(cg.bool_, "ok")], conf)
