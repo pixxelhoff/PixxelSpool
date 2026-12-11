@@ -7,9 +7,9 @@ ESP32-C3 with a PN532 V3 over I2C (pairing, Bambu spools, battery) and on an ESP
 
 ## Hardware
 
-| Part | Handheld (battery) | On a power supply |
+| Part | XIAO (recommended, battery optional) | ESP32 DevKitC (if you already have one) |
 |---|---|---|
-| Board | Seeed XIAO ESP32-C3 | ESP32 DevKitC (CP2102, e.g. AZDelivery) |
+| Board | Seeed XIAO ESP32-C3 | ESP32 DevKitC or similar with ESP32-WROOM-32 (not S3, C6 or H2) |
 | NFC | PN532 V3 module, I2C (SW1 ON, SW2 OFF) | same |
 | Battery | LiPo 3.7 V, e.g. 2000 mAh 103454, on the XIAO battery pads | none, USB power supply |
 | Button | 6x6 mm push button | BOOT button on the board |
