@@ -13,7 +13,7 @@ ESP32-C3 with a PN532 V3 over I2C (pairing, Bambu spools, battery) and on an ESP
 | NFC | PN532 V3 module, I2C (SW1 ON, SW2 OFF) | same |
 | Battery | LiPo 3.7 V, e.g. 2000 mAh 103454, on the XIAO battery pads | none, USB power supply |
 | Button | 6x6 mm push button | BOOT button on the board |
-| Buzzer | passive buzzer module (optional; S and −, a module with VCC also needs 3V3) | same |
+| Buzzer | passive buzzer module, e.g. KY-006 (optional; S and −, a module with VCC also needs 3V3) | same |
 | Battery measurement | 2 × 220 kΩ voltage divider | none |
 | Main switch | slide switch in the battery plus line | none |
 
