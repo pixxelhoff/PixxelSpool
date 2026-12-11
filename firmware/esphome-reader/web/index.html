@@ -11,12 +11,12 @@
   :root { --bg:#f6f5f2; --ink:#1d1d1b; --quiet:#6b6a65; --line:rgba(0,0,0,.09); --accent:#1f6feb; --pink:#d81b78; --good:#1a7f37; --warn:#b26b00;
     --fill:rgba(255,255,255,.62); --strong:rgba(255,255,255,.85); --edge:rgba(255,255,255,.75); --hi:rgba(255,255,255,.95); --shade:rgba(40,30,20,.07);
     --track:rgba(0,0,0,.055); --knob:#fff; --wash1:rgba(255,95,126,.16); --wash2:rgba(31,111,235,.13); --wash3:rgba(255,196,80,.10);
-    --stage:#fbfaf8; --pcb:#2a2a2e; --pcb2:#3d3d43; --pcbline:#55555d; --pin:#d9b45b;
+    --stage:#fbfaf8; --pcb:#2a2a2e; --pcb2:#3d3d43; --pcbline:#55555d; --pin:#d9b45b; --nfc:#d0342c;
     --w1:#e0352b; --w2:#6d7278; --w3:#1f6feb; --w4:#c98a00; --w5:#8e44ad; --w6:#1a8f4a; --w7:#e8710a; --w8:#e0352b; --w9:#6d7278; color-scheme:light; }
   @media (prefers-color-scheme: dark) { :root { --bg:#161615; --ink:#ecebe7; --quiet:#a3a29c; --line:rgba(255,255,255,.1); --accent:#4c8dff; --pink:#ff4d9d; --good:#3fb950; --warn:#e3a32b;
     --fill:rgba(42,42,38,.62); --strong:rgba(58,57,52,.8); --edge:rgba(255,255,255,.09); --hi:rgba(255,255,255,.14); --shade:rgba(0,0,0,.35);
     --track:rgba(255,255,255,.08); --knob:#5b5a54; --wash1:rgba(255,95,126,.10); --wash2:rgba(76,141,255,.10); --wash3:rgba(255,196,80,.04);
-    --stage:#1e1e1c; --pcb:#34343a; --pcb2:#4a4a52; --pcbline:#6a6a74;
+    --stage:#1e1e1c; --pcb:#34343a; --pcb2:#4a4a52; --pcbline:#6a6a74; --nfc:#b02c25;
     --w1:#ff5a50; --w2:#a4a9af; --w3:#5a97ff; --w4:#f0b429; --w5:#bb7ad6; --w6:#3fc276; --w7:#ff9340; --w8:#ff5a50; --w9:#a4a9af; color-scheme:dark; } }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; scroll-padding-top:76px; -webkit-text-size-adjust:100%; }
@@ -152,7 +152,7 @@
     <h3 data-t="dipH">First: the two switches on the PN532</h3>
     <div class="wiregrid">
       <div class="stage" style="position:static"><svg id="dip" viewBox="0 0 460 150" role="img"></svg></div>
-      <div><p><b data-t="dip1">Switch 1 to ON, switch 2 stays off.</b></p><p class="sub" data-t="dip2">The module only looks at them when it gets power. If you change them later, unplug the reader briefly.</p></div>
+      <div><p><b data-t="dip1">Switch 1 to ON, switch 2 stays off.</b></p><p class="sub" data-t="dip2">The small table printed below the switches says so too: I2C is 1 0. The module only looks at them when it gets power. If you change them later, unplug the reader briefly.</p></div>
     </div>
     <h3 data-t="wireH">Then: the wires</h3>
     <div class="wiregrid"><div class="stage"><svg id="wire" role="img"></svg></div><div><ol class="conns" id="conns"></ol>
