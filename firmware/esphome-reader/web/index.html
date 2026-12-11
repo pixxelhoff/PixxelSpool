@@ -131,6 +131,7 @@
         <div class="seg" data-q="bz"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div></div>
       <div class="row" data-if="xiao"><div><b data-t="qBat">Battery</b><span class="sub" data-t="qBatS">For a handheld reader. More soldering; without a battery it simply runs on a USB power supply.</span></div>
         <div class="seg" data-q="bat"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div></div>
+      <p class="tip warn" data-if="bat" style="margin:0 0 14px"><span data-t="batSafe"><b>Avoid a short circuit:</b> before you connect the battery for the first time, check every solder joint and every wire. A battery that is shorted or connected the wrong way round can catch fire.</span></p>
       <div class="row" data-if="bat"><div><b data-t="qSw">On/off switch</b><span class="sub" data-t="qSwS">Switched off, the reader uses no power at all. It only charges while switched on.</span></div>
         <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div></div>
       <div class="row" data-if="dev"><div><b data-t="qBt">Bluetooth proxy for Home Assistant</b><span class="sub" data-t="qBtS">Also forwards Bluetooth devices nearby to Home Assistant.</span></div>
@@ -177,7 +178,12 @@
       <h3 data-t="batH">Last: the battery</h3>
       <div class="wiregrid"><div class="stage"><svg id="batt" role="img"></svg></div><div><ol class="conns" id="bconns"></ol>
         <p class="tip"><span data-t="shr">Slide the heat-shrink tubing onto the wire before you solder, afterwards it no longer fits. Cover every bare joint at the switch and the resistors with it.</span></p></div></div>
-      <p class="tip warn"><span data-t="batW">Check plus and minus before you solder: swapped, the board breaks. The wires must never touch each other. Plug colours are not always reliable, so measure if you can.</span></p>
+      <div class="tip warn"><div><b data-t="chkH">Check this before you connect the battery for the first time</b><ul style="margin:6px 0 0;padding-left:18px">
+        <li data-t="chk1">No solder joint touches the one next to it, and no bare wire sticks out.</li>
+        <li data-t="chk2">Every open joint is covered with heat-shrink tubing.</li>
+        <li data-t="chk3">Plus goes to BAT+, minus to BAT−. Don't rely on the wire colours, measure the battery.</li>
+        <li data-t="chk4">If you have a multimeter: in continuity mode it must not keep beeping between BAT+ and BAT−.</li></ul>
+        <p style="margin:8px 0 0" data-t="chk5">If anything gets warm or smells, disconnect the battery at once.</p></div></div>
     </div>
     <p class="tip"><span data-t="rewire">Only connecting it again? Then you're done here: firmware, Wi-Fi and pairing stay saved in the reader. Plug it in, and on the reader's page <b>NFC module</b> should have a tick.</span></p>
   </section>
