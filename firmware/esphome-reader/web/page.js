@@ -61,7 +61,7 @@ function drawWire(f) {
     b += txt(306, 48, "XIAO");
     w += wire(2, [[[295, 73], [416, 73], [416, G], [f.bat ? 76 : f.bz ? B["−"] : P.GND, G]], [[P.GND, G], [P.GND, Y]], ...(f.bz ? [[[B["−"], G], [B["−"], Y]]] : []), ...(f.bat ? [[[76, G], [76, Y]]] : [])],
       [416, 160], [[P.GND, G], ...(f.bz ? [[B["−"], G]] : [])]);
-    w += wire(1, [[[295, 94], [388, 94], [388, V], [f.bz ? B["+"] : P.VCC, V]], [[P.VCC, V], [P.VCC, Y]], ...(f.bz ? [[[B["+"], V], [B["+"], Y]]] : [])], [388, 130], [[P.VCC, V]]);
+    w += wire(1, [[[295, 94], [388, 94], [388, V], [P.VCC, V], [P.VCC, Y]]], [388, 130]);
     w += wire(3, [[[185, 136], [146, 136], [146, 240], [P.SDA, 240], [P.SDA, Y]]], [196, 240]);
     w += wire(4, [[[185, 157], [165, 157], [165, 215], [P.SCL, 215], [P.SCL, Y]]], [226, 215]);
     if (f.bz) w += wire(5, [[[185, 115], [B.S, 115], [B.S, Y]]], [B.S, 180]);
@@ -74,7 +74,7 @@ function drawWire(f) {
     b += txt(308, 26, "GND") + txt(304, 53, "22") + txt(286, 99, "21", "in", "end");
     b += `<rect x="250" y="238" width="18" height="18" rx="4" fill="var(--pcb2)"/><circle cx="259" cy="247" r="5" fill="var(--pin)"/>${txt(259, 230, "BOOT", "in", "middle")}` + txt(20, 28, "ESP32") + txt(20, 46, "DevKitC", "s");
     w += wire(2, [[[295, 34], [416, 34], [416, G], [f.bz ? B["−"] : P.GND, G]], [[P.GND, G], [P.GND, Y]], ...(f.bz ? [[[B["−"], G], [B["−"], Y]]] : [])], [416, 160], [[P.GND, G]]);
-    w += wire(1, [[[185, 34], [92, 34], [92, V], [P.VCC, V], [P.VCC, Y]], ...(f.bz ? [[[B["+"], V], [B["+"], Y]]] : [])], [92, 130], f.bz ? [[B["+"], V]] : []);
+    w += wire(1, [[[185, 34], [92, 34], [92, V], [P.VCC, V], [P.VCC, Y]]], [92, 130]);
     w += wire(3, [[[295, 94], [322, 94], [322, 300], [P.SDA, 300], [P.SDA, Y]]], [322, 160]);
     w += wire(4, [[[295, 58], [360, 58], [360, 316], [P.SCL, 316], [P.SCL, Y]]], [360, 130]);
     if (f.bz) w += wire(5, [[[185, 130], [B.S, 130], [B.S, Y]]], [B.S, 220]);
@@ -86,14 +86,14 @@ function drawWire(f) {
   b += txt(378, Y + 90, "PN532", "in", "middle") + txt(378, Y + 107, "NFC", "off", "middle") + dip(246, Y + 50, 66, 48);
   if (f.bz) {
     b += board(106, Y - 12, 100, 116, 14) + `<circle cx="156" cy="${Y + 62}" r="27" fill="#111"/><circle cx="156" cy="${Y + 62}" r="6" fill="var(--pcbline)"/>` + txt(156, Y + 126, T("buzzer"), "", "middle");
-    for (const p in B) b += pad(B[p], Y, true) + txt(B[p], Y + 22, p, "in", "middle");
+    for (const p in B) b += pad(B[p], Y, p !== "+") + txt(B[p], Y + 22, p, p === "+" ? "off" : "in", "middle");
   }
   if (f.bat) b += `<rect x="18" y="${Y + 4}" width="76" height="66" rx="10" fill="var(--pcb)"/><circle cx="56" cy="${Y + 37}" r="17" fill="var(--pcbline)"/>` + pad(36, Y, true) + pad(76, Y, true) + txt(56, Y + 92, T("button"), "", "middle");
   const s = $("#wire");
   s.setAttribute("viewBox", `0 0 460 ${Y + 172}`); s.setAttribute("aria-label", T("wireH")); s.innerHTML = b + w;
   const bd = f.dev ? "ESP32" : "XIAO", to = (a, c) => `<b>${a}</b> → <b>${c}</b>`, both = (a) => a.filter(Boolean).join(", ");
   list("#conns", s, [
-    [1, to(`${bd} 3V3`, "PN532 VCC"), both([T("cPlus"), f.bz && T("cBzPlus")])],
+    [1, to(`${bd} 3V3`, "PN532 VCC"), T("cPlus")],
     [2, to(`${bd} GND`, "PN532 GND"), both([T("cMinus"), f.bz && T("cBzMinus"), f.bat && T("cBtnGnd")])],
     [3, to(f.dev ? "ESP32 21" : "XIAO D4", "PN532 SDA"), T("cData")],
     [4, to(f.dev ? "ESP32 22" : "XIAO D5", "PN532 SCL"), T("cClock")],
