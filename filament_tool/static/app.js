@@ -3191,6 +3191,7 @@ function mdNotes(md) {
 // ------------------------------------------------------------ own dialogs instead of the browser's confirm()/prompt()
 // ask(text, {ok, cancel, danger, title, input: {value, placeholder, suffix, inputmode}, extra: [{label, value}]})
 // resolves with true/false, or with the typed text / null when there is an input, or with an extra button's value
+// choices: [{label, value, on}] instead of OK: one of several, what applies now (on) is highlighted, "Cancel" apart below
 // line under an "empty" question: the empty reel goes to the counter of empty spools (for refills)
 const emptyHint = (n = 1) => { const c = +(SET().empty_spools ?? 0); return `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c + n))}</span>`; };
 // Filament check at print start: a filament that does not suit the nozzle or the printer (data per Bambu Lab line).
@@ -3255,9 +3256,9 @@ function ask(text, o = {}) {
     const wrap = document.createElement("div"); wrap.className = "dlgwrap";
     const inp = o.input ? `<div class="dlgin"><input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17.5h.01"/></svg></span>` : "";
-    wrap.innerHTML = `<div class="dlg askdlg${o.block ? "" : " simple"}${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}
+    wrap.innerHTML = `<div class="dlg askdlg${o.block ? "" : " simple"}${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}${o.choices ? `<div class="dlgpick">${o.choices.map((x, i) => `<button data-dp="${i}" aria-pressed="${!!x.on}"${x.on ? ' class="on"' : ""}>${esc(x.label)}</button>`).join("")}</div>` : ""}
       <div class="actions">${(o.extra || []).map((x, i) => x.hidden ? "" : `<button data-dx="${i}"${x.danger ? ' class="danger"' : ""}>${esc(x.label)}</button>`).join("")}<span class="grow"></span>
-      ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button></div></div>`;
+      ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}${o.choices ? "" : `<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button>`}</div></div>`;
     document.body.append(wrap);
     requestAnimationFrame(() => wrap.classList.add("in"));
     const field = wrap.querySelector("#dlginput"), okBtn = wrap.querySelector("[data-dok]");
@@ -3266,7 +3267,7 @@ function ask(text, o = {}) {
       const tick = () => { okBtn.disabled = wait > 0; okBtn.textContent = (o.ok || L("OK")) + (wait > 0 ? ` (${wait})` : ""); if (wait-- > 0) waitT = setTimeout(tick, 1000); };
       tick();
     }
-    (field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn).focus(); field?.select();
+    (field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus(); field?.select();
     const done = (v) => { clearTimeout(waitT); document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); prev?.focus?.({ preventScroll: true }); resolve(v); };
     const okv = () => (o.input ? field.value : true), nov = o.input ? null : false;
     const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(nov); } else if (e.key === "Enter" && (field || document.activeElement === wrap.querySelector("[data-dok]"))) { e.preventDefault(); if (!okBtn.disabled) done(okv()); } };
@@ -3274,6 +3275,7 @@ function ask(text, o = {}) {
     wrap.onclick = (e) => {
       if (e.target === wrap || e.target.closest("[data-dc]")) return done(nov);
       if (e.target.closest("[data-dok]")) return okBtn.disabled ? undefined : done(okv());
+      const p = e.target.closest("[data-dp]"); if (p) return done(o.choices[+p.dataset.dp].value);
       const x = e.target.closest("[data-dx]"); if (x) done(o.extra[+x.dataset.dx].value);
     };
   });
@@ -3686,11 +3688,10 @@ async function spoolAction(s, act, sure = false) {
     if (act === "minstock") { if (await askMinStock(s.product_id, `${s.line} ${cname(s)}`)) render(); return; }
     if (act === "container") {
       const cur = s.container || "";
-      const v = await ask(L("Where does the spool lie? Its storage slot stays the same."), { title: L("Lies in"), noCancel: false, ok: L("Open"),
-        extra: CONTS().map((c) => ({ label: contName(c) + (c.id === cur ? " ✓" : ""), value: c.id })) });
-      if (v === null || v === false || v === undefined) return;
-      const id = v === true ? "" : v;
-      if (id === cur) return;
+      const v = await ask(L("Where does the spool lie? Its storage slot stays the same."), { title: L("Lies in"),
+        choices: [...CONTS().map((c) => ({ label: contName(c), value: c.id })), { label: L("Open"), value: "" }].map((x) => ({ ...x, on: x.value === cur })) });
+      if (v === false || v === cur) return;
+      const id = v;
       showSpool(await api(`api/spools/${s.id}/container`, { method: "POST", body: { container: id } }));
       toast(L("Saved")); return;
     }

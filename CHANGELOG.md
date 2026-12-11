@@ -10,8 +10,12 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- **"Lies in" is clearer:** cans, boxes and "Open" are listed together now, "Cancel" is below them, and the place where the spool lies at the moment is highlighted. In other windows too, "Cancel" is no longer between the answers.
+
 ### Fixed
 - **"Spools in the AMS give their slot free" takes effect right away:** so far the switch only counted for spools that went into the AMS afterwards. Now the slots of spools that are already in the AMS become free too, and PixxelSpool says how many. If the switch was on already, the update catches up on it. When you switch it off, they get their old slot back if it is still free. Thanks to @mohoel for the report.
+- **Status menu easier to read:** the background showed sharply through the text. Now it is blurred like in the notifications.
 
 ## [1.2.0-alpha.2] – 2026-12-10
 

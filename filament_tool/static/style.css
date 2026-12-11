@@ -1082,7 +1082,7 @@ select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manua
 /* cards that scroll with the page only have the still colour wash behind them: blurring that smooth gradient changes
    nothing you can see, but costs the graphics chip a fresh blur of every card in every scroll frame. So only what floats
    above moving content (header, tab bar, sheets, dialogs, menus, toasts) keeps the frosted glass. */
-.tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit, .statsbody, .pill, .badge,
+.tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit, .pill, .badge,
 body:not(.sheet) aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* slots: solid colors, softer corners */
 .slot { border-radius: 12px; }
@@ -1644,6 +1644,11 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .dlg.askdlg.simple .actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
 .dlg.askdlg.simple .actions > .grow { display: none; }
 .dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) { grid-auto-flow: row; }   /* three or more answers: one under the other */
+.dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) > [data-dc] { order: 2; }   /* "Cancel" last, not between the answers */
+.dlg .dlgpick { display: grid; gap: 10px; margin-bottom: 20px; }
+.dlg .dlgpick button { display: flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; }
+.dlg .dlgpick button.on { background: var(--accent); border-color: transparent; color: #fff; }
+.dlg .dlgpick button.on::after { content: "✓"; margin-left: 8px; }
 .dlg.askdlg.simple .actions > button { min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; justify-content: center; }
 .dlg.askdlg.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--lg-edge)); }
 .dlg.askdlg.warn.red { border-color: color-mix(in srgb, var(--bad) 45%, var(--lg-edge)); }

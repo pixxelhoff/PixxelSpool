@@ -10,8 +10,12 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unreleased]
 
+### Geändert
+- **„Liegt in“ übersichtlicher:** Dosen, Boxen und „Offen“ stehen jetzt zusammen, „Abbrechen“ darunter, und hervorgehoben ist, wo die Rolle gerade liegt. Auch in anderen Fenstern steht „Abbrechen“ nicht mehr zwischen den Antworten.
+
 ### Behoben
 - **„Rollen im AMS geben ihren Platz frei“ wirkt sofort:** Der Schalter galt bisher nur für Rollen, die danach ins AMS kamen. Jetzt werden auch die Plätze der Rollen frei, die schon im AMS sind, und PixxelSpool sagt, wie viele es sind. War der Schalter schon an, holt das Update es nach. Beim Ausschalten bekommen sie ihren alten Platz zurück, wenn er noch frei ist. Danke an @mohoel für den Hinweis.
+- **Statusmenü besser lesbar:** Der Hintergrund schien scharf durch den Text. Jetzt ist er weichgezeichnet wie bei den Mitteilungen.
 
 ## [1.2.0-alpha.2] – 2026-12-10
 
