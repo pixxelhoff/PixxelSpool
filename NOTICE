@@ -23,7 +23,9 @@ Software and data of others
 PixxelSpool uses software, data and findings of other projects, each under its
 own license. The full list with purpose, license and link is in
 filament_tool/static/thirdparty.json and in the app under Options > About >
-"Software and data used". In particular:
+"Software and data used". The license texts are in
+filament_tool/static/licenses.txt, those of the firmware in
+firmware/esphome-reader/web/licenses.txt. In particular:
 
 - The color codes and color names in filament_tool/bambu_katalog.json come from
   Bambu Studio (https://github.com/bambulab/BambuStudio, AGPL-3.0).

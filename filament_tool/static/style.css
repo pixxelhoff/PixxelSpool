@@ -3844,6 +3844,10 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .softrow { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 48px; box-sizing: border-box; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 15px; }
 .softrow > span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .softrow b { font-weight: 600; }
 .softrow > small { flex: 0 1 auto; max-width: 42%; font-size: 12.5px; line-height: 1.35; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+.dlg.licdlg { width: min(760px, 100%); display: flex; flex-direction: column; overflow: hidden; }      /* title and buttons stay, the list scrolls */
+.licdlg > .optcard { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .licdlg > :not(.optcard) { flex: none; }
+.licdlg summary b, .licdlg summary .ohint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .licdlg summary { font-size: 15px; }
+.lictext { margin: 0; padding: 4px 14px 14px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 #tools #softtool > h3 .otitle { flex: 0 1 auto; min-width: 0; }
 @media (hover: hover) { .softrow:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } .softrow:hover b { color: var(--accent-ink); } }
 .hahint { padding-top: 0; font-size: 13px; }

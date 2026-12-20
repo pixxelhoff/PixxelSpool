@@ -5,6 +5,8 @@ Python packages incl. the ones they need, system packages (Dockerfile, install.s
     .venv/bin/python tools/thirdparty.py            compare; exit code 1 if something is missing or no longer used
     .venv/bin/python tools/thirdparty.py --links    also open every link
 
+It also checks that every project shipped has its license text in the two files of tools/licenses.py.
+
 tools/dev/smoke.py runs it too. Use a Python that has the packages of requirements.txt installed, otherwise the packages behind them cannot be checked.
 """
 import json
@@ -15,13 +17,15 @@ from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import PackageNotFoundError, requires
 from pathlib import Path
 
+import licenses
+
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "filament_tool" / "static" / "thirdparty.json"
 REQ = ["requirements.txt", "windows/requirements-windows.txt", "macos/requirements-macos.txt"]
 # What packages need that are not installed everywhere: those of the Windows and Mac app, and pyscard (from apt on the Pi).
 # The helpers of the build tools themselves are not listed.
 FIXED = {"pyscard": [], "pystray": ["pillow", "six"], "pyobjc-framework-cocoa": ["pyobjc-core"], "dmgbuild": []}
-APP_KNOWN = {"six", "pyobjc-core", "pyobjc-framework-quartz"}
+APP_KNOWN = {"six", "setuptools", "pyobjc-core", "pyobjc-framework-quartz"}
 OLD_PYTHON = re.compile(r"python(?:_full)?_version\s*(?:<|==)\s*[\"']3\.(?:\d|1[01])[\"']")   # PixxelSpool runs on Python 3.11 and newer
 
 
@@ -114,6 +118,7 @@ def main():
             bad.append(f"{x['name']}: the link is not https")
     names = [x["name"].lower() for x in items]
     bad += [f"{n}: listed twice" for n in sorted({n for n in names if names.count(n) > 1})]
+    bad += licenses.problems()
     listed = {norm(p): x["name"] for x in items for p in x.get("pkg", [])}
     direct = pip_direct()
     behind, absent = pip_behind(direct)

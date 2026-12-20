@@ -59,7 +59,7 @@ de: { docTitle: "Funkleser", buzzer: "Summer", button: "Taster", battery: "Akku"
   f3: "Das Gerät hat kein WLAN", f3a: "Ist die kleine Antenne am XIAO angesteckt?", f3b: "Ohne WLAN öffnet das Gerät ein eigenes Netz. Verbinde dein Handy damit und gib dort dein WLAN ein. Es heißt",
   f4: "Der Leser schläft am Netzteil ein", f4a: "Schalte auf der Seite des Lesers <b>Akku eingebaut</b> aus. In PixxelSpool kannst du den Standby unter <b>Optionen › NFC-Leser</b> auf „nie“ stellen.",
   f5: "Was die Töne bedeuten", s7: "Drei tiefe, steigende Töne", s7d: "Eingeschaltet", s8: "Zwei steigende Töne", s8d: "Mit PixxelSpool verbunden", s5: "Aufsteigende Melodie", s5d: "Gekoppelt", s2: "Ein hoher Ton", s2d: "Rolle gebucht", s3: "Zwei hohe Töne", s3d: "Schau auf PixxelSpool", s4: "Zwei tiefe Töne", s4d: "Fehler oder noch nicht gekoppelt", s6: "Zwei fallende Töne", s6d: "Geht in den Standby",
-  f6: "Kopplung vergessen", f6d: "Halte die BOOT-Taste am Board 10 Sekunden gedrückt.", f6b: "Halte den Taster 10 Sekunden gedrückt.", foot: "Quelltext und Details",
+  f6: "Kopplung vergessen", f6d: "Halte die BOOT-Taste am Board 10 Sekunden gedrückt.", f6b: "Halte den Taster 10 Sekunden gedrückt.", foot: "Quelltext und Details", lic: "Lizenzen",
   // PixxelScale neo
   sBeta: "Die PixxelScale neo ist ganz neu. Bei Teilen, Gehäuse und Firmware kann sich noch etwas ändern. Wenn etwas nicht passt, schreib es mir auf GitHub.",
   nfcIn: "NFC-Modul", nfcIn2: "(im Deckel)", inCap: "Das Gehäuse von vorne, ohne Deckel. Die Kabel haben dieselben Farben wie in Schritt 3, türkis sind die Kabelösen.",
@@ -125,7 +125,7 @@ es: { docTitle: "lector inalámbrico", buzzer: "Zumbador", button: "Pulsador", b
   f2: "No acepta el código (403)", f2a: "Solo vale el código más reciente. Pide uno nuevo en PixxelSpool y cópialo en lugar de escribirlo. Vale 10 minutos.", f3: "El dispositivo no tiene wifi", f3a: "¿Está conectada la pequeña antena del XIAO?", f3b: "Sin wifi, el dispositivo abre su propia red. Conéctate con el móvil e introduce allí tu wifi. Se llama",
   f4: "El lector se duerme con la fuente de alimentación", f4a: "Desactiva <b>Batería instalada</b> en la página del lector. En PixxelSpool puedes poner el reposo en «nunca» en <b>Opciones › Lector NFC</b>.",
   f5: "Qué significan los sonidos", s7: "Tres notas graves ascendentes", s7d: "Encendido", s8: "Dos notas ascendentes", s8d: "Conectado a PixxelSpool", s5: "Melodía ascendente", s5d: "Emparejado", s2: "Un tono agudo", s2d: "Bobina registrada", s3: "Dos tonos agudos", s3d: "Mira PixxelSpool", s4: "Dos tonos graves", s4d: "Error, o aún sin emparejar", s6: "Dos notas descendentes", s6d: "Se va a dormir",
-  f6: "Olvidar el emparejamiento", f6d: "Mantén pulsado el botón BOOT de la placa durante 10 segundos.", f6b: "Mantén pulsado el pulsador durante 10 segundos.", foot: "Código fuente y detalles",
+  f6: "Olvidar el emparejamiento", f6d: "Mantén pulsado el botón BOOT de la placa durante 10 segundos.", f6b: "Mantén pulsado el pulsador durante 10 segundos.", foot: "Código fuente y detalles", lic: "Licencias",
   // PixxelScale neo
   sBeta: "La PixxelScale neo es muy nueva. Aún pueden cambiar detalles de las piezas, la carcasa y el firmware. Si algo no encaja, cuéntamelo en GitHub.",
   nfcIn: "Módulo NFC", nfcIn2: "(en la tapa)", inCap: "La carcasa de frente, sin tapa. Los cables tienen los mismos colores que en el paso 3; en turquesa, las guías para cables.",
@@ -196,7 +196,7 @@ fr: { docTitle: "lecteur sans fil", buzzer: "Buzzer", button: "Bouton", battery:
   f3: "L'appareil n'a pas de Wi-Fi", f3a: "La petite antenne est-elle branchée sur le XIAO ?", f3b: "Sans Wi-Fi, l'appareil ouvre son propre réseau. Connecte-y ton téléphone et saisis-y ton Wi-Fi. Il s'appelle",
   f4: "Le lecteur s'endort sur le chargeur", f4a: "Désactive <b>Batterie installée</b> sur la page du lecteur. Dans PixxelSpool, tu peux régler la veille sur « jamais » sous <b>Options › Lecteur NFC</b>.",
   f5: "Ce que signifient les sons", s7: "Trois sons graves montants", s7d: "Allumé", s8: "Deux sons montants", s8d: "Connecté à PixxelSpool", s5: "Mélodie ascendante", s5d: "Jumelé", s2: "Un son aigu", s2d: "Bobine enregistrée", s3: "Deux sons aigus", s3d: "Regarde PixxelSpool", s4: "Deux sons graves", s4d: "Erreur ou pas encore jumelé", s6: "Deux sons descendants", s6d: "Passe en veille",
-  f6: "Oublier le jumelage", f6d: "Maintiens le bouton BOOT de la carte enfoncé pendant 10 secondes.", f6b: "Maintiens le bouton enfoncé pendant 10 secondes.", foot: "Code source et détails",
+  f6: "Oublier le jumelage", f6d: "Maintiens le bouton BOOT de la carte enfoncé pendant 10 secondes.", f6b: "Maintiens le bouton enfoncé pendant 10 secondes.", foot: "Code source et détails", lic: "Licences",
   // PixxelScale neo
   sBeta: "La PixxelScale neo est toute nouvelle. Des détails des pièces, du boîtier et du firmware peuvent encore changer. Si quelque chose ne va pas, dis-le-moi sur GitHub.",
   nfcIn: "Module NFC", nfcIn2: "(dans le couvercle)", inCap: "Le boîtier de face, sans couvercle. Les fils ont les mêmes couleurs qu'à l'étape 3, les guides de câbles sont en turquoise.",
@@ -267,7 +267,7 @@ nl: { docTitle: "draadloze lezer", buzzer: "Zoemer", button: "Knop", battery: "A
   f3: "Het apparaat heeft geen wifi", f3a: "Zit de kleine antenne op de XIAO?", f3b: "Zonder wifi opent het apparaat een eigen netwerk. Verbind je telefoon ermee en voer daar je wifi in. Het heet",
   f4: "De lezer valt aan de adapter in slaap", f4a: "Zet op de pagina van de lezer <b>Accu ingebouwd</b> uit. In PixxelSpool kun je stand-by onder <b>Opties › NFC-lezer</b> op “nooit” zetten.",
   f5: "Wat de geluiden betekenen", s7: "Drie lage, stijgende tonen", s7d: "Ingeschakeld", s8: "Twee stijgende tonen", s8d: "Verbonden met PixxelSpool", s5: "Oplopende melodie", s5d: "Gekoppeld", s2: "Eén hoge toon", s2d: "Spoel geboekt", s3: "Twee hoge tonen", s3d: "Kijk in PixxelSpool", s4: "Twee lage tonen", s4d: "Fout of nog niet gekoppeld", s6: "Twee dalende tonen", s6d: "Gaat naar stand-by",
-  f6: "Koppeling vergeten", f6d: "Houd de BOOT-knop op het bordje 10 seconden ingedrukt.", f6b: "Houd de knop 10 seconden ingedrukt.", foot: "Broncode en details",
+  f6: "Koppeling vergeten", f6d: "Houd de BOOT-knop op het bordje 10 seconden ingedrukt.", f6b: "Houd de knop 10 seconden ingedrukt.", foot: "Broncode en details", lic: "Licenties",
   // PixxelScale neo
   sBeta: "De PixxelScale neo is gloednieuw. Details van de onderdelen, behuizing en firmware kunnen nog veranderen. Past er iets niet, laat het me weten op GitHub.",
   nfcIn: "NFC-module", nfcIn2: "(in het deksel)", inCap: "De behuizing van voren, zonder deksel. De draden hebben dezelfde kleuren als in stap 3, de kabelogen zijn turquoise.",
