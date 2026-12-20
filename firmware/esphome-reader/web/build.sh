@@ -4,10 +4,12 @@
 #   web/build.sh --serve    build, then serve the page on http://localhost:8138 (Chrome/Edge, Web Serial)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# the version the firmware is built and tested with (the same in .github/workflows/reader-firmware.yml)
+ESPHOME_VERSION=2026.12.1
 # ESPHome: $ESPHOME if set, else an installed "esphome", else run it through uv ("uvx", Python 3.12 has lzma)
 if [ -n "${ESPHOME:-}" ]; then read -r -a ESPHOME_CMD <<< "$ESPHOME"
 elif command -v esphome >/dev/null; then ESPHOME_CMD=(esphome)
-elif command -v uvx >/dev/null; then ESPHOME_CMD=(uvx --python 3.12 esphome)
+elif command -v uvx >/dev/null; then ESPHOME_CMD=(uvx --python 3.12 "esphome==$ESPHOME_VERSION")
 else echo "ESPHome not found: install uv (https://docs.astral.sh/uv/) or ESPHome"; exit 1; fi
 # build files outside the repo: a synced folder (iCloud "Documents") makes "file 2.cpp" copies that break the build
 export ESPHOME_DATA_DIR="${ESPHOME_DATA_DIR:-$HOME/.cache/pixxelspool-esphome}"

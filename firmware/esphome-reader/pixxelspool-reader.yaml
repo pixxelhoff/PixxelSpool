@@ -49,7 +49,9 @@ esphome:
           id(show_state).execute("");
       - if:
           condition:
-            lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
+            lambda: |-
+              uint32_t c = esp_sleep_get_wakeup_causes();     // woken from sleep: something besides "undefined"
+              return c != 0 && c != BIT(ESP_SLEEP_WAKEUP_UNDEFINED);
           then:
             - rtttl.play: "click:d=32,o=7,b=200:c"
           else:

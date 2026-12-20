@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: ESPHome
-        run: pip install esphome==2026.11.1
+        run: pip install esphome==2026.12.1      # keep in step with ESPHOME_VERSION in web/build.sh
       - name: Build firmware and web installer
         run: firmware/esphome-reader/web/build.sh
       - name: Page layout
