@@ -727,7 +727,8 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
         modes = []
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
-            "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p)}
+            "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
+            "skip": _fun_bit(p, 49)}
 
 
 # --- print options and calibration, as Bambu Studio's "Print options" and "Calibration" (DevPrintOptions, Calibration.cpp)

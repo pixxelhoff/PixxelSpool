@@ -4308,5 +4308,17 @@
  "The spool keeps this profile.": "La bobina conserva este perfil.",
  "The printer uses this profile now.": "La impresora usa ahora este perfil.",
  "The printer did not send its flow dynamics profiles": "La impresora no envió sus perfiles de dinámica de flujo",
- "Flow dynamics profiles can be chosen here for printers with one nozzle": "Aquí se pueden elegir perfiles de dinámica de flujo para impresoras con una boquilla"
+ "Flow dynamics profiles can be chosen here for printers with one nozzle": "Aquí se pueden elegir perfiles de dinámica de flujo para impresoras con una boquilla",
+ "Skip objects": "Omitir objetos",
+ "Choose what should not be printed any further. The rest goes on; what is skipped cannot be printed again.": "Elige lo que no debe seguir imprimiéndose. El resto continúa; lo omitido no se puede volver a imprimir.",
+ "Build plate from above": "Placa vista desde arriba",
+ "Skipped": "Omitido",
+ "Skip {0} object": "Omitir {0} objeto",
+ "Skip {0} objects": "Omitir {0} objetos",
+ "The printer skips the objects.": "La impresora omite los objetos.",
+ "Only while a print runs": "Solo mientras se imprime",
+ "This printer cannot skip objects": "Esta impresora no puede omitir objetos",
+ "This print has no objects to skip: it needs at least two, and “Label objects” switched on in the slicer": "Esta impresión no tiene objetos que omitir: necesita al menos dos y «Etiquetar objetos» activado en el laminador",
+ "At least one object has to stay. To stop everything, cancel the print.": "Debe quedar al menos un objeto. Para detenerlo todo, cancela la impresión.",
+ "The print file could not be read": "No se pudo leer el archivo de impresión"
 }

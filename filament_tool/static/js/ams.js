@@ -238,6 +238,62 @@ async function amsSlotMenu(b) {
     toast(L({ reread: "The AMS reads the slot again.", load: "The printer loads the filament.", unload: "The printer unloads the filament.", slot_info: "Sent to the printer." }[act]));
   } catch (err) { toast(tr(err.message)); await loadPrinter(); }   // refused for good: the buttons go away
 }
+// skipping objects of the running print (skipparts.py): tapped on the plate seen from above (each object in the
+// colour of its id: red + green * 256 + blue * 65536) or in the list; what is skipped cannot be printed again
+async function skipDialog(pid) {
+  let d; try { d = await api(`api/printer/objects?printer=${encodeURIComponent(pid)}`); } catch (err) { return toast(tr(err.message)); }
+  const sel = new Set(), nm = (o) => o.name || L("Object {0}", o.id), byId = new Map(d.objects.map((o) => [o.id, o]));
+  const html = `<p>${esc(L("Choose what should not be printed any further. The rest goes on; what is skipped cannot be printed again."))}</p>
+    ${d.pick ? `<div class="skippic"><canvas role="img" aria-label="${esc(L("Build plate from above"))}"></canvas></div>` : ""}
+    <div class="optcard skiplist">${d.objects.map((o) => `<label class="optrow${o.skipped ? " off" : ""}"><span>${esc(nm(o))}${o.skipped ? `<small class="ohint">${esc(L("Skipped"))}</small>` : ""}</span><span class="tgl"><input type="checkbox" role="switch" data-skipobj="${o.id}"${o.skipped ? " checked disabled" : ""}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
+    <p class="sub skipall" hidden>${esc(L("At least one object has to stay. To stop everything, cancel the print."))}</p>`;
+  const okText = (n) => n ? Lp(n, "Skip {0} object", "Skip {0} objects") : L("Skip objects");
+  const p = ask(html, { block: true, html: true, title: L("Skip objects"), ok: okText(0), danger: true, cls: "skipdlg",
+    before: async () => {
+      try { await api("api/printer/skip", { method: "POST", body: { printer: pid, ids: [...sel] } }); return true; }
+      catch (err) { toast(tr(err.message)); return false; } } });
+  const w = [...document.querySelectorAll(".skipdlg")].pop(), ok = w.querySelector("[data-dok]"), cv = w.querySelector(".skippic canvas");
+  let ids = null, src = null;
+  const paint = () => {      // the plate's picture: objects grey, chosen ones in the accent colour, skipped ones faint
+    if (!cv || !src) return;
+    const x = cv.getContext("2d"), img = x.createImageData(src.width, src.height), cs = getComputedStyle(w);
+    const hex = (v) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = v; return c.fillStyle.match(/\w\w/g).map((h) => parseInt(h, 16)); };
+    const [acc, ink] = [hex(cs.getPropertyValue("--accent").trim() || "#3b6fe0"), hex(cs.getPropertyValue("--ink").trim() || "#222")];
+    for (let i = 0; i < ids.length; i++) {
+      const o = byId.get(ids[i]); if (!o) continue;
+      const c = sel.has(o.id) ? acc : ink, a = o.skipped ? 40 : sel.has(o.id) ? 255 : 120;
+      img.data.set([c[0], c[1], c[2], a], i * 4);
+    }
+    x.putImageData(img, 0, 0);
+  };
+  const left = d.objects.filter((o) => !o.skipped).length, all = w.querySelector(".skipall");
+  const sync = () => { ok.disabled = !sel.size || sel.size >= left; all.hidden = sel.size < left; ok.textContent = okText(sel.size); w.querySelectorAll("[data-skipobj]").forEach((c) => { if (!c.disabled) c.checked = sel.has(+c.dataset.skipobj); }); paint(); };
+  const toggle = (id) => { const o = byId.get(id); if (!o || o.skipped) return; sel.has(id) ? sel.delete(id) : sel.add(id); sync(); };
+  w.querySelectorAll("[data-skipobj]").forEach((c) => (c.onchange = () => toggle(+c.dataset.skipobj)));
+  if (cv) {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+      const x = c.getContext("2d"); x.drawImage(im, 0, 0); src = x.getImageData(0, 0, im.width, im.height);
+      ids = new Int32Array(im.width * im.height);
+      for (let i = 0; i < ids.length; i++) { const k = i * 4; ids[i] = src.data[k + 3] > 200 ? src.data[k] + src.data[k + 1] * 256 + src.data[k + 2] * 65536 : 0; }
+      cv.width = im.width; cv.height = im.height; paint();
+    };
+    im.onerror = () => cv.parentElement.remove();
+    im.src = `api/printer/objects/pick?printer=${encodeURIComponent(pid)}`;
+    cv.onclick = (e) => {
+      if (!ids) return;
+      const r = cv.getBoundingClientRect(), px = Math.floor((e.clientX - r.left) / r.width * cv.width), py = Math.floor((e.clientY - r.top) / r.height * cv.height);
+      // the object at the tap, or the nearest one within a few pixels (small parts are hard to hit)
+      for (let rad = 0; rad <= 12; rad += 3) for (let dy = -rad; dy <= rad; dy += 3 || 1) for (let dx = -rad; dx <= rad; dx += 3 || 1) {
+        const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= cv.width || Y >= cv.height) continue;
+        const id = ids[Y * cv.width + X]; if (byId.has(id) && !byId.get(id).skipped) return toggle(id);
+      }
+    };
+  }
+  sync();
+  if (await p) { toast(L("The printer skips the objects.")); loadPrinter(); }
+}
 // flow dynamics of a slot: the printer's profiles for its filament (as Bambu Studio's calibration tab lists them); the
 // spool keeps the one chosen and gets it back when it comes into a slot again (kvalues.py)
 async function kvalDialog(t, busy) {
@@ -286,6 +342,7 @@ async function dryDialog(key) {
 }
 // the printer's control (temperatures, fans, air duct; when it doesn't print also the X/Y axes and the extruder)
 const RACK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M7 5v6l2 3v3M17 5v6l-2 3v3M7 11h0M9 20v-3M15 20v-3"/></svg>', SPEED_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>';
+const SKIP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 4l6 6M20 4l-6 6"/></svg>';
 const CTL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 function openCtl(pid) {
   const p = (printerData?.printers || []).find((x) => x.id === pid), c = p?.ctl; if (!c) return;
@@ -388,8 +445,9 @@ function pprint(p) {
   return `<span class="pctl pjobbtns"><span class="pctlbtns">${b(go, L(go === "pause" ? "Pause" : "Resume"))}${b("stop", L("Cancel print"))}</span></span>`;
 }
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-slotctl], [data-amsdry], [data-pctlmore], [data-pctl], [data-ctlair], [data-ctlext]"); if (!b || b.disabled) return;
+  const b = e.target.closest("[data-slotctl], [data-amsdry], [data-pctlmore], [data-pskip], [data-pctl], [data-ctlair], [data-ctlext]"); if (!b || b.disabled) return;
   e.stopPropagation(); e.preventDefault();
+  if (b.dataset.pskip) return skipDialog(b.dataset.pskip);
   if (b.dataset.slotctl) return amsSlotMenu(b);
   if (b.dataset.amsdry) return dryDialog(b.dataset.amsdry);
   if (b.dataset.pctlmore) return openCtl(b.dataset.pctlmore);

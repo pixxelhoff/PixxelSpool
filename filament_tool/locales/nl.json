@@ -4308,5 +4308,17 @@
  "The spool keeps this profile.": "De spoel houdt dit profiel.",
  "The printer uses this profile now.": "De printer gebruikt nu dit profiel.",
  "The printer did not send its flow dynamics profiles": "De printer heeft zijn flowdynamiekprofielen niet gestuurd",
- "Flow dynamics profiles can be chosen here for printers with one nozzle": "Flowdynamiekprofielen kun je hier kiezen voor printers met één nozzle"
+ "Flow dynamics profiles can be chosen here for printers with one nozzle": "Flowdynamiekprofielen kun je hier kiezen voor printers met één nozzle",
+ "Skip objects": "Objecten overslaan",
+ "Choose what should not be printed any further. The rest goes on; what is skipped cannot be printed again.": "Kies wat niet verder geprint moet worden. De rest gaat door; wat je overslaat, kan niet meer geprint worden.",
+ "Build plate from above": "Printplaat van bovenaf",
+ "Skipped": "Overgeslagen",
+ "Skip {0} object": "{0} object overslaan",
+ "Skip {0} objects": "{0} objecten overslaan",
+ "The printer skips the objects.": "De printer slaat de objecten over.",
+ "Only while a print runs": "Alleen tijdens een print",
+ "This printer cannot skip objects": "Deze printer kan geen objecten overslaan",
+ "This print has no objects to skip: it needs at least two, and “Label objects” switched on in the slicer": "Deze print heeft geen objecten om over te slaan: er zijn er minstens twee nodig, en ‘Objecten labelen’ aan in de slicer",
+ "At least one object has to stay. To stop everything, cancel the print.": "Er moet minstens één object blijven. Om alles te stoppen, breek je de print af.",
+ "The print file could not be read": "Het printbestand kon niet gelezen worden"
 }

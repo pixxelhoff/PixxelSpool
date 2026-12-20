@@ -4308,5 +4308,17 @@
  "The spool keeps this profile.": "Die Spule behält dieses Profil.",
  "The printer uses this profile now.": "Der Drucker nutzt jetzt dieses Profil.",
  "The printer did not send its flow dynamics profiles": "Der Drucker hat seine Profile für die Flussdynamik nicht geschickt",
- "Flow dynamics profiles can be chosen here for printers with one nozzle": "Profile für die Flussdynamik lassen sich hier für Drucker mit einer Düse wählen"
+ "Flow dynamics profiles can be chosen here for printers with one nozzle": "Profile für die Flussdynamik lassen sich hier für Drucker mit einer Düse wählen",
+ "Skip objects": "Objekte überspringen",
+ "Choose what should not be printed any further. The rest goes on; what is skipped cannot be printed again.": "Wähle, was nicht weiter gedruckt werden soll. Der Rest läuft weiter; Übersprungenes lässt sich nicht wieder drucken.",
+ "Build plate from above": "Druckplatte von oben",
+ "Skipped": "Übersprungen",
+ "Skip {0} object": "{0} Objekt überspringen",
+ "Skip {0} objects": "{0} Objekte überspringen",
+ "The printer skips the objects.": "Der Drucker überspringt die Objekte.",
+ "Only while a print runs": "Nur während eines Drucks",
+ "This printer cannot skip objects": "Dieser Drucker kann keine Objekte überspringen",
+ "This print has no objects to skip: it needs at least two, and “Label objects” switched on in the slicer": "Bei diesem Druck lässt sich nichts überspringen: Er braucht mindestens zwei Objekte und im Slicer „Objekte beschriften“",
+ "At least one object has to stay. To stop everything, cancel the print.": "Mindestens ein Objekt muss bleiben. Um alles zu beenden, brich den Druck ab.",
+ "The print file could not be read": "Die Druckdatei ließ sich nicht lesen"
 }

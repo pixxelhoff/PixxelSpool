@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
-from .. import bambu, camera, db, kvalues, live, logic, printqueue, push, settings
+from .. import bambu, camera, db, kvalues, live, logic, printqueue, push, settings, skipparts
 from ..live import broadcast, printer_id, printers
 from ..web import Body, Router
 from . import ams, signin
@@ -307,6 +307,39 @@ def _ksel(t, a: dict) -> dict:
         with db.session() as conn:
             kvalues.remember(conn, sp["id"], next((r for r in k["profiles"] if r["cali_idx"] == int(a["cali_idx"])), None), k["nozzle"])
     return out
+
+
+@router.get("/api/printer/objects")
+def printer_objects(printer: str = ""):
+    """The objects of the running print, to skip some (skipparts.py)."""
+    t = ctl_printer({"printer": printer}, printing=True)
+    try:
+        return skipparts.objects(t)
+    except skipparts.SkipError as e:
+        raise logic.InventoryError(str(e))
+
+
+@router.get("/api/printer/objects/pick")
+def printer_objects_pick(printer: str = ""):
+    """The picture of the plate the objects are picked on (each object in the colour of its id)."""
+    t = ctl_printer({"printer": printer}, printing=True)
+    try:
+        png = skipparts.pick(t)
+    except skipparts.SkipError as e:
+        raise logic.InventoryError(str(e))
+    if not png:
+        return JSONResponse({"error": "No picture"}, status_code=404)
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/printer/skip")
+def printer_skip(payload: dict = Body()):
+    """Skip objects of the running print: {"printer", "ids": [identify_id, ...]}."""
+    t = ctl_printer(payload, printing=True)
+    try:
+        return _ctl_answer(skipparts.skip(t, payload.get("ids")))
+    except skipparts.SkipError as e:
+        raise logic.InventoryError(str(e))
 
 
 @router.get("/api/printer/kvalues")

@@ -4308,5 +4308,17 @@
  "The spool keeps this profile.": "La bobine garde ce profil.",
  "The printer uses this profile now.": "L'imprimante utilise maintenant ce profil.",
  "The printer did not send its flow dynamics profiles": "L'imprimante n'a pas envoyé ses profils de dynamique du débit",
- "Flow dynamics profiles can be chosen here for printers with one nozzle": "Les profils de dynamique du débit se choisissent ici pour les imprimantes à une buse"
+ "Flow dynamics profiles can be chosen here for printers with one nozzle": "Les profils de dynamique du débit se choisissent ici pour les imprimantes à une buse",
+ "Skip objects": "Ignorer des objets",
+ "Choose what should not be printed any further. The rest goes on; what is skipped cannot be printed again.": "Choisis ce qui ne doit plus être imprimé. Le reste continue ; ce qui est ignoré ne peut plus être imprimé.",
+ "Build plate from above": "Plateau vu de dessus",
+ "Skipped": "Ignoré",
+ "Skip {0} object": "Ignorer {0} objet",
+ "Skip {0} objects": "Ignorer {0} objets",
+ "The printer skips the objects.": "L'imprimante ignore les objets.",
+ "Only while a print runs": "Seulement pendant une impression",
+ "This printer cannot skip objects": "Cette imprimante ne peut pas ignorer d'objets",
+ "This print has no objects to skip: it needs at least two, and “Label objects” switched on in the slicer": "Cette impression n'a pas d'objets à ignorer : il en faut au moins deux et « Étiqueter les objets » activé dans le trancheur",
+ "At least one object has to stay. To stop everything, cancel the print.": "Au moins un objet doit rester. Pour tout arrêter, annule l'impression.",
+ "The print file could not be read": "Le fichier d'impression n'a pas pu être lu"
 }
