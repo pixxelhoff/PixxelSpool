@@ -13,9 +13,8 @@ from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (bambu, db, habuttons, hms, insights, jobnames, live, logic, notices, printqueue, push, scales, settings, stats,
-                timelapse,
-                wireless_reader)
+from .. import (amsmatch, bambu, db, habuttons, hms, jobnames, live, logic, notices, printqueue, push, scales, settings,
+                spareparts, stats, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
 from . import ams, control, printfiles, virtualprinter
@@ -156,7 +155,7 @@ _untagged_seen: dict = {}   # printer -> AMS slots holding a spool without a Bam
 
 def _auto_assign(pid: str) -> None:
     view = [t for t in ams.view(pid) if str(t.get("name", "")).startswith("AMS ")]
-    occ = {t["entity"] for t in view if logic._no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read
+    occ = {t["entity"] for t in view if amsmatch.no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read
     before, _untagged_seen[pid] = _untagged_seen.get(pid), occ
     # only a slot that just filled up (not one whose spool was unassigned by hand)
     new = [t for t in view if before is not None and t["entity"] in occ - before and t.get("assignable")]
@@ -166,7 +165,7 @@ def _auto_assign(pid: str) -> None:
     recent_plain.update(spool_id=None)
     try:
         with db.session() as conn:
-            sp = logic.assign_ams(conn, new[0], sid)
+            sp = amsmatch.assign_ams(conn, new[0], sid)
             conn.execute("UPDATE spools SET ams_auto = 1 WHERE id = ?", (sid,))      # shown as "assigned by PixxelSpool"
     except logic.InventoryError:
         return
@@ -237,7 +236,7 @@ def bambu_config_put(payload: dict = Body()):
     except ValueError as e:
         raise logic.InventoryError(str(e))
     if before:
-        insights.printer_renamed(before, bambu.name_of(res["id"]))
+        spareparts.printer_renamed(before, bambu.name_of(res["id"]))
     control.cameras.pop(res["id"], None)
     sync_printers(reload=res["id"])
     virtualprinter.refresh()
@@ -276,7 +275,7 @@ def bambu_config_delete(printer: str = ""):
     sync_printers()
     with db.session() as conn:
         for r in conn.execute("SELECT id FROM spools WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,)).fetchall():
-            logic.taken_out(conn, r["id"])
+            amsmatch.taken_out(conn, r["id"])
         printqueue.ensure(conn)
         conn.execute("UPDATE queue SET printer = NULL WHERE printer = ?", (pid,))
     broadcast({"type": "changed"})
@@ -357,7 +356,7 @@ def _printer_card(pid: str, t) -> dict:
                     names[fid] = r["name"]
             for n in pv["mounted"] + pv["rack"]:        # the color last printed with it, when it is in the catalog: its swatch opens it
                 if n.get("filament_id") and n.get("color"):
-                    n["product"] = next(iter(logic.ams_products(conn, n)), None)
+                    n["product"] = next(iter(amsmatch.ams_products(conn, n)), None)
         for n in pv["mounted"] + pv["rack"]:
             fid = n.get("filament_id") or ""
             n["filament"] = names.get(fid) or bambu.generic_name(fid) or fid

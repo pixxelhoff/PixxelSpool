@@ -16,7 +16,7 @@ import zlib
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from .. import archive, bambu, db, logic
+from .. import archive, bambu, db, logic, queries
 from ..live import printers
 from ..web import Body, Router
 from . import ams, machines
@@ -191,7 +191,7 @@ async def threemf_job_start(request: Request):
 def fit_check(payload: dict = Body()):
     """#167: do these Bambu Lab lines suit the printer? With "printer"/"nozzles" (from a 3MF file) against those,
     else against the connected printers: a line is only reported when it suits none of them. Returns {line: issues}."""
-    info = logic.line_info().get("lines") or {}
+    info = queries.line_info().get("lines") or {}
     lines = [x for x in (payload.get("lines") or []) if isinstance(x, str)][:100]
     if payload.get("printer") or payload.get("nozzles"):
         model = re.sub(r"^Bambu Lab\s+", "", str(payload.get("printer") or "")).strip()

@@ -6,7 +6,7 @@ import logging
 import sqlite3
 from typing import Optional
 
-from .. import db, logic
+from .. import db, logic, scanning
 from ..live import broadcast
 from ..web import Body, Router
 from . import scans
@@ -70,7 +70,7 @@ def _audit_seeds(conn: sqlite3.Connection, tag: dict) -> list:
 
 def _audit_apply(conn: sqlite3.Connection, spool_id: int, tag: dict):
     """Link the tag to that spool (as a normal scan would do, only with the right spool)."""
-    logic._apply_tag(conn, spool_id, tag)
+    scanning.apply_tag(conn, spool_id, tag)
     logic.log(conn, spool_id, "linked", f"Tag {tag['tray_uid'][:8]}")
     return conn.execute(logic.SPOOL_SELECT + " WHERE s.id = ?", (spool_id,)).fetchone()
 

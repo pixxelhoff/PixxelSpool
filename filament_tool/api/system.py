@@ -13,8 +13,8 @@ from datetime import date
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
-from .. import (archive, auth, bambu, brands, db, host, live, logic, logs, news, notices, remote, settings, stats, updater,
-                wireless_reader)
+from .. import (archive, auth, bambu, brands, db, host, live, logic, logs, news, notices, queries, remote, settings, shelves,
+                stats, updater, wireless_reader)
 from ..live import MOCK, broadcast, printers
 from ..web import Body, Router
 from . import ams, pages, signin, virtualprinter
@@ -25,7 +25,7 @@ router = Router()
 @router.get("/api/overview")
 def overview():
     with db.session() as conn:
-        data = logic.overview(conn)
+        data = queries.overview(conn)
         data["prints_today"] = conn.execute("SELECT COUNT(*) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()[0]
         # #173: filament used today (finished prints) and spools in storage untouched for half a year, for the "Today" bar
         g, c = conn.execute("SELECT SUM(grams), SUM(cost) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()
@@ -206,7 +206,7 @@ def api_logs_download():
 @router.get("/api/events/recent")
 def recent():
     with db.session() as conn:
-        return logic.recent_events(conn)
+        return queries.recent_events(conn)
 
 
 @router.post("/api/system")
@@ -247,7 +247,7 @@ def get_settings():
 @router.put("/api/settings")
 def put_settings(payload: dict = Body()):
     old = settings.load()
-    # written by their own functions only, which check them (insights.record_order, save_part …)
+    # written by their own functions only, which check them (orderbook.record_order, save_part …)
     payload = {k: v for k, v in payload.items() if k not in ("orders", "parts", "suppliers", "claims", "credits_checked", "credits_used_before")}
     # bool(): settings.save stores bool(value), so 1 or "yes" switch it on as well
     if bool(payload.get("lan_control")) and not old.get("lan_control") and signin.password_needed() and not auth.enabled():
@@ -272,7 +272,7 @@ def put_settings(payload: dict = Body()):
     freed = 0
     if bool(cur.get("ams_frees")) != bool(old.get("ams_frees")):
         with db.session() as conn:
-            freed = logic.ams_frees_switched(conn, bool(cur.get("ams_frees")))
+            freed = shelves.ams_frees_switched(conn, bool(cur.get("ams_frees")))
     if any(cur.get(k) != old.get(k) for k in ("archive_gb", "archive_backup")):
         threading.Thread(target=archive.settle, daemon=True, name="print-archive").start()
     if cur.get("log_detail") != old.get("log_detail"):

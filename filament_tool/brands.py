@@ -57,7 +57,7 @@ def _price(v) -> Optional[float]:
 
 def _look_val(v) -> Optional[str]:
     """The look of an other-brand line or color: one of the tidy-up looks, "plain" (none), or None (from the name / the line)."""
-    from .logic import TIDY_GROUPS
+    from .tidying import TIDY_GROUPS
     return v if v in TIDY_GROUPS or v == "plain" else None
 
 

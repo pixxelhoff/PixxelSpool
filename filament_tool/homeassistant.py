@@ -189,7 +189,7 @@ def settled(spool_id: int, old, new):
 def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     """Mark spools found in this printer's AMS as in use, and spools that left it as 'to be put back' (removed).
     label: printer name for the history ("H2C · AMS 1 Slot 3"), empty with a single printer."""
-    from .logic import _no_tag_tray
+    from . import actions, amsmatch, logic
     seen, changed, removed = set(), [], []
     for t in trays:
         if not t["tray_uuid"]:
@@ -204,8 +204,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             # spool that was out of the AMS and comes back with filament on it was marked by mistake
             if sp["empty_ams"] or (remain or 0) <= EMPTY_BACK_PCT:
                 continue
-            from .logic import _unempty, get_spool
-            _unempty(conn, get_spool(conn, sp["id"]))
+            actions.unempty(conn, logic.get_spool(conn, sp["id"]))
             conn.execute("UPDATE spools SET weighed = 0 WHERE id = ?", (sp["id"],))     # what it weighed before is over
             sp = {**sp, "weighed": 0}
         seen.add(sp["id"])
@@ -232,7 +231,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             "updated_at = datetime('now','localtime') WHERE id = ?",
             (t["name"], printer_id, remain, measures, sp["id"]))
         if not sp["ams_slot"]:
-            from .logic import ams_free_slot
+            from .shelves import ams_free_slot
             conn.execute("UPDATE spools SET dryer_until = NULL WHERE id = ?", (sp["id"],))    # no longer in the dryer
             ams_free_slot(conn, sp["id"])
     tags = {t["tray_uuid"] for t in trays if t["tray_uuid"]}
@@ -240,7 +239,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     for sp in conn.execute("SELECT id, tray_uid, empty_ams FROM spools WHERE status = 'empty' AND empty_ams IS NOT NULL "
                            "AND (printer_id = ? OR printer_id IS NULL)", (printer_id,)).fetchall():
         t = slots.get(sp["empty_ams"]) or {}
-        if sp["tray_uid"] not in tags and not (_no_tag_tray(t) and (not sp["tray_uid"] or sp["tray_uid"].startswith("NFC-"))):
+        if sp["tray_uid"] not in tags and not (amsmatch.no_tag_tray(t) and (not sp["tray_uid"] or sp["tray_uid"].startswith("NFC-"))):
             conn.execute("UPDATE spools SET empty_ams = NULL WHERE id = ?", (sp["id"],))      # the bare spool was taken out
     # spools assigned by hand (no Bambu tag): they stay while their slot holds a spool without a tag
     by_name = {t["name"]: t for t in trays}
@@ -253,7 +252,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
         if t.get("tray_uuid"):
             # refilled during a print and guessed: the AMS has now read the chip of another spool. The guessed one
             # goes back to where it was (no "put back" reminder), the read one counts
-            from .logic import unbind_back
+            from .amsmatch import unbind_back
             unbind_back(conn, sp["id"])
             conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'from_ams', 'corrected: the AMS read another spool')", (sp["id"],))
             # DRU-3: an automatic assignment taken back: its "assigned to" note in the bell goes, too
@@ -261,7 +260,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             conn.execute("DELETE FROM notices WHERE kind = 'newspool' AND key LIKE ? AND read = 0", (f"autoassign:{sp['id']}:%",))
             changed.append(sp["id"])
             continue
-        if t and _no_tag_tray(t) and sp["status"] != "empty":
+        if t and amsmatch.no_tag_tray(t) and sp["status"] != "empty":
             seen.add(sp["id"])
     for sp in conn.execute("SELECT id FROM spools WHERE ams_slot IS NOT NULL AND (printer_id = ? OR printer_id IS NULL)",
                            (printer_id,)).fetchall():
@@ -269,7 +268,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             changed.append(sp["id"])
             removed.append(sp["id"])
             _zero.pop(sp["id"], None)         # back in later, the waiting time for a 0 % starts anew
-            from .logic import taken_out
+            from .amsmatch import taken_out
             taken_out(conn, sp["id"])
     return {"matched": len(seen), "changed": changed, "removed": removed}
 

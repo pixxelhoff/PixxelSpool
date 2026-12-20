@@ -5,7 +5,7 @@ import json
 
 from starlette.exceptions import HTTPException
 
-from .. import db, logic, settings
+from .. import db, logic, settings, shelves, tidying
 from ..live import broadcast
 from ..web import Body, Router
 from . import audit
@@ -16,7 +16,7 @@ router = Router()
 @router.get("/api/reorg")
 def reorg(mode: str = "zones"):
     with db.session() as conn:
-        return logic.sort_plan(conn) if mode == "sort" else logic.reorg_plan(conn)
+        return tidying.sort_plan(conn) if mode == "sort" else tidying.reorg_plan(conn)
 
 
 @router.get("/api/tidy")
@@ -32,22 +32,22 @@ def tidy(cab: str = "", keep: int = 0, reserve: int = 0, by: str = "", groups: s
         pins = {int(k): str(v) for k, v in (json.loads(pin) if pin else {}).items()}
     except (ValueError, AttributeError):
         raise HTTPException(400, "Invalid pin")
-    how = {"by": by or "line", "groups": [g for g in groups.split(",") if g in logic.TIDY_GROUPS], "gap": max(0, min(9, gap)),
+    how = {"by": by or "line", "groups": [g for g in groups.split(",") if g in tidying.TIDY_GROUPS], "gap": max(0, min(9, gap)),
            "rows": None if rows == "" else rows == "1", "hue": None if hue == "" else hue == "1", "pin": pins,
            "hold": [int(x) for x in hold.split(",") if x.strip().isdigit()], "orders": bool(orders),
            "only": [int(x) for x in only.split(",") if x.strip().isdigit()],
            "prefer": [int(x) for x in prefer.split(",") if x.strip().isdigit()], "asis": bool(asis)}
     with db.session() as conn:
-        return logic.gaps_plan(conn, how) if gaps else logic.tidy_plan(conn, cab, bool(keep), bool(reserve), how)
+        return tidying.gaps_plan(conn, how) if gaps else tidying.tidy_plan(conn, cab, bool(keep), bool(reserve), how)
 
 
 @router.get("/api/tidy/way")
 def tidy_way(by: str = "", groups: str = "", hue: str = ""):
     """The order the storage has now (by, groups, hue), for ordering anew in that same way; by/groups/hue: the way set
     for tidying up, first when equal."""
-    own = {"by": by, "groups": [g for g in groups.split(",") if g in logic.TIDY_GROUPS], "hue": None if hue == "" else hue == "1"}
+    own = {"by": by, "groups": [g for g in groups.split(",") if g in tidying.TIDY_GROUPS], "hue": None if hue == "" else hue == "1"}
     with db.session() as conn:
-        w = logic.storage_way(conn, own if by in ("line", "color", "mix") else None)
+        w = tidying.storage_way(conn, own if by in ("line", "color", "mix") else None)
     return {"by": w["by"], "groups": list(w.get("groups") or []), "hue": w.get("hue")}
 
 
@@ -62,7 +62,7 @@ def tidy_back(payload: dict = Body()):
     except (TypeError, ValueError):
         raise HTTPException(400, "Invalid target")
     with db.session() as conn:
-        return {"steps": logic.tidy_steps(conn, target)[0]}
+        return {"steps": tidying.tidy_steps(conn, target)[0]}
 
 
 @router.post("/api/slots/lock")
@@ -72,7 +72,7 @@ def slots_lock(payload: dict = Body()):
     if not isinstance(ids, list) or not ids or len(ids) > 2000 or what not in ("color", "line", None):
         raise logic.InventoryError("Invalid request")
     with db.session() as conn:
-        n = logic.lock_slots(conn, [str(x) for x in ids], what)
+        n = shelves.lock_slots(conn, [str(x) for x in ids], what)
     broadcast({"type": "changed"})
     return {"ok": True, "count": n}
 
@@ -86,7 +86,7 @@ def slots_keep(payload: dict = Body()):
         if not isinstance(gone, list) or len(gone) > 2000:
             raise logic.InventoryError("Invalid request")
         with db.session() as conn:
-            n = logic.unkeep(conn, [str(x) for x in gone])
+            n = shelves.unkeep(conn, [str(x) for x in gone])
         broadcast({"type": "changed"})
         return {"ok": True, "count": n}
     raw = payload.get("slots")
@@ -97,7 +97,7 @@ def slots_keep(payload: dict = Body()):
     except (TypeError, ValueError):
         raise logic.InventoryError("Invalid request")
     with db.session() as conn:
-        n = logic.keep_ordered(conn, slots)
+        n = shelves.keep_ordered(conn, slots)
     broadcast({"type": "changed"})
     return {"ok": True, "count": n}
 

@@ -62,7 +62,8 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
     an AMS lite and those that were weighed (their weight counts, not the AMS). ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
     print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
     AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction."""
-    from .logic import get_spool, use_grams
+    from .amsmatch import use_grams
+    from .logic import get_spool
     ts = ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for d in detail:
         if not d.get("spool_id") or (d.get("grams") or 0) <= 0:

@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, db, host, insights, logic, offsite, settings, stats, zips
+from .. import auth, bambu, creditbook, db, host, insights, logic, offsite, queries, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -58,11 +58,11 @@ def offsite_run():
 
 @router.post("/api/reset")
 def reset(payload: dict = Body()):
-    if payload.get("confirm") != logic.RESET_WORD:
-        raise logic.InventoryError(f"Please type {logic.RESET_WORD} to confirm")
+    if payload.get("confirm") != scanning.RESET_WORD:
+        raise logic.InventoryError(f"Please type {scanning.RESET_WORD} to confirm")
     backup = db.backup("before-reset")
     with db.session() as conn:
-        n = logic.reset_storage(conn)
+        n = scanning.reset_storage(conn)
     broadcast({"type": "changed"})
     return {"removed": n, "backup": backup.name}
 
@@ -71,8 +71,8 @@ def reset(payload: dict = Body()):
 def factory_reset(payload: dict = Body()):
     """Reset PixxelSpool to a new installation: the data files are deleted on the next start (db._factory_reset).
     No backup is made; the interface recommends downloading one first."""
-    if payload.get("confirm") != logic.RESET_WORD:
-        raise logic.InventoryError(f"Please type {logic.RESET_WORD} to confirm")
+    if payload.get("confirm") != scanning.RESET_WORD:
+        raise logic.InventoryError(f"Please type {scanning.RESET_WORD} to confirm")
     db.RESET_MARKER.write_text("reset requested\n", encoding="utf-8")
     if host.can_restart():
         threading.Timer(1.0, host.restart, kwargs={"must": True}).start()
@@ -291,7 +291,7 @@ def _check_restored() -> None:
     """What the pages ask for first has to work with the restored data: numbers JSON does not know, or text where a
     number belongs, would leave the app empty. Raises when it does not."""
     with db.session() as conn:
-        for part in (logic.overview(conn), stats.overview(conn), insights.budget_month(), insights.credits_view(conn)):
+        for part in (queries.overview(conn), stats.overview(conn), insights.budget_month(), creditbook.credits_view(conn)):
             to_json(part)
 
 

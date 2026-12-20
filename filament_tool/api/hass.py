@@ -11,7 +11,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import auth, bambu, db, habuttons, halink, insights, live, logic, notices, settings
+from .. import auth, bambu, db, habuttons, halink, insights, live, logic, notices, queries, settings
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -171,7 +171,7 @@ def ha_state(request: Request):
     q = queue.view()
     with db.session() as conn:
         shop = insights.all_insights(conn)["shopping"]
-        gone = [r for r in logic.used_up(conn, 10) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
+        gone = [r for r in queries.used_up(conn, 10) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
     nm = lambda p: " ".join(x for x in (p.get("line"), (p.get("name_de") if lang == "de" else p.get("name_en")) or p.get("color_name")) if x)
     col = lambda p: {"name": nm(p), "hex": p.get("hex"), "product": p.get("product_id") or p.get("id")}      # "low" lists spools, the others colors
     buy = [{**col(p), "why": "below_min"} for p in shop.get("below_min") or []] \

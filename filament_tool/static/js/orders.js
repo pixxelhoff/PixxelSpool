@@ -172,7 +172,7 @@ function bulkHint(list) {
 // Shipping and credits are shared out by price; the result is filled in when the new spools are scanned.
 // ed: "Edit order" in the same window: {order, lines (its colors, api/orders/…/lines), balance (credits now)}. The colors
 // of the order are ticked, those on the shopping list below them can be added; unticked ones go back on the list.
-// the credits an order added to the balance (insights._added): none for one imported as a past order
+// the credits an order added to the balance (creditbook.added_credits): none for one imported as a past order
 const credAdded = (o) => o.credits_booked === false ? 0 : o.credits_added != null ? +o.credits_added : o.imported && !o.credits_due ? 0 : +o.credits_earned || 0;
 // the credits balance after changing an order to used/earned; have: what there is for it without the order
 function credAfter(o, balance, used, earned) {

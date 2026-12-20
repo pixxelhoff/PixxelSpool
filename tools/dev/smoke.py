@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8135"
 SHOTS = Path(".devdata/shots")
 SHOTS.mkdir(parents=True, exist_ok=True)
-VIEWS = ["storage", "printerview", "catalog", "statsview", "tools"]   # ids as used by showView() in app.js
+VIEWS = ["storage", "printerview", "catalog", "statsview", "tools"]   # ids as used by showView() in static/js
 
 with sync_playwright() as p:
     browser = p.chromium.launch()

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .. import bambu, db, jobnames, live, logic, notices, settings, stats, wireless_reader
+from .. import amsmatch, bambu, db, jobnames, live, logic, notices, queries, settings, stats, wireless_reader
 from ..live import broadcast, printer_label, printers
 from ..web import Body, Router
 from . import control, machines, spools
@@ -52,7 +52,7 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
     """Filament that does not suit the nozzle or the printer (data per Bambu Lab line, bambu_linien.json): 0.2 mm
     nozzle, stainless steel nozzle, no enclosure, AMS lite, AMS at all, only the AMS HT. One entry per slot with its
     problems; "no" = not suitable, "norec" = not recommended."""
-    info = (logic.line_info().get("lines") or {})
+    info = (queries.line_info().get("lines") or {})
     t = printers.get(pid)
     if not t:
         return []
@@ -196,7 +196,7 @@ def job_view(pid: str) -> Optional[dict]:
 
 
 def _ams_match(conn, tray: dict) -> Optional[dict]:
-    prods = logic.ams_products(conn, tray)
+    prods = amsmatch.ams_products(conn, tray)
     if not prods:
         return None
     p = conn.execute("SELECT p.id, p.color_name, p.name_en, p.name_de, p.bambu_no, l.name AS line FROM products p "
@@ -231,7 +231,7 @@ def view(only: str = "") -> list:
                         extra = {"match": _ams_match(conn, tr),     # DRU-9: "Not now" on any device, also over a restart
                                  "skipped": conn.execute("SELECT 1 FROM notices WHERE key = ?",
                                                          (f"newspool-skip:{tr['tray_uuid']}",)).fetchone() is not None}
-                elif logic._no_tag_tray(tr):   # no Bambu tag: a spool assigned by hand?
+                elif amsmatch.no_tag_tray(tr):   # no Bambu tag: a spool assigned by hand?
                     r = conn.execute(logic.SPOOL_SELECT + " WHERE s.ams_bound = 1 AND s.ams_slot = ? AND s.printer_id = ? "
                                      "AND s.status != 'empty'", (tr["name"], pid)).fetchone()
                     sp = dict(r) if r else None
@@ -260,7 +260,7 @@ def ams_adopt(payload: dict = Body()):
     pid = payload.get("product_id")
     with db.session() as conn:
         fo = payload.get("from_order")      # the answer to "did it come with your order?", missing when no order is open
-        sp = logic.adopt_ams(conn, tray, int(pid) if pid else None, fo if isinstance(fo, bool) else None, spools.order_arg(payload))
+        sp = amsmatch.adopt_ams(conn, tray, int(pid) if pid else None, fo if isinstance(fo, bool) else None, spools.order_arg(payload))
     broadcast({"type": "changed"})
     return sp
 
@@ -287,7 +287,7 @@ def ams_assign_list(entity: str, printer: str = ""):
     pid = tray.get("printer") or "p1"
     printing = machines.direct(pid) and ((printers[pid].state.get("job") or {}).get("state") or "") in machines.ACTIVE_JOB
     with db.session() as conn:
-        return {"tray": tray, "printing": bool(printing), "spools": logic.assign_candidates(conn, tray, refill=bool(printing))}
+        return {"tray": tray, "printing": bool(printing), "spools": amsmatch.assign_candidates(conn, tray, refill=bool(printing))}
 
 
 @router.post("/api/ams/assign")
@@ -297,7 +297,7 @@ def ams_assign(payload: dict = Body()):
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
     with db.session() as conn:
-        sp = logic.assign_ams(conn, tray, int(payload.get("spool_id") or 0))
+        sp = amsmatch.assign_ams(conn, tray, int(payload.get("spool_id") or 0))
     broadcast({"type": "changed"})
     control.send_slot(tray)
     return sp
@@ -306,7 +306,7 @@ def ams_assign(payload: dict = Body()):
 @router.post("/api/spools/{spool_id}/unassign")
 def ams_unassign(spool_id: int):
     with db.session() as conn:
-        sp = logic.unassign_ams(conn, spool_id)
+        sp = amsmatch.unassign_ams(conn, spool_id)
     broadcast({"type": "changed"})
     return {"spool": sp}
 
@@ -318,4 +318,4 @@ def ams_candidates(entity: str, printer: str = ""):
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
     with db.session() as conn:
-        return {"tray": tray, "candidates": logic.ams_candidates(conn, tray)}
+        return {"tray": tray, "candidates": amsmatch.ams_candidates(conn, tray)}

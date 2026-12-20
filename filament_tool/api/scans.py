@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse
 
-from .. import db, live, logic, settings
+from .. import db, live, logic, scanning, settings, tidying
 from ..live import MOCK, broadcast
 from ..web import Body, Router
 from . import audit, machines
@@ -52,7 +52,7 @@ def batch_load() -> None:
     if not (isinstance(data, dict) and data.get("active")):
         return
     with db.session() as conn:      # read again: the storage may have changed since
-        items = [logic.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
+        items = [scanning.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
     batch.update(active=True, tags=tags, items=items)
 
 
@@ -71,11 +71,11 @@ def _plain_scan(tag: dict) -> None:
         link_next.update(spool_id=None, until=0.0)
         if sid is not None:
             try:
-                result = {"kind": "linked", "tag": None, "spool": logic.link_plain(conn, sid, tag)}
+                result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, sid, tag)}
             except logic.InventoryError as e:
-                result = {**logic.plain_scan(conn, tag), "msg": str(e)}
+                result = {**scanning.plain_scan(conn, tag), "msg": str(e)}
         else:
-            result = logic.plain_scan(conn, tag)
+            result = scanning.plain_scan(conn, tag)
     last_scan = result
     if result["kind"] in ("known", "linked") and result.get("spool"):
         machines.recent_plain.update(spool_id=result["spool"]["id"], at=time.time())
@@ -103,11 +103,11 @@ def on_tag(tag: dict) -> None:
                     broadcast({"type": "batch", "dup": True, **_batch_state()})
                     return
                 with db.session() as conn:
-                    preview = logic.batch_preview(conn, tag, batch["tags"])
+                    preview = scanning.batch_preview(conn, tag, batch["tags"])
                 batch_set(tags=batch["tags"] + [tag], items=batch["items"] + [preview])
                 return
     with db.session(write=True) as conn:
-        result = logic.handle_scan(conn, tag, ask_order=True)
+        result = scanning.handle_scan(conn, tag, ask_order=True)
     last_scan = result
     broadcast({"type": "scan", "result": result})
 
@@ -152,7 +152,7 @@ def batch_remove(payload: dict = Body()):
     with batch_lock:
         tags = [t for t in batch["tags"] if t.get("tray_uid") != uid]
         with db.session() as conn:      # the ones after it may read differently now (a further spool of its color)
-            items = [logic.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
+            items = [scanning.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
         batch_set(tags=tags, items=items)
     return _batch_state()
 
@@ -167,8 +167,8 @@ def batch_finish(payload: dict = Body({})):
     db.backup("before-batch")
     with batch_lock:       # a scan meanwhile waits, then counts as a scan of its own (not dropped with the list)
         with db.session() as conn:
-            reserve = reserve and logic.has_reserve(conn)
-            result = logic.batch_commit(conn, batch["tags"], reserve, bool((payload or {}).get("from_order")), restore)
+            reserve = reserve and tidying.has_reserve(conn)
+            result = scanning.batch_commit(conn, batch["tags"], reserve, bool((payload or {}).get("from_order")), restore)
         batch_set(active=False, tags=[], items=[])
         try:
             BATCH_UNDO.write_text(json.dumps([x for x in result if x["action"] in ("new", "linked", "restored")],
@@ -190,7 +190,7 @@ def batch_discard():
             return {"ok": False}
         db.backup("before-batch-discard", series=False)
         with db.session() as conn:
-            out = logic.batch_discard(conn, items if isinstance(items, list) else [])
+            out = scanning.batch_discard(conn, items if isinstance(items, list) else [])
         BATCH_UNDO.unlink(missing_ok=True)
     broadcast({"type": "changed"})
     return {"ok": True, **out}

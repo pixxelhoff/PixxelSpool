@@ -10,7 +10,7 @@ import zipfile
 
 from starlette.responses import JSONResponse, Response
 
-from .. import db, insights, logic, settings
+from .. import creditbook, db, logic, orderbook, settings
 from ..web import Router
 
 router = Router()
@@ -60,13 +60,13 @@ def orders_export(year: str):
             name = files.get(key(o), "") if inv else ""
             items = [f"{i.get('qty')}× {i.get('name')}" if int(i.get("qty") or 1) > 1 else str(i.get("name")) for i in o.get("items") or []]
             if o.get("name") and (o.get("kind") in ("other", "shop")):
-                items += [f"{g.get('qty')}× {g.get('name')}" if int(g.get("qty") or 1) > 1 else str(g.get("name")) for g in insights.goods_of(o)] \
+                items += [f"{g.get('qty')}× {g.get('name')}" if int(g.get("qty") or 1) > 1 else str(g.get("name")) for g in orderbook.goods_of(o)] \
                     if isinstance(o.get("goods_lines"), list) and o["goods_lines"] else [o["name"]]
             kind = {"other": "other", "shop": "other shop"}.get(o.get("kind") or "", "filament")
             used = int(o.get("credits_used") or 0)
             w.writerow([str(o.get("date") or "")[:10], txt(shop), kind, txt(o.get("shop_no") or ""), txt(inv.get("no") or ""),
                         txt(", ".join(items)), sum(int(i.get("qty") or 0) for i in o.get("items") or []),
-                        num(o.get("subtotal")), num(o.get("shipping") or 0), used, num(used / insights.CREDITS_PER_UNIT),
+                        num(o.get("subtotal")), num(o.get("shipping") or 0), used, num(used / creditbook.CREDITS_PER_UNIT),
                         num(o.get("gift") or 0), num(o.get("total")), int(o.get("credits_earned") or 0), txt(name)])
         z.writestr(f"orders-{year}.csv", "\ufeff" + out.getvalue())
     return Response(buf.getvalue(), media_type="application/zip",

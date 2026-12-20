@@ -13,7 +13,7 @@ import time
 from datetime import date, datetime
 from typing import Callable, Optional
 
-from . import bambu, db, insights, push, settings
+from . import bambu, db, drying, insights, logic, push, settings, shoplist, spareparts
 
 log = logging.getLogger(__name__)
 
@@ -866,7 +866,7 @@ class Watcher(threading.Thread):
                 "SELECT s.id, MAX(e.ts) AS since FROM spools s JOIN events e ON e.spool_id = s.id AND e.action = 'from_ams' "
                 "WHERE s.needs_return = 1 AND s.ams_slot IS NULL GROUP BY s.id "
                 "HAVING MAX(e.ts) < datetime('now', 'localtime', ?)", (f"-{mins} minutes",))]
-            sps = {r["id"]: dict(conn.execute(insights.SPOOL_SELECT + " WHERE s.id = ?", (r["id"],)).fetchone()) for r in rows}
+            sps = {r["id"]: dict(conn.execute(logic.SPOOL_SELECT + " WHERE s.id = ?", (r["id"],)).fetchone()) for r in rows}
         for r in rows:
             sp = sps[r["id"]]
             new |= add("removed", f"ret:{sp['id']}:{r['since']}", "Not put back yet: {0} belongs on slot {1}",
@@ -1008,12 +1008,11 @@ class Watcher(threading.Thread):
 
     # spare parts: below their minimum, or one mounted longer (in print hours) than it should last
     def _parts(self) -> bool:
-        from . import insights
         if not MORNING <= datetime.now().hour < EVENING:
             return False
         new = False
         with db.session() as conn:
-            parts = insights.parts_view(conn)
+            parts = spareparts.parts_view(conn)
             for p in parts:         # in stock again: the next time it runs low is news again
                 if not p["low"]:
                     conn.execute("DELETE FROM notices WHERE kind = 'parts' AND key LIKE ?", (f"parts:{p['id']}:%",))
@@ -1029,7 +1028,6 @@ class Watcher(threading.Thread):
 
     # the monthly budget for orders: a notice at 90 % and once it is used up (each once a month)
     def _budget(self) -> bool:
-        from . import insights
         st = settings.load()
         b = insights.budget_month(st)
         if b["budget"] <= 0 or b["spent"] < b["budget"] * 0.9:
@@ -1044,7 +1042,7 @@ class Watcher(threading.Thread):
     # F: the time in the dryer is over
     def _dryer(self) -> bool:
         with db.session() as conn:
-            done = insights.dryer_done(conn)
+            done = drying.dryer_done(conn)
         new = False
         for sp in done:
             new |= add("dry", f"dryerdone:{sp['id']}:{sp['dryer_until']}", "Drying finished: {0}", [_spool_name(sp)], "ok", f"spool:{sp['id']}",
@@ -1055,8 +1053,8 @@ class Watcher(threading.Thread):
     def _stock(self) -> bool:
         st = settings.load()
         with db.session() as conn:
-            low = insights.shopping(conn, st)["low"]
-            dry = insights.drying(conn, st)
+            low = shoplist.shopping(conn, st)["low"]
+            dry = drying.drying(conn, st)
         new = False
         # E: check the desiccant of cans and boxes every x weeks (only in the bell and under Today, never as push)
         for c in st.get("containers") or []:

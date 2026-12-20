@@ -115,9 +115,9 @@ DEFAULTS = {
     "theme": "",              # look on every device: system | light | dark ("" = not chosen yet: each device keeps its own)
     "accent": "",             # accent color "#rrggbb" ("" = not chosen yet)
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
-    "parts": [],              # spare parts and accessories in stock (insights.save_part): qty, minimum, mounted on a printer
-    "claims": [],             # complaints about orders (insights.save_claim): reason, ticket, status
-    "suppliers": None,        # shops bought from (insights.save_supplier); None = not set up yet: made from the shops typed so far
+    "parts": [],              # spare parts and accessories in stock (spareparts.save_part): qty, minimum, mounted on a printer
+    "claims": [],             # complaints about orders (claims.save_claim): reason, ticket, status
+    "suppliers": None,        # shops bought from (suppliers.save_supplier); None = not set up yet: made from the shops typed so far
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
@@ -951,12 +951,12 @@ def save(patch: dict) -> dict:
             cur["shop_prices"] = patch["shop_prices"][:16]
         if isinstance(patch.get("shop_list"), list):
             cur["shop_list"] = _clean_shop_list(patch["shop_list"])
-        # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
-        if isinstance(patch.get("suppliers"), list):  # written by insights.save_supplier / record_shop
+        # #64: recorded shop orders (written by orderbook.record_order) and the Bambu Lab credits balance
+        if isinstance(patch.get("suppliers"), list):  # written by suppliers.save_supplier / record_shop
             cur["suppliers"] = [dict(c) for c in patch["suppliers"] if isinstance(c, dict)][:500]
-        if isinstance(patch.get("parts"), list):      # written by insights.save_part / mount_part
+        if isinstance(patch.get("parts"), list):      # written by spareparts.save_part / mount_part
             cur["parts"] = [dict(c) for c in patch["parts"] if isinstance(c, dict)][:1000]
-        if isinstance(patch.get("claims"), list):     # written by insights.save_claim
+        if isinstance(patch.get("claims"), list):     # written by claims.save_claim
             cur["claims"] = [dict(c) for c in patch["claims"] if isinstance(c, dict)][:1000]
         if isinstance(patch.get("orders"), list):
             cur["orders"] = [_clean_order(o) for o in patch["orders"] if isinstance(o, dict)][-10000:]     # never drop a recorded purchase

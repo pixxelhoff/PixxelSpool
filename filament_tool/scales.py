@@ -18,7 +18,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import brands, db, logic, settings, wireless_reader
+from . import amsmatch, brands, db, logic, settings, wireless_reader
 
 log = logging.getLogger("scale")
 QUIET_S = 15 * 60       # weighed again within this time: no new history entry and no note (only the rest changes)
@@ -58,7 +58,7 @@ def _release(conn, at: dict, keep: Optional[int] = None) -> list:
     gone = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE ams_slot = ? AND printer_id = ? AND status != 'empty'",
                                           (at["slot"], at["printer"])) if r["id"] != keep]
     for sid in gone:
-        logic.taken_out(conn, sid)
+        amsmatch.taken_out(conn, sid)
     return gone
 
 
@@ -75,8 +75,8 @@ def _seat_spool(conn, at: dict, sid: int) -> bool:
         return False
     _release(conn, at, keep=sid)
     if sp["ams_slot"]:          # came straight from an AMS slot or another holder
-        logic.taken_out(conn, sid)
-    logic.assign_ams(conn, _seat(at), sid)
+        amsmatch.taken_out(conn, sid)
+    amsmatch.assign_ams(conn, _seat(at), sid)
     return True
 
 
@@ -268,7 +268,7 @@ def _taken_off(r: dict) -> None:
     if at and on and on["spool"]:
         with db.session(write=True) as conn:
             if _seated(conn, at) == on["spool"]:
-                logic.taken_out(conn, on["spool"])
+                amsmatch.taken_out(conn, on["spool"])
         broadcast({"type": "changed"})
     _state(r["id"]).pop("why", None)
     wireless_reader.keep(r, on=None)
@@ -355,7 +355,7 @@ def place(rid: str, at: Optional[dict]) -> None:
         if old and on and on["spool"]:
             with db.session(write=True) as conn:        # it did not move in the books of the printer, the scale did
                 if _seated(conn, old) == on["spool"]:
-                    logic.unbind_back(conn, on["spool"])
+                    amsmatch.unbind_back(conn, on["spool"])
         for other in wireless_reader.entries():
             if at and other["id"] != rid and other.get("at") == at:        # one scale per holder
                 wireless_reader.keep(other, at=None)

@@ -523,13 +523,13 @@ def for_older_version(version: tuple) -> None:
     not start any more. The further ones go to the reserve (without one: no slot); boxes become levels."""
     if tuple(version[:2]) >= (1, 2):
         return
-    from . import logic, settings
+    from . import logic, reserves, settings
     with session() as conn:
         for r in conn.execute("SELECT s.id, l.name FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
                               "WHERE s.in_cabinet = 1 AND EXISTS (SELECT 1 FROM spools o WHERE o.in_cabinet = 1 AND o.product_id = s.product_id "
                               "AND o.id < s.id)").fetchall():
             try:
-                slot = logic.reserve_for(conn, r["name"])
+                slot = reserves.reserve_for(conn, r["name"])
             except logic.InventoryError:
                 slot = None
             conn.execute("UPDATE spools SET in_cabinet = 0, slot_id = ? WHERE id = ?", (slot, r["id"]))
@@ -772,9 +772,9 @@ def init(path: Path | None = None) -> None:
         migrate_reserves(conn)
         _ensure_slots(conn)
         if "ams_from" not in before:       # alpha.3: until now "ams_frees" missed the spools that were in the AMS when it was switched on
-            from . import logic, settings
+            from . import settings, shelves
             if settings.load().get("ams_frees"):
-                logic.ams_frees_switched(conn, True)
+                shelves.ams_frees_switched(conn, True)
         if CATALOG_JSON.exists():
             sync_catalog(conn, CATALOG_JSON)
 
@@ -832,7 +832,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "sku" not in cols:
         conn.execute("ALTER TABLE products ADD COLUMN sku TEXT")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS product_variant ON products(variant_id)")
-    # storages with several spools of one color: "one slot per color" is a rule of the storage now (logic.color_blocks)
+    # storages with several spools of one color: "one slot per color" is a rule of the storage now (shelves.color_blocks)
     conn.execute("DROP INDEX IF EXISTS one_per_product")
     # lines: other brands (brand set), weights, price, drying, shop link
     lcols = {r["name"] for r in conn.execute("PRAGMA table_info(lines)")}

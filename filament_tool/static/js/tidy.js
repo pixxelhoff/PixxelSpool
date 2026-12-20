@@ -9,7 +9,7 @@ const tidySave = () => setPref("tidy", TIDY ? JSON.stringify(TIDY) : "");
 // storage's settings every time.
 let TIDY_HOW = (() => { try { return JSON.parse(pref("tidyHow", "") || "{}") || {}; } catch (e) { return {}; } })();
 const tidyLooks = () => [["clear", L("Translucent")], ["silk", L("Silk")], ["sparkle", L("Galaxy & glitter")], ["metal", L("Metal")], ["multi", L("Multi-color")], ["glow", L("Glow")], ["wood", L("Wood & marble")]];
-function lookOf(sp) {      // the same as _look in logic.py
+function lookOf(sp) {      // the same as _look in tidying.py
   const several = (sp.kind || "single") !== "single", own = sp.look_p || (several ? "" : sp.look_l);      // other brands: set for the color or its line ("plain" = none)
   if (own === "plain") return "";
   if (own && tidyLooks().some((x) => x[0] === own)) return own;
@@ -23,7 +23,7 @@ function lookOf(sp) {      // the same as _look in logic.py
   if (/wood|marble/.test(low)) return "wood";
   return "";
 }
-// the order of tidying up as on the server (logic._hue_key, _spool_key, _tidy_key): the pictures in "Suggest order" show it
+// the order of tidying up as on the server (tidying._hue_key, _spool_key, _tidy_key): the pictures in "Suggest order" show it
 const T_METAL = /\b(gold|golden|silver|bronze|copper|brass|titan|titanium|chrome|aluminium|aluminum|steel)\b/i, T_PALE = /\b(beige|ivory|bone|cream|elfenbein|knochen)/i, T_PINK = /(pink|rosa|rose|magenta|fuchsia|plum|pflaume)/i;
 const pyRound = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : f % 2 === 0 ? f : f + 1; };      // Python's round()
 function tidyHue(hex, name = "") {

@@ -7,7 +7,7 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from .. import brands, db, insights, live, logic, settings, stats
+from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scanning, settings, shelves, stats, tidying
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import scans
@@ -82,10 +82,10 @@ def map_variant(payload: dict = Body()):
         product_id = payload.get("product_id")
         if not product_id:
             np = payload["new_product"]
-            product_id = logic.create_product(conn, np["line"], np["color_name"],
-                                              np.get("bambu_no"), "#" + tag["color_rgba"][:6])
-        logic.map_variant(conn, tag["variant_id"], int(product_id))
-        result = logic.handle_scan(conn, tag, ask_order=True)
+            product_id = scanning.create_product(conn, np["line"], np["color_name"],
+                                                 np.get("bambu_no"), "#" + tag["color_rgba"][:6])
+        scanning.map_variant(conn, tag["variant_id"], int(product_id))
+        result = scanning.handle_scan(conn, tag, ask_order=True)
     broadcast({"type": "scan", "result": result})
     return result
 
@@ -99,19 +99,19 @@ def order_arg(payload: dict) -> Optional[str]:
 def store(payload: dict = Body()):
     with db.session(write=True) as conn:
         if payload.get("link"):      # not from the open order: it is the unscanned spool of this color already in storage
-            r = logic.handle_scan(conn, _client_tag(payload["tag"]))
+            r = scanning.handle_scan(conn, _client_tag(payload["tag"]))
             if r["kind"] == "linked":
                 broadcast({"type": "changed"})
                 return {**r["spool"], "linked": True}
         if payload.get("auto"):      # delivery scan, "store automatically": slot, price and refill are chosen here
-            s, new = logic.store_auto(conn, _client_tag(payload["tag"]), int(payload["product_id"]), payload["auto"] == "reserve",
-                                      str(payload.get("prefer") or "")[:20])
+            s, new = scanning.store_auto(conn, _client_tag(payload["tag"]), int(payload["product_id"]), payload["auto"] == "reserve",
+                                         str(payload.get("prefer") or "")[:20])
             if new:
                 broadcast({"type": "changed"})
             return s
         price = brands._price(payload.get("price"))
         # #64: no price typed: the price from the recorded order the spool came with (the oldest one unless the page says which)
-        o = None if payload.get("not_ordered") else insights.next_order(conn, int(payload["product_id"]), order_arg(payload))
+        o = None if payload.get("not_ordered") else orderbook.next_order(conn, int(payload["product_id"]), order_arg(payload))
         if price is None and o:
             price = o["price"]
         sw = payload.get("swap")   # storage full: a rarely used color goes into the reserve first, its slot is free
@@ -121,10 +121,10 @@ def store(payload: dict = Body()):
                 # taken out or locked since the suggestion (as rare_swap): it is not moved behind the user's back
                 if row["status"] != "stored" or row["ams_slot"] is not None or payload["slot_id"] in db.slot_locks(conn):
                     raise logic.InventoryError("The suggestion is out of date. Please scan the spool again.")
-                logic.rare_out(conn, int(sw["spool_id"]), str(sw["reserve_id"]))
-        s = logic.store_new(conn, _client_tag(payload["tag"]), int(payload["product_id"]),
-                            payload["slot_id"], bool(payload.get("is_refill")), price,
-                            bool(payload.get("manual")), bool(payload.get("not_ordered")), (o or {}).get("order") or "", bool(payload.get("force")))
+                reserves.rare_out(conn, int(sw["spool_id"]), str(sw["reserve_id"]))
+        s = scanning.store_new(conn, _client_tag(payload["tag"]), int(payload["product_id"]),
+                               payload["slot_id"], bool(payload.get("is_refill")), price,
+                               bool(payload.get("manual")), bool(payload.get("not_ordered")), (o or {}).get("order") or "", bool(payload.get("force")))
     broadcast({"type": "changed"})
     return s
 
@@ -138,17 +138,17 @@ def _action(fn, spool_id: int, *args):
 
 @router.post("/api/spools/{spool_id}/take")
 def take(spool_id: int):
-    return _action(logic.take, spool_id)
+    return _action(actions.take, spool_id)
 
 
 @router.post("/api/spools/{spool_id}/return")
 def put_back(spool_id: int):
-    return _action(logic.put_back, spool_id)
+    return _action(actions.put_back, spool_id)
 
 
 @router.post("/api/spools/{spool_id}/empty")
 def empty(spool_id: int):
-    return _action(logic.mark_empty, spool_id)
+    return _action(actions.mark_empty, spool_id)
 
 
 @router.delete("/api/spools/{spool_id}")
@@ -159,7 +159,7 @@ def delete_spool(spool_id: int):
         logic.get_spool(conn, spool_id)          # 404-style error if it does not exist
     db.backup("before-delete")
     with db.session() as conn:
-        logic.delete_spool(conn, spool_id)
+        actions.delete_spool(conn, spool_id)
     broadcast({"type": "changed"})
     return {"ok": True}
 
@@ -178,22 +178,22 @@ def _unlock_arg(payload: dict) -> list:
 def move(spool_id: int, payload: dict = Body()):
     un = _unlock_arg(payload)
     if not un:
-        return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True)
+        return _action(actions.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True)
     with db.session(write=True) as conn:
-        logic.lock_slots(conn, un, None)
-        res = logic.move(conn, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
+        shelves.lock_slots(conn, un, None)
+        res = actions.move(conn, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
     broadcast({"type": "changed"})
     return res
 
 
 @router.post("/api/spools/{spool_id}/refill-on-spool")
 def refill_on_spool(spool_id: int, payload: dict = Body()):
-    return _action(logic.refill_on_spool, spool_id, bool(payload.get("used_empty_spool")))
+    return _action(amsmatch.refill_on_spool, spool_id, bool(payload.get("used_empty_spool")))
 
 
 @router.patch("/api/spools/{spool_id}")
 def patch(spool_id: int, payload: dict = Body()):
-    return _action(logic.update_spool, spool_id, payload)
+    return _action(actions.update_spool, spool_id, payload)
 
 
 @router.post("/api/spools/{spool_id}/container")
@@ -263,8 +263,8 @@ def swap_with(spool_id: int, body: dict = Body()):
     un = _unlock_arg(body)
     with db.session(write=True) as conn:
         if un:
-            logic.lock_slots(conn, un, None)
-        res = logic.swap_spools(conn, spool_id, other, bool(body.get("force")))
+            shelves.lock_slots(conn, un, None)
+        res = actions.swap_spools(conn, spool_id, other, bool(body.get("force")))
     broadcast({"type": "changed"})
     return res
 
@@ -272,7 +272,7 @@ def swap_with(spool_id: int, body: dict = Body()):
 @router.post("/api/spools/{spool_id}/swap")
 def swap(spool_id: int):
     with db.session(write=True) as conn:
-        res = logic.swap_with_cabinet(conn, spool_id)
+        res = actions.swap_with_cabinet(conn, spool_id)
     broadcast({"type": "changed"})
     return res
 
@@ -280,7 +280,7 @@ def swap(spool_id: int):
 @router.post("/api/spools/{spool_id}/reserve")
 def reserve(spool_id: int):
     with db.session(write=True) as conn:
-        res = logic.to_reserve(conn, spool_id)
+        res = reserves.to_reserve(conn, spool_id)
     broadcast({"type": "changed"})
     return res
 
@@ -288,7 +288,7 @@ def reserve(spool_id: int):
 @router.post("/api/spools/{spool_id}/live")
 def spool_live(spool_id: int):
     with db.session(write=True) as conn:
-        res = logic.to_live(conn, spool_id)
+        res = reserves.to_live(conn, spool_id)
     broadcast({"type": "changed"})
     return res
 
@@ -298,7 +298,7 @@ def link_tag(spool_id: int, payload: dict = Body({})):
     """With "tag": link this sticker. Without: the next sticker placed within 90 s belongs to the spool."""
     with db.session() as conn:
         if payload.get("tag"):
-            sp = logic.link_plain(conn, spool_id, payload["tag"])
+            sp = scanning.link_plain(conn, spool_id, payload["tag"])
             broadcast({"type": "changed"})
             return {"spool": sp}
         sp = logic.get_spool(conn, spool_id)
@@ -323,7 +323,7 @@ def not_mine(spool_id: int, payload: dict = Body()):
     except ValueError:
         raise logic.InventoryError("Invalid request")
     with db.session(write=True) as conn:
-        sp = logic.unlink_new(conn, spool_id, tag)
+        sp = scanning.unlink_new(conn, spool_id, tag)
     broadcast({"type": "changed"})
     return sp
 
@@ -331,7 +331,7 @@ def not_mine(spool_id: int, payload: dict = Body()):
 @router.post("/api/spools/{spool_id}/unlinktag")
 def unlink_tag(spool_id: int):
     with db.session() as conn:
-        sp = logic.unlink_plain(conn, spool_id)
+        sp = scanning.unlink_plain(conn, spool_id)
     broadcast({"type": "changed"})
     return {"spool": sp}
 
@@ -347,7 +347,7 @@ def spools_bulk(payload: dict = Body()):
         db.backup("before-delete", series=False)      # several spools at once: always a fresh backup
     global _bulk_undo
     with db.session(write=True) as conn:
-        res = logic.bulk(conn, ids, str(payload.get("action") or ""), payload.get("price"))
+        res = actions.bulk(conn, ids, str(payload.get("action") or ""), payload.get("price"))
     # the undo data stays on the server; the page only gets a token for the "Rückgängig" button
     undo = res.pop("undo", None)
     _bulk_undo = {"token": secrets.token_hex(8), "ts": time.time(), **undo} if undo else None
@@ -376,11 +376,11 @@ def spools_moves(payload: dict = Body()):
             if row is None or row["status"] == "empty":
                 skipped.add(sid)
             elif x.get("hold") is True:
-                logic.lift(conn, sid)
+                tidying.lift(conn, sid)
             elif x.get("reserve") is True:
-                logic.to_reserve(conn, sid)
+                reserves.to_reserve(conn, sid)
             else:
-                logic.move(conn, sid, str(x["slot_id"]), x.get("manual") is True, back=x.get("back") is True)
+                actions.move(conn, sid, str(x["slot_id"]), x.get("manual") is True, back=x.get("back") is True)
     broadcast({"type": "changed"})
     return {"ok": True, "count": len(items), "skipped": len(skipped)}
 
@@ -396,7 +396,7 @@ def spools_bulk_undo(payload: dict = Body()):
     if not u or payload.get("token") != u["token"] or time.time() - u["ts"] > UNDO_SECONDS:
         raise logic.InventoryError("Nothing left to undo")
     with db.session(write=True) as conn:
-        res = logic.bulk_undo(conn, u)
+        res = actions.bulk_undo(conn, u)
     _bulk_undo = None
     broadcast({"type": "changed"})
     return res
@@ -406,7 +406,7 @@ def spools_bulk_undo(payload: dict = Body()):
 def add_manual(payload: dict = Body()):
     with db.session(write=True) as conn:
         fo = payload.get("from_order")
-        sp = logic.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")),
-                              fo if isinstance(fo, bool) else None, order_arg(payload))
+        sp = actions.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")),
+                                fo if isinstance(fo, bool) else None, order_arg(payload))
     broadcast({"type": "changed"})
     return sp

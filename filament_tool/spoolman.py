@@ -27,7 +27,10 @@ from typing import Optional
 
 from . import db
 from .brands import DEFAULT_NET_G, MATERIALS
-from .logic import InventoryError, _hex_dist, default_overflow, get_spool, log, propose_slot, reserve_slot
+from .amsmatch import _hex_dist
+from .logic import InventoryError, get_spool, log
+from .reserves import default_overflow, reserve_slot
+from .shelves import propose_slot
 
 DEFAULT_PORT = 7912
 TIMEOUT = 10
@@ -435,9 +438,9 @@ def _ensure_custom(conn: sqlite3.Connection, tgt: dict, it: dict) -> int:
 
 def _place(conn: sqlite3.Connection, product_id: int, where: str) -> tuple:
     """(slot_id, in_cabinet) like "Add spool manually"; falls back to the other choice, then any reserve."""
-    from .logic import _line_of
-    home = db.home_cabinet(_line_of(conn, product_id))
-    tries = [lambda: (reserve_slot(conn, home, _line_of(conn, product_id)), 0), lambda: propose_slot(conn, product_id)]
+    from . import shelves
+    home = db.home_cabinet(shelves.line_of(conn, product_id))
+    tries = [lambda: (reserve_slot(conn, home, shelves.line_of(conn, product_id)), 0), lambda: propose_slot(conn, product_id)]
     if where != "reserve":
         tries.reverse()
     tries.append(lambda: (default_overflow(conn), 0))

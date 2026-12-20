@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from starlette.requests import Request
 
-from .. import brands, db, logic
+from .. import brands, db, logic, queries, scanning
 from ..live import broadcast
 from ..web import Body, Router
 
@@ -93,7 +93,7 @@ def propose_get(product_id: int):
         r = conn.execute("SELECT l.name FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (product_id,)).fetchone()
         if not r:
             raise logic.InventoryError("Color not found")
-        return logic.proposal(conn, product_id, r["name"] or "")
+        return scanning.proposal(conn, product_id, r["name"] or "")
 
 
 @router.get("/api/prices")
@@ -119,13 +119,13 @@ def price_last(product_id: int, standard: bool = False):
 @router.get("/api/search")
 def search(q: str = ""):
     with db.session() as conn:
-        return logic.search(conn, q) if q.strip() else {"spools": [], "missing": []}
+        return queries.search(conn, q) if q.strip() else {"spools": [], "missing": []}
 
 
 @router.get("/api/catalog")
 def catalog():
     with db.session() as conn:
-        return logic.catalog(conn)
+        return queries.catalog(conn)
 
 
 @router.get("/api/products")
@@ -140,4 +140,4 @@ def products():
 def used_up():
     """Spools marked as empty, newest first (Options › Used-up spools)."""
     with db.session() as conn:
-        return logic.used_up(conn)
+        return queries.used_up(conn)
