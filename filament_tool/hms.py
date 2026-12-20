@@ -12,6 +12,7 @@ import re
 import threading
 import time
 import urllib.request
+from typing import Optional
 
 from . import db
 

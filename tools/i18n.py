@@ -5,7 +5,7 @@
     python3 tools/i18n.py --keys     # print all source texts
 
 Source texts come from
-  - static/app.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
+  - static/js/*.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
   - static/index.html: static text and placeholder/title/aria-label/data-tab
   - Python code: error and status messages (f-strings become {0}, {1} …)
   - news.py: title, text and button label of the messages after the start
@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "filament_tool"
 LOCALES = ROOT / "locales"
+STATIC = ROOT / "static"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
@@ -34,7 +35,7 @@ EXTRA = [
     "This printer is no longer set up",
     "Sliced for {0}",
     "Sliced for a {0} mm nozzle",
-    # Options › Entities in Home Assistant (HA_ENT in app.js)
+    # Options › Entities in Home Assistant (HA_ENT in js/looks.js)
     "Filament today",
     "Free storage slots",
     "Spools in storage (list)",
@@ -184,7 +185,7 @@ def _balanced(src: str, i: int) -> str:
 
 
 def js_keys() -> set:
-    src = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    src = "".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))["app.js"])
     keys = set()
     # the wizard's animated tour
     intro = (ROOT / "static" / "intro.js").read_text(encoding="utf-8")

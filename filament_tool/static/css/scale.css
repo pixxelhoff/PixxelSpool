@@ -1,0 +1,84 @@
+/* Home Assistant cards, PixxelScale */
+/* Options › Home Assistant: the cards of the integration */
+.hacards { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.hacards li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--lg-track, var(--empty)); }
+.hacards .advico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--card); color: var(--accent-ink); }
+.hacards .advico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.hacards li > div { min-width: 0; } .hacards b, .hacards .sub { display: block; } .hacards b { font-size: 14px; } .hacards .sub { font-size: 12.5px; line-height: 1.35; }
+/* PixxelScale: its line in the options, the window to set it up, its weight in the weigh window */
+.wrlist li.scalerow { align-items: center; gap: 12px; }
+.scaleico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); align-self: flex-start; }
+.scaleico.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.scaleico .icon { width: 24px; height: 24px; }
+.scalerow .scalego { margin-top: 8px; align-self: flex-start; }
+.scalebig { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; font-variant-numeric: tabular-nums; transition: opacity .2s; }
+.scalebig b { font-size: 20px; font-weight: 700; }
+.scalebig small { font-size: 12px; color: var(--quiet); }
+.scalebig.moving, .scalenow b.moving { opacity: .5; }
+.scalesp { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 0; margin: 3px 0 0; padding: 3px 0; background: none; border: 0; box-shadow: none; color: var(--ink); font-weight: 500; text-align: left; }
+.scalesp:hover { color: var(--accent-ink); background: none; }
+.scaledlg.dlg.orderdlg.ordnew { width: min(560px, 100%); }
+.scalesteps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; margin: 16px 0 0; padding: 0; font-size: 12.5px; color: var(--quiet); }
+.scalesteps i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); margin-bottom: 6px; transition: background .3s; }
+.scalesteps .on, .scalesteps .ok { color: var(--ink); }
+.scalesteps .on { font-weight: 600; }
+.scalesteps .on i, .scalesteps .ok i { background: var(--accent); }
+.scalelive { display: flex; align-items: center; gap: 18px; margin: 16px 0 4px; padding: 14px 18px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.scalepic { flex: none; position: relative; width: 92px; aspect-ratio: 499 / 640; }
+.scalepic img { position: absolute; inset: 0; width: 100%; height: 100%; } .scalepic .scsp { transition: opacity .35s; }
+.scalelive[data-step="zero"] .scsp { opacity: 0; }
+.scalenow { min-width: 0; }
+.scalenow b { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; transition: opacity .2s; }
+.scalenow .sub { display: block; margin-top: 4px; }
+.scalenow .sub.bad { color: var(--bad); }
+.scalebody { display: grid; } .scalebody > div { grid-area: 1 / 1; min-width: 0; } .sbsize { visibility: hidden; } .sbold { pointer-events: none; }
+.scaledlg [data-sback] { transition: opacity .25s; } .scaledlg [data-sback].gone { opacity: 0; visibility: hidden; }
+.scalebody h4 { margin: 16px 0 4px; font-size: 16px; }
+.scalebody p { margin: 0 0 10px; }
+.scaleat { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(140px, 50% - 8px), 1fr)); gap: 8px; margin: 10px 0; }
+.scaleat .sapic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--quiet); } .scaleat .sapic > * { width: 100%; height: 100%; object-fit: contain; margin: 0; } .scaleat .sapic .icon { width: 30px; height: 30px; }
+.scaleat button > span:last-child { min-width: 0; } .scaleat button[aria-checked="true"] .sapic { color: var(--accent-ink); }
+.scaleat button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 14px; border-radius: 16px; min-height: 0; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1.5px solid transparent; box-shadow: none; white-space: normal; }
+.scaleat button[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.scaleat b { display: block; }
+.scaleat small { display: block; margin-top: 2px; color: var(--quiet); font-weight: 400; line-height: 1.35; }
+.scaleprec { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; } .scaleprec button { flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; } .scaleprec button > b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.scalenowline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); } .scalenowline[hidden] { display: none; } .scalenowline b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.scalewhy { margin: 14px 0 0; } .scalewhy summary { cursor: pointer; font-weight: 600; } .scalewhy p { margin: 8px 0 0; color: var(--quiet); line-height: 1.5; }
+.scalepics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.scalepics figure { margin: 0; min-width: 0; overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.scalepics img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; box-sizing: border-box; padding: 12px 12px 4px; object-fit: contain; }
+.scalepics figcaption { padding: 4px 14px 14px; }
+.scalepics b { display: flex; gap: 8px; line-height: 1.3; } .scalepics b i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 12px; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.scalepics small { display: block; margin-top: 4px; color: var(--quiet); line-height: 1.35; }
+.scalecal { max-width: 220px; }
+.scaletake { display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 0; box-shadow: none; color: var(--ink); }
+.scaletake[hidden] { display: none; }
+.scaletake .icon { width: 22px; height: 22px; color: var(--accent-ink); }
+.scaletake span { flex: 1; min-width: 0; }
+.scaletake b { font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .scaleat button { gap: 8px; padding: 10px; } .scaleprec { grid-template-columns: 1fr; } .scaleprec button { flex-direction: row; align-items: center; gap: 14px; padding: 12px 14px; } .scaleprec button > b { flex: none; width: 64px; } .scalepics img { padding: 8px 8px 2px; } .scalepics figcaption { padding: 2px 10px 10px; } .scalepics { margin: 8px 0; } .scaleat .sapic { width: 32px; height: 32px; } .scaleat .sapic .icon { width: 26px; height: 26px; }
+  .scalelive { padding: 10px 16px; } .scaledlg .scalepic { display: none; } .scalenow { display: flex; align-items: center; gap: 12px; min-height: 34px; } .scalenow b { font-size: 26px; } .scalenow .sub { margin: 0; }
+  .wrlist li.scalerow { flex-wrap: wrap; } .scalerow .scalebig { order: 5; width: 100%; flex-direction: row; align-items: baseline; gap: 6px; padding-left: 52px; } .scalerow > .grow { min-width: 60%; }
+}
+.wrlist li .sub > .rtag:first-child { margin-left: 0; }
+/* a ring card in a narrow column: a smaller ring, so name and amount fit beside it */
+.ovcard { container-type: inline-size; }
+@media (min-width: 701px) { @container (max-width: 400px) {
+  .ringrow { gap: 14px; }
+  .ringrow .ringbox { width: 140px; height: 140px; }
+  .ringmid b { font-size: 18px; }
+  .ringlegend li { grid-template-columns: 10px minmax(0, 1fr) auto 34px; gap: 6px; font-size: 13px; }
+} }
+/* iPhone: a date stands left like every other value, also on the flat field beside a select */
+input::-webkit-date-and-time-value { text-align: left; }
+.partdlg .ptmount input { min-height: 40px; }
+.cestep input { font-size: 16px; outline: 0; }
+@media (max-width: 700px) {
+  /* every window from below has the full width */
+  .dlg.detsheet.listdlg:has(> :is(#arctool, #tmf, #vptool, #project, #imgpick)) { width: 100%; }
+}
+@media (min-width: 701px) and (max-width: 1000px) and (max-height: 560px) {      /* phone in landscape: narrow storage column */
+  .cabhead { flex-wrap: wrap; row-gap: 8px; } .cabhead h2 { white-space: nowrap; } .cabtools button { white-space: nowrap; }
+}

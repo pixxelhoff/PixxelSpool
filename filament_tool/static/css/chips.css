@@ -1,0 +1,134 @@
+/* Chip rows, wireless readers, catalog cards */
+/* beta.2: chip rows (statistics tabs, catalog filter) as a glass track; the drop of glass glides to the chosen one */
+.seg-chips { position: relative; display: flex; flex-wrap: nowrap; gap: 2px; margin-bottom: 8px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 99px;
+  background: var(--lg-track); border: 1px solid var(--lg-edge); overflow-x: auto; scrollbar-width: none; }
+.seg-chips::-webkit-scrollbar { display: none; }
+/* more chips beyond the edge: that edge fades out (chipFade in app.js) */
+.seg-chips.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), rgb(0 0 0 / .12)); mask-image: linear-gradient(to right, #000 calc(100% - 40px), rgb(0 0 0 / .12)); }
+.seg-chips.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), rgb(0 0 0 / .12)); mask-image: linear-gradient(to left, #000 calc(100% - 40px), rgb(0 0 0 / .12)); }
+.seg-chips.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / .12), #000 40px, #000 calc(100% - 40px), rgb(0 0 0 / .12)); mask-image: linear-gradient(to right, rgb(0 0 0 / .12), #000 40px, #000 calc(100% - 40px), rgb(0 0 0 / .12)); }
+.seg-chips button { flex: none; min-height: 34px; margin: 0; padding: 6px 15px; border-radius: 99px; font-size: 14px; font-weight: 500; border: 0; background: transparent; box-shadow: none; color: var(--muted); white-space: nowrap; }
+.seg-chips button:hover { background: transparent; color: var(--ink); }
+.seg-chips button.on { background: var(--lg-knob); color: var(--ink); font-weight: 600; box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+.catmore { align-items: center; }
+.catmore select { width: auto; min-height: 36px; border-radius: 99px; padding: 6px 30px 6px 14px; }
+.catfoot { margin: 18px 0 8px; text-align: center; }
+.catempty { padding: 24px 0; text-align: center; }
+@media (max-width: 600px) { .cathead .catsearch { flex: 1 1 100%; } .seg-chips button { padding: 6px 13px; } }
+/* #82: statistics tabs */
+#statsview .stattabs { margin: 0 0 14px; }
+#statsview h3 .sub { font-weight: 400; font-size: 13px; }
+/* long option titles wrap instead of pushing the card wider than the phone */
+#tools .tool.optfold > h3.fold .otitle { min-width: 0; flex: 0 1 auto; overflow-wrap: break-word; hyphens: manual; }
+.today .t-truck, .today .t-upd { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+/* #86: time range of the statistics */
+.statrange { margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.rangecustom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rangecustom label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--quiet); }
+.rangecustom input[type=date] { width: auto; min-width: 140px; }
+/* #87: running orders in the statistics overview */
+.ordov li { cursor: pointer; align-items: center; gap: 10px; }
+.ordov li:hover b { color: var(--accent-ink); }
+.ordov .grow { display: flex; flex-direction: column; min-width: 0; }
+.ordov .ordsw { display: inline-flex; flex-shrink: 0; }
+.ordov .ordsw .swatch { margin-right: -6px; box-shadow: 0 0 0 2px var(--card); }
+.ordov .chev { color: var(--quiet); }
+/* wireless readers (Options › NFC reader) */
+.wreaders { margin: 14px 0 6px; }
+.wreaders h4 { margin: 0 0 4px; }
+.wreaders code { display: inline-block; margin: 2px 4px 2px 0; }
+.wrcode { font-size: 26px; letter-spacing: 2px; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.wrcodebox [data-wrcopy] { vertical-align: middle; margin-left: 6px; }
+   /* the gap is only drawn: copying gives the 6 digits without a space */
+#readertool .rsec { margin: 16px 0 6px; font-size: 15px; }
+#readertool .rsec:first-of-type { margin-top: 4px; }
+.wreaders { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 18px; }
+.wrlist li { align-items: flex-start; flex-wrap: nowrap; }
+.wrlist li > div.grow { flex: 1; gap: 2px; }
+.wrlist li > .moremenu { flex: none; }
+.wrlist .sub [translate="no"] { white-space: nowrap; }
+.wrsleep { display: flex; align-items: center; gap: 6px; white-space: nowrap; margin-top: 4px; align-self: flex-start; }
+#readertool .readermode { flex-wrap: wrap; row-gap: 6px; }
+#readertool .readermode .seg { flex-wrap: wrap; margin-top: 0; }
+.wrsleep select { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 8px; width: auto; min-width: 0; }
+.wrfw { color: var(--warn, #b26a00); }
+.wrfw.ok { color: var(--good); }
+.wrfw.bad { color: var(--bad); }
+.wrcodebox { padding: 10px 14px; border-radius: 12px; background: var(--empty); margin: 8px 0; }
+.wrfind p { margin: 4px 0 8px; } .wrseek { display: flex; align-items: center; gap: 10px; } .wrfound { margin: 0 0 4px; } .wrfound li { align-items: center; } .wrcodebox .wrfound li { gap: 12px; flex-wrap: nowrap; padding: 8px 0; background: none; }
+.wrfound .scaleico { align-self: center; } .wrfound button { flex: none; } .wrhand { margin: 10px 0 4px; } .wrhand > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.wrsteps { margin: 8px 0 4px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.wrsteps code { word-break: break-all; }
+/* a page outside of PixxelSpool worth reading: icon, name, one line about it, arrow out */
+a.golink { display: flex; align-items: center; gap: 12px; width: min(420px, 100%); box-sizing: border-box; margin: 12px 0 0; padding: 10px 14px 10px 10px;
+  border-radius: 16px; background: var(--lg-track); color: var(--ink); text-decoration: none; text-align: left; transition: background .2s, transform .15s; }
+a.golink .ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); margin: 0; }
+a.golink .grow { flex: 1; }
+a.golink .ico svg { width: 20px; height: 20px; }
+a.golink b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+a.golink small { display: block; font-size: 12.5px; line-height: 1.35; color: var(--quiet); margin-top: 1px; }
+a.golink .out { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--quiet); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+@media (hover: hover) { a.golink:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); } a.golink:hover .out { transform: translate(2px, -2px); stroke: var(--accent); } }
+a.golink:active { transform: scale(.985); }
+.pmsgs li.quiet { background: none; padding: 2px 0; }
+/* #104 battery of the wireless reader in the status pill */
+.pbat { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pbat.old { opacity: .55; }
+.pbat.low:not(.old) { color: var(--bad); }
+
+/* catalog: shopping list, orders, the catalog head and the line cards share one width and one card look */
+#catalog > .tool { margin: 0 0 14px; }
+#catalog .cathead { margin: 0 0 14px; padding: 16px 18px; border-radius: 20px; background: var(--lg-fill, var(--card)); border: 1px solid var(--lg-edge, var(--line));
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); box-shadow: inset 0 1px 0 var(--lg-hi), 0 10px 34px var(--lg-shade); }
+#catalog .cathead .cattop { margin-bottom: 12px; }
+#catalog .cathead .cattop h2 { font-size: 18px; text-transform: none; letter-spacing: -.2px; color: var(--ink); }
+#catalog .cathead .seg-chips { margin-bottom: 10px; }
+#catalog .cathead .catmore { padding-top: 10px; border-top: 1px solid var(--line); gap: 8px 16px; }
+#catalog .cathead .catsearch { flex: 0 1 320px; }
+#catalog .catline { border-radius: 20px; }
+@media (max-width: 600px) { #catalog .cathead { padding: 12px; } }
+
+/* #137: reserve spools can be dragged in move mode; the reserve takes spools back */
+body.sorting .shelf .chip[draggable] { cursor: grab; }
+.shelf .chip.dragging { opacity: .45; }
+body.dnd .shelf.dropok { outline: 2px dashed var(--accent); outline-offset: 2px; }
+body.sorting .shelf .chip.sorted { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* #156: "Sort" at the end of the Today bar */
+.today .grow { flex: 1 1 auto; }
+.today #sortmode { margin-left: auto; }
+/* beta.15: line info (i) and what Bambu Lab sells (only refill / only with a spool) */
+.catline h3 .linfo { width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; font: italic 700 13px/1 Georgia, serif; flex: none; align-self: center; }
+.soldicon { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; margin-left: 5px; color: var(--quiet); }
+.soldicon svg, svg.soldicon { width: 13px; height: 13px; display: block; }
+svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
+.soldicon.refill { color: var(--warn); }
+.catsheet .soldnote .soldicon { margin: 0 4px 0 0; }
+/* filament check at print start */
+.fitlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.4; }
+.fitlist li { display: flex; gap: 10px; align-items: flex-start; }
+.fitlist .sw { width: 16px; height: 16px; border-radius: 50%; flex: none; margin-top: 2px; box-shadow: inset 0 0 0 1px #0002; }
+.fitlist .fitno { color: var(--bad); font-weight: 600; }
+.fitlist .fitrec { color: var(--warn); font-weight: 600; }
+/* option "beside": the part below the divider to the right of the upper part (#165) */
+.cabbeside { display: grid; grid-template-columns: repeat(2, minmax(0, calc(28px + var(--cols) * 104px))); gap: 0 28px; align-items: start; }
+.cabbeside:not(.stack) > .grid > .zonesep { margin-top: 0; }
+.cabbeside.stack { display: block; }
+.cabbeside.stack .uphead { display: none; }
+.cabbeside.stack > .grid + .grid { margin-top: 5px; }
+/* #166: ⚠ at an AMS slot whose filament does not suit the nozzle or printer */
+.fitwarn { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--warn, #e0a030); font-size: 13px; line-height: 1; cursor: pointer; }
+.fitwarn.no { color: var(--bad, #e5484d); }
+/* #167: line does not suit the printer (3MF check, project) */
+.fithint { font-size: 12px; margin-top: 2px; }
+.fithint .fitno { color: var(--bad); font-weight: 600; }
+.fithint .fitrec { color: var(--warn); font-weight: 600; }
+/* #172: volume discount */
+.bulktiers { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 0; }
+.bulktiers input { width: 64px; }
+.bulkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; padding: 6px 0; }
+.obulk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--good); }
+.bulkhint { display: block; color: var(--good); }
+/* #173: humidity too high and other warnings in the "Today" bar: the same yellow as the note it replaces */
+.today .t-warn { border-color: color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 14%, var(--card)); color: var(--warn); font-weight: 600; }
+

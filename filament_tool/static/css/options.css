@@ -1,0 +1,105 @@
+/* Options */
+/* options: printer list */
+.bblist { list-style: none; margin: 0; padding: 0; }
+.bblist li + li { border-top: 6px solid var(--line); }
+.bblist .bbpic { width: 48px; height: 48px; padding: 5px; flex: none; display: grid; place-items: center; border-radius: 13px; color: var(--ink);
+  overflow: hidden; background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge), inset 0 1px 0 var(--lg-hi); }
+.bblist .bbpic .printerpic { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.bblist .bbpic img.printerpic { border-radius: 4px; }
+img.printerpic { object-fit: contain; border-radius: 6px; }
+.bbwq { display: block; margin-bottom: 8px; }
+.bbwq.bbon { margin: 14px 0 6px; color: var(--quiet); font-size: 13px; }
+.bbway { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+.bbway b { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border-radius: 8px; font-weight: 600; font-size: 13.5px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.bbway i { font-style: normal; color: var(--quiet); }
+.bbwhere svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; vertical-align: -3px; }
+.ihelppop .bbwhere .sub { margin: 10px 0 0; font-size: 12.5px; }
+.bbform { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.printer .pill { display: inline-block; margin-top: 4px; }
+.printer .pjob { margin-top: 10px; }
+.printer .pjob .optrow { padding: 0; }
+.printer .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 4px 0; }
+.printer .bar i { display: block; height: 100%; background: var(--ink); }
+.printer .rack { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.printer .rack summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.printer .rack ul { list-style: none; margin: 8px 0 4px; padding: 0; }
+.printer .rack li { display: grid; grid-template-columns: 46px auto 1fr auto; gap: 2px 9px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.printer .rack li.empty { grid-template-columns: 46px 1fr; opacity: .6; }
+.printer .rack .rpos { color: var(--quiet); }
+.printer .rack .rpos .sub { display: block; font-size: 11px; }   /* "from Rack 5" under "Nozzle R" */
+.printer .rack .rfil { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.printer .rack .rfil .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.printer .rack li b, .printer .rack .rh { white-space: nowrap; }
+.printer .rack .rfil .swatch { width: 14px; height: 14px; }
+.printer .rack .rh { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .printer { padding: 10px 12px; } .printer .printerpic { width: 40px; height: 40px; } }
+.pill.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--ink); }
+.side > .printer { margin: 0; }   /* the column's gap spaces the cards, the same 14px as everywhere beside it */
+.printer .pcheck { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+.printer .pcheck li { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+.printer .pcheck li[data-spool] { cursor: pointer; }
+.printer .pcheck .swatch { width: 14px; height: 14px; }
+.printer .pcheck .job-tight, .printer .pcheck .job-short { font-weight: 600; }
+
+/* options: category navigation (sidebar on wide screens, chip row on phones), search, section icons */
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.opthead { margin: 0 0 14px; }
+.optsearch { max-width: 520px; }
+.optsearch input { padding-left: 34px; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 10px center / 16px; }
+#tools { min-width: 0; }
+.optwrap { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
+/* sticks below the sticky header (its measured height, --headh), not under it; the same for the left column */
+.optnav { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
+.optnav button { display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 0; border-radius: 8px;
+                 padding: 9px 12px; font-size: 15px; color: var(--quiet); }
+.optnav button:hover { background: var(--empty); color: var(--ink); }
+.optnav button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--line); }
+.optnav button.on .icon { color: var(--accent-ink); }
+#tools h2.optgroup { margin: 0 0 10px; }
+.optsearching #tools h2.optgroup { margin-top: 20px; }
+.optsearching #tools .optcat:not([hidden]) ~ .optcat h2.optgroup { margin-top: 20px; }
+body:not(.optsearching) #tools h2.optgroup { display: none; }
+.optnone { padding: 20px 0; }
+#tools .oico { display: inline-flex; color: var(--quiet); }
+#tools .tool > h3.otitlerow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#tools .tool > h3.otitlerow .oico { color: var(--accent-ink); }
+/* desktop: the search field is as wide as the category list below it */
+@media (min-width: 901px) { .opthead .optsearch { max-width: 210px; } }
+/* no divider between a sub-section's description and its first row */
+#tools .tool.optfold.open .oico { color: var(--accent-ink); }
+@media (hover: hover) { #tools .tool.optfold > h3.fold:hover .otitle { color: var(--accent-ink); } }      /* not on touch: there it would stay blue after the tap */
+@media (max-width: 900px) {
+  .optwrap { display: block; }
+  .optnav { position: static; flex-direction: row; overflow-x: auto; gap: 6px; margin: 0 -10px 14px; padding: 2px 10px 6px;
+            scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .optnav::-webkit-scrollbar { display: none; }
+  .optnav button { flex: none; padding: 7px 12px; font-size: 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); }
+  .optnav button.on { box-shadow: none; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+  .opthead .optsearch { max-width: none; }
+}
+/* about and log viewer */
+.about { display: flex; gap: 14px; align-items: center; margin: 4px 0 12px; }
+.about .logo { width: 48px; height: 48px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links .btn { display: inline-flex; align-items: center; gap: 8px; }
+.links .ico { display: inline-flex; }
+.logbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.logbar input { flex: 1 1 160px; min-width: 0; font-size: 15px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.logbox { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+          font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.logbox .sub { padding: 10px; margin: 0; }
+.logline { display: grid; grid-template-columns: auto auto auto 1fr; gap: 8px; padding: 3px 10px; border-bottom: 1px solid var(--line); }
+.logline:last-child { border-bottom: 0; }
+.logline .lts, .logline .lnm { color: var(--quiet); white-space: nowrap; }
+.logline .llv { font-weight: 600; min-width: 56px; }
+.logline .lmsg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.logline.debug .llv { color: var(--quiet); font-weight: 400; } .logline.warning .llv { color: var(--warn); } .logline.error .llv, .logline.critical .llv { color: var(--bad); }
+@media (max-width: 600px) { .logline { grid-template-columns: auto 1fr; gap: 2px 8px; } .logline .lnm { display: none; } .logline .lmsg { grid-column: 1 / -1; } }
+#tools .tool.optfold { padding-top: 12px; padding-bottom: 12px; margin-bottom: 8px; }
+#tools .tool.optfold > h3.fold { margin: 0; }
+#tools .tool.optfold.open > h3.fold { margin-bottom: 10px; }
+#tools .tool.optfold .foldsum { font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tools .tool.optfold .otitle { flex: none; }
+#tools .tool.optfold > h3.fold { gap: 10px; }
+#wizbody .tool > h3 { display: none; }   /* the step header above names it */
+

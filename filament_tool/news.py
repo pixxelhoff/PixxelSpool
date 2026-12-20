@@ -1,7 +1,7 @@
 """Messages that open after the start: what a release brings, notes about a printer model, questions to everyone.
 
 All of them are in NEWS below, each with its conditions. The server picks the one that is due (pick), the window is
-drawn by app.js (newsWindow). At most one opens per start; while the setup assistant, the tour or another window is
+drawn by newsWindow in static/js/news.js. At most one opens per start; while the setup assistant, the tour or another window is
 open, it waits. Texts are English and translated in locales/*.json like all others.
 
     python3 tools/news.py           # checks the list: dates, icons, places, translations, and names what has run out
@@ -13,14 +13,14 @@ An entry:
     release     True: what's new in this version, in place of the plain changelog. Comes once on every device that has
                 used an older version; of several releases that were skipped only the newest comes
     title, text the headline and one or two sentences
-    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below"}], icon: a name from ICONS in app.js,
+    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below"}], icon: a name from ICONS in js/options.js,
                 more: two or three sentences, shown in the window when the tile is tapped, with a button to `go`
-                (and a moving picture, NEWS_PICS in app.js, by the icon), site: "scale" adds a link to the build page,
+                (and a moving picture, NEWS_PICS in js/news.js, by the icon), site: "scale" adds a link to the build page,
                 tag: a small label next to the title ("Beta"),
                 size: "" | "big" (2 wide) | "tall" (2 high) | "hero" (2 × 2), with the moving picture in the tile; best when
                 they add up to rows of four (the last one fills up the rest), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
-    scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
+    scene       "tree": a greeting with this animated picture on top (xmasScene in js/news.js), `lines` are its further
                 paragraphs ([words] link to PixxelSpool on GitHub, [words](wish) to the form for a wish). It comes on its own before everything else, what's new follows right after it
                 (if there is nothing new to show, for example on a new installation, its button says "Let's go")
                 "year": the same with fireworks (yearScene), which write the year after `year`, and the numbers so far

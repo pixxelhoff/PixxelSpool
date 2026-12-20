@@ -1,0 +1,183 @@
+/* Tour, rows of the printer and of the spool */
+/* tour: dimmed screen with a spotlight on one element and a glass bubble next to it */
+#tour { position: fixed; inset: 0; z-index: 60; animation: tourin .3s ease both; }
+#tour.closing { animation: tourout .3s ease both; }
+@keyframes tourin { from { opacity: 0; } } @keyframes tourout { to { opacity: 0; } }
+#tour .tourspot { position: fixed; border-radius: 18px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .55); pointer-events: none;
+  transition: top .35s ease, left .35s ease, width .35s ease, height .35s ease; outline: 2px solid rgba(255, 255, 255, .7); }
+#tour .tourspot.nomask { box-shadow: none; }
+#tour .tourmask { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#tour .tourmask path { fill: rgba(0, 0, 0, .55); }
+#tour .tourtip { position: fixed; width: min(320px, calc(100vw - 16px)); padding: 14px 16px 12px; border-radius: 20px;
+  background: var(--card, var(--bg)); color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+  transition: top .35s ease, left .35s ease; }
+#tour .tourtip b { display: block; font-size: 16px; margin-bottom: 4px; }
+#tour .tourtip p { margin: 0 0 12px; font-size: 14px; line-height: 1.4; color: var(--quiet); }
+#tour .tourfoot { display: flex; align-items: center; gap: 8px; }
+#tour .tourdots { flex: 1; display: flex; gap: 5px; }
+#tour .tourdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+#tour .tourdots i.on { background: var(--ink); }
+@media (prefers-reduced-motion: reduce) { #tour, #tour.closing { animation-duration: .01s; } #tour .tourspot, #tour .tourtip { transition: none; } }
+/* print name: one line with "…", the whole name (broken anywhere) after a tap */
+.pjob .optrow { min-width: 0; flex-wrap: nowrap; }
+.pjob .jobname { flex: 1 1 auto; }
+.pjob .jobname { min-width: 0; overflow: hidden; cursor: pointer; overflow-wrap: anywhere;
+                 display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }   /* #192: two lines, not "…" */
+.pjob .optrow { flex-wrap: nowrap; }
+.pjob .jobname.full { white-space: normal; overflow-wrap: anywhere; }
+.returns, .jobnote { overflow-wrap: anywhere; }
+.pjob .optrow > b:last-child { flex: none; white-space: nowrap; }
+/* AMS rows in a narrow column: the action button moves to its own line instead of squeezing the text */
+.ams li { flex-wrap: wrap; }
+.ams li > .lbreak { flex: 1 0 100%; height: 0; margin: -5px 0; }
+.ams li > button { margin-left: auto; }
+.ams .pct { white-space: nowrap; }
+/* cabinet climate in the left column, styled like the AMS box */
+.side #climate { margin: 0; max-width: none; padding: 14px 16px; }
+/* phones: the climate card sits below the reserve shelves, with the same gap as between the other blocks */
+#storage > #climate { margin: 16px 0; max-width: none; }
+body:not([data-view="storage"]) .side #climate { display: none; }
+.foldsum .nw { white-space: nowrap; }
+.side, .printer, .pcard, .pinfo, .pjob { min-width: 0; }
+/* idle hint: one compact line, icon next to the text */
+.idle { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 0; }
+.idle .big { display: inline; font-size: 24px; line-height: 1; }
+.idle h3 { margin: 0; font-size: 16px; }
+aside#panel:has(> .idle) { padding-top: 14px; padding-bottom: 14px; }
+aside#panel > .byhand { align-self: center; display: block; margin: 6px auto 0; }
+body:not(.sheet) aside#panel:has(> .idle) { box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
+/* × to close the spool card on every screen (phones keep their sticky bottom-sheet button) */
+@media (min-width: 701px) {
+  aside#panel { position: relative; }
+  aside#panel > .sheetclose { display: grid; place-items: center; position: absolute; top: 12px; right: 12px; z-index: 2;
+    width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--quiet); }
+  aside#panel > .sheetclose:hover { color: var(--ink); }
+  aside#panel > .sheetclose + * { padding-right: 36px; }
+}
+/* text links styled as buttons: never get the glass button look (frame, shadow, blur) */
+button.linkbtn, button.linkbtn:hover, button.linkbtn:active { background: none !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+dl.facts .linkbtn { min-height: 0 !important; padding: 0 2px; font-size: inherit; line-height: inherit; vertical-align: baseline; }
+/* spool card: all fact lists share one label column, so the values line up across the separate lists */
+aside#panel dl { grid-template-columns: 9em 1fr; }   /* the same first column in every list of the panel, so values line up */
+aside#panel dl.facts { margin-top: 2px; }
+aside#panel dd.fit { white-space: nowrap; min-width: 0; overflow: hidden; }
+aside#panel dd.fit.short .ago { display: none; }
+.penbtn { display: inline-flex; align-items: center; justify-content: center; vertical-align: -3px; width: 22px; height: 20px; min-height: 0 !important;
+  margin-left: 6px; padding: 0 !important; border: 0 !important; border-radius: 6px; background: none !important; box-shadow: none !important; color: var(--quiet); cursor: pointer; }
+.penbtn svg { width: 15px; height: 15px; }
+.penbtn:hover { color: var(--ink); }
+/* long words (file names without spaces) wrap inside notifications, search results and toasts */
+.bellbody li > *, #results li > * { min-width: 0; }
+.bellbody li, #results li, #toast { overflow-wrap: anywhere; }
+/* visually hidden, still read by screen readers */
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* printer light: just the bulb, grey while off */
+.printer .plight { width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
+#logfold { display: inline-flex; } #logfold .chev { margin-left: 2px; }
+/* collapsible cabinets: chevron right after the title, number of spools while closed */
+#storage .cabfold { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; }
+#storage .cabfold .chev { font-size: 18px; line-height: 1; color: var(--quiet); transition: transform .15s; }
+#storage .cabfold.open .chev { transform: rotate(90deg); }
+#storage .cabfold .foldn { font-weight: 400; color: var(--quiet); text-transform: none; letter-spacing: 0; font-size: 13px; }
+#storage .cabfold .foldn:empty { display: none; }
+#overflow[hidden], #cabs .grid[hidden] { display: none !important; }
+.hum-ok { color: var(--good); font-weight: 600; } .hum-warn { color: var(--warn); font-weight: 600; } .hum-bad { color: var(--bad); font-weight: 600; }
+/* status: occupancy bar (also small in the button) and connection list */
+.capbar { display: inline-block; width: 34px; height: 6px; border-radius: 3px; background: var(--empty); overflow: hidden; vertical-align: middle; }
+.capbar i { display: block; height: 100%; border-radius: 3px; transition: width .4s ease; }
+.capbar.ok i { background: var(--good); } .capbar.warn i { background: var(--warn); } .capbar.bad i { background: var(--bad); }
+.capbar.big { display: flex; width: 100%; height: 10px; border-radius: 5px; margin: 6px 0 10px; }
+.capbar { display: inline-flex; } .capbar i { flex: none; }
+/* ordered colors that still need a slot: hatched in the level color, right after the used part */
+.capbar i.ord { border-radius: 0 3px 3px 0; background: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 5px) !important; opacity: .75; }
+.capbar.ok { color: var(--good); } .capbar.warn { color: var(--warn); } .capbar.bad { color: var(--bad); }
+
+.cap-ok { color: var(--good); } .cap-warn { color: var(--warn); } .cap-bad { color: var(--bad); }
+.statsbody { width: 310px; padding: 14px 16px 8px; }
+.capsec { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.caprow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--ink); }
+.caprow .sub { font-size: 12px; }
+.capnums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
+.capnums > span { display: flex; flex-direction: column; color: var(--ink); }
+.capnums b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.capnums .sub { font-size: 11px; line-height: 1.2; }
+.capsec > p.sub { margin: 8px 0 0; font-size: 12px; }
+.statsbody ul.conns, #navstatus ul.conns { list-style: none; margin: 0; padding: 8px 0 4px; }
+ul.conns li.conn { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--ink); font-size: 13px; }
+ul.conns li.conn .sub { margin: 0; font-size: 12px; text-align: right; }
+ul.conns .dot, .statsfold .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); flex: none; }
+ul.conns .dot.ok { background: var(--good); } ul.conns .dot.bad { background: var(--bad); } ul.conns .dot.warn { background: var(--warn); }
+#navstatus .capsec { padding: 8px 0 10px; }
+#navstatus summary { display: flex; align-items: center; gap: 8px; }
+#navstatus summary .capbar { width: 60px; }
+/* camera fold row: a plain row like the other folds, never the glass button look */
+.printer .pcamtoggle, .printer .pcamtoggle:hover, .printer .pcamtoggle:active { background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-top: 0 !important; border-left: 0 !important; border-right: 0 !important;
+  border-bottom: 0 !important; border-radius: 0 !important; min-height: 0; padding: 10px 0 4px; font-size: 14px; color: var(--quiet); }
+.printer .pcam { border-radius: 14px; }
+/* printer light: round glass button with our stroke bulb; yellow while on */
+.printer .plight svg { width: 20px; height: 20px; }
+.printer .plight:not(.on) { color: var(--quiet); }
+/* remaining-filament bars: colored by how much is left */
+.bar.rok i { background: var(--good) !important; } .bar.rwarn i { background: var(--warn) !important; } .bar.rbad i { background: var(--bad) !important; }
+/* sliding tab knob (liquid glass): the active tab itself turns transparent, the knob moves behind it */
+.tabknob { display: none; }
+#nav.slide { position: relative; }
+#nav.slide > .tabknob { display: block; position: absolute; z-index: 0; pointer-events: none; border-radius: 99px;
+  background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 10px var(--lg-shade, rgba(0,0,0,.14)); }
+#nav.slide > button { position: relative; z-index: 1; }
+#nav.slide > button.on { background: transparent !important; box-shadow: none !important; }
+.climsvg .cline { stroke-width: 2.5; stroke-linecap: round; }
+.climsvg .cmax { opacity: .55; }
+/* sliding knob in segmented switches and the options list */
+.segknob { display: none; }
+.seg.slide, .seg-chips.slide, .rangeseg.slide { position: relative; }
+.seg.slide > .segknob, #optnav.slide > .segknob, .seg-chips.slide > .segknob, .rangeseg.slide > .segknob { display: block; position: absolute; z-index: 0; pointer-events: none; }
+.seg.slide > .segknob, .seg-chips.slide > .segknob { border-radius: 99px; background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+.rangeseg.slide > .segknob { border-radius: 99px; background: var(--lg-strong); border: .5px solid var(--lg-edge); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+#optnav.slide > .segknob { border-radius: 16px; background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 10px var(--lg-shade); }
+@media (max-width: 900px) { #optnav.slide > .segknob { border-radius: 99px; } }
+.seg.slide > button, #optnav.slide > button, .seg-chips.slide > button, .rangeseg.slide > button { position: relative; z-index: 1; }
+.seg.slide > button.on, #optnav.slide > button.on, .seg-chips.slide > button.on { background: transparent !important; box-shadow: none !important; }
+/* capsule buttons: no inner top highlight. On a rounded capsule the 1px inset line showed as a thin bright
+   crescent along the top edge (looked like a misaligned second border), worst on blue and dark buttons */
+button, a.btn, label.btn { box-shadow: 0 1px 3px var(--lg-shade); }
+button.primary, a.btn.primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+button.primary, a.btn.primary, .selbtn.on { border-color: transparent !important; }
+.seg.slide > .segknob, #nav.slide > .tabknob { box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+/* segmented switch track: only as wide as its buttons */
+.seg.on-always { width: fit-content; max-width: 100%; }
+#toast .toastact { margin-left: 12px; padding: 4px 12px; min-height: 0; font-size: 13px; font-weight: 600; color: #fff;
+  background: rgba(255,255,255,.18) !important; border: 0 !important; box-shadow: none !important; border-radius: 99px; }
+/* storage switch on wide screens: cabinet view / list (compact vs. detail only matters on phones) */
+@media (min-width: 701px) {
+  .cabmode { display: flex; background: var(--lg-track); padding: 3px; border-radius: 99px; }
+  body:not(.detailable) .cabmode [data-mode="detail"] { display: none; }
+}
+/* list view */
+.lrows { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.lrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(70px, auto) minmax(120px, 200px); gap: 12px; align-items: center;
+  padding: 9px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+.lrow:first-child { border-top: 0; }
+.lrow:hover { background: var(--lg-track); }
+.lrow.hl, .lrow.sel { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* selected in the list: a calm tint, a bar on the left and a ring around the color (no frame around every row) */
+#storage .lrow.sel { outline: none; box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+#storage .lrow.sel .swatch { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+.lrow .swatch { width: 22px; height: 22px; }
+.lname { min-width: 0; overflow: hidden; }
+.lname .sub { display: block; font-size: 12px; }
+.lplace { font-weight: 600; font-size: 13px; white-space: nowrap; }
+.lrest { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lrest .bar { margin: 0; height: 7px; }
+.lrest .sub { font-size: 12px; }
+.lrest .lpct.sub { font-size: inherit; }
+.lrest .bar > i { max-width: calc(100% - 6px); }
+.lrest .bar.rnew > i { max-width: none; background: color-mix(in srgb, var(--good) 38%, transparent); }
+@media (max-width: 700px) {   /* phone: the view switch gets its own row under the cabinet title */
+  .cabhead { flex-wrap: wrap; row-gap: 8px; }
+  .cabhead h2 { flex: 1 1 100%; }
+  .cabtools { width: 100%; justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+  .cabtools .seg { margin-top: 0; }
+}

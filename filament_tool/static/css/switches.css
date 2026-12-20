@@ -1,0 +1,56 @@
+/* Grouped options, menus, switches */
+/* Options like the iOS Settings: the sections of a category form one grouped list; an opened one unfolds inside it */
+#tools .optcat > .tool.optfold { margin: 0; border-radius: 0; border-bottom-width: 0; }
+#tools .optcat > h2 + .tool.optfold, #tools .optcat > .tool:not(.optfold) + .tool.optfold { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+#tools .optcat > .tool.optfold:nth-child(1 of .tool.optfold:not([hidden])) { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+#tools .optcat > .tool.optfold:last-child { border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; margin-bottom: 10px; }
+#tools .optcat > .tool.optfold:nth-last-child(1 of .tool.optfold:not([hidden])) { border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; margin-bottom: 10px; }
+#tools .optcat > .tool.optfold > h3.fold .otitle { font-weight: 600; }   /* the same closed and open, or the title would grow on unfolding */
+@media (max-width: 700px) {   /* "More" lists only what the tab bar does not show */
+  :root body header .tabs button:is([data-view="storage"], [data-view="printerview"], [data-view="print"], [data-view="shop"]) { display: none; }
+  :root body header .tabs button[data-view="tools"] { margin-top: 0 !important; border-top: 0 !important; border-radius: 10px !important; }
+}
+/* "…" menu of the spool panel: an iOS-style pull-down list */
+.moremenu { position: relative; display: inline-block; }
+.moremenu > .morebtn { min-width: 44px; padding-left: 12px; padding-right: 12px; letter-spacing: 1px; font-weight: 700; }
+.moremenu > .menu[hidden] { display: none; }
+.moremenu > .menu.up { top: auto; bottom: calc(100% + 6px); }
+.moremenu > .menu { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; min-width: min(230px, 80vw); display: flex; flex-direction: column;
+  padding: 4px 0; border-radius: 14px; border: .5px solid var(--line); background: color-mix(in srgb, var(--card) 97%, var(--ink) 3%);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.moremenu > .menu > :is(button, a.btn) { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 0; padding: 10px 16px; min-height: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 400; color: var(--ink); }
+.moremenu > .menu > :is(button, a.btn) + :is(button, a.btn) { border-top: .5px solid var(--line); }
+.moremenu > .menu > :is(button, a.btn):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.moremenu > .menu small { color: var(--quiet); font-size: 12px; }
+.moremenu > .menu > button.danger { color: var(--bad); }
+/* "View" menu: only on phones, where it replaces the grid/list and front/back switches */
+.viewmenu { display: none; }
+@media (max-width: 700px) {
+  .cabtools .viewmenu { display: inline-block; }
+  .cabtools > .cabmode, .cabtools > .depthseg { display: none !important; }
+  .viewmenu > .menu { min-width: 200px; }
+  .viewmenu > .menu > :is(.cabmode, .depthseg) { display: flex; flex-direction: column; margin: 0; padding: 0; gap: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .viewmenu > .menu > .depthseg { border-top: 6px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+  .viewmenu > .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0; padding: 11px 16px; min-height: 0;
+    border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 400; color: var(--ink); }
+  .viewmenu > .menu button + button { border-top: .5px solid var(--line); }
+  .viewmenu > .menu button.on { font-weight: 600; }
+  .viewmenu > .menu button.on::after { content: "✓"; color: var(--accent-ink); font-weight: 700; }
+}
+
+/* iOS-style switch (catalog filters): text left, switch right; full-width rows on the phone */
+label.check.sw { margin: 0; gap: 10px; font-size: 14px; cursor: pointer; }
+label.check.sw input { -webkit-appearance: none; appearance: none; order: 2; flex: none; position: relative; width: 42px; height: 25px; margin: 0;
+  border-radius: 13px; background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background .2s; cursor: pointer; }
+label.check.sw input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 21px; height: 21px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+label.check.sw input:checked { background: var(--good); }
+label.check.sw input:checked::after { transform: translateX(17px); }
+label.check.sw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .catmore { flex-direction: column; align-items: stretch; }
+  .catmore select { align-self: flex-start; }
+  label.check.sw { justify-content: space-between; padding: 9px 2px; font-size: 15px; }
+  label.check.sw + label.check.sw { border-top: 1px solid var(--line); }
+}

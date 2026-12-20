@@ -1,0 +1,59 @@
+/* Help for the storages */
+/* storage help ("?" in Set up storage) */
+.helpq { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-height: 0; padding: 0; margin-left: 4px;
+  border-radius: 50%; font-size: 13px; font-weight: 700; line-height: 1; vertical-align: middle; }
+/* the "?" in the header of "Set up storage" in the options (left of the chevron, only while open), of the wizard card in the setup wizard */
+.fold .cornerq { flex: none; width: 28px; height: 28px; margin: -3px 0 -3px auto; font-size: 14px; transition: opacity .2s; }
+.fold .cornerq + .chev { margin-left: 4px; }
+.foldbox:not(.open) > .fold .cornerq { opacity: 0; pointer-events: none; visibility: hidden; }
+#wizbody #layouttool .cornerq { display: none; }
+.wizhelp { position: absolute; top: 18px; right: 20px; width: 32px; height: 32px; margin: 0; font-size: 15px; z-index: 2; }
+/* storage help: glass cards with drawn examples (1.1) */
+.dlg.helpdlg { width: min(540px, 100%); }
+.dlg.filmdlg { width: min(780px, 100%); }
+.stfilm { display: grid; gap: 10px; }
+.dlg .cabhelp { max-height: min(66vh, 620px); overflow-y: auto; margin: 0 -6px 10px; padding: 2px 6px; display: grid; gap: 12px; }
+.dlg .cabhelp p.hlead { margin: 0; font-size: 15px; line-height: 1.45; }
+.dlg .cabhelp h4 { margin: 0 0 4px; font-size: 15px; }
+.dlg .cabhelp p.sub { margin: 0; font-size: 14px; line-height: 1.45; }
+.cabhelp .hcard { padding: 10px 10px 14px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: .5px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.cabhelp .hcard > h4, .cabhelp .hcard > p { padding: 0 6px; }
+.cabhelp .hstage { margin-bottom: 12px; padding: 16px 14px 10px; border-radius: 14px; display: grid; place-items: center;
+  background: radial-gradient(120% 140% at 0% 0%, var(--lg-wash1), transparent 60%), radial-gradient(120% 140% at 100% 100%, var(--lg-wash2), transparent 60%),
+    color-mix(in srgb, var(--card) 70%, transparent);
+  box-shadow: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 var(--lg-hi); }
+.cabhelp .hrows { border-radius: 20px; overflow: hidden; background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: .5px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.cabhelp .hrow { display: flex; gap: 12px; padding: 12px 14px; }
+.cabhelp .hrow + .hrow { border-top: .5px solid var(--line); }
+.cabhelp .hico { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.cabhelp .hico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bklist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.bkitem { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; }
+.bkitem .grow { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.bkitem .sub { font-size: 13px; }
+.bkitem .bkico { display: inline-flex; color: var(--quiet); }
+.bkitem .bkico .icon { width: 20px; height: 20px; }
+.dlg .cabhelp ol.steps { margin: 10px 0 12px; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+.dlg .cabhelp ol.steps li { counter-increment: st; position: relative; padding-left: 34px; font-size: 14px; line-height: 1.4; }
+.dlg .cabhelp ol.steps li::before { content: counter(st); position: absolute; left: 0; top: -1px; width: 23px; height: 23px; border-radius: 50%;
+  background: var(--accent, #2f80ed); color: var(--on-accent); font-weight: 700; font-size: 12.5px; display: grid; place-items: center; }
+.cabpic { display: block; width: 100%; max-width: 340px; margin: 0 auto; overflow: visible; }
+.cabpic .body { fill: color-mix(in srgb, var(--quiet) 7%, transparent); stroke: color-mix(in srgb, var(--quiet) 75%, transparent); stroke-width: 1.4; }
+.cabpic .board { stroke: color-mix(in srgb, var(--quiet) 75%, transparent); stroke-width: 1.4; }
+.cabpic .hsp .fl { fill: #3b3b39; stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: .5; }
+.cabpic .fil { stroke: color-mix(in srgb, var(--ink) 18%, transparent); stroke-width: .5; }
+.cabpic .cyl { pointer-events: none; }
+.cabpic .lvl { fill: color-mix(in srgb, var(--quiet) 14%, transparent); }
+.cabpic text { font: 600 10px system-ui, sans-serif; text-anchor: middle; }
+.cabpic .lvlt { fill: var(--quiet); }
+.cabpic .hl { fill: none; stroke: var(--accent, #2f80ed); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.cabpic .hlpill { fill: var(--accent, #2f80ed); }
+.cabpic .hlt { fill: #fff; font-size: 10.5px; }
+.cabpic .dim { fill: none; stroke: var(--quiet); stroke-width: 1.2; }
+.cabpic .dimt { fill: var(--quiet); font-size: 11px; }
+.cabpic .wall { fill: color-mix(in srgb, var(--quiet) 30%, transparent); }
+.cabpic .bracket { fill: color-mix(in srgb, var(--quiet) 70%, var(--card)); }
+.cabpic .rod { stroke: color-mix(in srgb, var(--quiet) 85%, transparent); stroke-width: 3.2; stroke-linecap: round; }

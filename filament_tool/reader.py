@@ -126,7 +126,7 @@ class PcscBackend:
             conn.connect()
         except self._nocard[0]:
             return None
-        except self._nocard[1] as e:
+        except self._nocard[1]:
             # "no card" and "reader gone" both end up here on some systems (macOS): look again whether it is still there
             if self.name not in [str(r) for r in self._readers()]:
                 raise NoReader(f"{self.name} unplugged")

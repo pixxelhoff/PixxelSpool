@@ -1,0 +1,67 @@
+/* Low screens, timelapse videos */
+/* low menu (Home Assistant on the folded Duo): the pages first, the state of things below them */
+@media (max-height: 600px) { :root body header .tabs .navstatus { order: 9; margin: 8px 0 0; padding: 8px 0 0; border-bottom: 0; border-top: 1px solid var(--line); } }
+/* the kinds of a can in three languages: smaller before anything sticks out */
+.contedit .cegrid .seg button { font-size: clamp(12px, 1.6vw, 14px); padding-left: 6px; padding-right: 6px; }
+.tmfinfo code { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .xbtn { min-height: 0; width: 28px; height: 28px; padding: 0; box-shadow: none; }
+  .cestep button { min-height: 0 !important; }
+}
+/* as an app on the iPhone in dark: iOS blurs everything right below the status bar, the head starts a little lower */
+@media (display-mode: standalone) { @supports (-webkit-touch-callout: none) { header { padding-top: max(12px, calc(var(--sa-top) + min(16px, var(--sa-top)))); } } }
+/* Jobs › Prints › Timelapses: the videos of the printers, and their player */
+.lapnote { margin: 4px 2px 8px; }
+.lapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.lapcard { display: flex; flex-direction: column; align-items: stretch; min-width: 0; min-height: 0; padding: 0; text-align: left; font: inherit; color: inherit; border-radius: 14px; overflow: hidden; cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.lapcard:not(.ghost):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: var(--line); }
+.lapcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lappic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--empty); }
+.lappic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lappic.plate img { object-fit: contain; }
+.lapplay, .lapbig { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.45); color: #fff; transition: background .15s, transform .15s; }
+.lapplay svg, .lapbig svg { width: 22px; height: 22px; fill: currentColor; margin-left: 1px; }
+.lapcard:hover .lapplay { background: var(--accent); transform: scale(1.06); }
+.lapbody { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; min-width: 0; }
+.lapbody .prnname { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lapbody .sub { margin: 0; font-size: 12.5px; font-weight: 400; } .lapbody .sub span { white-space: nowrap; }
+.lapcard.ghost { cursor: default; } .lapcard.ghost i { height: 11px; width: 70%; margin: 3px 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .lapcard.ghost i + i { width: 40%; }
+.dlgwrap.lapwrap { z-index: 215; } body:not(.locked) .dlgwrap.lapwrap ~ .dlgwrap { z-index: 216; }   /* a question stands in front of the player */
+.dlg.lapdlg { width: min(1200px, 100%, calc((100dvh - 210px) * var(--ar, 1.7778) + 28px)); min-width: min(100%, 320px); }
+.lapdlg .camhead h3 { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
+.lapdlg .camhead h3 > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lapdlg .camhead h3 .sub { margin: 0; font-size: 13px; }
+.lapdlg a.camx { color: inherit; } .lapdlg [hidden] { display: none !important; }
+.lapstage { position: relative; aspect-ratio: var(--ar, 1.7778); border-radius: 14px; overflow: hidden; background: #000; color: #fff; }
+.lapstage { touch-action: none; } .lapview { transform-origin: 0 0; } .lapstage video { user-select: none; -webkit-user-select: none; } .lapstage.zoomed video { cursor: grab; } .lapstage.moving video { cursor: grabbing; }
+.lapstage:fullscreen { aspect-ratio: auto; border-radius: 0; }
+.lapstage video, .lapposter, .lapview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lapstage video { opacity: 0; transition: opacity .3s; cursor: pointer; } .lapstage.ready video { opacity: 1; }
+.lapposter { filter: brightness(.45); transition: opacity .3s; } .lapstage.ready .lapposter { opacity: 0; }
+.lapbig { width: 72px; height: 72px; min-height: 0; margin: -36px 0 0 -36px; padding: 0; border: 0; cursor: pointer; } .lapbig svg { width: 34px; height: 34px; }
+.lapload { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; font-size: 15px; line-height: 1.4; transition: opacity .3s; }
+.lapstage.ready .lapload { opacity: 0; pointer-events: none; }
+.lapload .lapmsg { font-variant-numeric: tabular-nums; text-wrap: balance; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.lapload .lapbar { width: min(320px, 70%); height: 6px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.25); } .lapload.bad .lapbar { display: none; }
+.lapload .lapbar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .5s linear; }
+.lapctl { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.lapctl .camx:disabled { opacity: .45; } .lapctl .camx svg:not(.icon):has(path[d^="M8 5.2"]), .lapctl .camx svg.fill { fill: currentColor; stroke: none; }
+.lapctl input[type="range"] { flex: 1; min-width: 0; height: 6px; margin: 0; padding: 0; border: 0; border-radius: 99px; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--at, 0%), color-mix(in srgb, var(--ink) 16%, transparent) var(--at, 0%)); }
+.lapctl input[type="range"]:disabled { opacity: .6; cursor: default; }
+.lapctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.lapctl input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.laptime { flex: none; min-width: 82px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.lapspeed { flex: none; width: 52px; height: 36px; min-height: 36px; padding: 0; border-radius: 99px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--empty); border: 1px solid var(--line); color: inherit; }
+.lapfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; } .lapfoot.one { justify-content: center; } .lapfoot.one [data-lp="older"], .lapfoot.one [data-lp="newer"] { display: none; }
+.lapfoot button { display: inline-flex; align-items: center; gap: 4px; background: var(--empty); border: 1px solid var(--line); box-shadow: none; } .lapfoot svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pshot:has(> .lapgo) { position: relative; }
+.lapgo { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; padding: 0 13px 0 10px; border: 0; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: #fff; background: rgba(0,0,0,.55); opacity: 0; transition: opacity .25s, background .15s; }
+.lapgo.in { opacity: 1; } .lapgo:hover { background: var(--accent); } .lapgo svg { width: 15px; height: 15px; fill: currentColor; } .pshot.is3d > .lapgo { display: none; }
+@media (max-width: 700px) { .lapgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lapbody { padding: 8px 10px 9px; } .lapbody .prnname { font-size: 13px; } .lapbody .sub { font-size: 12px; }
+  .lapplay { width: 38px; height: 38px; margin: -19px 0 0 -19px; } .lapctl { gap: 8px; } .laptime { min-width: 74px; font-size: 12px; } }
+@media (max-width: 480px) { .lapctl { flex-wrap: wrap; row-gap: 14px; } .lapctl input[type="range"] { order: -1; flex: 1 1 100%; } .laptime { margin-right: auto; text-align: left; }
+  .lapfoot [data-lp="older"] span, .lapfoot [data-lp="newer"] span { display: none; } .lapfoot [data-lp="older"], .lapfoot [data-lp="newer"] { min-width: 44px; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .lapstage video, .lapposter, .lapload, .lapgo, .lapplay { transition: none; } }
+

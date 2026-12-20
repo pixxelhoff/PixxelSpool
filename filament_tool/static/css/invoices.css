@@ -1,0 +1,238 @@
+/* Order windows and invoices */
+/* Record an order, laid out like the print archive (tiles on a quiet surface); a model for the other windows */
+.dlg.orderdlg.ordnew { position: relative; width: min(720px, 100%); padding: 22px 22px 18px; border-radius: 24px; }
+.ordnew > h3 { font-size: 20px; margin-right: 44px; }
+.ordnew > .sheetx { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 5; }
+.ordnew .advcard.ordinv { flex-wrap: nowrap; align-items: flex-start; gap: 12px; margin: 14px 0 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }
+.ordnew .ordinv .sub { margin: 4px 0 10px; }
+.ordnew .ordinv.has .oinvhead { display: none; }
+.ordnew .ordinvmsg:empty { display: none; }
+.ordnew .ordinvmsg .oinvok { display: block; }
+.ordnew .ordinvmsg p { margin: 4px 0; }
+.ordnew .ordinvmsg button { margin-top: 8px; }
+.ordnew .ordinvmsg .owarn { color: var(--warn); margin: 10px 0 0; }
+.ordnew .ordinvmsg > p.sub:only-child { margin: 10px 0 0; }
+/* two columns: the lines on the left, the invoice, shipping, credits and total on the right */
+.dlg.orderdlg.ordnew { width: min(1000px, 100%); }
+.ordnew .ordcols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr); align-items: start; gap: 18px; margin-top: 14px; }
+.ordnew .oa-list { min-width: 0; }
+.ordnew .oa-side { position: sticky; top: 0; min-width: 0; }
+.ordnew .advcard.ordinv.oa-inv { margin: 0 0 10px; }
+.ordnew .ordkpis.oa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ordnew .ordkpis.oa-kpis .kpi:first-child { grid-column: auto; }     /* shipping and store credit, then the credits */
+.ordnew .ordkpis.oa-kpis .kpi:last-child:nth-child(2n+1) { grid-column: auto; }
+.ordnew .ordsum.oa-sum { grid-template-columns: 1fr; gap: 10px; }
+.ordnew .ordsum.oa-sum .ordbrk { grid-template-columns: 1fr auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.ordnew .orditems { margin: 0; padding: 2px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ordnew .orditems li { padding: 10px 0; border-bottom: 1px solid var(--line); background: none; align-items: flex-start; }
+.ordnew .orditems li:last-child { border-bottom: 0; }
+.ordnew .orditems .ordchk { align-items: flex-start; }
+.ordnew .orditems .ordchk input { margin-top: 2px; }
+.ordnew .orditems .ordchk .swatch { flex: none; }
+.ordnew .orditems .ordchk .grow { line-height: 1.35; }
+.ordnew .orditems .ordf { align-self: center; }
+.ordnew .orditems .oinvtag { display: block; width: fit-content; margin: 5px 0 0; }
+.ordnew .ordrestbox { margin: 4px 0 0; }
+.ordnew .ordrestbox h4 { margin: 0 0 2px; font-size: 15px; }
+.ordnew .ordrestbox > .sub { margin: 0 0 8px; font-size: 13px; }
+.ordnew .ordrest li { opacity: .8; }
+.ordnew .ordrest .ordgrip { visibility: hidden; }
+/* one line per color: box, swatch, name (number and refill below it) | count, price, discount | grip. When the list
+   gets narrow (phone), count and price move to a second line under the name */
+.ordnew .oa-list { container-type: inline-size; }
+.ordnew .orditems li { display: grid; grid-template-columns: minmax(0, 1fr) auto 30px; column-gap: 10px; row-gap: 8px; align-items: center; }
+.ordnew .orditems .ordchk { align-items: center; }
+.ordnew .orditems .ordchk input { margin-top: 0; }
+.ordnew .orditems .ordchk .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.ordnew .orditems .ometa { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 22px; }
+.ordnew .orditems .ometa .sub { font-size: 13px; }
+.ordnew .orditems .ometa .rfl { min-height: 0; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1; }
+.ordnew .orditems .ordf { margin: 0; gap: 6px; }
+.ordnew .orditems .ordf input { flex: none; }
+.ordnew .orditems .ordf input.oq { width: 2.8em; }
+.ordnew .orditems .ordf .obulk { display: inline-block; min-width: 3.4em; margin-left: 0; text-align: right; white-space: nowrap; }
+.ordnew .orditems .ordf .obulk[hidden] { display: inline-block !important; visibility: hidden; }
+.ordnew .orditems .ordgrip { margin: 0; }
+@container (max-width: 440px) {
+  .ordnew .orditems li { grid-template-columns: minmax(0, 1fr) 30px; }
+  .ordnew .orditems .ordchk { grid-column: 1; grid-row: 1; }
+  .ordnew .orditems .ordgrip { grid-column: 2; grid-row: 1; }
+  .ordnew .orditems .ordf { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-left: 63px; }   /* under the name */
+}
+@container (max-width: 290px) {
+  .ordnew .orditems .ordf { margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .ordnew .ordcols { grid-template-columns: 1fr; gap: 0; }
+  .ordnew .oa-side { display: contents; }
+  .ordnew .oa-inv { order: -1; }
+  .ordnew .oa-list { margin-bottom: 10px; }
+  .ordnew > .actions { bottom: -14px; margin: 14px -14px -14px; padding: 12px 14px 14px; }
+}
+.ordnew .ordhint { margin: 8px 4px 14px; font-size: 13px; }
+.ordnew .ordkpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
+.ordnew .ordkpis .kpi { display: flex; flex-direction: column; justify-content: space-between; grid-row: auto; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; border-radius: 16px; margin: 0; cursor: text; }
+.ordnew .kin { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ordnew .kin input { flex: 1; min-width: 0; width: 100%; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--ink);
+  font: inherit; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ordnew .kin input:is(#oShip, #oGift) { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 2ch; max-width: 100%; }
+@supports not (field-sizing: content) { .ordnew .kin input:is(#oShip, #oGift) { width: 6ch; } }
+.ordnew .kin input:focus { outline: none; border-bottom-color: var(--accent); }
+.ordnew .kin span { font-size: 17px; font-weight: 600; color: var(--quiet); }
+.ordnew .ordsum { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 24px; padding: 14px 16px; margin: 0 0 16px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; border-radius: 16px; font-size: 14px; }
+.ordnew .ordtot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ordnew .ordtot b { text-align: left; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ordnew .ordbrk { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; font-variant-numeric: tabular-nums; }
+.ordnew .ordbrk dt { color: var(--quiet); }
+.ordnew .ordbrk dd { margin: 0; text-align: right; font-weight: 600; }
+.ordnew .ordsum .span2 { grid-column: 1 / -1; }
+.ordnew .actions button { border-radius: 999px; }
+@media (max-width: 560px) {
+  .dlg.orderdlg.ordnew { padding: 18px 14px 14px; }
+  .ordnew .ordkpis { grid-template-columns: 1fr 1fr; }
+  .ordnew .ordkpis .kpi:first-child { grid-column: 1 / -1; }
+  .ordnew .ordkpis .kpi:last-child:nth-child(2n+1) { grid-column: auto; }
+  .ordnew .ordsum { grid-template-columns: 1fr; }
+  .ordnew .ordbrk { grid-template-columns: 1fr auto; }
+}
+
+/* credits earned estimated from the invoice (it does not say them): orange until someone types a number */
+.ordnew .oearn .oest { display: none; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.ordnew .oearn.est { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.ordnew .oearn.est .oest { display: inline-block; }
+.ordnew .oearn.est input { color: var(--warn); }
+/* more credits used than PixxelSpool knows of: the tile shows it right away */
+.ordnew .ordkpis .kpi.over { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.ordnew .kpi.over input, .ordnew .kpi.over input:focus { color: var(--warn); border-bottom-color: var(--warn); }
+.ordnew .ordsum .ocrcmp { display: flex; justify-content: flex-start; }
+/* "Edit order" in the same window: the order day over the money tiles, spools that came in already marked on their line */
+.ordnew .ordkpis.oa-kpis .kpi.odate { grid-column: 1 / -1; }
+.ordnew .kin input#oDay { font-size: 18px; color-scheme: light dark; }
+.ordnew .orditems .ometa .oarr { font-size: 12px; font-weight: 600; color: var(--good); }
+.ordnew .orditems .ordchk input:disabled { opacity: .55; }
+
+/* orders: which ones have their invoice; the invoice next to the order */
+.ordrow .oinvtag { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 18px; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); vertical-align: 1px; }
+.invdlg .invok { color: var(--good); font-weight: 700; margin-left: 6px; }
+.invdlg p.invcmp { font-weight: 600; margin: 4px 0 8px; }
+.invdlg p.invcmp.invok { margin-left: 0; }
+.invdlg .orditems li.invdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); border-radius: 8px; }
+
+/* the order windows in one look (list, order, invoice, credits, edit): sheet, tiles, sum card */
+.dlg.orderdlg.ordnew.ordsmall { width: min(560px, 100%); }
+.ordnew .ordkpis .kpi.kview b { align-self: stretch; justify-content: flex-start; text-align: left; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ordnew .ordkpis .kpi.kview b .sub { font-size: 15px; font-weight: 600; }
+.ordnew .ordkpis .kpi.kview small { font-size: 12.5px; }
+.ordnew .ordkpis .kpi.kdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.ordnew .kin input:is(#eDay, [data-vday]) { font-size: 18px; color-scheme: light dark; }
+/* no day yet: Safari shows today's date in an empty field */
+.ordnew .kin:has(.noday:not(:focus)) { position: relative; }
+.ordnew .kin:has(.noday:not(:focus))::before { content: "–"; position: absolute; left: 0; pointer-events: none; font-size: 18px; color: var(--quiet); }
+.ordnew .kin .noday:not(:focus) { color: transparent; }
+.ordnew .oa-list .orditems.ordro li { grid-template-columns: minmax(0, 1fr) auto; }
+.ordnew .oa-list .orditems.ordro .ordchk { grid-column: 1; grid-row: 1; }
+.ordnew .oa-list .orditems.ordro .ordf { grid-column: 2; grid-row: 1; justify-self: end; margin-left: 0; gap: 8px; white-space: nowrap; }
+.ordnew .orditems.ordro .ordf b { font-variant-numeric: tabular-nums; }
+.ordnew .orditems.ordro .oqv { color: var(--quiet); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordnew .orditems.ordro .oname { font-weight: 600; }
+.ordnew .orditems.ordro .rfl { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.ordnew .orditems .ometa .oway { font-size: 12px; font-weight: 600; color: var(--accent-ink); }
+.ordnew .orditems.ordro li.invsp { padding-left: 34px; }
+.ordnew .orditems.ordro li.invsp .ordchk input { margin: 0 4px 0 0; }
+.ordnew.ordedit .orditems.ordro .ordf input.op { width: 6em; }
+.ordnew .swatch.none { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ordnew .oinvbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ordnew.invdlg .orditems li.invdiff { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+.ordnew.invdlg .oa-list > p.invcmp { margin: 0 0 10px; }
+.ordnew.ordview .actions .danger { margin-right: auto; }
+/* Options › Orders: one row per order, its colors at a glance; a tap opens the order */
+.ordlist .ordrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 11px 14px; box-sizing: border-box;
+  background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ordlist .ordrow:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.ordlist .ordrow:first-child { border-radius: 16px 16px 0 0; }
+.ordlist .ordrow .ohead { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.ordlist .ordrow .ohead b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordlist .ordrow .ohead .ohint { flex-basis: 100%; }
+.ordlist .ordrow .osw { flex: none; display: flex; align-items: center; padding-left: 5px; }
+.ordlist .ordrow .osw .swatch { width: 18px; height: 18px; margin: 0 0 0 -5px; border: 2px solid var(--card, var(--bg)); border-radius: 50%; box-sizing: border-box; }
+.ordlist .ordrow .osw .omore { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--quiet); }
+.ordlist .ordrow .otot { flex: none; min-width: 5.5em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordlist .ordrow .chev { color: var(--quiet); }
+@media (max-width: 600px) { .ordlist .ordrow .osw { display: none; } }
+/* the credits as tiles, like in the order windows */
+.crstats { gap: 10px; padding: 12px; }
+.crstats > div { border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.crstats > div + div { border-left: 0; }
+.ordnew .ordkpis .kpi.kview { justify-content: flex-start; }    /* the number right under its label, also beside a tile with a note */
+.ogift { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); margin-left: 6px; vertical-align: 1px; }
+.ometa .ogift { margin-left: 0; }
+/* order windows: details found on tablet and phone */
+.crstats > div > span { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+@media (max-width: 480px) { .crstats > div > span { font-size: 11px; letter-spacing: -.1px; } .crstats > div > b { font-size: 20px; } }
+@media (max-width: 1000px) { .ordlist .ordrow .osw { display: none; } }      /* the list is narrow on a tablet: date, text and sum first */
+.ordnew .ordkpis .kpi.kview > .sub { hyphens: auto; }
+.ordnew .ordkpis .kpi.kview b { white-space: nowrap; }
+.ordnew .ordkpis .kpi:last-child:nth-child(odd):not(.odate) { grid-column: 1 / -1; }   /* no empty half beside the last tile */
+.ordnew .ordkpis.oa-kpis .kpi.odate:last-child { grid-column: 1 / -1; }   /* the total spans both columns, also as the odd last tile */
+.ordnew .ordkpis .kpi.kview > b { flex-wrap: nowrap; }
+.ordnew .orditems.ordro .ordf .oqv { min-width: 2.4em; text-align: right; }
+.ordnew .orditems.ordro .ordf b { min-width: 4.8em; text-align: right; }
+.ordnew input[type="checkbox"] { accent-color: var(--accent); }
+@media (max-width: 600px) { .dlg.ordview .actions button { flex: 1 1 auto; } }
+/* long order windows scroll as a whole: the close button and the buttons below stay in view */
+.dlg.orderdlg.ordnew > .sheetx { position: sticky; top: -8px; right: auto; float: right; margin: -8px -8px 0 10px; }
+@media (max-width: 760px) { .dlg.orderdlg.ordnew > .sheetx { margin: -4px 0 0 10px; } }
+.dlg.orderdlg.ordnew > .actions { position: sticky; bottom: -18px; z-index: 4; background: var(--card); margin-bottom: -18px; padding-bottom: 18px; padding-top: 12px; }
+.ordlist .ordrow .otot.ocred { font-weight: 500; color: var(--quiet); white-space: nowrap; }
+/* the refill switch in the order window: on looks like the refill pill of the order view, off is an empty outline */
+.ordnew .orditems .ometa .rfl { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); color: var(--quiet); box-shadow: none; }
+.ordnew .orditems .ometa .rfl.on { border: 1px solid transparent; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.ordnew .orditems .ometa .rfl:disabled { opacity: 1; cursor: default; }
+/* with the wide date tile on top, count the tiles after it: the last one spans only when it would stand alone */
+.ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(odd):not(.odate) { grid-column: auto; }
+.ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(even):not(.odate) { grid-column: 1 / -1; }
+/* an order without filament: "Other: …" in one row, its credits always whole */
+.ordlist .ordrow .ohead .ohint.oxline { display: flex; min-width: 0; white-space: nowrap; }
+.ordlist .ordrow .ohint.oxline .oitems { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ordlist .ordrow .ohint.oxline .ocr { flex: none; }
+/* the orders window ("Show all"): as wide as the print archive */
+.dlg.orderdlg.ordnew.ordarcdlg { width: min(1000px, 100%); }
+.ordarc .arckpis { margin: 14px 0 12px; }
+.ordarc .arckpis .kpi > b { font-size: 24px; white-space: nowrap; }
+.ordarc .ordlist { margin: 0; }
+/* the browser's own magnifier in a search field (Safari) next to ours: once is enough */
+.arcsearch input { -webkit-appearance: none; appearance: none; }
+.arcsearch input::-webkit-search-decoration, .arcsearch input::-webkit-search-results-decoration { -webkit-appearance: none; display: none; }
+.arcsearch input { box-sizing: border-box; height: 38px; font: inherit; font-size: 15px; padding: 0 12px 0 36px; border-radius: 12px; border: 1px solid transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); outline: none; }
+.arcsearch input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+@media (max-width: 600px) { .arcsearch input { font-size: 16px; } }      /* 16px: iPhone does not zoom into the field */
+/* phone: the four filters fit without scrolling */
+@media (max-width: 480px) { .ordarc .arcbar .seg { display: flex; width: 100%; } .ordarc .arcbar .seg button { flex: 1 1 auto; padding: 3px 6px; font-size: 12.5px; } }
+/* the orders window keeps its size while filtering and searching: tiles, filter and search stay, only the list scrolls */
+.dlg.orderdlg.ordnew.ordarcdlg { display: flex; flex-direction: column; height: min(860px, calc(100dvh - 40px - var(--sa-top) - var(--sa-bottom))); overflow: hidden; }
+.dlg.orderdlg.ordnew.ordarcdlg > .sheetx { position: absolute; top: 14px; right: 14px; float: none; margin: 0; }
+.ordarcdlg > h3, .ordarcdlg > p.sub { flex: none; }
+.ordarcdlg .ordarc { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.ordarcdlg .ordarc > .arckpis, .ordarcdlg .ordarc > .arcbar { flex: none; }
+.ordarcdlg .ordarc > .ordlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.ordarcdlg .ordarc > .ordlist > .crnote { padding: 14px; }
+@media (max-width: 600px) { .ordarcdlg .ordarc > .arckpis { gap: 8px; } .ordarcdlg .ordarc > .arckpis .kpi { padding: 10px 12px; } }
+/* an invoice attached but not read (another shop, a delivery note …): orange instead of green */
+.ordrow .oinvtag.unread, .orderdlg .oinvtag.unread { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.ordinv b .oinvtag.unread { margin-left: 6px; vertical-align: 2px; }
+/* a file name in a dialog: long names wrap instead of running out of the window */
+.askdlg .dlgfile { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+/* the "i" at Orders and its explanation */
+.hinfo { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; border: 0;
+  background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--quiet); box-shadow: none; cursor: pointer; }
+.hinfo .icon { width: 14px; height: 14px; }
+.hinfo:hover { color: var(--ink); }
+.dlg.orderdlg.ordnew.ordhelpdlg { width: min(820px, 100%); }
+.ordhelp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.ordhelp .ordhelpc { margin: 0; align-items: flex-start; gap: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }
+.ordhelp .ordhelpc:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ordhelp .ordhelpc .sub { margin: 4px 0 0; line-height: 1.45; }
+@media (max-width: 640px) { .ordhelp { grid-template-columns: 1fr; } }

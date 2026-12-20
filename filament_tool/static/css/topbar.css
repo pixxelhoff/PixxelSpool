@@ -1,0 +1,121 @@
+/* Search and top bar */
+/* search: magnifier inside the field everywhere; on the desktop top bar it rests as a round magnifier button and
+   springs open to the full field when clicked (stays open while it has text or shows results) */
+.search .sico { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--quiet);
+  pointer-events: none; z-index: 1; }
+.search input { padding-left: 38px !important; }
+/* ":root body" and ":root:root body" only give the header rules more weight than the general ones above */
+@media (min-width: 701px) {
+  :root:root body header .search { flex: 0 0 auto; width: min(460px, 38vw); max-width: none; margin-left: auto;
+    transition: width .48s cubic-bezier(.3, 1.25, .5, 1); }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input {
+    height: 40px; padding: 0 !important; cursor: pointer; color: transparent; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input::placeholder {
+    color: transparent; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico {
+    left: 11px; color: var(--ink); }
+  :root:root body header .search input { height: 40px; }
+  :root:root body header .search input::-webkit-search-cancel-button { display: none; }
+}
+@media (min-width: 701px) {   /* the magnifier sits right before status and bell and opens towards the left */
+  :root:root body header #stats { margin-left: 0; }
+}
+header .search { z-index: 20; }   /* results drop over the tab row */
+/* desktop top bar: [magnifier] [Status | Lager Drucken …] as one group. Status sits at the front of the tab
+   capsule but set apart (own outlined pill, a divider), because it folds out a panel instead of switching pages. */
+@media (min-width: 701px) {
+  :root:root body header { column-gap: 16px; }
+  :root:root body header .search { order: 17; margin-left: auto; margin-right: 14px; }
+  :root:root body header #stats { order: 18; margin: 0 -16px 0 0; align-self: stretch; display: flex; align-items: center;
+    background: var(--lg-track); border-radius: 99px 0 0 99px; padding: 3px 10px 3px 3px; position: relative; }
+  :root:root body header #stats::after { content: ""; position: absolute; right: 0; top: 9px; bottom: 9px; width: 1px;
+    background: var(--quiet); opacity: .35; }
+  :root:root body header #stats .statsfold { height: 100%; min-height: 0; padding: 0 14px; border-color: var(--lg-edge, var(--line));
+    background: transparent; }
+  :root:root body header #stats .statsbody { left: 0; right: auto; }
+  :root:root body header .tabs { order: 19; margin: 0 auto 0 0; border-radius: 0 99px 99px 0; padding-left: 8px; }
+  :root:root body header .bell { order: 30; margin-left: 0; }
+  :root:root body header .hbreak { order: 16; }
+}
+@media (min-width: 701px) and (max-width: 1400px) {
+  /* no room to push the bar aside: the magnifier keeps its place and the field opens over the bar to the right */
+  :root:root body header .search { width: 40px !important; flex: 0 0 40px; height: 40px;
+    --sw: 40px; transition: none; }
+  :root:root body header .search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden]))) {
+    --sw: var(--grp, min(620px, calc(100vw - 80px))); }
+  :root:root body header .search input { position: absolute; left: 0; top: 0; width: var(--sw);
+    transition: width .48s cubic-bezier(.3, 1.25, .5, 1), background-color .2s; }
+  :root:root body header .search:focus-within input { background-color: var(--card); }
+  :root:root body header .search #results { right: auto; width: var(--sw); }
+  :root:root body header .search .qclear { right: auto; left: calc(var(--sw) - 34px); }
+}
+/* status menu: small version line at the bottom with a quiet update check arrow */
+.verrow { display: flex; align-items: center; gap: 6px; padding: 6px 0 2px; border-top: 1px solid var(--line); font-size: 12px; color: var(--quiet); }
+.verrow .grow { flex: 1; min-width: 0; }
+.verrow a { color: var(--accent-ink); }
+.verchk { width: 24px; height: 24px; min-height: 0; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  display: grid; place-items: center; flex: none; color: var(--quiet); }
+.verchk:hover { color: var(--ink); }
+.verchk svg { width: 13px; height: 13px; }
+.verchk.spin svg { animation: verspin .7s linear infinite; }
+@keyframes verspin { to { transform: rotate(360deg); } }
+/* spools pointed out from the status menu (e.g. not scanned yet) */
+.blink { animation: blinkhl .7s ease-in-out 6; outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
+@keyframes blinkhl { 50% { outline-color: transparent; filter: brightness(1.15); } }
+/* links in the status menu: plain text in our colours, no browser blue */
+.statsbody a, #navstatus a { color: inherit; text-decoration: none; }
+.statsbody a:hover, #navstatus a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+a.statlink { color: var(--ink); font-weight: 500; }
+a.statlink[data-goupd] { color: var(--good); }
+@media (min-width: 701px) {   /* one row at every width: magnifier, status and tabs sit at the right, next to the bell */
+  :root:root body header { flex-wrap: nowrap; }
+  :root:root body header .tabs { margin-right: 0; }
+}
+/* less room: the bar keeps its place and only gets narrower, so nothing jumps while the window is resized. The steps
+   (data-fit on the header) are measured by fitHeader in app.js, because the words differ in every language:
+   1 no icons, 2 no word next to the logo, 3 tighter, 4 icons instead of words except for the open page */
+@media (min-width: 701px) {
+  :root:root body header > * { flex-shrink: 0; }
+  :root:root body header > .search { flex-shrink: 1; min-width: 38px; }
+  :root:root body header h1, :root:root body header .tabs button { white-space: nowrap; }
+  :root:root body header:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .tabs button .ico { display: none; }
+  :root:root body header:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) h1 { display: none; }
+  :root:root body header:is([data-fit="3"], [data-fit="4"]) .tabs button { padding-left: 8px; padding-right: 8px; }
+  :root:root body header[data-fit="4"] .tabs button { min-width: 38px; justify-content: center; }
+  :root:root body header[data-fit="4"] .tabs button:not(.on) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+/* status in the tab capsule, refined: no own outline, same height and type as the tabs, a quiet divider after it,
+   and the magnifier as tall as the capsule */
+@media (min-width: 701px) {
+  :root:root body header #stats { padding: 3px 0 3px 3px; margin-right: -16px; }
+  :root:root body header #stats .statsfold { border: 0 !important; height: auto; align-self: stretch;
+    padding: 0 16px 0 14px; font-size: 14px; border-radius: 99px; color: var(--ink); gap: 7px; }
+  :root:root body header #stats .statsfold:hover,
+  :root:root body header #stats.open .statsfold { background: var(--lg-knob) !important; }
+  :root:root body header #stats .statsfold .chev { opacity: .5; font-size: 12px; }
+  /* the divider in the middle of the gap between the Status pill and the first tab: 4px, divider, 4px */
+  :root:root body header #stats::after { top: 12px; bottom: 12px; right: -5px; opacity: .25; }
+  :root:root body header .tabs { padding-left: 9px; }
+  :root:root body header .search { margin-right: 10px; }
+}
+@media (min-width: 701px) {   /* one height for magnifier, status and tabs: 32px buttons in a 38px capsule */
+  :root:root body header .tabs button { height: 32px; min-height: 32px; }
+  :root:root body header #stats { align-self: center; height: 38px; }
+  :root:root body header #stats .statsfold { height: 32px; align-self: center; }
+  :root:root body header .tabs { height: 38px; align-items: center; }
+  :root:root body header .search,
+  :root:root body header .search input { height: 38px; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) { width: 38px; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico { left: 10px; }
+  :root:root body header .bell > button { width: 38px; height: 38px; }
+}
+
+/* external spools inside the printer card */
+.ams.pext { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; margin-top: 12px; }
+.ams.pext h3 { font-size: 13px; color: var(--quiet); font-weight: 600; margin: 0 0 4px; }
+.ams.pext { border-top: 1px solid var(--line) !important; padding-top: 8px !important; border-radius: 0 !important; }
+.pextd summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.pextd summary .sub { font-weight: 400; }
+.pextd > ul { margin-top: 6px; }
+header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+

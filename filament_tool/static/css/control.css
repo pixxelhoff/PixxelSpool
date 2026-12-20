@@ -1,0 +1,250 @@
+/* AMS units, control of the printer */
+/* each AMS unit as a row under a thin line (printer card and AMS card): name and humidity, folded a row of color dots;
+   the arrow points down to unfold (the › at the top of the card is the printer's own) */
+.amsunit { border-top: 1px solid color-mix(in srgb, var(--quiet) 45%, transparent); }
+.amsuh { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; cursor: pointer; user-select: none; -webkit-user-select: none; font-size: 13px; }
+.amsuh b { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.amsuh .amsgap { flex: 1; }
+.amsuh .chev { font-size: 17px; line-height: 1; color: var(--quiet); margin: 0 3px; transform: rotate(90deg); transition: transform .15s; }
+.amsunit.open > .amsuh .chev { transform: rotate(-90deg); }
+.amsunit:not(.open) > ul { display: none; }
+.amsunit > ul { padding-bottom: 2px; }
+.amsunit .slotname { width: auto; min-width: 52px; }
+.amshum { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amshum svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+/* advanced control: the drying button of an AMS when it does not dry (grey, still), the control row and dialog */
+button.amsdry.off { min-height: 0; padding: 2px; border: 0; background: transparent; color: var(--quiet); cursor: pointer; }
+button.amsdry.off path { animation: none; }
+button.amsdry.off:hover { color: #ff9f0a; }
+.amsdry[data-amsdry] { cursor: pointer; }
+.pctlmore { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 0; padding: 8px 0; border: 0; border-radius: 10px; box-shadow: none; background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; text-align: left; }
+.pctlmore svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pctlmore span:not(.chev) { flex: 1; }
+.pctl .grow { flex: 1; }
+.pctl select.pspeed { width: auto; margin: 0; min-height: 0; padding: 6px 10px; border-radius: 99px; font-size: 13px; }
+.pctl svg path[d^="M7 4.5"], .pctl svg path[d^="M6 6h"] { fill: currentColor; }
+.ctldlg { display: flex; flex-direction: column; gap: 6px; min-width: min(340px, 80vw); }
+.ctlh { margin: 0 2px 8px; font-size: 14px; }
+.ctldlg .ctlrow { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.ctldlg .ctlrow > span:first-child { flex: 1; min-width: 0; }
+.ctldlg .ctlin { display: inline-flex; align-items: center; gap: 6px; }
+.ctldlg input[type="number"] { width: 76px; margin: 0; text-align: right; }
+.ctldlg input[type="range"] { width: 130px; margin: 0; }
+.ctldlg output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+.ctldlg select { width: auto; margin: 0; }
+.ctldlg .pctlbtns button { min-height: 0; border: 0; border-radius: 99px; background: transparent; color: var(--ink); padding: 6px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 1px; }
+.ctldlg .pctlbtns button.on { background: var(--card, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
+.ctldlg .pctlbtns button:disabled { opacity: .35; }
+.ctldlg .pctlbtns svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ctldlg .pctlbtns small { font-size: 11px; color: var(--quiet); }
+.ctldlg .pctlbtns { display: inline-flex; gap: 4px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* advanced control: bed up/down as in Bambu Studio (double chevron 10 mm, single 1 mm) and Home */
+.pctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0 12px; }
+.pctl .pctlhint { flex-basis: 100%; margin-top: -4px; font-size: 12px; color: var(--quiet); }
+.pctlab { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.pctlbtns { display: inline-flex; gap: 4px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.pctl button { min-height: 0; border: 0; border-radius: 99px; background: transparent; color: var(--ink); display: inline-flex; align-items: center; gap: 1px; padding: 6px 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pctl button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.pctl button:disabled { opacity: .35; cursor: default; }
+.pctl button small { font-size: 11px; color: var(--quiet); }
+.pctl svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pctl .pctlhome { width: 34px; height: 34px; padding: 0; justify-content: center; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.pctl .pctlhome.need { background: var(--accent, #0a84ff); color: var(--on-accent); }
+/* read a slot again: a small round arrow at the end of the row (spins while the AMS reads) */
+button.slotctl { flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--quiet); display: inline-grid; place-items: center; }
+button.slotctl:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+button.slotctl svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
+@keyframes rereadspin { to { transform: rotate(360deg); } }
+/* the AMS dries: three heat waves rising one after the other; the note on hover or tap (under the head, from its left edge) */
+.amsuh:has(.amsdry) { position: relative; }
+.amsdry { display: inline-flex; color: #ff9f0a; cursor: default; }
+.amsdry:focus { outline: none; }
+.amsdry svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; overflow: visible; }
+.amsdry path { animation: amsdry 1.8s ease-in-out infinite; }
+.amsdry path:nth-child(2) { animation-delay: .3s; }
+.amsdry path:nth-child(3) { animation-delay: .6s; }
+@keyframes amsdry { 0% { transform: translateY(3px); opacity: .25; } 50% { opacity: 1; } 100% { transform: translateY(-3px); opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .amsdry path { animation: none; } }
+.amsdry[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 2px); z-index: 30; width: max-content; max-width: 100%;
+  padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
+  white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
+.amstemp, .amsuh .amsn { white-space: nowrap; }
+.amsdots { display: flex; gap: 5px; }
+.amsdots .swatch { width: 12px; height: 12px; }
+.amsdots .swatch.none { background: transparent; border: 1.5px solid color-mix(in srgb, var(--quiet) 55%, transparent); }
+.amsdots .swatch.unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--quiet) 60%, transparent) 0 2px, transparent 2px 4px); }
+.amsunit.open .amsdots, .amsunit:not(.open) .amstemp, .amsunit:not(.open) .amsn { display: none; }   /* folded: the dots say it */
+.ams .amsmisc { border-top: 1px solid var(--line); }
+/* AMS card with several printers: a tinted block per printer, headed by its picture and name */
+.amspgrp { background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 12px; padding: 0 12px 2px; }
+.amspgrp + .amspgrp { margin-top: 10px; }
+.amsprinter { display: flex; align-items: center; gap: 8px; padding: 10px 0 8px; }
+.amsprinter b { font-size: 15px; font-weight: 700; }
+.amsprinter .sub { margin-left: auto; font-size: 13px; }
+.amsprinter .printerpic { width: 24px; height: 24px; flex: none; color: var(--ink); object-fit: contain; }
+#ams:not(.open) > .foldbody { display: none; }
+#ams .amsext { margin-top: 8px; }
+.pcard .ams.pext.pextnew.pams { margin-top: 12px; }   /* air below the "Done" pill (the external-spool rule sets 0) */
+/* tidy up: the third way ("only by color") over the whole width below the two others, picture left, text and legend right */
+.thcard.wide { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic title" "pic text";
+  grid-template-rows: auto 1fr; column-gap: 16px; row-gap: 6px; align-items: start; }
+.thcard.wide > .thpic { grid-area: pic; } .thcard.wide > b { grid-area: title; } .thcard.wide > .sub { grid-area: text; }
+/* picture (with its legend), title and text of the cards side by side on the same heights */
+.thcard > .thpic { display: flex; flex-direction: column; }
+.thcard:not(.wide) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; justify-items: start; align-content: start; }
+@media (max-width: 520px) { .thcard.wide { display: flex; } }
+/* wide screens: a wider window and the three ways side by side */
+@media (min-width: 960px) {
+  .tidydlg:has(.thcards) { width: min(880px, 100%); }
+  .thcards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .thcard.wide { grid-column: auto; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: none; grid-template-areas: none;
+    justify-items: start; align-content: start; }
+  .thcard.wide > .thpic, .thcard.wide > b, .thcard.wide > .sub { grid-area: auto; }
+}
+/* country, store and date format: label and list in one line (the list only as wide as it needs) */
+#regionbox .optrow > select, #unitbox .optrow > select, .wizregion .optrow > select { width: auto; max-width: 60%; min-width: 0; margin-top: 0; flex: 0 1 auto; }
+
+/* Jobs › Prints: removed prints of the last 30 days, quiet at the end of the list */
+.ptrash { margin: 10px 0 0; text-align: right; }
+.ptrash button { background: none; border: 0; padding: 4px 2px; min-height: 0; color: var(--quiet); font: inherit; font-size: 13px; cursor: pointer; }
+.ptrash button:hover { color: var(--accent-ink); }
+.ptrashdlg li button { min-height: 0; padding: 4px 12px; font-size: 13px; margin-left: 10px; }
+
+/* advanced control: tiles like the printer card, a round pad for X/Y */
+.dlg.ctlwide { width: min(520px, 100%); padding: 0 20px 20px; }
+.dlg.ctlwide > .actions { display: none; }      /* closed with the × like the other windows */
+.ctldlg { min-width: 0; }
+.ctlwide .ctldlg { gap: 0; }
+.ctlhead { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; margin: 0 -20px; padding: 16px 16px 12px 20px; background: var(--card); border-radius: 26px 26px 0 0; }
+.ctlhead h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
+.ctlhead .sheetx { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
+.ctlcol { min-width: 0; }
+.ctlcol:empty { display: none; }
+.ctlsec { margin-top: 16px; }
+.ctlcol > .ctlsec:first-child { margin-top: 0; }
+@media (min-width: 900px) { .dlg.ctlwide.two { width: min(940px, calc(100vw - 48px)); }
+  .ctldlg.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; } .ctldlg.two > .ctlhead { grid-column: 1 / -1; } }
+@media (max-width: 899px) { .ctlcol + .ctlcol { margin-top: 16px; } }
+.ctltiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.ctltile { gap: 4px; }
+@media (max-width: 430px) { .ctltiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctltiles > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.ctltiles.temps { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* nozzles, bed, chamber: two by two */
+.ctldlg .ctltile output { min-width: 0; font-size: inherit; text-align: left; }
+.ctltile > b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ctltile .dlab { font-size: 12px; color: var(--quiet); }
+.ctltile.heating { background: color-mix(in srgb, #ff9f0a 16%, transparent); }
+.ctltile.heating > b { color: #ff9f0a; }
+.ctlstep { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.ctlstep button { width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 50%; font-size: 18px; line-height: 1; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent); display: grid; place-items: center; flex: none; }
+.ctldlg .ctlstep input { flex: 1; min-width: 0; width: 100%; margin: 0; padding: 4px 0; min-height: 0; border: 0; background: transparent; color: var(--ink);
+  text-align: center; font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.ctlstep input::placeholder { color: var(--quiet); opacity: 1; }
+.ctlstep input::-webkit-inner-spin-button, .ctlstep input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ctltile input[type="range"] { width: 100%; margin: 4px 0 0; height: 26px; -webkit-appearance: none; appearance: none; border-radius: 99px; cursor: pointer;
+  background: linear-gradient(90deg, var(--accent, #0a84ff) var(--v, 0%), color-mix(in srgb, var(--ink) 10%, transparent) var(--v, 0%)); }
+.ctltile input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ctltile input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ctldlg .seg.ctlseg { display: flex; width: 100%; max-width: none; box-sizing: border-box; margin-bottom: 8px; }
+.ctldlg .seg.ctlseg button { flex: 1; }
+.jog { position: relative; width: 216px; height: 216px; margin: 4px auto; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.jog::before { content: ""; position: absolute; inset: 46px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.jog button { position: absolute; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; }
+.jog button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.jog button:disabled { opacity: .3; cursor: default; }
+.jog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.jog .jt2 { top: 4px; left: 88px; } .jog .jt1 { top: 50px; left: 88px; } .jog .jb1 { bottom: 50px; left: 88px; } .jog .jb2 { bottom: 4px; left: 88px; }
+.jog .jl2 { left: 4px; top: 88px; } .jog .jl1 { left: 50px; top: 88px; } .jog .jr1 { right: 50px; top: 88px; } .jog .jr2 { right: 4px; top: 88px; }
+.jog .jhome { width: 44px; height: 44px; left: 86px; top: 86px; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.jog .jhome.need { background: var(--accent, #0a84ff); color: var(--on-accent); }
+.ctlnote { text-align: center; margin: 4px 0 0; }
+.ctlpair { display: flex; gap: 6px; margin-top: 4px; }
+.ctlpair button { flex: 1; white-space: nowrap; min-height: 0; padding: 7px 6px; border: 0; border-radius: 99px; font-size: 13px; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.ctlpair button:disabled { opacity: .35; }
+.ctlpair svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Options › LAN mode: each printer with what advanced control can do there */
+.lanprn .optrow { border-top: 1px solid var(--line); }
+.lanst { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--quiet); }
+.lanst::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.lanst.ok { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.lanst.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+/* the control window: live picture on top, X/Y pad with the bed (Z) next to it */
+.ctlcam { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); margin: 2px 0 4px; }
+.ctlcam img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .3s; }
+.ctlcam.live img { opacity: 1; }
+.ctlmove { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.ctlmove .jog { margin: 4px 0; }
+.zcol { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.zcol .dlab { font-size: 11px; color: var(--quiet); margin-bottom: 2px; }
+.zcol button { width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.zcol button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.zcol button:disabled { opacity: .3; cursor: default; }
+.zcol svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.zcol small { font-size: 10px; color: var(--quiet); line-height: 1; }
+.ctlcam .ctllight { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.ctlcam .ctllight.on { background: #ffd54a; color: #3a2f00; }
+.ctlcam .ctllight svg { width: 18px; height: 18px; }
+/* turning on advanced control: the part about risk and liability stands out */
+.dlg p.liab { padding: 10px 12px; border-radius: 12px; color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--warn) 24%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--warn) 75%, transparent); }
+/* tidy up, step 1: a warning under a switch; the number of free slots next to it */
+.tgl .sub.warntxt { color: var(--warn); }
+.tgl .tglnum { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; align-self: center; }
+.tgl .tglnum button { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; font-size: 16px; }
+.tgl .tglnum b { min-width: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+/* tidy up: a storage with one material only, in place of "all mixed" */
+.thnote { grid-column: 1 / -1; display: flex; align-items: center; padding: 12px 14px; border-radius: 16px; border: 1.5px dashed var(--line);
+  font-size: 12.5px; line-height: 1.4; color: var(--quiet); margin: 0; }
+@media (min-width: 960px) { .thnote { grid-column: auto; grid-row: span 3; } }
+/* list: where a spool lies (can, vacuum bag ...) */
+.lrow .lcont { white-space: nowrap; }
+.lrow .lcont .contico { width: 12px; height: 12px; margin-right: 3px; vertical-align: -1px; }
+/* the chosen spool: a ring outside the tile (on the background, so it shows with every filament color, blue too) and
+   the tile breathes, shrinking a little and back; last in the file, so it wins over AMS, in use and put back */
+.slot.hl { outline: 2.5px solid var(--accent); outline-offset: 2px; animation: hlbreath 2.4s ease-in-out infinite; z-index: 1; }
+@keyframes hlbreath { 50% { scale: .94; } }
+@media (prefers-reduced-motion: reduce) { .slot.hl { animation: none; } }
+/* a spool is chosen: the other tiles step back a little */
+#storage:has(.slot.hl) .slot:not(.hl) { filter: brightness(.55) saturate(.8); }
+/* modes come and go softly: dimming, "show locked slots" fade, the bars of the modes fade in (and out: fadeHide) */
+#storage .slot { transition: filter .5s cubic-bezier(.4, 0, .2, 1), opacity .3s ease; }
+@keyframes barIn { from { opacity: 0; translate: 0 -6px; } }
+.modebar, .sortbar, .selbar, .pickhint { animation: barIn .25s ease; }
+.pickhint.fadeout, .selbar.fadeout { opacity: 0; translate: 0 -6px; transition: opacity .28s ease, translate .28s ease; pointer-events: none; }
+/* the bars of sorting and tidying up fade out at the end (see fadeHide) */
+.modebar.fadeout, .sortbar.fadeout { opacity: 0; translate: 0 -6px; transition: opacity .28s ease, translate .28s ease; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .modebar.fadeout, .sortbar.fadeout { translate: none; } }
+/* chosen in a reserve: like a chosen row in the list (a calm tint, a bar on the left, a ring around the color); the
+   reserve itself gets no frame then */
+.shelf.hl:has(.chip.hl) { outline: none; }
+#overflow .shelf .chip.hl { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+#overflow .shelf .chip.hl .swatch { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+/* Options › Appearance: the chosen spool without pulsing, the others not dimmed */
+:root.nopulse .slot.hl { animation: none; }
+:root.nodim #storage:has(.slot.hl) .slot:not(.hl) { filter: none; }
+/* an option that does not apply right now (e.g. "pulses" with "Reduce motion") */
+.optrow.off > span { opacity: .45; }
+/* history: the moves of a rearrangement, listed in a window */
+.logbatchlist { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 520px); overflow: auto; }
+.logbatchlist li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: .5px solid var(--line); }
+.logbatchlist li:first-child { border-top: 0; }
+.logbatchlist li[data-lbspool] { cursor: pointer; }
+.logbatchlist .swatch { width: 22px; height: 22px; flex: none; }
+.logbatchlist .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.logbatchlist time { color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tidypill { animation: barIn .25s ease; }
+.tidypill.fadeout { opacity: 0; translate: 0 6px; transition: opacity .28s ease, translate .28s ease; pointer-events: none; }
+.ghostfade { z-index: 1; }
+/* the colour dot in the spool panel opens the profile card */
+.swzoom .swcard { display: block; max-width: min(92vw, 460px); max-height: calc(100dvh - 150px); width: auto; height: auto; border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.45); transform: scale(.92); transition: transform .25s cubic-bezier(.2,.8,.3,1); }
+.swzoom.in .swcard { transform: none; }
+.swzoom .swshare { font: inherit; padding: 8px 16px; }
+/* "Assign spool" under the name of the unknown spool, in line with its text */
+.ams li .what .assignbtn { display: block; margin: 6px 0 0; }

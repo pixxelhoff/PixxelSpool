@@ -1,0 +1,85 @@
+/* Appearance, printer card in the new look, today */
+/* Options › App: settings that only apply to this device carry a small note under their name; the "Today" hints in groups */
+.ohint { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); margin-top: 2px; }
+.optrow > span:first-child:has(.ohint) { line-height: 1.3; flex: 1 1 160px; min-width: 0; }
+.optrow > .tgl { flex: none; }
+#viewtool .optrow .tgl { flex: none; }
+.tdygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 18px 32px; margin-top: 10px; }
+.tdygrp h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
+.tgl.tdyrow { display: flex; width: 100%; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.3; }
+.tdygrp h4 + .tdyrow { border-top: 0; }
+.tdyrow > span:first-child { flex: 1; min-width: 0; }
+.optrow > span:first-child:has(.ohint) ~ select { flex: none; width: auto; max-width: 50%; }
+
+/* the open printer card in the new design: same tiles as the folded card, temperatures as small tiles, folds as lists */
+.printer .pjobnew { margin-top: 12px; }
+.pjobnew .pjobhead { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; min-width: 0; }
+.pjobnew .pjobhead .jobname { font-size: 15px; }
+.pjobnew .pjobhead .sub { font-size: 12px; }
+/* the × of a finished or failed print: hides it until the next print starts */
+.pjobnew .pjobhead:has(.pjobhide) { position: relative; padding-right: 40px; }
+.pjobnew .pjobhide { position: absolute; top: -6px; right: -8px; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; box-shadow: none; color: var(--quiet); cursor: pointer; }
+.pjobnew .pjobhide:hover { background: var(--lg-knob, var(--line)); color: var(--ink); }
+.pjobnew .pjobhide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pjobnew .dtiles { margin-bottom: 10px; }
+.printer .ptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
+.printer .ptiles:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }      /* no chamber sensor: two tiles fill the row */
+.printer .ptiles .dtile { padding: 8px 10px; border-radius: 12px; }
+.printer .ptiles .dtile > b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* e.g. a long air mode */
+.printer .ptiles .dtile > b small { font-size: 12px; font-weight: 500; color: var(--quiet); }
+.printer .ptiles .dtile .dlab { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ams.pext.pextnew { border-top: 0 !important; padding-top: 0 !important; margin-top: 0; }
+.printer details.dfold { margin: 0 0 10px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.printer details.dfold > summary { list-style: none; display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 12px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.printer details.dfold > summary::-webkit-details-marker { display: none; }
+.printer details.dfold > summary .sub { font-weight: 400; font-size: 13px; }
+.printer details.dfold > summary::after { content: "›"; margin-left: auto; color: var(--quiet); font-size: 18px; line-height: 1; align-self: center; transition: transform .2s ease; }
+.printer details.dfold[open] > summary::after { transform: rotate(90deg); }
+.printer details.dfold > summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.printer details.dfold > ul { margin: 0; padding: 0 12px 4px; border-top: .5px solid var(--line); }
+.printer details.dfold > ul > li:first-child { border-top: 0; }
+.printer details.dfold.rack > ul > li { border-bottom: 0; }
+.printer details.dfold.rack > ul > li + li { border-top: .5px solid var(--line); }
+/* 1.1: storage home in the new look. "Today" as glass chips with an icon, section heads as large fold heads,
+   reserve shelves and the history as grouped lists with hairlines */
+.today { gap: 8px; }
+.today .tchip { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 13px 6px 10px; border-radius: 99px;
+  border: 1px solid var(--lg-edge); background: var(--lg-fill); color: var(--ink); font-size: 13px; font-weight: 500; --tc: var(--accent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.06); transition: transform .2s cubic-bezier(.3,1.3,.5,1), background .15s; }
+.today .tchip .icon { width: 17px; height: 17px; color: var(--tc); stroke-width: 2; }
+.today .tchip:hover { border-color: var(--lg-edge); background: var(--lg-strong); }
+.today .tchip:active { transform: scale(.96); }
+.today .t-warn, .today .t-undo, .today .t-dry { --tc: var(--warn); }
+.today .t-low { --tc: var(--bad); }
+.today .t-air { --tc: #0ea5e9; }
+.today .t-print, .today .t-cart, .today .t-truck, .today .t-upd { --tc: var(--accent); }
+.today .t-warn, .today .t-undo, .today .t-low { border-color: color-mix(in srgb, var(--tc) 40%, var(--lg-edge)); background: color-mix(in srgb, var(--tc) 10%, var(--lg-fill)); color: var(--ink); font-weight: 500; }
+.today .t-truck, .today .t-upd { border-color: var(--lg-edge); }
+#storage .cabhead h2, #logfold { font-size: 20px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--ink); }
+#storage .cabfold .chev, #logfold .chev { font-size: 20px; margin-left: 2px; }
+#logwrap.open #logfold .chev { transform: rotate(90deg); }
+#overflow .shelf { padding: 0; overflow: hidden; border-radius: 16px; }
+#overflow .shelf > b { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 12px 14px; font-size: 15px; font-weight: 600; }
+#overflow .shelf > b .sub { margin-left: auto; font-weight: 400; font-size: 14px; }
+#overflow .shelf .chip { margin: 0; padding: 10px 14px; border-radius: 0; border-top: .5px solid var(--line); font-size: 14px; }
+#overflow .shelf .chip .swatch { width: 22px; height: 22px; }
+#overflow .shelf .chip .sub { flex: none; margin-left: auto; white-space: nowrap; }
+#log.log { gap: 0; }
+#log .logday { margin: 18px 4px 6px; }
+#log .logday:first-child { margin-top: 4px; }
+/* 1.1: a day is one card; its rows are single lines, in columns when there is room (the lines between them are
+   shadows outside each row, the card cuts off those at its edges) */
+#log .loggrp { border: 1px solid var(--lg-edge); border-radius: 16px; overflow: hidden; padding: 0;   /* no padding of ".log li" and the list 1px up and left: no row line doubles the edge */
+  background: color-mix(in srgb, var(--card) 82%, transparent); }   /* no blur per card: the history can be long */
+#log .loggrp > ul { list-style: none; margin: -1px 0 0 -1px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+#log .logrow { border: 0; border-radius: 0; background: none; padding: 8px 12px; gap: 10px; min-height: 44px;
+  box-shadow: 0 -.5px 0 var(--line), -.5px 0 0 var(--line); }
+#log .logrow[data-logspool]:hover { background: var(--lg-strong); }
+#log .logsw { width: 24px; height: 24px; }
+#log .logtxt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+#log .logname { flex: 0 1 auto; min-width: 0; }
+#log .logsub { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
+#log .logdet { overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+#log .logtime { align-self: center; padding-top: 0; }

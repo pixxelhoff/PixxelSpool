@@ -1,0 +1,182 @@
+/* Print queue, virtual printer */
+/* 1.4 print queue on top of the print view */
+.qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.qhead h3 { margin: 0; }
+.qhead .filebtn { margin-left: auto; }
+.qcard > p.sub { margin: 8px 0 0; }
+.qprinters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 2px; font-size: 14px; }
+.qpr { display: inline-flex; align-items: center; gap: 6px; }
+.qpr i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
+.qpr.free i { background: var(--good); } .qpr.busy i { background: var(--accent); } .qpr.off i { background: var(--line); }
+.qlist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.qrow { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.qrow.ready { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); background: color-mix(in srgb, var(--good) 6%, var(--card)); }
+.qrow.qwait { opacity: .75; }
+.qrow.qdragging { opacity: .4; }
+.qrow.qdragging { border-style: dashed; border-color: var(--accent); }
+.qrow.fliplift { position: relative; z-index: 2; box-shadow: 0 12px 30px 4px rgba(0,0,0,.22); }
+.qgrip { color: var(--quiet); cursor: grab; flex: none; display: flex; }
+.qgrip svg { width: 10px; height: 16px; fill: currentColor; }
+.qthumb { width: 56px; height: 56px; flex: none; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
+.qthumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.qmain { min-width: 0; display: grid; gap: 2px; flex: 1 1 auto; }
+.qname { display: flex; gap: 6px; min-width: 0; white-space: nowrap; } .qname > b { overflow: hidden; text-overflow: ellipsis; } .qname > .qcount { flex: none; }
+.qcount { font-weight: 700; color: var(--accent-ink); }
+.qwhen { font-size: 14px; }
+.qdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.qdot { position: relative; display: inline-flex; }
+.qdot.none::after, .qdot.low::after { content: "!"; position: absolute; right: -4px; top: -5px; font-size: 10px; font-weight: 800; line-height: 13px; width: 13px; text-align: center; border-radius: 50%; color: #fff; background: var(--warn); }
+.qdot.none::after { background: var(--bad); }
+.qwarn { font-size: 13px; }
+.qwarn button { margin-left: 6px; }
+.qside { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; margin-left: auto; }
+.qside select { width: 220px; max-width: 240px; }
+.qbtns { display: inline-flex; gap: 2px; }
+.qbtns button { min-width: 30px; padding: 2px 6px; }
+@media (max-width: 700px) {
+  .qrow { flex-wrap: wrap; }
+  .qgrip { display: none; }
+  .qmain { flex: 1 1 calc(100% - 70px); }
+  .qside { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .qside select { max-width: none; flex: 1; }
+}
+/* beside the side column the queue is narrow on a wide window, too: printer and buttons go below the text */
+@container printpage (max-width: 720px) {
+  .qrow { flex-wrap: wrap; }
+  .qmain { flex: 1 1 calc(100% - 100px); }
+  .qside { flex: 1 1 100%; justify-content: flex-end; }
+  .qside select { max-width: none; flex: 1; }
+}
+.tmflist .tmfname .sub { font-weight: 400; }
+
+/* virtual printer (options) */
+.vpinfo { padding: 4px 14px 12px; }
+.vpdl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0; }
+.vpdl dt { color: var(--muted); }
+.vpdl dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.vpcp { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; margin: -2px 0 -2px -8px; border: 0; border-radius: 8px;
+  background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; user-select: all; }
+.vpcp + .vpcp { margin-left: 0; }
+.vpcp svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
+.vpcp:hover { background: var(--line); }
+.vpcp:hover svg { color: var(--accent-ink); }
+.vplog { font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; margin: 6px 0 0; }
+#vpopt .badge, #vptool .badge, #haouttool .badge { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 99px; background: var(--line); vertical-align: 2px; }
+.qcard.qdropfile { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.vpcer { display: block; margin: 8px 0 4px; padding: 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; color: var(--muted); }
+.vpcer:hover, .vpcer.over { border-color: var(--accent); color: var(--accent-ink); }
+.qhead .qrefresh { margin-left: auto; width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; border-radius: 50%;
+  display: inline-grid; place-items: center; flex: none; }
+.qhead .qrefresh svg { width: 16px; height: 16px; display: block; }
+.qhead .qrefresh.spin svg { animation: verspin .7s linear infinite; }
+.qhead .qrefresh + .filebtn { margin-left: 0; }
+
+
+
+.haint { padding: 10px 16px; }
+.haintsteps { margin: 0; padding-left: 20px; }
+.haintsteps li { margin: 4px 0; }
+.haint code { font-size: 12px; background: var(--empty); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.haideas { margin-top: 10px; }
+.haideas summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.haideas ul { padding-left: 20px; margin: 6px 0; }
+.haideas li { margin: 5px 0; }
+
+.printer .pplug.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.habline[hidden] { display: none; }
+.habline { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.habline > :first-child { color: var(--ink); }
+.habline .habtitle { white-space: nowrap; }
+.habline .habwarn, .habline .habadv { color: var(--warn); }
+.habline .habwarn .ihelp { color: inherit; vertical-align: -5px; }
+.habline .habwarn .nowrap { white-space: nowrap; }
+.habline .habadv a { color: var(--accent-ink); white-space: nowrap; }
+.habline .ohint { display: block; margin-top: 2px; }
+.habline { flex-direction: column; align-items: stretch; gap: 8px; }
+.habline .habact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
+.hablearn { color: var(--accent-ink); animation: hablearn 1.2s ease-in-out infinite; }
+@keyframes hablearn { 50% { opacity: .45; } }
+
+/* Options › PixxelSpool → Home Assistant: the entities to create, in a dialog */
+.dlg.askdlg.haentwide { width: min(620px, 100%); }
+.haentdlg { text-align: left; display: grid; gap: 12px; margin: 4px 0 6px; }
+.haentdlg h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); text-transform: none; }
+.haentdlg .sub { margin: 0 0 6px; font-size: 12px; }
+.haentgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 14px; }
+.haentgrid label { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; cursor: pointer; }
+.haentgrid input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--accent); }
+
+/* Options › Home Assistant → PixxelSpool: a limit belongs to the sensor above it (indented, quieter, no line in between) */
+.optcard .optrow.sublim { border-top: 0; min-height: 0; padding: 0 14px 10px 30px; color: var(--quiet); font-size: 13px; }
+.optcard .optrow:has(+ .sublim:not([hidden])) { padding-bottom: 6px; }
+.optcard .optrow.sublim input { min-height: 32px; padding: 5px 8px; }
+#haPollRow { flex-wrap: wrap; row-gap: 8px; }
+#haPollRow > span:first-child { flex: 1 0 auto; }
+#haPollRow .inline { align-items: center; margin-left: auto; }
+#haPollRow input { width: 64px; }
+.halcode { flex: 1; margin: 0; }
+.halcode p.sub { margin: 6px 0 0; }
+.halcode .actions { margin-top: 6px; }
+/* setup wizard, password step: its own intro says it, the tool's text and the passkey note would repeat it */
+#wizbody #authtool > p.sub, #wizbody #authbox > p.sub { display: none; }
+
+/* print queue without the advanced control: a quiet note with the guide and "Hide" */
+.qcard .qadv { margin: 2px 0 10px; }
+.qcard .qadv a { color: var(--accent-ink); white-space: nowrap; }
+#pqueue[hidden] { display: none; }
+/* "Add to queue" (the print file card with the copies) and "Number of copies": the stepper centred */
+.qadddlg:not(.reprintdlg) h3 { text-align: center; }
+.qadddlg .qanote { text-align: center; }
+.qstep { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 6px 8px 6px 14px;
+  border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); font-size: 14px; }
+.qstep .qslabel { color: var(--quiet); }
+.qstep .qsctl { display: flex; align-items: center; gap: 6px; }
+.qstep input { width: 44px; height: 34px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;
+  border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); padding: 0; }
+.qstep input:focus { border-color: var(--accent); background: var(--card); outline: none; }
+.qstep .qsbtn { width: 34px; height: 34px; min-width: 0; min-height: 0; border-radius: 99px; font-size: 18px; line-height: 1; padding: 0; display: grid; place-items: center; }
+.qstep .qsbtn[hidden] { display: grid; visibility: hidden; }
+/* the costs of advanced control outside the setup assistant (guide, question when switching on) */
+.dlg .advcost li { background: var(--wiz-chip, var(--card2, rgba(127,127,127,.12))); text-align: left; }
+.lanask .advh { text-align: left; }
+.advback { margin: 10px 2px 0; text-align: left; }
+/* the guide on a wide screen: what it costs on the left, the steps on the right (no scrolling) */
+@media (min-width: 900px) {
+  .dlg.advguidedlg { width: min(1040px, calc(100vw - 48px)); max-width: none; }
+  .advguide .advcols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
+  .advguide .advcolsteps > .advmodel:first-child { margin-top: 18px; }
+}
+.reprint .rphint .rpalt { flex-basis: 100%; font-weight: 400; }
+.haentmail { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.haentmail a { color: var(--accent-ink); }
+
+/* virtual printer: a compact row under the printers, the rest in a window */
+.vpcard { margin-top: 10px; }
+.vpcard .optrow { align-items: center; }
+.vptitle { font-weight: 600; }
+.vpact { display: flex; align-items: center; gap: 10px; flex: none; }
+#vpstate.warn { color: var(--warn); }
+.badge.alpha { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.dlg.listdlg:has(> #vptool) { width: min(640px, calc(100vw - 48px)); }
+#vptool .vpinfo { padding: 0; }
+#vptool h4 { margin: 18px 0 8px; }
+.vpwarn { border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent);
+  border-radius: 14px; padding: 10px 14px; margin: 6px 0 14px; }
+.vpwarn b { color: var(--warn); }
+.vpwarn p { margin: 6px 0 0; font-size: 14px; }
+.vpstat { padding: 4px 14px 10px; }
+.vpos { margin-bottom: 8px; }
+.vpsteps { padding-left: 22px; margin: 6px 0; }
+.vpsteps li { margin: 6px 0; }
+.vporig { margin: 2px 0 6px; }
+/* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
+.arcwhen.arcnow { color: var(--good); }
+/* not enough room for one row: the small buttons share their rows evenly, "Start print" gets its own over the whole width */
+@media (max-width: 1000px) {
+  .reprintdlg > .actions .grow { display: none; }
+  .reprintdlg > .actions > button { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .reprintdlg > .actions > [data-dok] { flex-basis: 100%; min-height: 46px; }
+}
+.reprintdlg h3 { overflow-wrap: anywhere; }
+.reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
+

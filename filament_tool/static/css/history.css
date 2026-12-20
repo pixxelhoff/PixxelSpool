@@ -1,0 +1,85 @@
+/* Camera window, history */
+/* cabinets too narrow for the detail text (iPhone Duo unfolded in landscape): compact tiles with color and number,
+   centred, every slot the same height so the rows line up */
+@media (min-width: 701px) {
+  #cabs .grid.tight { gap: 4px; }
+  #cabs .grid.tight .slot { aspect-ratio: 3 / 4; min-height: 0; padding: 2px 1px; border-radius: 6px; justify-content: center;
+    align-items: center; text-align: center; font-size: 10px; }
+  #cabs .grid.tight .slot .id, #cabs .grid.tight .slot .nm, #cabs .grid.tight .slot .mat { display: none; }
+  #cabs .grid.tight .slot .no { font-size: 10px; letter-spacing: -.02em; }
+  #cabs .grid.tight .slot.free::after { content: attr(data-slot); font-size: 8px; opacity: .6; }
+  #cabs .grid.tight .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; top: auto; bottom: 3px; right: 3px; }
+  #cabs .grid.tight .slot.unscanned::after { top: 3px; right: 3px; width: 5px; height: 5px; }
+  #cabs .grid.tight .rowlabel { font-size: 11px; }
+}
+/* Safari keeps the old row height when only the tiles' width changes (aspect-ratio in a grid): after making the window
+   small and large again the tiles overlapped. So the height is calculated from the measured width of the grid
+   (--gw, fitCabs in app.js); without it the aspect-ratio above still applies. */
+#cabs .grid { --label: 28px; --gap: 5px; --ratio: 1.15; }
+#cabs .grid .slot { height: calc((var(--gw) - var(--label) - var(--cols) * var(--gap)) / var(--cols) * var(--ratio)); }
+@media (min-width: 701px) {
+  #cabs .grid.tight { --gap: 4px; --ratio: 1.3333; }
+  body.detailable.cabdetail #cabs .cabwide .slot { height: auto; }
+}
+@media (min-width: 701px) and (max-width: 1100px) { #cabs .grid { --gap: 4px; } }
+@media (max-width: 700px) {
+  #cabs .grid { --label: 16px; --gap: 3px; }
+  #cabs .cabwide { --ratio: 1.3333; }
+  #cabs .cabnarrow { --ratio: 1; }
+  body.cabdetail #cabs .cabwide .slot { height: auto; }
+}
+/* camera, large: the app's own dialog (as the confirmation dialogs) with the picture as big as the screen allows */
+.dlgwrap.camwrap { z-index: 210; padding: max(12px, var(--sa-top)) max(12px, var(--sa-right)) max(12px, var(--sa-bottom)) max(12px, var(--sa-left)); }
+.dlg.camdlg { width: min(1200px, 100%, calc((100dvh - 110px) * 1680 / 1080 + 28px)); padding: 12px 14px 14px; border-radius: 22px; }
+.camdlg .camhead { display: flex; align-items: center; gap: 10px; margin: 0 0 10px 4px; }
+.camdlg .camhead h3 { flex: 1; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.camdlg .camhead h3 .sub { font-weight: 400; font-size: 14px; margin-left: 4px; }
+.camdlg .camx { flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--empty); border: 1px solid var(--line); }
+.camdlg .camx svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.camdlg .pcam { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 1680 / 1080; cursor: default; }
+.camdlg .pcam img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.camdlg .pcam > .sub { display: none; }
+/* history: day headings, one row per entry with color dot, name, colored action tag, place and time */
+#log.log { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink); }
+#log .logday { margin: 10px 2px 2px; padding: 0; border: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
+#log .logday:first-child { margin-top: 2px; }
+#log .logrow { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--lg-edge, var(--line)); border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 70%, transparent); }
+#log .logrow[data-logspool] { cursor: pointer; }
+#log .logrow[data-logspool]:hover { background: var(--card); }
+#log .logsw { width: 28px; height: 28px; flex: none; }
+#log .logico { display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--kc) 16%, transparent); color: var(--kc); }
+#log .logico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#log .logtxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#log .logname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#log .logsub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--quiet); }
+#log .logact { padding: 1px 8px; border-radius: 99px; font-weight: 600; color: var(--kc); background: color-mix(in srgb, var(--kc) 15%, transparent); }
+#log .logdet { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#log .logtime { flex: none; align-self: flex-start; padding-top: 1px; font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+#log .k-in { --kc: var(--good); } #log .k-out { --kc: #d97706; } #log .k-ams { --kc: var(--accent); }
+#log .k-bad { --kc: var(--bad); } #log .k-move { --kc: #8b5cf6; } #log .k-info { --kc: var(--quiet); }
+/* "Plan a project" is always open */
+#projfold.nofold { cursor: default; }
+/* catalog: the color name wraps, the slot / "on the list" tag keeps to the card */
+.color .cname { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphenate-limit-before: 5; -webkit-hyphenate-limit-after: 4; hyphenate-limit-chars: 12 5 4; }
+.color .meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 6px; min-width: 0; font-size: 12px; color: var(--quiet); white-space: nowrap; }
+.color .notedmark { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; white-space: nowrap;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.color.missing:has(.notedmark) { --dim: .8; }
+.color.disc { border-style: dotted; }
+.color.disc.missing { --dim: .7; }
+.discmark { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; white-space: nowrap; color: var(--quiet);
+  background: color-mix(in srgb, var(--quiet) 14%, transparent); }
+p.discmark { font-size: 13px; white-space: normal; border-radius: 10px; padding: 6px 10px; }
+/* statistics: month bars open that month's prints, every recorded print can be removed */
+ul.prints li { align-items: center; }
+ul.prints li.prow { cursor: pointer; }
+ul.prints li.prow:hover .grow, ul.prints li.prow[aria-expanded="true"] .grow { color: var(--accent-ink); }
+.dlg.monthdlg { width: min(520px, 100%); }
+.dlg.monthdlg ul.prints { max-height: min(60vh, 480px); overflow-y: auto; margin: 6px 0 12px; padding: 0; }
+.dlg.monthdlg ul.prints .grow .sub { display: block; }
+.dlg.monthdlg ul.prints li.prow { flex-wrap: nowrap; }
+.dlg.monthdlg ul.prints li.prow .grow { min-width: 0; overflow-wrap: anywhere; }
+.dlg.monthdlg ul.prints li.prow .pcost { min-width: 0; width: auto; }
+

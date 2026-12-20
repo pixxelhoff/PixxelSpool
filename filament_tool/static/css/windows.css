@@ -1,0 +1,62 @@
+/* Page "Shopping", windows with several parts */
+/* page "Shopping": the numbers on top, the actions below, then orders, list, suppliers and spare parts as tabs */
+#shop { width: 100%; }
+#shop[hidden], #shop [data-shpage][hidden], .optwins[hidden] { display: none; }
+.shopkpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
+button.shopkpi { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-width: 0; min-height: 0; margin: 0; padding: 13px 16px 12px; border-radius: 20px; text-align: left; white-space: normal; }
+.shopkpi > .sub:first-child { display: flex; align-items: center; gap: 7px; font-size: 13px; min-width: 0; }
+.shopkpi > .sub:first-child span { min-width: 0; overflow-wrap: anywhere; }
+.shopkpi .icon { flex: none; width: 17px; height: 17px; color: var(--accent-ink); }
+.shopkpi b { font-size: 23px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.shopkpi small { font-size: 12.5px; font-weight: 400; }
+.shopkpi .budgetbar { display: block; margin: 6px 0 4px; }
+.shopkpi.near .budgetbar i { background: var(--warn); } .shopkpi.over .budgetbar i { background: var(--bad); }
+.shopkpi.near small { color: var(--warn); } .shopkpi.over small { color: var(--bad); }
+.shopacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.shopacts button:not([role]) { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+:is(.shopacts, .shopbar) .ico { display: inline-flex; }
+.shopacts .icon { width: 18px; height: 18px; flex: none; }
+.shopbar .shopico { width: 40px; height: 40px; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; border-radius: 50%; }
+.shopbar .shopico .icon { width: 20px; height: 20px; }
+.shopbar { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; } .shopbar .grow { flex: 1; }
+.shoptabs { margin: 0; min-width: 0; flex: 0 1 auto; } .shoptabs .ccnt { margin-left: 6px; }
+.shoppage .tool { margin: 0 0 14px; max-width: none; }
+#shop h3.fold { pointer-events: none; } #shop h3.fold .chev { display: none; }
+#supbox > .sub, #partbox > .sub { margin-top: 0; }
+.ordhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 4px 8px; min-height: 34px; }
+.ordhead h3 { margin: 0; font-size: 16px; }
+#orders[hidden] + #orderbox .ordhead { margin-top: 0; }
+@media (max-width: 700px) {
+  .shopkpis { gap: 8px; } .shopkpis:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shopkpis > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  button.shopkpi { padding: 11px 13px 10px; border-radius: 18px; } .shopkpi b { font-size: 20px; }
+  .shopacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shopacts .moremenu[hidden] { display: none; }
+  .shopacts button:not([role]) { width: 100%; justify-content: center; padding: 8px 10px; min-height: 44px; min-width: 0; line-height: 1.2; white-space: normal; }
+  .shopacts .moremenu { display: block; min-width: 0; }
+}
+/* windows with several parts: a row of chips under the title */
+.wintabs { margin: 0 0 14px; }
+.wintab[hidden] { display: none; }
+.dlg.listdlg > h3.wintitle { margin: 2px 44px 10px 0; font-size: 18px; overflow-wrap: anywhere; } .dlg.listdlg > h3.wintitle ~ .tool > h3 { display: none; }
+.dlg.listdlg:has(> .optwin) { width: min(720px, calc(100vw - 48px)); }
+.optwin .wintab > .sub:first-child, .optwin > h3 + .sub { margin-top: 0; }
+.optwin .optcard { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.optwin .wintab > .tool { padding: 0; }
+@media (max-width: 700px) { .dlg.listdlg:has(> .optwin) { width: 100%; } }
+/* one device in its window: only it, unfolded */
+.dlg.listdlg > h3.wintitle ~ #bambutool .ordrow > summary { pointer-events: none; } .dlg.listdlg > h3.wintitle ~ #bambutool .ordrow > summary .chev { display: none; }
+#readertool.one > :not(.wreaders), #readertool.one .wreaders > :not(#wrList), #readertool.one .wreaders > .actions { display: none !important; }
+#wrList [data-wr][hidden] { display: none; }
+#readertool.one .wreaders { margin: 0; padding: 0; border: 0; }
+/* its "…" menu lies open below as rows (icon, name, how it is set), its name is the title of the window */
+.scaleimg, .wrlist .menu > * > .icon { display: none; }
+#readertool.one .wrlist > li { flex-wrap: wrap; gap: 14px; padding: 16px 16px 0; overflow: hidden; }
+#readertool.one .wrlist > li > .grow { gap: 6px; } #readertool.one .wrlist > li > .grow > b { display: none; }
+#readertool.one .scaleico, #readertool.one .scpl { display: none; } #readertool.one .scaleimg { display: block; flex: none; width: 70px; height: auto; align-self: center; }
+#readertool.one .wrlist .moremenu { flex: 1 1 100%; margin: 0 -16px; order: 9; } #readertool.one .wrlist .morebtn { display: none; }
+#readertool.one .wrlist .menu { display: block !important; position: static; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#readertool.one .wrlist .menu > :is(button, a.btn) { flex-direction: row; align-items: center; gap: 12px; min-height: 50px; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; font-size: 15px; text-align: left; white-space: normal; }
+#readertool.one .wrlist .menu > :is(button, a.btn):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+#readertool.one .wrlist .menu > * > .icon { display: block; flex: none; width: 20px; height: 20px; color: var(--quiet); } #readertool.one .wrlist .menu > .danger > .icon { color: inherit; }
+#readertool.one .wrlist .menu small { margin-left: auto; text-align: right; font-size: 14px; }
+#readertool.one .wrlist .menu > :not(.danger)::after { content: "›"; flex: none; color: var(--quiet); font-size: 18px; line-height: 1; } #readertool.one .wrlist .menu > :not(:has(small))::after { margin-left: auto; }

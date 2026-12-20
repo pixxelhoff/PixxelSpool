@@ -1,0 +1,63 @@
+/* Gliding selection */
+/* Liquid Glass lens while the selection moves (top bar and the phone tab bar; see lensRide in app.js):
+   the highlight lifts above the tabs as clear glass. Inside it a copy of the row, magnified by the lens' own scale;
+   behind it a blur hides the real tabs; a bright rim, a light streak and a slight colour fringe for the refraction */
+.tabknob, .tabknob2, .segknob { overflow: hidden; }
+.lensdefs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.tabknob > .lensbox, .tabknob2 > .lensbox, .segknob > .lensbox { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .26s; }
+/* after landing the glass melts back into the plain highlight instead of switching in one frame */
+#nav.slide > .tabknob { transition: background .26s, box-shadow .26s, -webkit-backdrop-filter .26s, backdrop-filter .26s; }
+.lensbox > div { position: absolute; inset: 0; border-radius: inherit; isolation: isolate; }
+.lensbox .lensmove { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
+/* the middle (magnified) and the rim ring (squeezed, strong colour split): they blend into each other */
+.lensbox > .lensin { -webkit-mask: radial-gradient(closest-side, #000 80%, transparent 93%); mask: radial-gradient(closest-side, #000 80%, transparent 93%); }
+.lensbox > .lensring { -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 93%); mask: radial-gradient(closest-side, transparent 80%, #000 93%); }
+.lensmove > .lenscopy { position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important; margin: 0 !important;   border: 0 !important; max-width: none;
+  background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transition: none !important; pointer-events: none; overflow: visible !important; visibility: visible !important; opacity: 1 !important;
+  filter: var(--lens-r); mix-blend-mode: var(--lens-mix); }
+.lensmove > .lenscopy.ch-g { filter: var(--lens-g); }
+.lensmove > .lenscopy.ch-b { filter: var(--lens-b); }
+/* the copied buttons are only the labels: the drop itself is the highlight (a copied pill showed as a second knob inside it) */
+.lenscopy > button { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+/* the channels add up to the original colours: added ("screen") on the dark glass, multiplied on the light one */
+:root { --lens-r: url(#lcm-r); --lens-g: url(#lcm-g); --lens-b: url(#lcm-b); --lens-mix: multiply; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lens-r: url(#lch-r); --lens-g: url(#lch-g); --lens-b: url(#lch-b); --lens-mix: screen; } }
+:root[data-theme="dark"] { --lens-r: url(#lch-r); --lens-g: url(#lch-g); --lens-b: url(#lch-b); --lens-mix: screen; }
+.tabknob::after, .tabknob2::after, .segknob::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .12s;
+  background: radial-gradient(80% 50% at 35% 0%, rgba(255,255,255,.2), transparent 60%),
+              radial-gradient(closest-side, transparent 80%, rgba(255,255,255,.12) 100%); }
+#nav.slide > .tabknob.lift, #tabbar .tabknob2.lift, .slide > .segknob.lift { z-index: 2; opacity: 1;
+  background: color-mix(in srgb, var(--lg-fill) 85%, var(--lg-hi) 15%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06); backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+  box-shadow: inset 0 1.5px .5px rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.32), inset 0 0 0 .5px rgba(255,255,255,.35),
+              inset 0 0 18px rgba(255,255,255,.07), 0 8px 22px rgba(0,0,0,.2) !important;
+  transition: background .12s, box-shadow .12s; }
+.lift > .lensbox { opacity: 1; transition-duration: .08s; }
+.lift::after { opacity: 1; }
+/* dragging along the phone bar: the lens stays lifted under the finger */
+#tabbar .tabcap { touch-action: none; }
+#tabbar .tabknob2.drag { transform: scale(1.28); transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .15s, box-shadow .15s; }
+:root.noglass #tabbar .tabknob2.drag { transform: none; }   /* "Glass effect in switches" off: it only follows the finger */
+@media (prefers-reduced-motion: reduce) { .tabknob.lift, .tabknob2.lift, .segknob.lift { transform: none !important; } }
+
+/* Status and notification menus: they spring out of their button like a drop of glass (and shrink back into it)
+   instead of just appearing; the content follows a moment later, from slightly blurred to sharp */
+.statsbody, .bellbody { display: block; visibility: hidden; opacity: 0; transform: translateY(-12px) scale(.4); transform-origin: calc(100% - 40px) 0;
+  transition: transform .22s cubic-bezier(.4,0,.9,.6), opacity .14s ease-out, visibility 0s linear .22s; }   /* origin inside the box (Safari) */
+:root:root body header #stats .statsbody { transform-origin: 56px 0; }   /* the top bar: under the Status button */
+.stats.open .statsbody, .bell.open .bellbody { visibility: visible; opacity: 1; transform: none;
+  transition: transform .55s cubic-bezier(.22,1.28,.4,1), opacity .16s ease-out, visibility 0s; }
+.statsbody > *, .bellbody > * { opacity: 0; transform: translateY(-6px) scale(.98); transition: opacity .12s, transform .12s; }
+.stats.open .statsbody > *, .bell.open .bellbody > * { opacity: 1; transform: none;
+  transition: opacity .34s ease-out .07s, transform .5s cubic-bezier(.2,1,.3,1) .07s; }   /* no blur here: Safari flickers with blur inside glass */
+.stats.open .statsbody > :nth-child(2), .bell.open .bellbody > :nth-child(2) { transition-delay: .11s; }
+.stats.open .statsbody > :nth-child(3), .bell.open .bellbody > :nth-child(3) { transition-delay: .15s; }
+.stats.open .statsbody > :nth-child(4), .bell.open .bellbody > :nth-child(4) { transition-delay: .19s; }
+.stats.open .statsbody > :nth-child(n+5), .bell.open .bellbody > :nth-child(n+5) { transition-delay: .23s; }
+/* the notification list keeps its own stagger, without the menu's content fade on top */
+.bellbody > ul { transform: none !important; opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .statsbody, .bellbody, .statsbody > *, .bellbody > * { transform: none !important; filter: none !important; transition-property: opacity, visibility !important; }
+}
+

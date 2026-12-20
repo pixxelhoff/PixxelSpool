@@ -1,0 +1,262 @@
+/* Colors, page, header, cabinets, side panel */
+/* PixxelSpool UI styles. Colors are tokens on :root (dark mode below); layouts adapt for phones, tablets
+   and desktop. */
+/* Room for the notch, the camera and the home bar. Inside another page (Home Assistant's sidebar) the iPhone reports the
+   same values although that page keeps the distance already: --fr-* is how far the frame is from the edges of the
+   screen (index.html sets it), only what is left counts. */
+:root { --sa-top: max(0px, env(safe-area-inset-top, 0px) - var(--fr-top, 0px)); --sa-right: max(0px, env(safe-area-inset-right, 0px) - var(--fr-right, 0px));
+  --sa-bottom: max(0px, env(safe-area-inset-bottom, 0px) - var(--fr-bottom, 0px)); --sa-left: max(0px, env(safe-area-inset-left, 0px) - var(--fr-left, 0px)); }
+:root {
+  --bg: #f6f5f2; --card: #fff; --ink: #1d1d1b; --quiet: #6b6a65; --line: #dddad3;
+  --accent: #1f6feb; --accent-ink: var(--accent); --on-accent: #fff;   /* the color itself, as text, and the writing on it (own accent color: accentCss in app.js) */
+  --good: #1a7f37; --warn: #b26b00; --bad: #c62828; --empty: #ecebe7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161615; --card: #22221f; --ink: #ecebe7; --quiet: #a3a29c; --line: #3a3934;
+          --accent: #4c8dff; --good: #3fb950; --warn: #e3a32b; --bad: #ff6b6b; --empty: #2b2a27; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #161615; --card: #22221f; --ink: #ecebe7; --quiet: #a3a29c; --line: #3a3934;
+          --accent: #4c8dff; --good: #3fb950; --warn: #e3a32b; --bad: #ff6b6b; --empty: #2b2a27; color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+       background: var(--bg); color: var(--ink); }
+/* text can be marked only where copying it makes sense: fields, the log, commands and addresses, printer messages
+   (codes), values in a detail card (color code, article number …), release notes and the version. Elsewhere holding
+   the mouse and dragging marked the whole page. */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable], pre, code, kbd, samp, .logbox, .pmsgs, .dlist .drow:not(.tap) > dd, .upnotesbody, .about,
+#sysinfo { -webkit-user-select: text; user-select: text; }
+.wrcode, .rcode { -webkit-user-select: all; user-select: all; }      /* codes: one click marks the whole code */
+header { position: sticky; top: var(--pinlag, 0px); z-index: 5; display: flex; gap: 16px; align-items: center;
+         flex-wrap: wrap; padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line); }   /* --pinlag: see pinFixed in app.js */
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--quiet); margin: 24px 0 8px; }
+.pill { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--empty); color: var(--quiet); }
+.pill.ok { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.pill.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.search { position: relative; flex: 1 1 280px; max-width: 460px; }
+.search input { width: 100%; font-size: 16px; padding: 8px 12px; border-radius: 8px;
+                border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+#results { position: absolute; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none;
+           background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-height: 60vh;
+           overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+#results li { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 6px; cursor: pointer; }
+#results li:hover { background: var(--empty); }
+#results .loc { flex: none; margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats { font-size: 13px; color: var(--quiet); order: 10; position: relative; }
+.tabs { order: 11; margin-left: auto; }
+header > #reader, header > #ha { display: none; }
+.statsfold { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px;
+  color: var(--ink); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.statsfold .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
+.statsfold .dot.ok { background: var(--good); } .statsfold .dot.bad { background: var(--bad); } .statsfold .dot.warn { background: var(--warn); }
+.statsfold .chev { display: inline-block; transition: transform .15s; }
+.stats.open .statsfold .chev { transform: rotate(90deg); }
+.statsbody { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: 290px; padding: 6px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.stats.open .statsbody { display: block; }
+.statsbody ul { list-style: none; margin: 0; padding: 6px 0; }
+.statsbody ul + ul { border-top: 1px solid var(--line); }
+.statsbody li { padding: 3px 0; color: var(--ink); }
+.statsbody li .sub { display: block; font-size: 12px; margin-top: 2px; }
+main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; padding: 20px; align-items: start; }
+/* grid columns never grow past the screen because of long unbreakable text (print file names): on the iPhone this
+   widened the page, cut off the printer card and switched the navigation between tab bar and menu */
+main > * { min-width: 0; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+.side { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 14px;
+  /* beta.2: the left column scrolls on its own (mouse over it), the storage on the right with the page */
+  max-height: calc(100dvh - var(--headh, 64px) - 32px); overflow-y: auto; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
+/* a column that fits on the screen lets the wheel through to the page */
+.side.fadeb, .side.fadet { overscroll-behavior: contain; }
+/* where the column goes on (above or below), its edge fades out instead of ending in a hard cut (classes from app.js) */
+.side.fadeb { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
+.side.fadet { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
+.side.fadet.fadeb { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 40px), transparent); }
+  margin: -6px; padding: 6px; }
+aside { background: var(--card); border: 1px solid var(--line);
+        border-radius: 12px; padding: 18px; }
+aside h3 { margin: 0 0 4px; font-size: 18px; }
+.idle { text-align: center; color: var(--quiet); padding: 30px 0; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); flex: none;
+          background: repeating-linear-gradient(45deg, var(--empty) 0 4px, var(--line) 4px 8px); }
+.swatch.lg { width: 56px; height: 56px; }
+.head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.sub { color: var(--quiet); font-size: 13px; }
+.where { font-size: 40px; font-weight: 700; letter-spacing: .02em; margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; margin: 2px 4px 2px 0;
+         background: var(--empty); color: var(--quiet); }
+.badge.info { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-ink); }
+.badge.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+/* changes to the storages not applied yet: the buttons stay in sight at the bottom while scrolling through the editor */
+#layouttool > .actions:has(#cabapply:not(:disabled)), #layouttool > .foldbody > .actions:has(#cabapply:not(:disabled)) { position: sticky; bottom: 12px; z-index: 4; margin: 14px -10px 0; padding: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
+button { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
+         background: var(--bg); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.danger { color: var(--bad); }
+button:active { transform: translateY(1px); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; margin: 14px 0 0; }
+dt { color: var(--quiet); } dd { margin: 0; overflow-wrap: anywhere; }
+select, .field input { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
+         background: var(--bg); color: var(--ink); margin-top: 6px; }
+.field { margin-top: 10px; font-size: 13px; color: var(--quiet); }
+label.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+.msg { margin-top: 12px; padding: 10px; border-radius: 8px; font-size: 14px;
+       background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.msg.err { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.grid { display: grid; grid-template-columns: 28px repeat(var(--cols), minmax(0, 1fr)); gap: 5px; }
+.rowlabel { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--quiet); }
+.slot { position: relative; aspect-ratio: 1 / 1.15; min-height: 54px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--empty); padding: 4px; font-size: 11px; line-height: 1.15; cursor: pointer; overflow: hidden;
+        display: flex; flex-direction: column; justify-content: space-between; }
+.slot .id { font-size: 10px; opacity: .7; }
+.slot .no { font-weight: 700; font-size: 12px; }
+.slot .nm { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; hyphens: auto; overflow-wrap: anywhere; }
+.slot.free { border-style: dashed; background: transparent; color: var(--quiet); }
+.slot.inuse { outline: 2px dashed var(--warn); outline-offset: -2px; }
+.slot.unscanned::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
+        border-radius: 50%; background: var(--quiet); opacity: .6; }
+/* the chosen spool: see the end of this file (a ring outside the tile and a gentle breath) */
+/* #177: back row of a level (drawn above the front row, a little lower and dimmer) */
+.slot.back { opacity: .78; filter: saturate(.85); }
+.slot.back.hl, .slot.back:hover { opacity: 1; filter: none; }
+.depthseg button { font-size: 12px; padding: 4px 9px; }
+.slot.front, .rowlabel.frontlab { margin-bottom: 8px; }
+.rowlabel.backlab { font-size: 11px; opacity: .8; }
+.slot.target { border: 2px solid var(--good); }
+@keyframes pulse { 50% { outline-color: transparent; } }
+.shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.shelf { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; }
+.shelf.hl { outline: 3px solid var(--accent); } .shelf.target { border: 2px solid var(--good); }
+.shelf b { display: block; margin-bottom: 6px; }
+.chip { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; cursor: pointer; }
+.chip .swatch { width: 16px; height: 16px; }
+/* choosing the slot for a spool: the same bar as "Select" */
+.pickhint { position: sticky; top: calc(var(--headh, 64px) + 8px); z-index: 4; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.pickhint button { font: inherit; padding: 6px 10px; }
+.log { list-style: none; padding: 0; margin: 0; font-size: 13px; color: var(--quiet); }
+.log li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+         padding: 10px 18px; border-radius: 21px; font-size: 14px; z-index: 970;
+         width: max-content; max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }   /* above the wizard, the camera zoom and every window */
+[hidden] { display: none !important; }
+body.booting > :not(#toast):not(#boot) { visibility: hidden; }   /* until the first data arrived (see refresh) */
+.grid { max-width: calc(28px + var(--cols) * 104px); }
+.tabs, .lang { display: flex; gap: 0; }
+.tabs button, .lang button { padding: 6px 12px; font-size: 14px; border-radius: 0; }
+.tabs button:first-child, .lang button:first-child { border-radius: 8px 0 0 8px; }
+.tabs button:last-child, .lang button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.tabs button.on, .lang button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.catline { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 14px 0; }
+.catline h3 { margin: 0 0 10px; font-size: 16px; display: flex; gap: 10px; align-items: baseline; }
+.catline h3 .sub { font-weight: 400; } .catline h3 > span:first-child { flex: none; max-width: 70%; }
+.catline h3[data-catfold] { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.catline .catchev { margin: -8px -8px -8px auto; width: 36px; min-height: 36px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--quiet); font-size: 20px; flex: none; align-self: center; }
+.catline .catchev .chev { display: inline-block; transform: rotate(90deg); transition: transform .18s; }
+.catline.shut .catchev .chev { transform: none; }
+.catline.shut .segbar { margin-bottom: 0; }
+/* what is left of a color, all its spools together */
+.color .crest { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--empty); overflow: hidden; flex: none; }
+.color .crest i { display: block; height: 100%; border-radius: 2px; background: color-mix(in srgb, var(--good) 55%, transparent); }
+@media (min-width: 601px) { .color .meta:has(.notedmark) .crest { width: 20px; } }
+.color .crest.rwarn i { background: var(--warn); } .color .crest.rbad i { background: var(--bad); }
+.color .catadd { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; color: var(--accent-ink); }
+.color .catadd::after { content: ""; position: absolute; inset: -7px; }
+.color .catadd .icon { width: 15px; height: 15px; margin: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.bar { height: 6px; background: var(--empty); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+.bar i { display: block; height: 100%; background: var(--good); }
+.colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 6px; }
+.color { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
+         font-size: 13px; cursor: pointer; }
+.color.missing { --dim: .6; border-style: dashed; }
+.color > .swatch, .color > .cbody { opacity: var(--dim, 1); }
+/* two rows: the name has the first one to itself (beside its slot), the state sits below next to the number */
+.color .cbody { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.color .crow { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.color .crow:has(> .meta) { flex-wrap: wrap; } .color .crow > .meta { margin-left: auto; }
+.color .cslot { flex: none; font-size: 12px; white-space: nowrap; }
+.color .cno { flex: none; white-space: nowrap; font-size: 12px; color: var(--quiet); }
+#results li.miss { opacity: .7; }
+.lang button:nth-child(2) { border-radius: 8px 0 0 8px; }
+.reorg { padding-left: 0; list-style: none; counter-reset: st; }
+.reorg li { counter-increment: st; display: flex; gap: 12px; align-items: center; background: var(--card);
+            border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.reorg li::before { content: counter(st); color: var(--quiet); font-size: 13px; width: 22px; }
+.reorg .path { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reorg li.wait { opacity: .55; }
+#reorgcount:empty { display: none; }
+#reorgcount { background: var(--warn); color: #fff; border-radius: 99px; padding: 0 7px; font-size: 12px; }
+.tool { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.tool h3 { margin: 0 0 6px; }
+.danger-zone { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.batchbar { position: sticky; top: 0; z-index: 6; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+            padding: 10px 20px; background: var(--accent); color: var(--on-accent); }
+.batchbar button { padding: 6px 12px; }
+.batchbar .grow { flex: 1; }
+.batchlist { list-style: none; padding: 0; margin: 12px 0 0; }
+.batchlist li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.batchlist .where2 { font-weight: 700; min-width: 80px; font-variant-numeric: tabular-nums; }
+.batchlist .tag { margin-left: auto; }
+.batchlist .tgl { font-size: 13px; flex: none; }
+/* phones: the Refill switch of "Where the spools go" goes below the name (it touched the edge of the dialog and the
+   names broke into four lines) */
+@media (max-width: 700px) {
+  .batchlist li:has(> .tgl) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; }
+  .batchlist li:has(> .tgl) > .where2 { grid-row: span 2; min-width: 0; width: 92px; }
+  .batchlist li:has(> .tgl) > .swatch { grid-row: span 2; }
+  .batchlist li:has(> .tgl) > .tgl { grid-column: 3 / 5; justify-self: start; }
+}
+@media print {
+  header, aside, .batchbar, #tools .danger-zone, #tools .actions, #bprint { display: none !important; }
+  main { display: block; padding: 0; } .tool { border: 0; }
+}
+.slot.free .nm { font-size: 10px; opacity: .8; }
+
+/* Home Assistant / AMS */
+.slot.ams { outline: 2px solid var(--accent); outline-offset: -2px; }
+.slot.ams::before { content: attr(data-ams); position: absolute; top: 18px; right: 4px; font-size: 9px; font-weight: 700;
+  background: var(--accent); color: var(--on-accent); border-radius: 4px; padding: 0 3px; }
+.slot.toreturn { outline: 2px solid var(--warn); outline-offset: -2px; animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .slot.toreturn { animation: none; } }
+.returns { margin: 8px 0 4px; padding: 8px 12px; border-radius: 10px; font-size: 14px;
+  background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.returns > div + div { margin-top: 8px; }
+.returns.look { animation: retLook 1.4s ease-out; }
+@keyframes retLook { 0%, 45% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.returns > .gonerow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.returns > .gonerow .chip { margin: 0; }
+.returns .chip > button { min-height: 30px; padding: 3px 10px; }
+.returns .chip { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 0 0; cursor: pointer; }
+@media (max-width: 700px) { .returns > div > b { display: block; flex: 1 0 100%; } }   /* else the first spool ends up behind the title's last word */
+
+/* the AMS card; a storage slot whose spool is in the AMS has the class "ams" too and must not get these */
+.ams:not(.slot) { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.ams h3 { margin: 0 0 8px; font-size: 15px; }
+.ams ul { list-style: none; margin: 0; padding: 0; }
+.ams li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.ams li:first-child { border-top: 0; }
+.ams li.newunit, .ams li.swrow + li { border-top: 3px solid color-mix(in srgb, var(--quiet) 55%, transparent); margin-top: 2px; }   /* next AMS; below the Track Switch */
+.ams li[data-spool] { cursor: pointer; }
+.ams .slotname { width: 104px; flex: none; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.ams .what { flex: 1; min-width: 0; }
+.ams .what .sub { font-size: 12px; }
+.ams .pct { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ams li.empty { color: var(--quiet); }
+.ams li.active .slotname { color: var(--accent-ink); font-weight: 700; }
+.ams .bar { height: 4px; border-radius: 2px; background: var(--empty); margin-top: 3px; overflow: hidden; }
+.ams .bar i { display: block; height: 100%; background: var(--accent); }
+
+/* set the lower section of a cabinet apart visually */
+.zonesep { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 14px 0 4px;
+           font-size: 12px; font-weight: 600; color: var(--quiet); text-transform: uppercase; letter-spacing: .04em; }
+.zonesep::before, .zonesep::after { content: ""; flex: 1; border-top: 2px dashed var(--line); }
+.rowlabel.lower { font-weight: 700; }
+.slot.lower.free { background: color-mix(in srgb, var(--quiet) 10%, transparent); }
+

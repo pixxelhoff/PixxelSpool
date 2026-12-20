@@ -1,0 +1,159 @@
+/* Detail view of spools, colors, prints */
+/* beta.19: one detail view for spools, colors and prints: head with "…" menu, one main action, two tiles, a value list */
+.dhead { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.dhead > .swatch, .dhead > .swbtn, .dhead > .dicon { flex: none; }
+.dhead .dname { flex: 1; min-width: 0; }
+.dhead h3 { margin: 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.dhead .dname .sub { font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.dhead .swatch.lg { width: 48px; height: 48px; }
+.dmain > .moremenu { flex: none; margin-left: auto; }
+.dmain > .moremenu > .morebtn { height: 100%; min-height: 46px; }
+.dicon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--quiet);
+  background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.dicon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dbadges { margin: -4px 0 8px; }
+.dmain { display: flex; gap: 8px; margin: 10px 0 12px; }
+.dmain > button { flex: 1 1 0; min-width: min-content; min-height: 46px; padding-inline: 12px; font-size: 15px; }      /* never narrower than its longest word */
+.dmain > button.primary { flex: 1.6 1 0; }
+@media (max-width: 430px) { .dmain:has(> button:nth-of-type(3)) { flex-wrap: wrap; } .dmain:has(> button:nth-of-type(3)) > button.primary { order: -1; flex: 1 1 100%; } }
+/* "To live stock" (with "swap with …" below) does not fit beside "Move" in a narrow panel: it gets a row of its own,
+   its two parts on one line, so no button grows into a circle */
+/* used up: "Mark as empty" on a row of its own, "Put back" and the menu below it */
+.dmain:has(> .primary.danger) { flex-wrap: wrap; }
+.dmain > .primary.danger { flex: 1 1 100%; }
+.dmain:has(> [data-act="live"]) { flex-wrap: wrap; }
+.dmain > button[data-act="live"] { order: 3; flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 6px; row-gap: 0; white-space: nowrap; }
+.dmain > button[data-act="live"] small { margin-top: 0; font-size: 13px; }
+.dmain > button[data-act="live"] small::before { content: "· "; }
+.dtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.dtile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; min-width: 0; margin: 0;
+  padding: 10px 12px; border-radius: 14px; text-align: left; color: var(--ink); font: inherit; line-height: 1.25;
+  background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }
+button.dtile, button.dtile:hover, button.dtile:active { background: color-mix(in srgb, var(--ink) 5%, transparent) !important; border: 0 !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 14px !important; min-height: 0; cursor: pointer; }
+button.dtile:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) !important; }
+.dtile .dlab { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--quiet); }
+.dtile > b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dtile .dfoot { font-size: 12px; color: var(--quiet); }
+.dtile .dfoot .nw { white-space: nowrap; }
+/* the add-on tile: icons, each with its short note on hover or tap (under the tiles, at the right: as wide as it needs) */
+.ptiles:has(.addontile) { position: relative; }
+.dtile .addons { display: flex; gap: 12px; align-items: center; min-height: 28px; }
+.addon { display: inline-flex; cursor: default; }
+.addon:focus { outline: none; }
+.addon svg { width: 24px; height: 24px; }
+.addon.power svg { fill: currentColor; stroke: none; }
+.addon.switch svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.addon[data-tip]::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 100%;
+  padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
+  white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
+.dtile.low { background: color-mix(in srgb, var(--warn) 14%, transparent) !important; }
+.dtile.low > b { color: var(--warn); }
+.dtile .pen, .dlist .pen { width: 15px; height: 15px; flex: none; color: var(--quiet); }
+.dtile .dbar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.dtile .dbar i { display: block; height: 100%; border-radius: 2px; background: var(--good); }
+.dtile .dbar i.rwarn { background: var(--warn); } .dtile .dbar i.rbad { background: var(--bad); }
+.dtile .qty { display: inline-flex; align-items: center; gap: 10px; }
+.dtile .qty b { min-width: 1.4em; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
+aside#panel dl.dlist, dl.dlist, div.dlist { display: block; margin: 0 0 12px; padding: 0; border-radius: 14px; overflow: hidden; font-size: 14px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.dlist .drow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 12px; }
+.dlist .drow + .drow { border-top: .5px solid var(--line); }
+.dlist .drow > dt { flex: 0 1 auto; min-width: 0; color: var(--quiet); display: flex; align-items: center; gap: 8px; }
+.dlist .drow > dd { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; text-align: right; }
+.dlist .drow > dd.fit { display: block; white-space: nowrap; overflow: hidden; }   /* block: fitRows measures overflow to the right */
+.dlist .drow > dd.fit .pen { vertical-align: -2px; margin-left: 6px; }
+.dlist .drow > dd.fit.short .ago { display: none; }
+.dlist .drow > dt .swatch { width: 18px; height: 18px; }
+.dlist .drow.tap { cursor: pointer; }
+.dlist .drow.tap:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.dlist .drow.tap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dlist .chev { color: var(--quiet); font-size: 18px; line-height: 1; }
+.dlist .drow.tglrow { padding: 4px 12px; }
+.dlist .drow.tglrow .tgl { flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: 32px; }
+.dlist .drow.danger > dt { color: var(--bad); }
+aside#panel details.serial { margin: -4px 0 4px; }
+.dlg.detsheet .dhead { margin-right: 44px; }
+.dlg.detsheet .dtile small { font-size: 15px; color: var(--quiet); font-weight: 500; }
+.dlg.detsheet .discmark, .dlg.detsheet .soldnote { margin: -2px 0 10px; }
+.dlg.detsheet .csnoted { margin: 0 0 12px; }
+.dlg.detsheet .dlist a.drow { color: inherit; text-decoration: none; }
+.dlg.detsheet .dlist dt > span { min-width: 0; }
+.dlg.detsheet .dlist .drow > dd .sub { margin-left: 6px; }
+/* phones: the color and print cards come up from the bottom like the spool card */
+@media (max-width: 700px) {
+  .dlgwrap:has(> .dlg.detsheet) { align-items: flex-end; padding: 0; }
+  .dlg.detsheet { width: 100%; max-height: 88dvh; border-radius: 22px 22px 0 0; border-bottom: 0;
+    padding: 16px 16px calc(16px + var(--sa-bottom)); transform: translateY(40px); }
+}
+.dlg.detsheet .psedit:empty { display: none; }
+/* computer: the print card in two columns, the picture or the print in 3D big on the left (it stays while the right
+   side scrolls); the "Print again" dialog a little wider */
+@media (min-width: 1000px) {
+  .dlg.detsheet.printsheet:has(.psbody > .pshot) { width: min(980px, calc(100vw - 80px)); }
+  .printsheet .psbody:has(> .pshot) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); gap: 22px; align-items: start; }
+  .printsheet .psbody > .pshot { position: sticky; top: 0; margin: 0; }
+  .printsheet .psbody > .pshot img { max-width: none; }
+  .printsheet .psbody > .pshot .v3d { aspect-ratio: 1; max-height: 70vh; }
+  .dlg.askdlg.reprintdlg { width: min(600px, calc(100vw - 80px)); }
+  .reprint .pshot img { max-width: 280px; }
+}
+.dlg.detsheet .psedit .ueditor { margin: 0 0 12px; }
+.dlist .drow.pprojrow > dd { gap: 6px; }
+.dlist .drow.pprojrow input { flex: 1 1 auto; min-width: 0; max-width: 220px; font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.dlist .drow > dd .badge { margin: 0; }
+.dlist .drow > dt > span .sub { display: block; font-size: 12px; }
+.dlist .drow > dd > .sub { margin-left: 4px; }
+.dlg.detsheet .dnote { margin: -4px 0 10px; font-size: 13px; }
+.dlg.detsheet { position: relative; padding-top: 18px; }
+.dlg.detsheet .sheetx { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 5; }   /* above the content: the tool box of a window lay over it and took most taps */
+.dlist .drow.pprojrow button { flex: none; white-space: nowrap; }
+.dhead > .moremenu { flex: none; }
+.dhead > .moremenu > .morebtn { min-height: 34px; height: 34px; padding: 0 10px; }
+/* labels keep one line, the value wraps; rows with a swatch (filaments of a print) may wrap their name */
+.dlist .drow > dt { flex-shrink: 0; white-space: nowrap; }
+.dlist .drow > dt:has(.swatch) { flex-shrink: 1; white-space: normal; }
+/* the serial number as the last row of the list, folded out on a tap */
+.dlist details.dserial { display: block; padding: 0; min-height: 0; }
+.dlist details.dserial > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 12px;
+  cursor: pointer; list-style: none; }
+.dlist details.dserial > summary::-webkit-details-marker { display: none; }
+.dlist details.dserial > summary:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.dlist details.dserial > summary .dlab { color: var(--quiet); }
+.dlist details.dserial > summary .chev { transition: transform .15s; }
+.dlist details.dserial[open] > summary .chev { transform: rotate(90deg); }
+.dlist details.dserial > code { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 0 12px 10px; font-size: 12.5px; color: var(--quiet); letter-spacing: .04em; user-select: all; -webkit-user-select: all; }
+/* a date in the card: tap = date <-> "… days ago" for all dates */
+.dlist .dage { cursor: pointer; border-radius: 4px; }
+.dlist .dage:hover { color: var(--accent-ink); }
+.dlist .dage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dlist .drow > dd .penbtn { margin-left: 6px; }
+/* print card: the printer's own picture (or the drawing) instead of the plain icon */
+.dicon.dpic { color: var(--ink); overflow: hidden; }
+.dicon.dpic .printerpic { width: 38px; height: 38px; }
+.dicon.dpic img.printerpic { width: 40px; height: 40px; object-fit: contain; }
+/* color/print card: a "…" in the head sits right next to the ×, on the same line */
+.dlg.detsheet .dhead > .moremenu { position: absolute; top: 12px; right: 54px; }
+.dlg.detsheet .dhead:has(> .moremenu) { margin-right: 100px; }
+.catbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.catbtns:empty { display: none; }
+button.catbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 10px 16px; border-radius: 22px; text-align: left; }
+button.catbtn .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--accent-ink); }
+button.catbtn .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+button.catbtn b { font-size: 15px; }
+button.catbtn .sub { font-size: 13px; }
+button.catbtn .chev { color: var(--quiet); font-size: 20px; }
+.dlg.listdlg { width: min(640px, 100%); }
+.dlg.listdlg > .tool { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dlg.listdlg > .tool > h3.fold { pointer-events: none; margin: 2px 44px 10px 0; font-size: 18px; }
+.dlg.listdlg > .tool > h3.fold .chev { display: none; }
+.dlg.listdlg > .tool > h3.fold { flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }
+.dlg.listdlg > .tool > h3.fold .foldsum { white-space: normal; }
+
+/* folded printer card in the new design: progress and finishing time as tiles */
+.printer .pminitiles { cursor: pointer; }
+.printer .pminitiles .dtiles { margin: 0; }
+.printer .pminitiles .dtile .dbar i { background: var(--accent); }
+.printer .pminiwarn { margin: 8px 0 0; color: var(--warn); }
+

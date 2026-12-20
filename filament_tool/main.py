@@ -13,9 +13,8 @@ from datetime import datetime, timedelta
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.staticfiles import StaticFiles
 
-from . import (archive, brands, db, habuttons, host, live, logic, notices, offsite, settings, timelapse, vprinter,
+from . import (archive, brands, bundles, db, habuttons, host, live, logic, notices, offsite, settings, timelapse, vprinter,
                wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
@@ -26,7 +25,7 @@ from .web import App
 
 app = App()
 access.install(app)
-app.mount("/static", StaticFiles(directory=pages.STATIC), name="static")
+app.mount("/static", bundles.Static(directory=bundles.STATIC), name="static")
 for part in (signin, pages, system, catalog, orders, spools, prints, printfiles, videos, queue, virtualprinter, hass, backups, exports,
              messages, machines, control, ams, storage, check3mf, audit, scans, readers):
     app.include(part.router)

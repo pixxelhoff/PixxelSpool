@@ -1,5 +1,5 @@
 """3D preview of a sliced plate: the paths the nozzle extrudes, read from the plate's G-code and packed for WebGL
-(viewer3d in app.js). The start and end G-code, purges and travel moves are left out.
+(static/js/viewer3d.js). The start and end G-code, purges and travel moves are left out.
 
 The result starts with a uint32 (little-endian) giving the length of a JSON head. The head holds:
 - the colors of the filaments (by the slicer's T number);

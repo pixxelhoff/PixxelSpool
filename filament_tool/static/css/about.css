@@ -1,0 +1,95 @@
+/* Version and updates, list view */
+/* Options › About: one box with version, updates, links and the (foldable) legal notes */
+.swbtn .swatch { display: block; }
+
+/* updates: installed version and the check button on one row */
+#updatebox .uprow { align-items: center; }
+#updatebox .uprow + p.sub { margin-top: 2px; }
+
+/* what's new after an update */
+.dlg .whatsnew { max-height: min(55vh, 460px); font-size: 14px; margin: 4px 0 8px; }
+
+/* list view: filters and extra columns on wide screens */
+#storage { min-width: 0; }   /* grid item: let the scrolling sort bar shrink instead of widening the page */
+/* search, filters and (narrow) the order; wide: the column heads sort */
+.ltools { display: flex; align-items: center; gap: 8px 12px; margin: 4px 0 12px; }
+#listq { flex: 0 1 230px; min-width: 130px; font: inherit; font-size: 14px; padding: 7px 12px 7px 34px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink);
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 11px center / 16px; }
+.lfilter { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lcsep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.lcn { margin-left: 2px; font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.lchip.on .lcn { color: inherit; opacity: .8; }
+.lchip.none { opacity: .45; }
+.ldir { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.ldir.down { transform: rotate(180deg); }
+.lsort { display: none; }
+.lchip { font: inherit; font-size: 13px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.lchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lchip.clear { border-style: dashed; color: var(--quiet); }
+.lempty { padding: 14px; }
+.lx, .lhead { display: none; }
+.spoollist { container-type: inline-size; }
+@container (min-width: 760px) {   /* the list itself is wide enough (desktop), not just the window */
+  .lrow, .lhead { grid-template-columns: 26px minmax(170px, 2.4fr) minmax(62px, .8fr) minmax(84px, .9fr) minmax(88px, .9fr) minmax(66px, .6fr) minmax(88px, 1fr) minmax(140px, 1.5fr); }
+  .lrow { min-height: 54px; padding-top: 5px; padding-bottom: 5px; box-sizing: border-box; }
+  .lnm { display: block; line-height: 1.25; }
+  .lx { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .lx.lprice { text-align: right; padding-right: 14px; }
+  .lplace { overflow: hidden; text-overflow: ellipsis; }
+  .lrest .bar { flex: 1 1 60px; max-width: 170px; }
+  .lrest .lpct { min-width: 38px; text-align: right; }
+  .lrest .lgr { min-width: 44px; text-align: right; }
+  .lxs { display: none; }
+  /* the heads stay in view under the header while the list scrolls */
+  .lhead { display: grid; gap: 12px; align-items: center; position: sticky; top: var(--headh, 64px); z-index: 3; margin: 0 0 2px; padding: 4px 15px;
+    background: color-mix(in srgb, var(--bg) 97%, transparent); border-radius: 0 0 12px 12px; }
+  body.selecting .lhead { position: static; }       /* there the bar for the selection sticks */
+  .lhead button { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 30px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--quiet); cursor: pointer; white-space: nowrap; text-align: left; }
+  .lhead button:hover, .lhead button.on { color: var(--ink); background: none; }
+  .lhead .lprice { justify-content: flex-end; padding-right: 14px; }
+  .lhead .lhc { position: relative; justify-content: center; }
+  .lhead .lhc .ldir { position: absolute; left: 100%; margin-left: -5px; }
+}
+.lwheel { width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(#e5484d, #f5a524, #46a758, #3b82f6, #8e4ec6, #e5484d); opacity: .75; }
+.lhead button:hover .lwheel, .lhead button.on .lwheel { opacity: 1; }
+.lhid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@container (min-width: 760px) and (max-width: 1149.98px) {   /* tablet: the name gets the room (it broke into a second line); the weight is on the card */
+  .lrow, .lhead { gap: 10px; grid-template-columns: 26px minmax(0, 1fr) 58px 84px 84px 76px 84px 104px; }
+  .lrest .lgr { display: none; }
+}
+@container (min-width: 760px) and (max-width: 919.98px) {   /* the material is in the name */
+  .lrow, .lhead { grid-template-columns: 26px minmax(0, 1fr) 84px 84px 76px 84px 104px; }
+  .lrow > .lmat, .lhead > [data-lsort="mat"] { display: none; }
+}
+@container (min-width: 1150px) {   /* room for everything in one line */
+  .lrow { min-height: 42px; }
+  .lname { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+  .lnm { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+  .lname .sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@container (max-width: 759.98px) {   /* phone: two flat lines, the order as a picker, the filters in one row to swipe */
+  .ltools { flex-wrap: wrap; }
+  #listq { flex: 1 1 130px; font-size: 16px; min-height: 40px; box-sizing: border-box; }
+  .lsort { display: flex; align-items: center; gap: 6px; }
+  .lsort select.stsel { min-height: 40px; margin: 0; font-size: 16px; }
+  #listdir { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  #listdir .ldir { width: 17px; height: 17px; }
+  .lfilter { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .lfilter::-webkit-scrollbar { display: none; }
+  .lfilter.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), rgb(0 0 0 / .12)); mask-image: linear-gradient(to right, #000 calc(100% - 40px), rgb(0 0 0 / .12)); }
+  .lfilter.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), rgb(0 0 0 / .12)); mask-image: linear-gradient(to left, #000 calc(100% - 40px), rgb(0 0 0 / .12)); }
+  .lfilter.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / .12), #000 40px, #000 calc(100% - 40px), rgb(0 0 0 / .12)); mask-image: linear-gradient(to right, rgb(0 0 0 / .12), #000 40px, #000 calc(100% - 40px), rgb(0 0 0 / .12)); }
+  .lfilter .lchip { flex: none; min-height: 36px; }
+  .lfilter .lchip.clear { order: -1; }
+  .lcsep { flex: none; }
+  .lrow { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; padding: 8px 12px; }
+  .lrow > .swatch { grid-row: 1 / 3; }
+  .lname { grid-row: 1 / 3; }
+  .lnm { line-height: 1.25; }
+  .lplace { grid-column: 3; grid-row: 1; justify-self: end; }
+  .lrest { grid-column: 3; grid-row: 2; justify-self: end; gap: 6px; font-size: 12px; }
+  .lrest .bar { width: 44px; height: 6px; }
+  .lrest .bar:not(.rnew) > i { max-width: calc(100% - 3px); }
+  .lrest .lpct { min-width: 36px; text-align: right; }
+  .lrest .lgr { display: none; }
+}

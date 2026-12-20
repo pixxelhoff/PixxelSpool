@@ -275,7 +275,7 @@ def _day(iso: str) -> str:
     """A day in a push text as the people of the language write it (the bell does this in the browser)."""
     y, m, d = iso.split("-")
     f = settings.load().get("date_fmt") or "auto"
-    f = f if f != "auto" else {"de": "dmy.", "nl": "dmy-"}.get(settings.lang(), "dmy/")      # as DATE_FMT in app.js
+    f = f if f != "auto" else {"de": "dmy.", "nl": "dmy-"}.get(settings.lang(), "dmy/")      # as DATE_FMT in static/js/units.js
     return f[3].join({"d": d, "m": m, "y": y}[c] for c in f[:3])
 
 

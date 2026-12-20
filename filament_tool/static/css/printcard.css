@@ -1,0 +1,160 @@
+/* Prints by day, the open printer card, camera window */
+/* Jobs › Prints: the history by day, and all prints of a file in its card */
+.arcbar .prnprn:empty { display: none; }
+.arcbar > .prnseg, .arcbar > .prnprn { display: inline-flex; min-width: 0; max-width: 100%; }
+.dlg.listdlg:has(> #arctool) { height: calc(100dvh - 40px); }      /* the same height while it loads and for every filter: nothing jumps */
+.prnkpis { margin: 0 0 6px; }
+.prnday { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 2px 8px; font-size: 15px; }
+.prnday .sub { margin: 0; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.prncards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 10px; }
+.prnbody .prncards { margin: 0; padding: 0; }
+.prncard { display: flex; align-items: stretch; min-width: 0; min-height: 92px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.prncard:not(.ghost):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: var(--line); }
+.prncard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prnbody .prncard .pthumb { width: 92px; height: auto; min-height: 92px; border-radius: 0; object-fit: contain; }
+.prnbody .prncard .pthumb.none { display: flex; align-items: center; justify-content: center; opacity: 1; }
+.prncard .pthumb.none .icon { width: 28px; height: 28px; color: var(--quiet); opacity: .5; }
+.prnbox { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.prnbox .prnname { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.prnbox > .sub { margin: 0; font-size: 12.5px; }
+.prnfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+.prnfoot .arcdots { margin: 0; min-width: 0; }
+.prnfoot .arcdots .swatch { width: 14px; height: 14px; }
+.prnfoot .prnsums { flex-direction: row; align-items: baseline; gap: 8px; margin-left: auto; font-size: 13px; white-space: nowrap; }
+.prnfoot .prnsums .pcost { color: var(--quiet); min-width: 0; width: auto; }
+.prncard.ghost .prnbox { gap: 10px; }
+.prncard.ghost i { height: 11px; width: 70%; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.prncard.ghost i + i { width: 40%; }
+.prnbody ul.prints, .pssame ul.prints { margin: 0; padding: 0; }
+.prnbody .pthumb { width: 60px; height: 60px; }
+.prnname { display: block; overflow-wrap: anywhere; }
+.prnbody li.prow .grow, .pssame li.prow .grow { min-width: 0; }
+.prnbody li.prow .grow > .sub, .pssame li.prow .grow > .sub { display: block; margin: 0; }
+.prnsums { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.prnsums .pcost { margin: 0; }
+.pssame h4 { margin: 18px 2px 4px; }
+.pssame li.cur { border-radius: 10px; border-color: transparent; padding-left: 8px; padding-right: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); cursor: default; }
+#stattabs .stgo::after { content: "›"; margin-left: 5px; opacity: .6; }
+@media (min-width: 900px) { .printsheet .psbody:has(> .pshot) > .pssame { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .dlg.listdlg:has(> #arctool) { height: 88dvh; }
+  .arckpis.prnkpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .prnkpis .kpi { padding: 8px 8px; } .prnkpis .kpi > .sub { font-size: 11px; } .prnkpis .kpi > b { font-size: 15px; white-space: nowrap; } .prnkpis .ihelp { display: none; }
+  .prncards { gap: 8px; } }
+@media (max-width: 430px) { .arckpis.prnkpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .arcbar > .prnseg, .arcbar > .prnprn { flex: 1 1 100%; } .arcbar > .prnseg .seg, .arcbar > .prnprn .seg { display: flex; width: 100%; } .arcbar > span .seg button { flex: 1 1 auto; } }
+/* the open printer card: one look for everything in it. The job with its buttons, the filament check and the camera are
+   tiles; speed, control and the hotend rack are rows of one group. Same gap everywhere */
+.printer .pinfo { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.printer .pjobnew { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.printer .pinfo > :is(.pjob, .pcheck, .pmsgs, .ptiles, .pgroup), .printer .pjobnew > :is(.pjobhead, .pgroup, .dtiles) { margin: 0; }      /* the gap alone, whatever the card shows (printing, ready, finished) */
+.printer .pcamslot:not(:has(> .pcamtoggle:not([hidden]))) + .pinfo { margin-top: 12px; }
+.printer .pjobnew .dtiles { gap: 8px; }
+.printer .ptiles { gap: 8px; }
+.printer .pjobnew .pjobhead { padding-left: 12px; }      /* in line with the text of the camera row and the tiles */
+.pjobnew .pjobhead.hasbtns { position: relative; padding-right: 92px; min-height: 40px; justify-content: center; }
+.pjobhead .pjobbtns { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 0; }
+.pjobbtns .pctlbtns button { width: 36px; height: 34px; padding: 0; justify-content: center; }
+.printer .pcheck { display: grid; gap: 6px; margin: 0 0 8px; }
+.printer .pcheck li { gap: 10px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-weight: 600; }
+.printer .pcheck .swatch { width: 20px; height: 20px; }
+.printer .pcheck .grow { flex: 1; min-width: 0; line-height: 1.3; }
+.printer .pcheck .grow .sub { display: block; font-weight: 400; font-size: 12px; margin: 0; }
+.printer .pcheck .nb { white-space: nowrap; }
+.printer .pcheck .jobst { flex: none; width: auto; font-size: 12.5px; }
+.printer .pcheck .jobst i { font-style: normal; }
+.printer .ptiles .dtile { border-radius: 14px; padding: 9px 12px; }
+.printer .ptiles .dtile > b small { font-size: 11.5px; letter-spacing: -.02em; }
+.printer .ptiles .dtile .addons { min-height: 20px; gap: 10px; }
+.printer .ptiles .addon svg { width: 20px; height: 20px; }
+/* the note stays inside the card: from the left, middle or right edge of its column */
+.printer .ptiles .dtile[data-tip]::after { max-width: calc(300% + 12px) !important; }
+.printer .ptiles .dtile:nth-child(3n + 2)[data-tip]::after { left: 50% !important; transform: translateX(-50%); }
+.printer .ptiles .dtile:nth-child(3n)[data-tip]::after { left: auto !important; right: 0; }
+@container (max-width: 400px) { .ptiles .nwmore { display: none; } }
+@container (max-width: 300px) { .printer .ptiles:has(> :nth-child(3)) .dtile { padding: 9px 8px; } .printer .ptiles .dtile > b { font-size: 15px; } .printer .ptiles .dtile > b small { font-size: 11px; } }
+.pgroup { margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pgroup > * + * { border-top: .5px solid var(--line) !important; }
+.pgroup .pgrow, .pgroup .pctlmore, .printer .pgroup details.dfold > summary { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 4px 12px; font-size: 14px; font-weight: 600; }
+.pgroup .pctlmore { border-radius: 0 !important; }
+.pgroup svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.pgroup .pgl { flex: 1; min-width: 0; }
+.pgroup .chev, .printer .pgroup details.dfold > summary::after { margin: 0; color: var(--quiet); font-size: 18px; line-height: 1; }
+.printer .pgroup details.dfold { margin: 0; border-radius: 0; background: none; }
+/* a hotend's line: its kind, on hover or tap the filament last printed with it, in the same place */
+.printer .rack .rtxt { display: grid; min-width: 0; }
+.printer .rack .rtxt > * { grid-area: 1 / 1; min-width: 0; transition: opacity .18s ease; }
+.printer .rack .rname { color: var(--ink); opacity: 0; }
+.printer .rack button.rcol { position: relative; display: grid; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.printer .rack button.rcol::before { content: ""; position: absolute; inset: -9px -5px -9px -8px; }   /* easier to hit */
+@media (hover: hover) { .printer .rack button.rcol:hover .swatch { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--accent); } }
+.printer .rack button.rcol:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.printer .rack .rswap { cursor: default; outline: none; }
+.printer .rack .rswap:is(:hover, :focus) .rtxt > :first-child { opacity: 0; }
+.printer .rack .rswap:is(:hover, :focus) .rname { opacity: 1; }
+.printer .rack .rh { transition: opacity .18s ease; }      /* a long name needs the room of the hours */
+.printer .rack .rlong .rname { overflow: visible; }
+.printer .rack .rlong:is(:hover, :focus) .rh { opacity: 0; }
+.pgroup select.pspeed { width: auto; margin: 0; min-height: 0; padding: 5px 28px 5px 12px; border-radius: 99px; font-size: 13px; }
+.printer .pcamslot:has(> .pcamtoggle:not([hidden])) { margin-top: 12px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.printer .pcamslot > .pcamtoggle { align-items: center; min-height: 44px; margin: 0; padding: 4px 12px; color: var(--ink); font-weight: 600; }
+.printer .pcamslot .camlab { gap: 10px; }
+.printer .pcamslot .camico { width: 18px; height: 18px; opacity: .75; }
+.printer .pcamslot .pcam { margin: 0; border-radius: 0; }
+/* the camera's small window: stays in front on every page, above windows too, below the large picture and the sign-in */
+.campipbtn { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(0,0,0,.5); color: #fff; box-shadow: none; opacity: 0; transition: opacity .2s; }
+.pcam.live .campipbtn { opacity: .85; }
+.pcam:not(.live) .campipbtn { pointer-events: none; }
+.campipbtn:hover { background: rgba(0,0,0,.7); opacity: 1; }
+.campipbtn svg, .camsmall svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.camdlg .campipbtn, .campip .campipbtn { display: none; }
+@media (max-width: 700px), (max-height: 500px) { .campipbtn, .camdlg .camx.camsmall { display: none; } }
+.pipfield { position: fixed; z-index: 205; pointer-events: none;
+  inset: max(10px, var(--sa-top)) max(10px, var(--sa-right)) max(10px, var(--sa-bottom)) max(10px, var(--sa-left)); }
+.pipfield.off, body.locked .pipfield { visibility: hidden; }
+.pipfield.off .campip, body.locked .campip { pointer-events: none; }
+.campip { position: absolute; contain: layout paint; pointer-events: auto; border-radius: 14px; overflow: hidden; background: #000; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: 0; scale: .92; transition: opacity .18s ease-out, scale .18s ease-out; }
+.campip.in { opacity: 1; scale: 1; }
+.campip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); pointer-events: none; }
+.campip.moving { cursor: grabbing; }
+.campip .pcam { position: absolute; inset: 0; margin: 0; overflow: hidden; background: #000; }
+.campip .pcam img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.campip .pcam.live img { opacity: 1; }
+.campip .pcam > .sub { position: absolute; inset: 0; display: grid; place-items: center; padding: 34px 14px 14px; text-align: center; font-size: 12px; color: #ccc; }
+.campip .pcam.live > .sub { display: none; }
+.pipbar { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px 6px 16px 12px;
+  background: linear-gradient(rgba(0,0,0,.62), transparent); color: #fff; transition: opacity .2s; }
+.pipname { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.pipbar button { flex: none; position: relative; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0,0,0,.45); color: #fff; box-shadow: none; }
+.pipbar button::after { content: ""; position: absolute; inset: -6px -3px; }
+.pipbar button:hover { background: rgba(0,0,0,.75); }
+.pipbar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pipgrip { position: absolute; z-index: 1; width: 26px; height: 26px; }
+.pipgrip.tl { left: 0; top: 0; cursor: nwse-resize; } .pipgrip.br { right: 0; bottom: 0; cursor: nwse-resize; }
+.pipgrip.tr { right: 0; top: 0; cursor: nesw-resize; } .pipgrip.bl { left: 0; bottom: 0; cursor: nesw-resize; }
+.pipgrip.bl::after, .pipgrip.br::after { content: ""; position: absolute; bottom: 7px; width: 10px; height: 10px; border: solid rgba(255,255,255,.85); border-width: 0 2px 2px 0; border-bottom-right-radius: 6px;
+  filter: drop-shadow(0 0 1px rgba(0,0,0,.8)); transition: opacity .2s; }
+.pipgrip.br::after { right: 7px; } .pipgrip.bl::after { left: 7px; transform: scaleX(-1); }
+@media (hover: hover) and (pointer: fine) {
+  .campip:not(:hover, :focus-within, .moving) .pipbar { opacity: 0; }
+  .campip:not(:hover, :focus-within, .moving) .pipgrip::after { opacity: 0; }
+}
+@media (pointer: coarse) { .pipgrip { width: 38px; height: 38px; } .pipgrip.tl, .pipgrip.tr { display: none; } }
+.printer .pcamtoggle .camaway { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--quiet); }
+.printer .pcamtoggle .camaway:not(:empty) + .chev { margin-left: 8px; }
+/* the large camera picture can be zoomed */
+.camdlg .pcam { touch-action: none; }
+.camdlg .pcam img { transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
+.camdlg .pcam.zoomed { cursor: grab; }
+.camdlg .pcam.moving { cursor: grabbing; }
+.camzoom { position: absolute; right: 12px; bottom: 12px; min-height: 0; padding: 5px 12px; border: 0; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none; }
+/* short explanations fade in and out (and only after a moment, so crossing them with the mouse does not flash).
+   scale 0 while hidden: an invisible one takes no room and never makes a card or window scroll */
+:is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { opacity: 0; visibility: hidden; scale: 0; translate: 0 -4px; pointer-events: none;
+  transition: opacity .16s ease, translate .16s ease, visibility 0s .16s, scale 0s .16s; }
+:is(.addon, .spno, .dtile, .amsdry)[data-tip]:is(:hover, :focus)::after { opacity: 1; visibility: visible; scale: 1; translate: none;
+  transition: opacity .22s ease .12s, translate .26s cubic-bezier(.2, .8, .3, 1) .12s, visibility 0s .12s, scale 0s .12s; }
+@media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { translate: none; } }
+/* a print with its electricity: three tiles in one row */
+.printsheet .psinfo > .dtiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

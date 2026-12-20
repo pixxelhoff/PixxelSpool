@@ -1,0 +1,99 @@
+/* Dialogs */
+/* own dialogs (instead of the browser's confirm/prompt) */
+/* every window the same: a solid card, the page behind it dimmed and blurred by the layer around it. No glass on the
+   window itself: inside a blurred layer its own blur has no effect, the page would show through sharp */
+:root { --scrim: rgba(0,0,0,.42); --scrimblur: blur(9px); }
+.dlgwrap { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: var(--scrim); opacity: 0; transition: opacity .18s; -webkit-backdrop-filter: var(--scrimblur); backdrop-filter: var(--scrimblur); }
+.dlgwrap.in { opacity: 1; }
+.dlg { width: min(440px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px 18px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(8px) scale(.98); transition: transform .2s cubic-bezier(.3,1.3,.5,1); }
+.dlgwrap.in .dlg { transform: none; }
+/* a dialog taller than the screen scrolls inside itself (on a phone e.g. a parcel with 15 spools) */
+.dlg { max-height: calc(100dvh - 40px - var(--sa-top) - var(--sa-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.dlg h3 { margin: 0 0 6px; font-size: 17px; }
+.dlg p { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.dlg .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.dlg .actions .grow { flex: 1; } .dlg.ordel .actions, .dlg.warn .actions { justify-content: flex-end; } .dlg.ordel .actions .grow, .dlg.warn .actions .grow { flex: 0 1 0; }
+.dlg button.danger.solid { background: color-mix(in srgb, #c62828 90%, var(--bad)); color: #fff; border-color: transparent; }
+.dlg.warn { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent), 0 20px 50px rgba(0,0,0,.35); }
+.dlg .dlgwarn { display: flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; margin-bottom: 10px;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.dlg .dlgwarn svg { width: 24px; height: 24px; }
+.dlg.warn h3 { color: var(--warn); }
+.dlg.warn.red { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bad) 40%, transparent), 0 20px 50px rgba(0,0,0,.35); }
+.dlg.warn.red h3, .dlg.warn.red .dlgwarn { color: var(--bad); }
+.dlg.warn.red .dlgwarn { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.dlg [data-dok]:disabled { opacity: .5; cursor: not-allowed; }
+.dlg button.warnbtn { background: #b26b00 !important; color: #fff !important; border-color: #b26b00 !important; }
+/* three answers: one below the other, the likely one on top */
+.dlg.stack .actions { flex-direction: column; align-items: stretch; }
+.dlg.stack .actions .grow { display: none; }
+.dlg.stack .actions [data-dok] { order: -1; }
+.dlg .dlgnote { display: block; margin-top: 8px; font-size: 13px; color: var(--quiet); }
+/* 1.1: questions (ask) as an alert: springs in, short ones centred like on iOS with buttons of equal width */
+.dlg.askdlg { background: var(--card); border: 1px solid var(--lg-edge); border-radius: 26px; padding: 22px 20px 16px;
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 24px 60px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.1);
+  transform: scale(.88); transition: transform .42s cubic-bezier(.3,1.3,.5,1); }
+.dlgwrap.in .dlg.askdlg { transform: none; }
+.dlg.askdlg.simple { width: min(350px, 100%); text-align: center; }
+.dlg.askdlg.simple .dlgwarn { margin: 0 auto 12px; }
+.dlg.askdlg.simple h3 { font-size: 18px; margin-bottom: 8px; }
+.dlg.askdlg.simple > p { margin-bottom: 18px; }
+.dlg.askdlg.simple .dlgin { text-align: left; }
+.dlg.askdlg.simple.lanask { width: min(600px, 100%); }
+.dlg.askdlg.simple.lanask > p { text-align: left; }
+.dlg.askdlg.simple .actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
+.dlg.askdlg.simple .actions > .grow { display: none; }
+.dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) { grid-auto-flow: row; }   /* three or more answers: one under the other */
+.dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) > [data-dc] { order: 2; }   /* "Cancel" last, not between the answers */
+.dlg .dlgpick { display: grid; gap: 10px; margin-bottom: 20px; }
+.dlg .dlgpick button { display: flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; }
+.dlg .dlgpick button.on { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.dlg .dlgpick button.on::after { content: "✓"; margin-left: 8px; }
+/* a choice with a line of text below (and a "recommended" mark) */
+.dlg .dlgpick button:has(.dpt) { justify-content: flex-start; padding: 12px 14px; text-align: left; }
+.dlg .dlgpick .dpt { display: flex; flex-direction: column; gap: 4px; }
+.dlg .dlgpick .dpt small { font-weight: 400; font-size: 13px; line-height: 1.4; color: var(--quiet); }
+.dlg .dlgpick .dprec { align-self: flex-start; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); vertical-align: 1px; }
+.dlg.askdlg.simple .actions > button { min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; justify-content: center; }
+.dlg.askdlg.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--lg-edge)); }
+.dlg.askdlg.warn.red { border-color: color-mix(in srgb, var(--bad) 45%, var(--lg-edge)); }
+@media (prefers-reduced-motion: reduce) { .dlg.askdlg { transform: none; transition: none; } }
+.dlgin { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.dlgin input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+/* moving a spool: occupied rod slots can be picked to swap */
+.slot.swaptarget { border: 2px solid transparent; outline: 2px dashed var(--warn); outline-offset: -2px; }
+.slot.swaptarget:hover { outline-style: solid; }
+/* "In den Live-Bestand" with the swap partner as a small second line */
+button[data-act="live"] { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weight: 400; margin-top: 2px; }
+/* colour swatch in the spool panel opens a large preview */
+.swbtn { background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; box-shadow: none !important; cursor: zoom-in; border-radius: 50% !important; flex: none; }
+.swbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.swzoom { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px;
+  background: var(--scrim); opacity: 0; transition: opacity .2s; -webkit-backdrop-filter: var(--scrimblur); backdrop-filter: var(--scrimblur); }
+.swzoom.in { opacity: 1; }
+.swzoom .swatch { width: min(64vw, 64vh, 360px) !important; height: min(64vw, 64vh, 360px) !important; border-radius: 50%; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  transform: scale(.6); transition: transform .32s cubic-bezier(.3,1.3,.5,1); }
+.swzoom.in .swatch { transform: none; }
+.swzoom .swcap { text-align: center; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.swzoom .swcap b { display: block; font-size: 20px; }
+.swzoom .swcap span { font-size: 14px; opacity: .85; }
+.swzoom .swx { position: absolute; top: max(16px, var(--sa-top)); right: 16px; width: 44px; height: 44px; border-radius: 50%; font-size: 24px;
+  background: rgba(255,255,255,.15) !important; color: #fff; border: 1px solid rgba(255,255,255,.3) !important; display: flex; align-items: center; justify-content: center; padding: 0; }
+/* date editor: text field in the chosen format plus a calendar button (the native picker stays hidden behind it) */
+.datein { position: relative; display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.datein #datepick { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 40px; }
+.datein #datepick.bad { border-color: var(--bad); }
+.datein .calbtn { width: 40px; height: 40px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+/* the windows of the spool card for a date or the price: the field, below it what saves at once */
+.spedit .datein { margin: 4px 0 0; }
+.spedit :is(.datein #datepick, .pricefield input) { min-height: 46px; padding-left: 14px; border-radius: 12px; font-size: 17px; }
+.spedit .datein .calbtn { width: 46px; height: 46px; flex: none; } .spedit .datein #datenative { width: 46px; height: 46px; }
+.spedit .dlgquick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.spedit p.sub { margin: 8px 2px 0; font-size: 13px; }
+.datein .calbtn svg { width: 20px; height: 20px; }
+.datein #datenative { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; opacity: 0; pointer-events: none; }
+.restnow { font-weight: 600; font-variant-numeric: tabular-nums; } .restnow.rwarn { color: var(--warn); } .restnow.rbad { color: var(--bad); }

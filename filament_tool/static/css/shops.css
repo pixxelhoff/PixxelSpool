@@ -1,0 +1,149 @@
+/* Small screens, shops, budget, complaints, spare parts */
+/* small screens (a phone, the outer screen of a foldable): compact tiles, no intro, and the whole window scrolls with
+   filter and search staying on top, so the list gets nearly the whole screen; the window keeps its size */
+@media (max-width: 480px), (max-height: 720px) {
+  .ordarcdlg > p.sub { display: none; }
+  .ordarcdlg .ordarc { overflow-y: auto; overscroll-behavior: contain; display: block; margin: 0 -4px; padding: 0 4px; }
+  .ordarcdlg .ordarc > .ordlist { overflow: visible; }
+  .ordarcdlg .ordarc > .arckpis { gap: 6px; margin: 10px 0 8px; }
+  .ordarcdlg .ordarc > .arckpis .kpi { padding: 7px 10px; min-height: 0; }
+  .ordarcdlg .ordarc > .arckpis .kpi > .sub:first-child { font-size: 11.5px; }
+  .ordarcdlg .ordarc > .arckpis .kpi > b { font-size: 17px; line-height: 1.2; }
+  .ordarcdlg .ordarc > .arckpis .kpi > small { display: none; }
+  .ordarcdlg .ordarc > .arcbar { position: sticky; top: 0; z-index: 3; background: var(--card); margin: 0; padding: 6px 0 8px; gap: 6px; }
+}
+@media (max-width: 360px) { .ordarc .arcbar .seg button { padding: 3px 4px; font-size: 11.5px; } }
+/* a purchase from another shop */
+.ordrow .oinvtag.oshop { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.dlg.orderdlg.ordnew.ordshopdlg { width: min(900px, 100%); }
+.ordshopdlg .shhead { margin: 12px 0 10px; }
+.ordshopdlg .osec { margin: 4px 2px 8px; font-weight: 600; }
+.ordshopdlg .arcsearch { margin-bottom: 8px; }
+.ordshopdlg .shsp { max-height: 46vh; overflow-y: auto; }
+.ordshopdlg .shsp li[hidden] { display: none; }
+.ordshopdlg .shlines { margin-bottom: 10px; }
+.ordshopdlg .shrcpt { margin-top: 10px; }
+.ordshopdlg .shlines .oname { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
+@media (max-width: 480px) {
+  .ordshopdlg .shhead { grid-template-columns: 1fr; }
+  .ordshopdlg .shhead .kpi { grid-column: 1 / -1; }
+  .ordshopdlg .shsp { max-height: 38vh; }
+}
+@media (max-width: 900px) { .ordnew.ordshopdlg .ordcols { grid-template-columns: 1fr; gap: 6px; } }
+/* monthly budget */
+.budgetbar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.budgetbar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width .3s; }
+.optcard .optrow :is(#budgetIn, #kwhPrice) { width: 7em; box-sizing: border-box; text-align: right; font: inherit; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--empty); color: var(--ink); }
+.ordarcdlg .oexplbl { margin-right: 2px; }
+.ordarcdlg select[data-oyear] { width: auto; min-width: 5.5em; }
+@media (max-width: 480px) { .ordarcdlg .oexplbl { display: none; } }
+@media (max-width: 480px) { .ordarcdlg button.primary[data-ox] { display: none; } }
+/* complaints */
+.oinvtag.oclaim { color: var(--quiet); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.oinvtag.oclaim.open { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.claimlist { margin-bottom: 10px; }
+.claimlist .osec { margin: 2px 2px 6px; font-weight: 600; }
+.claimdlg .clitems { margin-bottom: 10px; }
+.claimdlg select, .claimdlg textarea { width: 100%; }
+.claimdlg .clitems .op { width: 4em; }
+.ordview .oclaimcard { margin-top: 10px; }
+.claimdlg .clitems { max-height: 34vh; overflow-y: auto; }
+@media (max-width: 480px) { .claimdlg button[data-ox]:not(.primary, .sheetx) { display: none; } }
+.tool > h3 { hyphens: manual; overflow-wrap: break-word; word-break: normal; }
+/* spare parts */
+.partdlg .ptmount { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.partdlg .ptmount select, .partdlg .ptmount input { width: auto; flex: 1 1 8em; }
+.partdlg .osec { margin: 12px 2px 6px; font-weight: 600; }
+.partdlg .warntxt { color: var(--warn); }
+@media (max-width: 480px) { .partdlg button[data-ox]:not(.primary, .sheetx) { display: none; } }
+@media (max-width: 480px) { :is(.partdlg, .claimdlg) .kpick { white-space: normal; font-size: 17px; line-height: 1.2; text-align: left; } }
+.credhist .chtext { width: 100%; min-height: 12em; font: inherit; font-size: 13px; }
+.credhist .chsteps { margin: 0 0 12px; padding-left: 1.3em; color: var(--muted); line-height: 1.45; font-size: 14px; }
+.credhist .chsteps li + li { margin-top: 6px; }
+/* a print file card's title can be renamed: a small pencil after it */
+.reprintdlg h3.rpname::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: .4em; vertical-align: -.05em; background: var(--quiet);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3E%3C/svg%3E") center/contain no-repeat; }
+.reprintdlg h3.rpname:hover::after { background: var(--ink); }
+.badc { color: var(--bad); }
+/* shopping list: "Refill" always takes the same room (also where the color has no refill), so "Shop" and "Refill" line up row by row */
+ul.shop li > :is(button.rfl, .rflgap) { flex: none; box-sizing: border-box; min-width: 78px; justify-content: center; text-align: center; }
+ul.shop li > .rflgap { display: inline-block; }
+/* Highlight locked slots, none locked yet: what locking is and the three ways to do it, as cards */
+.dlg.askdlg.simple.lockhelp { width: min(420px, 100%); }
+.lockhelp .lhhead { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 2px 0 10px; }
+.lockhelp .lhbig { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.lockhelp .lhbig .lockico { width: 26px; height: 26px; fill: currentColor; }
+.lockhelp .lhhead p { margin: 0; font-weight: 600; }
+.lockhelp .lhwhy { margin: 0 0 18px; line-height: 1.45; }
+.lockhelp .lhh { margin: 0 0 8px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); }
+.lockhow { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.lockhow li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.lockhow .lhico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.lockhow .lhico svg { width: 18px; height: 18px; }
+.lockhow .lhico .lockico { fill: currentColor; }
+.lockhow b { display: block; font-size: 14.5px; }
+.lockhow small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--quiet); }
+/* running orders without filament: a box instead of a color */
+.gico { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 7px; color: var(--quiet);
+  background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.gico svg { width: 14px; height: 14px; }
+/* a color split over parcels: how many of its spools are in this parcel */
+.parceldlg .pqty button { width: 30px; height: 30px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; }
+/* suppliers (Options › Shopping) */
+.suphid { opacity: .6; }
+.suphidden summary { cursor: pointer; padding: 8px 4px; }
+.supdlg .suporders { max-height: 300px; overflow: auto; }
+/* "Purchase from another shop": shop and day side by side, a new supplier's name below; the shop chosen like a value */
+.ordshopdlg .shhead > .kpi { grid-column: auto !important; }
+.ordshopdlg .shhead > .kpi.shnew { grid-column: 1 / -1 !important; }
+.ordshopdlg .shhead > .kpi.shnew[hidden] { display: none; }
+@media (max-width: 640px) { .ordshopdlg .shhead > .kpi { grid-column: 1 / -1 !important; } }
+/* a choice in a value tile: the value with a chevron, the app's own list below it */
+.kpi.haspick { position: relative; }
+.kpick { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 2px 2px 2px 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; font-size: 22px; font-weight: 700; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.kpick::after { content: ""; flex: none; width: 8px; height: 8px; margin: -5px 4px 0 0; border-right: 2px solid var(--quiet); border-bottom: 2px solid var(--quiet); transform: rotate(45deg); }
+.kpick[aria-expanded="true"]::after { margin-top: 5px; transform: rotate(-135deg); }
+.kpick:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.pickmenu { position: fixed; z-index: 980; max-height: 280px; overflow: auto; padding: 4px 0;
+  border-radius: 14px; border: .5px solid var(--line); background: color-mix(in srgb, var(--card) 97%, var(--ink) 3%);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.pickmenu[hidden] { display: none; }
+.pickmenu > button { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 16px 10px 36px; min-height: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 400; color: var(--ink); position: relative; }
+.pickmenu > button + button { border-top: .5px solid var(--line); }
+.pickmenu > button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 6%, transparent); outline: none; }
+.pickmenu > button.on { font-weight: 600; }
+.pickmenu > button.on::before { content: ""; position: absolute; left: 15px; top: 50%; width: 5px; height: 10px; margin-top: -7px;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }
+/* editing an order without filament: its items as rows of fields */
+.glines li.gline { display: flex; align-items: center; gap: 8px; }
+.glines .gname { flex: 1; min-width: 0; }
+.glines .gqty { width: 56px; text-align: center; }
+.glines .gp { width: 84px; text-align: right; }
+.glines .gdel { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+.glines li.gline input { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0; }
+.glines li.gline input.gname { font-weight: 600; border-color: transparent; background: none; padding-left: 4px; }
+.glines li.gline input.gname:is(:hover, :focus) { border-color: var(--line); background: var(--card); }
+.glines li.gline input:focus { outline: none; border-color: var(--accent); }
+.glines + [data-gadd] { margin-top: 10px; }
+@media (max-width: 520px) {      /* the name on a line of its own, count, price and delete below */
+  .glines li.gline { flex-wrap: wrap; }
+  .glines .gname { flex: 1 1 calc(100% - 40px); }
+  .glines .gqty { width: 56px; margin-left: 30px; }
+  .glines .gdel { margin-left: auto; }
+}
+/* purchase from another shop: Filament | Other things, each with its own list */
+.ordshopdlg .shseg { margin-bottom: 12px; }
+.ordshopdlg .shcnt { color: var(--muted); font-weight: 500; }
+.ordshopdlg .shpane .glines { margin-top: 4px; }
+.ordshopdlg .shrcnote { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ordshopdlg .shrcnote p { margin: 0 0 6px; line-height: 1.45; }
+.ordshopdlg .shrcnote a { color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+img[data-recol] { visibility: hidden; }   /* until it has the colours really printed (dye) */
+@media (max-width: 480px) { #arctool > p.sub:not(#arcnote) { display: none; } }

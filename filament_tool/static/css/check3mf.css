@@ -1,0 +1,80 @@
+/* Checking a 3MF file */
+/* 1.4 Check 3MF: ring of the colors beside the summary, replacement chips, copies, print / queue */
+.tmfhead { display: flex; gap: 18px; align-items: center; }
+.tmfring { position: relative; width: 132px; height: 132px; flex: none; }
+.tmfring svg { width: 100%; height: 100%; display: block; }
+.tmfring svg circle[data-seg] { transition: opacity .15s, stroke-width .15s; }
+.tmfring svg.hl circle[data-seg]:not(.on) { opacity: .25; }
+.tmfringc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-variant-numeric: tabular-nums; }
+.tmfringc b { font-size: 20px; line-height: 1.1; }
+.tmfringc span { font-size: 14px; color: var(--quiet); font-weight: 600; }
+.tmfheadr { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.tmfcopies { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.stepper button { border: 0; background: none; min-width: 32px; min-height: 30px; padding: 0 8px; font-size: 17px; color: var(--ink); cursor: pointer; }
+.stepper button:disabled { opacity: .35; cursor: default; }
+.stepper b { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.tmfsw { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.tmfsw .tmfold { opacity: .55; transform: scale(.8); }
+.tmfarrow { color: var(--quiet); font-size: 12px; }
+button.altchip { font: inherit; font-size: 13px; background: var(--card); color: var(--ink); min-height: 28px; }
+button.altchip:hover { border-color: var(--accent); }
+.altchip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); cursor: default; font-size: 13px; }
+.tmfother { display: block; margin-top: 4px; }
+.tmfother[open] { display: flex; }
+.tmfact { margin-top: 12px; justify-content: flex-end; }
+/* the picture (or 3D, or the ring) on the left, the figures on the right, the filaments below */
+.dlg.listdlg:has(> #tmf) { width: min(880px, calc(100vw - 48px)); }
+#tmf > p.sub { display: none; }     /* the two cards below say it better */
+#tmf .imgctl[hidden] { display: none; }
+.tmfdrop { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 14px; padding: 26px 16px; text-align: center; cursor: pointer;
+  border: 2px dashed color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 16px; transition: border-color .15s, background .15s; }
+.tmfdrop .icon { width: 30px; height: 30px; color: var(--accent-ink); }
+.tmfdrop b { font-size: 16px; }
+.tmfdrop .sub { font-size: 13px; }
+.tmfdrop:hover, .tmfdrop.dropping { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.tmfdrop.busy { opacity: .5; pointer-events: none; }
+.tmfkinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tmfkind { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.tmfkind.best { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.tmfkind h4 { margin: 0; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tmfkind h4 code { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.tmfkind .sub { margin: 4px 0 8px; font-size: 13px; }
+.tmfkind ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 14px; }
+.tmfkind li { display: flex; gap: 8px; }
+.tmfkind li::before { content: "✓"; color: var(--good); font-weight: 700; }
+@media (max-width: 640px) { .tmfkinds { grid-template-columns: 1fr; } }
+.tmfhero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; margin: 14px 0 4px; }
+.tmfhero.noshot { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.tmfhero > .tmfring { width: 160px; height: 160px; }
+.tmfhero > .pshot { margin: 0; aspect-ratio: 1; align-items: center; justify-content: center; }
+.tmfhero > .pshot img { width: 100%; max-width: none; }
+.tmfhero > .pshot.is3d { aspect-ratio: auto; }
+.tmfhero > .pshot .v3d { aspect-ratio: 1; }
+.tmfright { display: grid; gap: 10px; min-width: 0; }
+.tmfright .rpline { margin: 0; }
+.tmfright .tmfplates { flex-wrap: wrap; }      /* a sliced file with many plates: the buttons go on in a second row */
+.tmfright .dtiles, .tmfright .qstep { margin: 0; }
+.tmfright .dtiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tmfuse .dfoot { display: grid; gap: 6px; }
+.tmfbar { display: flex; gap: 2px; height: 8px; margin-top: 4px; border-radius: 99px; overflow: hidden; }
+.tmfbar i { min-width: 4px; transition: opacity .15s; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+.tmfbar.hl i:not(.on) { opacity: .25; }
+#tmfout .rsec { margin: 16px 0 2px; font-size: 14px; color: var(--quiet); font-weight: 600; }
+.tmflist .tmfidx { font-size: 12px; color: var(--quiet); font-weight: 600; }
+.tmfslice { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 14px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent); text-wrap: pretty; }
+.tmfslice > span:first-child { color: var(--accent-ink); font-weight: 700; }
+@media (max-width: 640px) {
+  .tmfhero { grid-template-columns: 1fr; gap: 14px; }
+  .tmfhero > .pshot { width: min(100%, 300px); justify-self: center; }
+  .tmfhero.noshot { grid-template-columns: 1fr; justify-items: center; }
+  .tmfhero.noshot .tmfright { justify-self: stretch; }
+}
+.tmfslice { margin-top: 10px; }
+@media (max-width: 560px) {
+  .tmfhead { flex-direction: column; align-items: stretch; }
+  .tmfring { align-self: center; }
+  .tmfact button { flex: 1; }
+}
+

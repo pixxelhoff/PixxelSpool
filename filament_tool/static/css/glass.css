@@ -1,0 +1,202 @@
+/* Glass look: surfaces, buttons, sheets */
+/* ------------------------------------------------------------------------------------------------------------
+   Liquid Glass (2.0): translucent, blurred surfaces with a light edge over a soft colored backdrop, capsule
+   controls. Layered over the rules above; spool colors and slots stay solid so they read exactly.
+   ------------------------------------------------------------------------------------------------------------ */
+:root { --lg-fill: rgba(255,255,255,.58); --lg-strong: rgba(255,255,255,.78); --lg-edge: rgba(255,255,255,.75);
+        --lg-hi: rgba(255,255,255,.95); --lg-shade: rgba(40,30,20,.07); --lg-track: rgba(0,0,0,.055); --lg-knob: #fff;
+        --lg-wash1: rgba(255,95,126,.16); --lg-wash2: color-mix(in srgb, var(--accent) 13%, transparent); --lg-wash3: rgba(255,196,80,.10); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --lg-fill: rgba(42,42,38,.58); --lg-strong: rgba(58,57,52,.72); --lg-edge: rgba(255,255,255,.09);
+        --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54;
+        --lg-wash1: rgba(255,95,126,.10); --lg-wash2: color-mix(in srgb, var(--accent) 10%, transparent); --lg-wash3: rgba(255,196,80,.04); }
+}
+:root[data-theme="dark"] { --lg-fill: rgba(42,42,38,.58); --lg-strong: rgba(58,57,52,.72); --lg-edge: rgba(255,255,255,.09);
+        --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54;
+        --lg-wash1: rgba(255,95,126,.10); --lg-wash2: color-mix(in srgb, var(--accent) 10%, transparent); --lg-wash3: rgba(255,196,80,.04); }
+
+/* the colour wash stands still behind the page: on a fixed layer of its own instead of background-attachment: fixed,
+   which made Safari and the Mac app repaint the whole background on every scroll step (no smooth 120 Hz scrolling) */
+body { background: var(--bg); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; translate: 0 var(--pinlag, 0px);   /* see pinFixed in app.js */
+  background: radial-gradient(900px 700px at -5% -10%, var(--lg-wash1), transparent 65%),
+              radial-gradient(1000px 800px at 105% 110%, var(--lg-wash2), transparent 65%),
+              radial-gradient(700px 500px at 60% 40%, var(--lg-wash3), transparent 70%); }
+
+/* surfaces */
+aside, .tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li,
+#results, .statsbody, .bellbody, .projsearch #projres {
+  background: var(--lg-fill); border: 1px solid var(--lg-edge); border-radius: 22px;
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 10px 34px var(--lg-shade); }
+.printer.multi { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0;
+  display: flex; flex-direction: column; gap: 14px; }
+.printer.multi .pcard { margin: 0; }
+#results, .statsbody, .bellbody, .projsearch #projres { background: var(--lg-strong); border-radius: 18px; box-shadow: inset 0 1px 0 var(--lg-hi), 0 18px 50px rgba(0,0,0,.18); }
+#tools .tool.optfold { border-radius: 18px; }
+.cabedit, .bbform, .auditnow, .imgpoints > li { border-radius: 16px; border-color: var(--lg-edge); background: var(--lg-track); }
+
+/* header: a glass bar */
+/* the blur sits on a pseudo-element: backdrop-filter on the header itself would make it the containing block of
+   the fixed phone menu inside it, which then hangs off the page and widens it */
+header { background: transparent; border-bottom: 1px solid var(--lg-edge); box-shadow: 0 6px 24px var(--lg-shade); isolation: isolate; }
+header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--lg-fill); pointer-events: none;
+         -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+         box-shadow: inset 0 -1px 0 var(--lg-hi); }
+
+/* controls: capsules */
+button, a.btn, label.btn { border-radius: 99px; background: var(--lg-strong); border-color: var(--lg-edge);
+         box-shadow: inset 0 1px 0 var(--lg-hi), 0 1px 3px var(--lg-shade); transition: filter .15s, transform .12s, background .2s; }
+button:hover, a.btn:hover, label.btn:hover { filter: brightness(1.04); }
+button:active, a.btn:active { transform: scale(.98); }
+button.primary, a.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent);
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+button.small { border-radius: 99px; }
+.statsfold, .bell > button, .burger { border-radius: 99px; }
+.burger { box-shadow: none; background: transparent; }
+.search input, .optsearch input { border-radius: 99px; background-color: var(--lg-track); border-color: transparent; padding-left: 16px; }
+.optsearch input { padding-left: 36px; }
+select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manual select, .cegrid input, .cegrid select,
+.optrow input[type=url], .optrow input[type=password], .logbar input {
+  border-radius: 12px; background: var(--lg-strong); border-color: var(--lg-edge); }
+
+/* segmented controls and the tab bar: a track with a raised glass knob */
+.tabs, .lang, .seg.on-always, .seg { background: var(--lg-track); border-radius: 99px; padding: 3px; gap: 2px; }
+.tabs button, .lang button, .seg button { border: 0 !important; border-radius: 99px !important; margin: 0 !important;
+         background: transparent; box-shadow: none; color: var(--ink); }
+.tabs button.on, .lang button.on, .seg button.on { background: var(--lg-knob); color: var(--ink); font-weight: 600;
+         box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+.seg:not(.on-always) { background: transparent; padding: 0; }
+@media (max-width: 700px) {
+  .seg:not(.on-always) { background: var(--lg-track); padding: 3px; }
+  header .tabs { background: var(--lg-strong); border-left: 1px solid var(--lg-edge); padding-left: 12px; padding-right: 12px;
+    -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); border-radius: 24px 0 0 24px; }
+  header .tabs button.on { background: var(--lg-track); box-shadow: none; }
+  body.sheet aside#panel { background: var(--lg-strong); border-radius: 26px 26px 0 0; }
+}
+
+/* options sidebar: a glass panel (desktop) or a glass track (phone); the drop of glass glides to the chosen category */
+.optnav { background: var(--lg-track); border: 1px solid var(--lg-edge); border-radius: 22px; padding: 5px; }
+.optnav button { border-radius: 16px; box-shadow: none; }
+.optnav button:hover { background: transparent; color: var(--ink); }
+.optnav button.on { background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 10px var(--lg-shade); }
+@media (max-width: 900px) {
+  .optnav { position: relative; top: auto; gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 3px; border-radius: 99px; }
+  .optnav button { border: 0; border-radius: 99px; background: transparent; padding: 7px 13px; color: var(--quiet); }
+  .optnav button.on { border: 0; color: var(--ink); background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.14); }
+}
+
+/* cards that scroll with the page only have the still colour wash behind them: blurring that smooth gradient changes
+   nothing you can see, but costs the graphics chip a fresh blur of every card in every scroll frame. So only what floats
+   above moving content (header, tab bar, sheets, dialogs, menus, toasts) keeps the frosted glass. */
+.tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .pill, .badge,
+body:not(.sheet) aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* slots: solid colors, softer corners */
+.slot { border-radius: 12px; }
+.pill, .badge { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* toast: a dark glass capsule */
+#toast { background: rgba(28,28,26,.72); color: #fff; -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.25); }
+
+@media (max-width: 700px) and (pointer: coarse) { body::before { bottom: -150px; } }      /* Safari on the iPhone shows the page below its address bar, too */
+@media print { body { background: #fff; } body::before { display: none; } aside, .tool, header { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; } }
+
+/* reader list: wiring and setup notes fold out per reader */
+ul.compat details.wiring { margin: 2px 0 4px; }
+ul.compat details.wiring summary { cursor: pointer; font-size: 13px; color: var(--accent-ink); }
+ul.compat details.wiring p { margin: 4px 0 0; }
+
+/* wizard: borrowed option sections sit flat in the glass window; first-start details are left out */
+#wizbody .tool { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; border-radius: 0; }
+#wizbody .nowiz, #wizbody #haclim.off { display: none !important; }
+.wizonly { display: none; }
+#wizbody .wizonly { display: block; }
+#wizbody #wreaders { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+#wizard .wiztheme { background: var(--wiz-track); border: 0; box-shadow: inset 0 1px 2px rgba(0,0,0,.08); filter: none; transform: none; }
+.optrow input[type=text] { flex: 1 1 200px; max-width: 360px; font: inherit; padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--lg-edge); background: var(--lg-strong); color: var(--ink); min-width: 0; }
+.optrow input[type=url], .optrow input[type=password] { min-width: 0; }
+#wizbody .optrow { flex-wrap: wrap; gap: 6px 12px; }
+#wizbody .optrow > span:first-child { flex: 1 0 110px; }
+#wizbody .optrow input { flex: 1 1 180px; max-width: none; }
+.wizpoints { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.wizpoints li { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--wiz-chip); }
+.wizpoints li span { color: var(--quiet); font-size: 14px; line-height: 1.45; }
+.wizdone > .sub { max-width: 380px; margin: 0 auto 14px; }
+.wizsum { list-style: none; margin: 0 auto; padding: 4px 14px; width: min(360px, 100%); border-radius: 16px; background: var(--wiz-chip); text-align: left; }
+.wizsum li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; }
+.wizsum li + li { border-top: 1px solid var(--line); }
+.wizsum li b { flex: 1; font-weight: 600; color: var(--ink); }
+.wizsum li span:last-child { color: var(--quiet); text-align: right; }
+.wizok { display: block; width: 19px; height: 19px; fill: none; stroke: var(--quiet); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.wizsum .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.wizsum li.ok .dot { background: var(--good); }
+/* low screens (phones in landscape): full-screen sheet, compact header and footer, next button beside the dots */
+@media (max-height: 560px) {
+  #wizard { padding: 0; }
+  .wizbox { width: 100%; height: 100dvh; border-radius: 0; border: 0; display: grid;
+            grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; }
+  .wiztop { grid-column: 1 / -1; padding: max(8px, var(--sa-top)) max(16px, var(--sa-right)) 0 max(20px, var(--sa-left)); min-height: 40px; }
+  #wizbody { grid-column: 1 / -1; padding: 4px max(28px, var(--sa-right)) 8px max(28px, var(--sa-left)); }
+  .wizfoot { padding: 4px 8px max(8px, var(--sa-bottom)) max(16px, var(--sa-left)); }
+  .wiznext { padding: 4px max(16px, var(--sa-right)) max(8px, var(--sa-bottom)) 0; align-items: center; }
+  .wiznext #wiznext { min-width: 160px; padding: 10px 22px; font-size: 15px; }
+  .wizicon { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 6px; }
+  .wizicon svg { width: 22px; height: 22px; }
+  #wizbody h2 { font-size: 22px; margin: 0 0 6px; }
+  .wizwelcome .hero { width: 72px; height: 72px; border-radius: 18px; }
+  .wizwelcome h1 { font-size: 24px; margin: 12px 0 6px; }
+  .wizwelcome .wizlang { margin-top: 10px; }
+  .wizdone .check { width: 60px; height: 60px; margin-bottom: 8px; }
+  .wizdone .check svg { width: 30px; height: 30px; }
+}
+/* the theme switch keeps its exact size everywhere (touch screens otherwise stretch buttons to 44px) */
+#wizard .wiztheme { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 64px; height: 32px; min-height: 0; min-width: 0;
+  padding: 0 8px; margin: 0; line-height: 0; font-size: 0; border-radius: 16px; flex: none; align-self: center; }
+#wizard .wiztheme:active { transform: none; }
+/* light/dark crossfade (view transitions); the switch knob slides on its own layer */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .5s; animation-timing-function: ease; }
+#wiztheme .knob { view-transition-name: wizknob; }
+::view-transition-group(wizknob) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3,1.3,.5,1); }
+/* tested / untested readers */
+ul.compat .tag.ok, .rtag.ok { color: var(--good); font-weight: 400; }
+ul.compat .tag.warn, .rtag.warn { color: #c98a00; font-weight: 400; }
+.rtag.bad { color: var(--bad); font-weight: 400; }
+.rtag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; font-size: 12px;
+  background: color-mix(in srgb, currentColor 14%, transparent); }
+/* wizard backdrop: neutral colour wash instead of the blurred app behind it (the app stays hidden until the end),
+   so nothing of PixxelSpool shines through, also not during the light/dark crossfade */
+#wizard { background: radial-gradient(900px 700px at -5% -10%, var(--lg-wash1), transparent 65%),
+  radial-gradient(1000px 800px at 105% 110%, var(--lg-wash2), transparent 65%),
+  radial-gradient(700px 500px at 60% 40%, var(--lg-wash3), transparent 70%), var(--bg);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.wizopen > header, body.wizopen > main, body.wizopen > #batchbar { visibility: hidden; }
+/* end of the wizard: the sheet lifts away and PixxelSpool fades in underneath */
+#wizard.closing { animation: wizBgOut .6s ease .1s both; pointer-events: none; }
+#wizard.closing .wizbox { animation: wizBoxOut .5s cubic-bezier(.4,0,.2,1) both; }
+@keyframes wizBgOut { to { opacity: 0; } }
+@keyframes wizBoxOut { to { opacity: 0; transform: translateY(-10px) scale(1.04); filter: blur(6px); } }
+@media (prefers-reduced-motion: reduce) { #wizard.closing, #wizard.closing .wizbox { animation-duration: .01s; } }
+/* full-screen home-screen app: keep header and content clear of camera cut-outs and rounded corners */
+header { padding-left: max(20px, var(--sa-left)); }
+@media (min-width: 701px) { main { padding-left: max(20px, var(--sa-left)); } :root body main { padding-right: max(20px, var(--sa-right)); } :root body header { padding-right: max(20px, var(--sa-right)); } }
+/* the page is never wider than the screen: on iOS anything sticking out widens the page, it zooms out and the
+   fixed bars (tab bar, sheets, header) drift while scrolling */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }      /* iPhone, held sideways or unfolded: Safari enlarged single paragraphs */
+html, body { overflow-x: clip; }
+/* a popup over the page (dialog, colour zoom, setup wizard, phone menu): the page behind it stays where it is;
+   the gutter keeps the layout from jumping where the scrollbar takes room (Windows) */
+html:has(.dlgwrap), html:has(.swzoom), html:has(body.wizopen), html:has(body.navopen) { overflow: hidden; scrollbar-gutter: stable; }
+/* only the box that scrolls, never everything in it: a part with "overflow: hidden" (a card, a shortened name) counts as a
+   scroll box too, and with "contain" Safari let no mouse wheel through it. Over such a card the window did not scroll */
+.dlgwrap, .dlg, .swzoom, #wizard, #wizbody { overscroll-behavior: contain; }
+/* medium widths (iPad portrait, small windows): the header wraps. Keep status and bell on the first row at the
+   right and give the tabs a centered row of their own instead of leaving the bell alone next to them. */
+@media (min-width: 701px) and (max-width: 1400px) {
+  :root body header #stats { order: 9; margin-left: auto; }
+  :root body header .bell { order: 10; margin-left: 0; }
+  :root body header .search { max-width: none; }
+  :root body header .tabs { order: 20; flex: 0 1 auto; margin: 0 auto; }
+}
+.hbreak { display: none; }

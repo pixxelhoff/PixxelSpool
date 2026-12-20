@@ -1,0 +1,155 @@
+/* Forms, currency, search on the phone */
+/* 1.1: the statistics range as a glass segmented control; the drop glides to the chosen range (.segknob) */
+.rangeseg { position: relative; display: flex; padding: 3px; border-radius: 99px; background: var(--lg-track, color-mix(in srgb, var(--ink) 8%, transparent));
+  border: 1px solid var(--lg-edge); align-self: flex-start; max-width: 100%; }
+.rangeseg button { position: relative; flex: 1 1 auto; min-height: 32px; margin: 0; padding: 0 13px; border: 0; border-radius: 99px; background: none; box-shadow: none;
+  font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; justify-content: center; }
+.rangeseg button:hover { background: none; color: var(--ink); }
+.rangeseg button.on { color: var(--ink); font-weight: 600; }
+.rangeseg button .icon { width: 17px; height: 17px; }
+@media (max-width: 600px) { .rangeseg { align-self: stretch; } .rangeseg button { padding: 0 6px; } }
+/* 1.1: option forms as rows, label on the left, value on the right; a long label wraps itself, not the value under it */
+.optrow:has(> span:last-child > input[type=number]) { flex-wrap: nowrap; }
+.optrow:has(> span:last-child > input[type=number]) > span:first-child { flex: 1 1 0; min-width: 0; }
+.optrow > span:last-child:has(> input[type=number]) { flex: none; white-space: nowrap; }
+@media (min-width: 701px) { .panelgap { display: none; } }   /* the place keeper only matters while the panel is a bottom sheet */
+/* 1.1: phones show "Today" as one glass list (icon in a tinted square, text, chevron) instead of chips of every width */
+@media (max-width: 700px) {
+  .today { display: block; margin: 0 0 16px; }
+  .today > b { display: block; margin: 0 4px 6px; }
+  .today .tchip { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; margin: 0; padding: 9px 14px 9px 12px;
+    border-radius: 0; border: 1px solid var(--lg-edge); border-width: 0 1px; text-align: left; font-size: 15px; line-height: 1.3;
+    background: color-mix(in srgb, var(--card) 82%, transparent); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .today .tchip + .tchip { box-shadow: inset 0 .5px 0 var(--line); }
+  .today > b + .tchip { border-top-width: 1px; border-radius: 16px 16px 0 0; }
+  .today .tchip:not(:has(+ .tchip)) { border-bottom-width: 1px; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+  .today .tchip .icon { width: 30px; height: 30px; padding: 6px; border-radius: 9px; flex: none; background: color-mix(in srgb, var(--tc) 15%, transparent); }
+  .today .tchip > span { flex: 1; min-width: 0; }
+  .today .tchip::after { content: "›"; flex: none; color: var(--quiet); font-size: 20px; line-height: 1; }
+  .today .tchip:active { transform: none; background: color-mix(in srgb, var(--ink) 6%, var(--card)); }
+  .today .t-warn, .today .t-undo, .today .t-low { border-color: var(--lg-edge); background: color-mix(in srgb, var(--tc) 7%, color-mix(in srgb, var(--card) 82%, transparent)); }
+  .today .grow { display: none; }
+  .today #sortmode { display: block; margin: 10px 0 0 auto; }
+  .today #sortmode[hidden] { display: none; }
+}
+/* 1.1: currency picker (wizard welcome page, Options › Language and format, the one-time note) */
+.reghead { margin: 20px 0 4px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.curpick { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; flex: none; }
+@media (max-width: 520px) { .curpick { flex-wrap: wrap; } }
+.curpick .curother.off { display: none; }
+.curpick .curother { width: 5.5em; text-align: center; }
+#letedit h4 { margin: 0 0 4px; }
+#letedit .celist { margin-top: 10px; }
+.cerow.letrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 14px; }
+.cerow.letrow + .cerow.letrow { border-top: 1px solid var(--line); }
+.letrow select { width: auto; min-width: 5.2em; flex: none; }
+/* 1.1: storage tiles (and the color tiles under Colors) move a little while you scroll: they grow in from slightly below as they come into view and
+   sink back a touch as they leave at the top. Driven by the scroll position itself (no JS); scale and translate
+   leave the tiles' own transforms, opacity and outlines alone. Safari never frees a moving tile that is
+   replaced: redraws keep the tiles (patchHtml in app.js). Not on tiles that blink or are being dragged. */
+@supports (animation-timeline: view()) {
+  :root:not(.calm) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging),
+  :root:not(.calm) #catalog .colors > .color {
+    animation: slotflow linear both; animation-timeline: view(); }
+  @keyframes slotflow {
+    entry 0% { scale: .9; translate: 0 14px; }
+    entry 100% { scale: 1; translate: 0 0; }
+    exit 0% { scale: 1; translate: 0 0; }
+    exit 100% { scale: .95; translate: 0 -6px; }
+  }
+}
+/* 1.1: "Reduce motion" (Options › Appearance) or the system's setting: <html class="calm">. Everything moves at once
+   to its end state (no animations, transitions or smooth scrolling); only spinners keep turning, they show work. */
+:root.calm *, :root.calm *::before, :root.calm *::after {
+  animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+:root.calm .spin { animation: spin .8s linear infinite !important; }
+:root.calm .verchk.spin svg { animation: verspin .7s linear infinite !important; }
+:root.calm .slot.toreturn, :root.calm .donate .dnheart, :root.calm .pi-aura { animation: none !important; }
+:root.calm header .logo:hover + h1 .xx > span, :root.calm header h1:hover .xx > span { transform: none; }
+:root.calm .tabknob.lift, :root.calm .tabknob2.lift, :root.calm .segknob.lift { transform: none !important; }
+:root.calm .statsbody, :root.calm .bellbody, :root.calm .statsbody > *, :root.calm .bellbody > * { transform: none !important; filter: none !important; }
+:root.calm #boot .bootbar > i { width: 100%; opacity: .6; }
+:root.calm body:not(.booting) > #boot .bootbox { transform: none; filter: none; }
+:root.calm .dlg.askdlg { transform: none; }
+/* phone: the search no longer takes a row of its own. It rests as a round magnifier next to the bell (same size and
+   look) and springs open to the left over the logo when tapped (stays open while it has text or shows results). */
+@media (max-width: 700px) {
+  :root:root body header .search { order: 2; flex: 0 0 38px; width: 38px; height: 38px; margin-left: auto;
+    --swo: calc(100vw - 78px); --sw: 38px; }
+  :root:root body header .search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden]))) { --sw: var(--swo); }
+  :root:root body header .bell { order: 3; margin-left: 0; }
+  :root:root body header .bellbtn { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; }
+  :root:root body header .search input { position: absolute; right: 0; top: 0; width: var(--sw); height: 38px;
+    background-color: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 3px var(--lg-shade);
+    transition: width .46s cubic-bezier(.3, 1.2, .5, 1), background-color .2s; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input {
+    padding: 0 !important; color: transparent; cursor: pointer; background-color: transparent; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input::placeholder { color: transparent; }
+  :root:root body header .search .sico { left: auto; right: calc(var(--sw) - 29px); color: var(--quiet);
+    transition: right .46s cubic-bezier(.3, 1.2, .5, 1), color .2s; }
+  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico { color: var(--ink); }
+  :root:root body header .search input::-webkit-search-cancel-button { display: none; }
+  :root:root body header .search #results { left: auto; right: -48px; top: 46px; width: calc(var(--swo) + 48px); }
+  /* the × closes the open field also while it is still empty (on the computer a click beside it does that) */
+  :root:root body header .search:focus-within .qclear[hidden] { display: grid !important; }
+  /* while open the field lies over logo and name: they fade out instead of peeking out at its rounded end */
+  :root:root body header :is(.logo, h1) { transition: opacity .2s; }
+  :root:root body header:has(.search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden])))) :is(.logo, h1) { opacity: 0; }
+}
+
+/* import from Spoolman */
+.smurl { display: flex; gap: 6px; flex-wrap: wrap; }
+.smurl input { flex: 1; min-width: 180px; }
+.smlist > li > span:first-child { flex: none; }
+.smlist .swatch { display: inline-block; width: 22px; height: 22px; flex: none; }
+.smlist select { display: block; margin-top: 4px; max-width: 100%; }
+.smlist li.sm-exists, .smlist li.sm-skip { opacity: .55; }
+@media (max-width: 700px) {
+  #spoolmantool .optgrid.manual { grid-template-columns: 1fr; }
+  .smurl input { min-width: 0; }
+}
+
+/* ⓘ explanations (#182, options): a small round button, the text in a bubble */
+.ihelp { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; margin: 0 0 0 2px; border: 0;
+         border-radius: 50%; background: transparent; color: var(--quiet); font-size: 15px; line-height: 1; cursor: pointer;
+         vertical-align: -2px; min-height: 0; box-shadow: none; }
+.ihn { white-space: nowrap; }
+.ihelp:hover, .ihelp:focus-visible { color: var(--ink); background: var(--line); }
+.seg button .ihelp { color: inherit; opacity: .7; margin-left: 5px; vertical-align: -1px; }
+.seg button .ihelp:hover, .seg button .ihelp:focus-visible { opacity: 1; }
+.ihelppop { position: absolute; z-index: 200; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+            border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.28); padding: 14px 16px; font-size: 13.5px; line-height: 1.5; }
+.ihelppop { box-sizing: border-box; max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+.ihelppop p { margin: 0; white-space: pre-line; }
+.ihhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px -6px 8px 0; }
+.ihhead b { font-size: 14.5px; font-weight: 650; line-height: 1.3; }
+.ihhead .sheetx { flex: none; display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 19px; line-height: 1; }
+.ihelppop .ihsk { margin: 0 0 12px; }
+.ihelppop .ihsk > svg { display: block; box-sizing: border-box; width: 100%; height: auto; padding: 10px 8px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.skdry { display: grid; gap: 12px; padding: 12px 14px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.skdh { font-size: 12px; color: var(--quiet); }
+.skdr { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
+.skdr svg { width: 44px; height: 44px; }
+.skdn { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; line-height: 1.2; }
+.skdn > span { font-variant-numeric: tabular-nums; }
+.skdb { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.skdb > i { display: block; height: 100%; border-radius: 4px; background: var(--warn); }
+.skdr.dry .skdb > i { background: var(--accent); }
+.skdr.never .skdb > i { background: var(--good); }
+.statprn { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 12px; }
+.jobname[data-file] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
+.jobname .pprojtag { font-weight: 400; }
+.jnfield { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; text-align: left; }
+.dlg .sub.jnfile { margin: 12px 0 10px; font-size: 13px; overflow-wrap: anywhere; }
+.jnfield > span { font-size: 13px; color: var(--quiet); }
+.jnfield input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.projin { position: relative; display: block; min-width: 0; }
+.projin input, .jnfield .projin input { padding-right: 38px; }
+.projdrop { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 32px; height: 28px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; display: grid; place-items: center; color: var(--quiet); }
+.projdrop[hidden] { display: none; }
+.pickmenu > button.at { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.projdrop svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dlist .drow.pprojrow .projin { flex: 1 1 auto; max-width: 220px; }
+.dlist .drow.pprojrow .projin input { width: 100%; box-sizing: border-box; max-width: none; padding-right: 36px; }
+.cesecnote { margin: 0 0 8px; font-size: 13px; }

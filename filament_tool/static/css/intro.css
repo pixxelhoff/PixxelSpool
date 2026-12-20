@@ -1,0 +1,97 @@
+/* Films of the setup wizard (intro.js) */
+/* ------------------------------------------------------------ wizard: animated tour (intro.js) */
+/* Liquid Glass: the picture sits on a glass stage with the colour glow of the design film behind it */
+.ps-intro { --pi-ink: var(--ink); --pi-quiet: var(--quiet); --pi-line: var(--line); --pi-fill: rgba(0,0,0,.06); --pi-card-solid: #fff;
+  --pi-accent: var(--accent); --pi-good: var(--good); --pi-warn: var(--warn);
+  --pi-glass: rgba(255,255,255,.74); --pi-glass-edge: rgba(0,0,0,.06); --pi-cab: rgba(255,255,255,.42); --pi-cab-edge: rgba(0,0,0,.05);
+  --pi-shelf: rgba(0,0,0,.1); --pi-slot: rgba(0,0,0,.035); --pi-hole-fill: #dcd9d2; --pi-dev: #2a2a2e; --pi-dev2: #38383d;
+  --pi-stage: rgba(255,255,255,.34); --pi-aura: .5;
+  display: grid; gap: 10px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ps-intro { --pi-fill: rgba(255,255,255,.08); --pi-card-solid: #5b5a54;
+    --pi-glass: rgba(56,55,51,.7); --pi-glass-edge: rgba(255,255,255,.1); --pi-cab: rgba(255,255,255,.045); --pi-cab-edge: rgba(255,255,255,.1);
+    --pi-shelf: rgba(255,255,255,.12); --pi-slot: rgba(255,255,255,.035); --pi-hole-fill: #1d1d1b; --pi-dev: #3a3a37; --pi-dev2: #4b4b47;
+    --pi-stage: rgba(0,0,0,.4); --pi-aura: .55; }
+}
+:root[data-theme="dark"] .ps-intro { --pi-fill: rgba(255,255,255,.08); --pi-card-solid: #5b5a54;
+  --pi-glass: rgba(56,55,51,.7); --pi-glass-edge: rgba(255,255,255,.1); --pi-cab: rgba(255,255,255,.045); --pi-cab-edge: rgba(255,255,255,.1);
+  --pi-shelf: rgba(255,255,255,.12); --pi-slot: rgba(255,255,255,.035); --pi-hole-fill: #1d1d1b; --pi-dev: #3a3a37; --pi-dev2: #4b4b47;
+  --pi-stage: rgba(0,0,0,.4); --pi-aura: .55; }
+/* chapters: one slim progress bar without names, a segment per chapter (tap to jump); one gradient across all of it */
+.pi-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+.pi-bars button { all: unset; cursor: pointer; display: block; min-width: 0; padding-block: 8px; }
+.pi-bars i { display: block; height: 5px; border-radius: 3px; background: var(--lg-track); box-shadow: inset 0 0 0 .5px var(--lg-edge); overflow: hidden; transition: transform .2s; }
+.pi-bars b { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #ff5c7a, #b45cff 55%, #4c8dff);
+  background-size: calc(var(--n, 11) * 100%) 100%; background-position: calc(var(--k, 0) / (var(--n, 11) - 1) * 100%) 0; transition: width .5s ease; }
+.pi-bars button:hover i { transform: scaleY(1.5); }
+.pi-bars button:focus-visible i { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* the stage: glass with the glow drifting slowly behind the picture */
+.pi-stage { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; padding: 3px 4px;
+  background: var(--pi-stage); border: 1px solid var(--lg-edge); box-shadow: inset 0 1px 0 var(--lg-hi), 0 10px 30px var(--lg-shade); }
+.pi-aura { position: absolute; inset: -30%; z-index: -1; opacity: var(--pi-aura); filter: blur(34px) saturate(1.5); pointer-events: none;
+  background: radial-gradient(32% 36% at 22% 30%, #ff5c7a, transparent 70%), radial-gradient(30% 34% at 78% 66%, #4c8dff, transparent 70%),
+    radial-gradient(24% 26% at 70% 22%, #ffc450, transparent 70%), radial-gradient(26% 28% at 30% 78%, #18c2b0, transparent 70%);
+  animation: piAura 22s ease-in-out infinite alternate; }
+@keyframes piAura { 0% { transform: translate(-4%, -2%) rotate(0deg) scale(1); } 50% { transform: translate(3%, 3%) rotate(8deg) scale(1.06); }
+  100% { transform: translate(-2%, 4%) rotate(-6deg) scale(1.02); } }
+.pi-stage svg { position: relative; display: block; width: 100%; max-width: 430px; margin: 0 auto; height: auto; aspect-ratio: 400 / 260; overflow: hidden; font-family: inherit; }
+/* the storage film is larger: as wide as the dialog, as long as the controls stay in view */
+.filmdlg .pi-stage > svg { max-width: min(100%, calc((100dvh - 330px) * 1.538)); }
+/* the storage film is larger: as wide as the dialog, as long as the controls stay in view */
+.filmdlg .pi-stage > svg { max-width: min(100%, calc((100dvh - 330px) * 1.538)); }
+/* the storage film is larger: as wide as the dialog, as long as the controls stay in view */
+.filmdlg .pi-stage > svg { max-width: min(100%, calc((100dvh - 330px) * 1.538)); }
+.pi-cap { min-height: 2.9em; margin: 0; text-align: center; font-size: 16px; line-height: 1.4; letter-spacing: -.1px; color: var(--quiet);
+  transition: opacity .3s, transform .3s, filter .3s; text-wrap: balance; }
+.pi-cap b { color: var(--ink); font-weight: 650; }
+.pi-cap.out { opacity: 0; transform: translateY(5px); filter: blur(3px); }
+/* the controls: one glass capsule like the tab bar */
+.pi-ctl { display: flex; justify-content: center; align-items: center; gap: 2px; width: fit-content; margin: 0 auto; padding: 4px;
+  border-radius: 99px; background: var(--lg-fill); border: 1px solid var(--lg-edge);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 8px 24px var(--lg-shade); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.pi-ctl button { width: 38px; height: 38px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); box-shadow: none;
+  display: grid; place-items: center; cursor: pointer; transition: background .2s, transform .15s; }
+.pi-ctl button:hover { background: var(--lg-track); }
+.pi-ctl button:active { transform: scale(.92); }
+.pi-ctl button.big { width: 44px; height: 44px; margin: 0 4px; color: var(--on-accent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pi-ctl button.big:hover { filter: brightness(1.08); }
+.pi-ctl button.txt { width: auto; padding: 0 13px; border-radius: 99px; font: 600 12px/1 inherit; }
+.pi-ctl button.txt[aria-pressed="true"] { background: var(--lg-knob); box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px var(--lg-shade); color: var(--accent-ink); }
+.pi-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pi-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pi-ctl .ico-play { display: none; fill: currentColor; stroke: none; }
+.pi-ctl .paused .ico-play { display: inline; } .pi-ctl .paused .ico-pause { display: none; }
+.pi-ctl .ico-again { display: none; } .pi-ctl .ended .ico-again { display: inline; } .pi-ctl .ended .ico-play, .pi-ctl .ended .ico-pause { display: none; }
+/* the end card: a check over the last picture */
+.pi-end { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 10px; border-radius: inherit;
+  background: color-mix(in srgb, var(--pi-card-solid, #fff) 45%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+.pi-end[hidden] { display: none; }
+.pi-stage > svg { transition: opacity .5s, filter .5s; } .pi-stage.done > svg { opacity: .3; filter: blur(5px); }
+.pi-end b { font-size: 22px; font-weight: 700; letter-spacing: -.3px; color: var(--ink); }
+.pi-check { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--good) 80%, #fff), var(--good)); box-shadow: 0 8px 26px color-mix(in srgb, var(--good) 45%, transparent); }
+.pi-check svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 20; stroke-dashoffset: 0; }
+.pi-end.on { animation: piEndIn .45s ease both; } .pi-end.on .pi-check { animation: piPop .5s .1s cubic-bezier(.3,1.5,.5,1) both; }
+.pi-end.on .pi-check svg { animation: piDraw .4s .35s ease both; } .pi-end.on b { animation: piEndIn .4s .3s ease both; }
+@keyframes piEndIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes piPop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes piDraw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+/* the wizard's "Next" lights up when the tour is over */
+.wiznext #wiznext.glow { animation: wizGlow 1.1s ease-in-out 2; }
+@keyframes wizGlow { 50% { transform: scale(1.05); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 8px 30px color-mix(in srgb, var(--accent) 60%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .pi-end.on, .pi-end.on *, .wiznext #wiznext.glow { animation: none; } }
+:root.calm .pi-end.on, :root.calm .pi-end.on *, :root.calm .wiznext #wiznext.glow { animation: none; }
+.ps-intro .pi-t-ink { fill: var(--pi-ink); } .ps-intro .pi-t-quiet { fill: var(--pi-quiet); }
+.ps-intro .pi-cab { fill: var(--pi-cab); stroke: var(--pi-cab-edge); stroke-width: 1; }
+.ps-intro .pi-shelf { stroke: var(--pi-shelf); stroke-width: 2.4; stroke-linecap: round; }
+.ps-intro .pi-glass { fill: var(--pi-glass); stroke: var(--pi-glass-edge); stroke-width: 1; }
+.ps-intro .pi-fillbg { fill: var(--pi-fill); }
+.ps-intro .pi-lineS { stroke: var(--pi-line); }
+.ps-intro .pi-hole { fill: var(--pi-hole-fill); }
+.ps-intro .pi-empty { fill: var(--pi-slot); stroke: var(--pi-line); stroke-width: .8; stroke-dasharray: 2.5 2.5; stroke-opacity: .8; }
+.ps-intro .pi-ring { fill: none; stroke: var(--pi-accent); stroke-width: 1.6; }
+.ps-intro .pi-glow { fill: var(--pi-accent); }
+#wizintro { min-height: 100%; align-content: center; }   /* tall phone screens: the tour sits in the middle, not at the top */
+@media (prefers-reduced-motion: reduce) { .pi-aura { animation: none; } .pi-cap { transition: none; } }

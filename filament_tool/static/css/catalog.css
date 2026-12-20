@@ -1,0 +1,73 @@
+/* Catalog, notifications */
+/* catalog: note, color card, "on the list" mark */
+.catnote { margin: 0 0 12px; }
+.color { cursor: pointer; }
+.color .notedmark { color: var(--accent-ink); font-weight: 600; }
+/* ---- 1.0.0-alpha.7 ---- */
+/* phones: a little air between logo and name, and between the view switch and the storage grid */
+@media (max-width: 700px) {
+  header img.logo { margin-right: -2px; }
+  .cabhead { margin-bottom: 12px; }
+}
+/* statistics tiles: values on one line even when a label wraps to two lines */
+.kpis { grid-auto-rows: auto; }
+.kpi { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 2px; align-content: start; }
+.kpi > .sub:first-child { align-self: start; }
+.kpi > b { align-self: end; }
+/* catalog: heading with note and filter buttons */
+.cathead { margin: 22px 0 12px; }
+.cathead h2 { margin: 0 0 4px; }
+.cathead .catnote { margin: 0 0 10px; }
+.catfilters { display: flex; flex-wrap: wrap; gap: 8px; }
+label.check.toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 7px 14px; min-height: 36px;
+  border-radius: 99px; border: 1px solid var(--line); background: var(--lg-track, var(--empty)); color: var(--ink); font-size: 14px;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: background-color .15s, border-color .15s, color .15s; }
+label.check.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+label.check.toggle::before { content: ""; width: 14px; height: 14px; margin-left: -2px; border-radius: 50%; border: 1.5px solid var(--quiet);
+  box-sizing: border-box; flex: none; transition: all .15s; }
+label.check.toggle:has(input:checked) { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent-ink); font-weight: 600; }
+label.check.toggle:has(input:checked)::before { border-color: var(--accent); background: var(--accent)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.imgctl label.check.toggle { margin: 0; }
+/* notifications: delete one */
+.bellbody li .ndel { flex: none; align-self: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--quiet); font-size: 18px; line-height: 1; cursor: pointer; }
+.bellbody li .ndel:hover { background: var(--line); color: var(--ink); }
+.bellbody li .grow { flex: 1; }
+
+/* 1.0.0-alpha.9: weighing without an empty spool weight */
+.msg.warnmsg { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+
+/* 1.0.0-alpha.12: notification center */
+.bellbody { padding: 10px; overflow-x: hidden; }
+.bellhead { padding: 4px 6px 10px; border-bottom: 0; }
+.bellhead b { font-size: 16px; }
+.bellhead .bellcount { margin-right: auto; padding: 1px 8px; border-radius: 99px; background: var(--empty); font-size: 12px; }
+.bellbody ul { margin-bottom: -6px; overflow: hidden; }      /* the gap belongs to each one and closes with it when it goes */
+.bellbody li { position: relative; align-items: center; padding: 10px 8px 10px 10px; border: 0; border-radius: 14px; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 4%, transparent); transition: background .15s, transform .2s, opacity .2s; }
+.bellbody.fresh li { animation: notein .28s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes notein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.bellbody li { margin-bottom: 6px; box-sizing: border-box; }
+.bellbody li.going { pointer-events: none; }
+.bellbody li:last-child { border-bottom: 0; }
+.bellbody li.go:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.bellbody li.new { font-weight: 600; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.bellbody li.new::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent); }
+.bellbody li.new.lvl-bad::before { background: var(--bad); } .bellbody li.new.lvl-warn::before { background: var(--warn); } .bellbody li.new.lvl-ok::before { background: var(--good); }
+.bellbody .nico { width: 28px; height: 28px; font-size: 13px; }
+.bellbody li .ndel { opacity: .55; transition: opacity .15s, background .15s, transform .15s; }
+.bellbody li:hover .ndel, .bellbody li .ndel:focus-visible { opacity: 1; }
+.bellbody li .ndel:active { transform: scale(.9); }
+.bellbody li .ndel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@media (hover: none) { .bellbody li .ndel { opacity: .8; } }
+.bellempty { display: grid; justify-items: center; gap: 6px; padding: 18px 10px 14px; text-align: center; animation: notein .3s ease both; }
+.bellempty .sub { margin: 0; }
+.bellok { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+.bellok svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 24; stroke-dashoffset: 24; animation: bellcheck .45s .15s ease forwards; }
+@keyframes bellcheck { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .bell.open .bellbody, .bellbody li, .bellempty, .bellok svg { animation: none; stroke-dashoffset: 0; } }
+

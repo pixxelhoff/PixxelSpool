@@ -1,0 +1,118 @@
+/* Lists of colors, project, shopping */
+/* ---------------------------------------------------------- options */
+.seg.on-always { display: flex; margin: 0; }
+.optrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+          padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.tool h3 + .optrow, .tool h3 + p + .optrow { border-top: 0; }
+.optrow input[type=number] { width: 72px; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
+          background: var(--bg); color: var(--ink); text-align: right; }
+.optgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; margin-top: 8px; }
+.optgrid input { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+a.btn { display: inline-flex; align-items: center; font-size: 15px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--bg); color: var(--ink); text-decoration: none; }
+@media (max-width: 700px) {
+  .optgrid { grid-template-columns: 1fr 1fr; }
+  .optgrid > span:first-child { display: none; }
+  .optgrid > span.sub:nth-child(n+4) { grid-column: 1 / -1; margin-top: 6px; }
+  .optgrid > span.sub:nth-child(2), .optgrid > span.sub:nth-child(3) { display: none; }
+}
+
+/* phones: reader and AMS boxes only in the storage view (and during bulk inventory) */
+@media (max-width: 700px) {
+  body[data-view="catalog"]:not(.sheet) .side, body[data-view="shop"]:not(.sheet) .side, body[data-view="tools"]:not(.batching):not(.sheet) .side { display: none; }
+  body[data-view="catalog"].sheet #ams, body[data-view="shop"].sheet #ams, body[data-view="tools"].sheet:not(.batching) #ams { display: none; }
+}
+
+/* ---------------------------------------------------------- shopping list, drying, usage */
+.foldbox:not(.open) .foldbody, .drynote:not(.open) .foldbody { display: none; }
+.foldbox h3.fold { margin: 0; } .foldbox.open h3.fold { margin-bottom: 6px; }
+.insight h4 { margin: 12px 0 4px; font-size: 13px; color: var(--quiet); font-weight: 600; }
+.drynote { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.drynote h3.fold { margin: 0; font-size: 14px; }
+ul.shop { list-style: none; margin: 0; padding: 0; }
+ul.shop li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+ul.shop li:first-child { border-top: 0; }
+ul.shop .grow { flex: 1; min-width: 0; }
+/* #58/#62: status of a listed color (select styled like a small button) and refill */
+select.stsel { appearance: none; -webkit-appearance: none; width: auto; min-height: 30px; padding: 4px 26px 4px 12px; border-radius: 99px; font: inherit; font-size: 13px;
+  border: 1px solid var(--line); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center / 9px 6px;
+  color: var(--ink); cursor: pointer; }
+select.stsel.st-cart { background-color: color-mix(in srgb, var(--accent) 16%, var(--card)); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+select.stsel.st-ordered { background-color: color-mix(in srgb, var(--good) 16%, var(--card)); border-color: var(--good); color: var(--good); font-weight: 600; }
+select.stsel.st-soldout { background-color: color-mix(in srgb, var(--warn) 16%, var(--card)); border-color: var(--warn); color: var(--warn); font-weight: 600; }
+button.rfl.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+ul.shop li.st-ordered .grow { opacity: .6; }
+ul.shop li.st-soldout .grow > :first-child, ul.shop li.st-soldout .grow { color: var(--quiet); }
+/* #63/#65: spool balance: what is missing, and the sum of refills behind it */
+.spoolbal { display: flex; gap: 14px; align-items: center; padding: 10px 14px; margin: 4px 0 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--good) 10%, transparent); }
+.spoolbal.short { background: color-mix(in srgb, var(--warn) 13%, transparent); }
+.spoolbal .sbres { display: flex; flex-direction: column; align-items: center; min-width: 5.5em; text-align: center; }
+.spoolbal .sbres b { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--good); }
+.spoolbal.short .sbres b { color: var(--warn); }
+.spoolbal .sbres span { font-size: 12px; font-weight: 600; color: var(--good); }
+.spoolbal.short .sbres span { color: var(--warn); }
+.spoolbal .sbcalc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--line); padding-left: 14px; }
+.spoolbal .sbeq { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; }
+.spoolbal .sbeq b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.spoolbal .sbeq i { font-style: normal; color: var(--quiet); }
+.spoolbal .sbeq .sum b { color: var(--ink); }
+.spoolbal .sbcalc .sub { font-size: 13px; }
+ul.shop li { flex-wrap: wrap; }
+ul.shop li .grow { min-width: 10em; }
+/* phones, a missing color in "Plan a project": name and × on the first line, Shop / To shopping list below the name
+   (the × slipped alone into a line of its own) */
+@media (max-width: 700px) {
+}
+.btn.small, button.small { padding: 4px 10px; font-size: 13px; min-height: 30px; }
+.ams li button.small { margin-left: 6px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 12px; }
+.checks label.check { margin-top: 6px; }
+
+button.linkbtn { background: none; border: 0; padding: 6px 2px; min-height: 0; color: var(--quiet); text-decoration: underline; font-size: 13px; }
+.tabs button[hidden] { display: none !important; }
+
+.inline { display: inline-flex; gap: 8px; align-items: center; }
+
+.optgrid.manual { grid-template-columns: auto 1fr; }
+.optgrid.manual select { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+@media (max-width: 700px) { .optgrid.manual > span.sub:not([hidden]) { display: block !important; grid-column: auto !important; margin: 0 !important; } }
+
+.bignum { font-size: 20px; min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* the open result list must lie above the next card ("Check 3MF"), which has its own stacking context (glass) */
+#project { position: relative; z-index: 4; }   /* above the cards below (search results), below the header (5) and its status pop-up */
+.projsearch { position: relative; max-width: none; margin: 8px 0; }
+.projsearch #projres { position: absolute; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none; z-index: 4;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-height: 50vh; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.projsearch #projres li { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 6px; cursor: pointer; }
+.projsearch #projres .loc { margin-left: auto; color: var(--quiet); }
+.bad { color: var(--bad); font-weight: 600; }
+
+.auditnow { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.auditprog { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.auditnow .bar { height: 6px; background: var(--line); border-radius: 3px; margin: 8px 0; overflow: hidden; }
+.auditnow .bar i { display: block; height: 100%; background: var(--accent); }
+.auditsum { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.auditsum span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--empty); color: var(--quiet); font-size: 13px; font-weight: 400; }
+.auditsum b { font-size: 22px; line-height: 1.1; color: var(--ink); }
+.auditsum .ok b { color: var(--good); } .auditsum .warn b { color: var(--warn); } .auditsum .bad b { color: var(--bad); }
+.badge.ok { background: color-mix(in srgb, var(--good, #2a9d4b) 18%, transparent); }
+.okmsg { border-color: var(--good, #2a9d4b); }
+body.auditing #batchstart { display: none; }
+.auditbusy { display: none; } body.auditing .auditbusy { display: block; }
+.badge.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+#auditbox .abtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.jobnote ul { margin: 6px 0 0; }
+.jobnote li { display: flex; gap: 10px; align-items: flex-start; }
+.jobnote li[data-spool] { cursor: pointer; }
+.jobnote .jobst, .printer .jobst { width: 1.4em; text-align: center; font-weight: 700; }
+.jobnote .job-ok .jobst, .printer .job-ok .jobst { color: var(--good, #2a9d4b); }
+.jobnote .job-tight .jobst, .printer .job-tight .jobst { color: #d08a00; }
+.jobnote .job-short .jobst, .printer .job-short .jobst { color: var(--bad); }
+
+img.logo { width: 34px; height: 34px; margin-right: 8px; flex: none; vertical-align: middle; }
+@media (max-width: 700px) { img.logo { width: 28px; height: 28px; } }
+header img.logo { margin-right: -10px; }
+

@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 import secrets
@@ -301,9 +302,8 @@ _PK_TABLE = """CREATE TABLE IF NOT EXISTS passkeys (
 def passkeys_available() -> bool:
     """The FIDO2 library is installed (missing e.g. when an update could not install the new packages)."""
     try:
-        import fido2.server  # noqa: F401
-        return True
-    except Exception:
+        return importlib.util.find_spec("fido2.server") is not None
+    except ImportError:
         return False
 
 

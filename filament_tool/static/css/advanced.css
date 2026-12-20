@@ -1,0 +1,32 @@
+/* Guide for the advanced control */
+/* advanced control (WZ): the wizard step, the guide, the card in the print archive's file dialog */
+.advh { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.wizpoints.advgain { gap: 0; padding: 6px 0; border-radius: 16px; background: var(--wiz-chip); }
+.wizpoints.advgain li { flex-direction: row; align-items: flex-start; gap: 10px; padding: 7px 14px; background: none; border-radius: 0; }
+.wizpoints.advgain li span { color: var(--ink); }
+.advgain svg, .advon svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: var(--good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.advsrc { margin: 10px 0 0; font-size: 12.5px; }
+.advsrc a, .advguide a { color: var(--accent-ink); }
+.advon { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 600; }
+.advact { margin-top: 14px; }
+.advguide > .sub:first-child { margin-top: 0; }
+.advguide .advmodel { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; padding: 10px 12px; border-radius: 14px; background: var(--wiz-chip); }
+.advguide .advmodel > span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.advguide .advmodel select { flex: 0 1 auto; min-width: 0; max-width: 60%; }
+.advguide h4 { margin: 16px 0 2px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.advguide .phsteps { margin: 0; }
+.advguide .phsteps > li { padding: 10px 0; }
+.advguide .phsteps p { margin: 0; line-height: 1.45; }
+.advguide .phsteps .actions { margin: 10px 0 2px; }
+.advguide .phsteps .advon { margin: 0; }
+.advguide .advwiki > .bhn { background: var(--quiet); }
+.advcard { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 4px; padding: 14px; border-radius: 16px; background: var(--wiz-chip); border: 1px solid var(--line); }
+.advcard .advico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--card); color: var(--accent-ink); }
+.advcard .advico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.advcard b { display: block; }
+.advcard .sub { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.45; }
+.reprintdlg:has(.advcard) [data-dok] { display: none; }
+.optrow .advlink { display: block; padding: 4px 0 0; font-size: 12px; text-align: left; }
+@keyframes advflash { 0%, 100% { background: transparent; } 30%, 70% { background: color-mix(in srgb, var(--accent) 16%, transparent); } }
+.optrow.advflash { animation: advflash 1.8s ease 2; border-radius: 12px; }
+

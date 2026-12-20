@@ -1,7 +1,7 @@
 """The picture on the printer's screen in the colors really printed.
 
 When a print is started with other spools than the slicer chose, the printer gets a copy of the print file whose plate
-pictures are dyed the way the web interface does it (app.js: dye). Only the pictures change, the G-code stays byte for
+pictures are dyed the way the web interface does it (static/js/viewer3d.js: dye). Only the pictures change, the G-code stays byte for
 byte. The copy names the archived file it was made from (MARK), so reading it back from the printer does not count as
 another print file (archive.keep) and its pictures are not dyed twice (bambu.plate_pngs).
 """
@@ -91,7 +91,7 @@ def _encode(w: int, h: int, bpp: int, px) -> bytes:
 
 def picture(b: bytes, colors: list) -> bytes:
     """The plate picture b in other colors. colors: [[filament id, color of the file, color printed]]. Each pixel belongs
-    to the file's color it fits best, keeps its light and shade and gets the color of the spool (as app.js: dye).
+    to the file's color it fits best, keeps its light and shade and gets the color of the spool (as dye in static/js/viewer3d.js).
     ValueError: one color of the file was printed in two, nobody can tell which part is which."""
     if len({a.upper() for _, a, _ in colors}) < len({(a.upper(), t.upper()) for _, a, t in colors}):
         raise ValueError

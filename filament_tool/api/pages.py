@@ -5,20 +5,18 @@ import asyncio
 import json
 import re
 from html import escape
-from pathlib import Path
 from urllib.parse import quote
 
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 
-from .. import auth, db, host, live, logic, push, remote, settings, updater
+from .. import auth, bundles, db, host, live, logic, push, remote, settings, updater
 from ..web import Router
 from . import access
 
 router = Router()
 
-STATIC = Path(__file__).parent.parent / "static"
-LOCALES = Path(__file__).parent.parent / "locales"
+LOCALES = bundles.STATIC.parent / "locales"
 
 # donation pages for the app (Options › About and the one-time note). Empty = no button.
 DONATE_LINKS = {
@@ -29,8 +27,8 @@ DONATE_LINKS = {
 
 @router.get("/")
 def index(request: Request):
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    ver = str(int(max(f.stat().st_mtime for f in STATIC.iterdir())))
+    html = (bundles.STATIC / "index.html").read_text(encoding="utf-8")
+    ver = str(int(bundles.changed()))
     from .. import __version__
     html = html.replace("__PM_RELEASE__", __version__).replace("__PM_REPO__", updater.REPO)
     # language: inline the dictionary so the UI starts already translated
@@ -219,7 +217,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
             "T": {k: _t(k) for k in LABEL_TEXTS}}
     if fmt == "json":   # the page switches the QR address, logo or mode without reloading itself
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
-    page = (STATIC / "labels.html").read_text(encoding="utf-8")
+    page = (bundles.STATIC / "labels.html").read_text(encoding="utf-8")
     page = (page.replace("__LANG__", settings.lang()).replace("__TITLE__", escape("PixxelSpool " + _t("Labels")))
             .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
@@ -255,7 +253,7 @@ async def events(request: Request):
 def service_worker(request: Request):
     """Service worker for push notifications; served from the root so its scope covers the whole app. #195: in Home
     Assistant's sidebar the app lives inside HA's page, so a tap on a notification opens that page."""
-    js = (STATIC / "sw.js").read_text(encoding="utf-8")
+    js = (bundles.STATIC / "sw.js").read_text(encoding="utf-8")
     if access.from_ha_sidebar(request) and host.ha_panel():
         js = js.replace('const PANEL = "";', f"const PANEL = {json.dumps(host.ha_panel())};", 1)
     return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})

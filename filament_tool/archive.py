@@ -504,7 +504,7 @@ def _cdist(a: str, b: str) -> float:
 
 
 def _lab(c: str) -> Optional[tuple]:
-    """sRGB hex → CIELAB (D65), as rgb2lab in app.js."""
+    """sRGB hex → CIELAB (D65), as rgb2lab in static/js/photo.js."""
     rgb = _rgb(c)
     if not rgb:
         return None
@@ -517,7 +517,7 @@ def _lab(c: str) -> Optional[tuple]:
 
 
 def de00(a: str, b: str) -> float:
-    """CIEDE2000 colour difference of two hex colours (dE00 in app.js, so both pick the same slots); 99 if one is none."""
+    """CIEDE2000 colour difference of two hex colours (dE00 in static/js/photo.js, so both pick the same slots); 99 if one is none."""
     import math
     l1, l2 = _lab(a), _lab(b)
     if not l1 or not l2:
@@ -544,7 +544,7 @@ def de00(a: str, b: str) -> float:
     return math.sqrt(dl ** 2 + dc ** 2 + dh ** 2 + rt * dc * dh)
 
 
-COLOR_TOL = 15      # RP_TOL in app.js: a slot further off in colour is another colour, not a match
+COLOR_TOL = 15      # RP_TOL in static/js/viewer3d.js: a slot further off in colour is another colour, not a match
 SAME_COLOR = 3      # two filaments this close may share one slot (as the "Print again" dialog allows)
 
 

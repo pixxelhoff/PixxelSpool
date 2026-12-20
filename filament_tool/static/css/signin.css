@@ -1,0 +1,73 @@
+/* Password screen, donation note */
+/* app password: sign-in screen and options */
+body.locked > *:not(#login):not(.dlgwrap):not(#toast) { visibility: hidden; }
+.login { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; background: var(--bg); overflow-y: auto; }
+.logincard { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; text-align: center; padding: 28px 24px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 18px 50px rgba(0, 0, 0, .12); }
+.logincard .lgbrand { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.logincard .logo { width: 72px; height: 72px; border-radius: 18px; }
+.logincard h1 { margin: 0; font-size: 28px; color: var(--ink); }
+.logincard h1 .xx > span { transition: none; }
+/* the x hop up one after the other, like the hover in the header */
+@keyframes xxhop { 0%, 100% { transform: none; } 35% { transform: translateY(-7px); } 60% { transform: translateY(1px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .logincard .lgbrand.hop .xx > span { animation: xxhop .6s cubic-bezier(.3, 1.4, .5, 1); }
+  .logincard .lgbrand.hop .xx > span:last-child { animation-delay: .1s; }
+}
+.logincard input:not([type=checkbox]) { font: inherit; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: center; }
+/* fields carry a small title above instead of a hint word inside (the caret would blink in front of it) */
+.logincard .lgfield { display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.logincard .lgfield > span { font-size: 13px; color: var(--quiet); padding-left: 4px; }
+.logincard .check { justify-content: center; font-size: 14px; }
+.logincard button.primary { padding: 12px; font-size: 16px; }
+.logincard .linkbtn { background: none; border: 0; color: var(--accent-ink); font: inherit; font-size: 14px; cursor: pointer; padding: 4px; }
+.logincard .lgpi { text-align: left; font-size: 14px; }
+.logincard .lgpi code { display: block; padding: 8px 10px; border-radius: 10px; background: var(--empty); font-size: 12px; overflow-wrap: anywhere; user-select: all; }
+.logincard .msg { margin: 0; }
+body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot password?" must show above the sign-in screen */
+.logincard #lgcode { text-transform: uppercase; letter-spacing: .06em; }
+.authform { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.authform input { flex: 1 1 200px; font: inherit; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.rcode { font: 700 22px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-align: center; padding: 14px; margin: 10px 0;
+  border-radius: 14px; background: var(--empty); user-select: all; }
+
+/* donation note: the app icon with a heart on top, the goals as a path, the donation buttons below */
+.dlg.askdlg.donatedlg { width: min(440px, 100%); padding-top: 22px; }
+.donate .dnhero { text-align: center; margin-bottom: 12px; }
+.donate .dnlogo { position: relative; width: 60px; height: 60px; margin: 0 auto 12px; }
+.donate .dnlogo img { width: 100%; height: 100%; border-radius: 15px; box-shadow: 0 10px 26px rgba(216,27,120,.35), 0 2px 6px rgba(0,0,0,.18); }
+.donate .dnheart { position: absolute; right: -7px; bottom: -7px; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #ff5c7a, #d81b78); color: #fff; box-shadow: 0 0 0 3px var(--lg-strong), 0 4px 10px rgba(216,27,120,.4);
+  animation: dnbeat 2.4s ease-in-out infinite; }
+.donate .dnheart .icon { width: 14px; height: 14px; fill: currentColor; stroke: none; }
+@keyframes dnbeat { 0%, 70%, 100% { transform: none; } 78% { transform: scale(1.16); } 86% { transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .donate .dnheart { animation: none; } }
+.donate .dnhero h3 { font-size: 20px; letter-spacing: -.02em; margin: 0 0 4px; }
+.donate .dnhero p { color: var(--quiet); font-size: 14px; line-height: 1.4; margin: 0 auto; max-width: 320px; }
+.donate .dnlead { font-size: 14.5px; line-height: 1.4; margin: 0 0 12px; }
+.donate .dngoals { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; position: relative; }
+.donate .dngoals::before { content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px; width: 2px; border-radius: 2px;
+  background: linear-gradient(var(--accent), var(--line)); opacity: .55; }
+.donate .dngoals li { position: relative; display: flex; gap: 11px; align-items: flex-start; padding: 10px 12px 10px 8px; border-radius: 16px;
+  background: var(--lg-fill); border: 1px solid var(--lg-edge); box-shadow: inset 0 1px 0 var(--lg-hi); }
+.donate .dngoals li.now { border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--lg-fill)), var(--lg-fill) 70%); }
+.donate .dnico { flex: none; width: 28px; height: 28px; margin-left: 0; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1;
+  background: var(--lg-strong); border: 1px solid var(--lg-edge); color: var(--quiet); }
+.donate .dnico .icon { width: 15px; height: 15px; }
+.donate li.now .dnico { background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
+.donate .dnname { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 15px; margin-top: 3px; }
+.donate .dngoals .sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; }
+.donate .goalnow { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 650; background: var(--accent); color: var(--on-accent); }
+.donate .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 10px; }
+.donate .links .btn { justify-content: center; gap: 7px; padding: 12px 14px; font-size: 15.5px; font-weight: 600; border-radius: 99px; }
+.donate .links .btn .icon { width: 18px; height: 18px; }
+.donate .links .btn.primary .icon { fill: currentColor; stroke: none; }
+.donate .donatenote { font-size: 12.5px; text-align: center; margin: 2px 0 0; }
+.dlg.askdlg.donatedlg .actions { justify-content: center; }
+.dlg.askdlg.donatedlg .actions .grow { display: none; }
+.dlg.askdlg.donatedlg [data-dok] { background: transparent; border-color: transparent; box-shadow: none; color: var(--quiet); font-weight: 500; }
+
+/* color chip in the "choose color" dialog for an AMS spool the catalog doesn't know */
+.amscol { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }

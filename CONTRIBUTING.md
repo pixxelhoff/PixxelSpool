@@ -7,6 +7,21 @@ Thank you for wanting to help! Bug reports and ideas are welcome as
 Questions go to [Discussions](https://github.com/pixxelhoff/pixxelspool/discussions), security issues are
 reported privately, see [SECURITY.md](SECURITY.md). Pull requests are welcome too.
 
+## How the code is organised
+
+| Place | What is in it |
+| --- | --- |
+| `filament_tool/main.py` | starts the server, puts the API together |
+| `filament_tool/api/` | the API, one file per topic (spools, queue, orders, backups …) |
+| `filament_tool/*.py` | the work behind it: database, printers, readers, Home Assistant, statistics |
+| `filament_tool/static/js/`, `static/css/` | the interface, one file per topic. No build step: the server puts the files together in the order of `static/bundles.json`; they share one scope |
+| `filament_tool/locales/` | translations, English is the source; check with `python3 tools/i18n.py` |
+| `firmware/` | wireless reader and PixxelScale (ESPHome) |
+| `tools/dev/mock.sh` | test server with made-up data, no printer needed |
+
+New packages only if there is no way without them: they also have to be listed in Options › About (`tools/thirdparty.py`,
+`tools/licenses.py`).
+
 ## License of your contribution
 
 PixxelSpool is licensed under the [GNU AGPL-3.0](LICENSE). By sending a contribution (code, translations,
@@ -39,6 +54,21 @@ Danke, dass du helfen möchtest! Fehler und Ideen kannst du gern als
 [Issue](https://github.com/pixxelhoff/pixxelspool/issues/new/choose) melden; wähle dafür die passende Vorlage.
 Fragen gehören in die [Discussions](https://github.com/pixxelhoff/pixxelspool/discussions), Sicherheitslücken
 bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Pull Requests sind ebenfalls willkommen.
+
+## So ist der Code aufgeteilt
+
+| Ort | Inhalt |
+| --- | --- |
+| `filament_tool/main.py` | startet den Server und setzt die API zusammen |
+| `filament_tool/api/` | die API, eine Datei je Thema (Spulen, Warteschlange, Bestellungen, Sicherungen …) |
+| `filament_tool/*.py` | die Arbeit dahinter: Datenbank, Drucker, Lesegeräte, Home Assistant, Statistik |
+| `filament_tool/static/js/`, `static/css/` | die Oberfläche, eine Datei je Thema. Kein Build-Schritt: Der Server setzt die Dateien in der Reihenfolge von `static/bundles.json` zusammen, sie teilen sich einen Namensraum |
+| `filament_tool/locales/` | Übersetzungen, Ausgangssprache ist Englisch; prüfen mit `python3 tools/i18n.py` |
+| `firmware/` | Funk-Lesegerät und PixxelScale (ESPHome) |
+| `tools/dev/mock.sh` | Testserver mit erfundenen Daten, ohne Drucker |
+
+Neue Pakete nur, wenn es nicht ohne geht: Sie müssen auch unter Optionen › Über stehen (`tools/thirdparty.py`,
+`tools/licenses.py`).
 
 ## Lizenz deines Beitrags
 

@@ -1,0 +1,198 @@
+/* Setting up storages */
+/* "What goes in here?" per storage and reserve: material chips */
+.cemats { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.cematsbox .matseg { margin: 4px 0 8px; }
+.cematsbox .cemats { margin-bottom: 4px; }
+/* a shortcut below the chips: the tap picks several of them, so it looks like a helper and not like one more material */
+.matquick { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0 12px; }
+.matquick button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.3;
+  color: var(--accent-ink); border: 1.2px dashed color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); transition: background .2s; }
+.matquick button svg { width: 15px; height: 15px; margin: 0; }
+.matquick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .matquick button:hover { background: color-mix(in srgb, var(--accent) 17%, transparent); } }
+.matquick .sub { font-size: 12.5px; margin: 0; }
+.mchip { border: 1px solid var(--line); background: var(--lg-strong, transparent); color: inherit; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.mchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* cans and boxes (Options › Set up storage) */
+#contsbox { margin-top: 18px; }
+.contplan { margin-top: 12px; display: grid; gap: 6px; }
+.contplan > .sub { margin-top: -4px; }
+.controw { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: .5px solid var(--line); }
+.contchk { display: flex; align-items: center; gap: 8px; }
+.contedit .cegrid > label:first-child { grid-column: 1 / -1; }
+/* Home Assistant app: the setup assistant offers only the wireless reader (no reader on a cable inside HA) */
+.haapponly, #wizbody .haapponly { display: none; }
+.srvreader { display: none; }
+body[data-host="haapp"] .dlg .srvreader { display: block; }     /* USB reader on the Home Assistant server: Options only, the wizard shows the wireless reader */
+body[data-host="haapp"] #wizbody .haapponly { display: block; }
+body[data-host="haapp"] #wizbody .nohaapp,
+body[data-host="haapp"] #wizbody #readertool > :not(.wreaders) { display: none; }
+body[data-host="haapp"] #wizbody #wreaders { border-top: 0; margin-top: 0; padding-top: 0; }
+body[data-host="haapp"] #tools .nohaapp, body[data-host="haapp"] .nohaapp { display: none; }
+body[data-host="haapp"] #readertool .wreaders { border-top: 0; margin-top: 0; padding-top: 0; }
+body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard intro already says what the wireless reader is */      /* Options too, e.g. "works at the same time as a reader on a cable" */
+/* storage editor: each storage a picture tile, the open one large with its picture first */
+#cabeditor > h4, #reseditor > h4 { margin: 18px 0 2px; font-size: 17px; }
+#cabeditor > .sub, #reseditor > .sub { margin: 0 0 10px; }
+.cedgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 12px; }
+.cedgrid > .cabedit { grid-column: 1 / -1; margin: 0; container-type: inline-size; scroll-margin-top: 150px; }
+#wizbody .cedgrid > .cabedit { scroll-margin-top: 20px; }
+.cedtile { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 12px 14px; min-height: 172px; text-align: center;
+  border-radius: 20px; background: var(--lg-track); box-shadow: inset 0 0 0 1px var(--lg-edge), inset 0 1px 0 var(--lg-hi); transition: transform .18s, box-shadow .18s, background .18s; }
+.cedtile:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--lg-edge), 0 10px 26px var(--lg-shade); }
+.cedtile:focus-visible, .cedclose:focus-visible, .cedshapes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cedtile b { font-size: 15.5px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cedtile .sub { font-size: 12.5px; margin: 0; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.cedtile.on { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.cedtile.on:hover { transform: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.cedtile .cabpict { width: 100%; height: 104px; margin-bottom: 6px; }
+.cedtile.todo .sub { color: var(--accent-ink); font-weight: 600; }
+.cedadd { justify-content: center; background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: none; border: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); }
+.cedadd b { color: var(--accent-ink); }
+.cedplus { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 8px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 27px; font-weight: 400; line-height: 1; padding-bottom: 3px; box-sizing: border-box; }
+/* the drawn storage, small */
+.cabpict { display: block; }
+.cpbody { fill: var(--lg-strong); stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 2; }
+.cpline { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 2; stroke-linecap: round; }
+.cpcrate { fill: color-mix(in srgb, #c89a63 55%, var(--card)); stroke: color-mix(in srgb, #7a5228 60%, transparent); stroke-width: 1.4; }
+.cpon { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: .8; }
+.cpfree { fill: color-mix(in srgb, var(--quiet) 16%, transparent); stroke: color-mix(in srgb, var(--quiet) 60%, transparent); stroke-width: 1; stroke-dasharray: 2.6 2.2; }
+.cphub { fill: #2b2b2f; }
+.cabpict.ghost { opacity: .6; }
+/* an open card */
+.cabedit .cedclose { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border-radius: 10px; }
+.cedchev { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--quiet); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cabedit[data-ced] > .cehead { margin-bottom: 12px; }
+.cedbody { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); gap: 18px; align-items: start; }
+.cedview { min-width: 0; }
+.cedview > .cabpict { width: 100%; height: 190px; padding: 12px; box-sizing: border-box; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.cedside { display: grid; gap: 13px; }
+.cedside > label { display: grid; gap: 5px; font-size: 13.5px; color: var(--ink); }
+.cedside input:not([type=number]), .cedside select { box-sizing: border-box; width: 100%; height: 40px; font: inherit; font-size: 16px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.cedside .linkbtn { justify-self: start; text-align: left; }
+.cedq { margin: 6px 0 12px; font-size: 18px; font-weight: 650; text-align: center; }
+.cedshapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cedshapes button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; gap: 2px; padding: 7px 4px 8px; border-radius: 14px; text-align: center; font-size: 12px; line-height: 1.2; color: var(--quiet);
+  background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); transition: box-shadow .18s, background .18s; }
+.cedshapes button:hover { background: var(--lg-knob, var(--lg-strong)); }
+.cedshapes button.on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); font-weight: 650; }
+.cedshapes .cabpict { width: 100%; height: 44px; opacity: 1; }
+.cabedit > .cedshapes { gap: 12px; }
+.cabedit > .cedshapes button { padding: 16px 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.cabedit > .cedshapes .cabpict { height: 104px; }
+.cedshapes.missing { border-radius: 16px; box-shadow: 0 0 0 2px var(--bad); }
+.cedfoot { display: flex; justify-content: flex-end; margin-top: 12px; }
+.cedmore { margin-top: 12px; border-top: 1px solid var(--line); }
+.cedmore > summary { cursor: pointer; padding: 12px 0; font-size: 14px; font-weight: 600; }
+.cedmore > summary small { margin-left: 8px; font-weight: 400; font-size: 12.5px; color: var(--quiet); }
+.cedmore[open] > summary small { display: none; }
+.cedmore .celist { margin-bottom: 14px; }
+/* the storage drawn large */
+.cabview { position: relative; box-sizing: border-box; padding: 18px 14px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow-x: auto; }
+.cabview.moving { overflow: hidden; }
+.cvframe { position: relative; width: max-content; max-width: 100%; margin: 0 auto; box-sizing: border-box; }
+.cvrow { display: flex; align-items: center; gap: 10px; position: relative; }
+.cvlab { flex: none; width: 18px; font-size: 13px; font-weight: 650; color: var(--quiet); text-align: center; }
+.cvslots { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(16px, 40px)); gap: 5px; position: relative; }
+.cabview.each .cvslots { min-width: calc(var(--n) * 24px); }
+.cvs { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: grid; place-items: center; aspect-ratio: 1; transition: transform .15s; }
+.cvs:hover { transform: scale(1.1); z-index: 2; }
+.cvs:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 50%; }
+.cvdisc, .cvback { position: absolute; inset: 0; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--quiet) 65%, transparent); background: color-mix(in srgb, var(--quiet) 12%, transparent); box-sizing: border-box; }
+.cvs.on .cvdisc, .cvback.on { border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); background: radial-gradient(circle, #2b2b2f 0 31%, rgba(0,0,0,.18) 32% 36%, transparent 37%), var(--c); box-shadow: 0 2px 5px rgba(0,0,0,.18); }
+.cvback { transform: translate(14%, -38%) scale(.96); opacity: .55; }
+.cabview.deep .cvslots { padding-top: 12px; }
+/* the boards, rods and boxes are parts of their own, so that they can grow and shrink (cabFlip) */
+.cvbg { position: absolute; box-sizing: border-box; pointer-events: none; }
+.cvs, .cvgap, .cvlab { z-index: 1; } .cvlab { position: relative; }
+.cvghost { position: absolute; pointer-events: none; margin: 0; }
+/* only the front or only the back slot is removed; both (or the only one): one grey block for all side by side */
+.cvs.off .cvdisc, .cvback.off { opacity: .45; background: none; box-shadow: none; border: 1.5px dotted var(--quiet); } .cvs.off .cvdisc { transform: scale(.45); } .cvback.off { transform: translate(14%, -38%) scale(.4); }
+.cvgap { all: unset; box-sizing: border-box; cursor: pointer; position: relative; border-radius: 9px; min-height: 26px; transition: transform .15s; border: 1.5px solid color-mix(in srgb, var(--quiet) 45%, transparent);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--quiet) 30%, transparent) 0 5px, color-mix(in srgb, var(--quiet) 16%, transparent) 5px 10px); }
+.cvgap:hover { border-color: var(--quiet); } .cvgap:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cvs.dry .cvdisc, .cvback.dry { border: 1.5px solid #4c8dff; }
+.cvs.mats .cvdisc, .cvback.mats { border: 2px solid var(--accent); }
+.cvs .cvnum { font-size: 10px; font-weight: 600; color: var(--quiet); }
+.cvs small { position: relative; font-size: 9px; font-weight: 700; color: var(--ink); line-height: 1; } .cvs.on small { color: #fff; }
+.cvs .dropico { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; fill: #4c8dff; stroke: none; }
+.cvcount { margin: 10px 0 0; text-align: center; font-size: 15px; color: var(--quiet); } .cvcount b, .cedtotal b { display: inline-block; font-variant-numeric: tabular-nums; }
+.cvcount b { color: var(--ink); font-size: 17px; }
+.cedtitle { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.cedtotal { font-size: 14px; font-weight: 500; color: var(--quiet); } .cedtotal b { color: var(--ink); }
+.cehint { font-size: 12px; color: var(--quiet); line-height: 1.35; }
+.cvhint { margin: 4px 0 0; text-align: center; font-size: 12.5px; }
+/* cabinet or shelf: a frame with boards the spools stand on */
+.cabview.level .cvframe { border: 4px solid transparent; }
+.cabview.level .cvframe > .cvbg { inset: -4px; border: 4px solid color-mix(in srgb, var(--ink) 26%, transparent); border-radius: 14px; background: var(--lg-strong); }
+.cabview.level .cvrow { padding: 12px 12px 1px 8px; align-items: end; }
+.cabview.level .cvrow + .cvrow { border-top: 4px solid transparent; }
+.cabview .cvbg.cvline { top: -4px; left: 0; right: 0; height: 4px; background: color-mix(in srgb, var(--ink) 26%, transparent); }
+.cabview.level .cvlab { align-self: center; }
+/* a rod: the bar runs through the middle of the spools */
+.cabview.rod .cvrow { padding: 10px 0; }
+.cabview.rod .cvslots { padding-inline: 14px; }
+.cabview.rod .cvbg { inset: 0; }
+.cabview.rod .cvbg::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 5px; margin-top: -2.5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.cabview.rod.deep .cvbg::before { margin-top: 3px; }
+.cabview.rod .cvbg::after { content: ""; position: absolute; inset: 22% 0; border-inline: 5px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 4px; }
+/* boxes: each one with its lid */
+.cabview.box .cvrow + .cvrow { margin-top: 12px; }
+.cabview.box .cvslots { padding: 19px 14px 12px; }
+.cabview.box .cvbg { inset: 0; border-radius: 6px 6px 12px 12px; background: var(--lg-strong); border: 2px solid color-mix(in srgb, var(--ink) 26%, transparent); border-top-width: 7px; }
+.cvrow.split { margin-top: 14px; }
+.cvsplit { position: absolute; left: 0; right: 0; top: -10px; height: 2px; background: var(--accent); border-radius: 2px; }
+.cbstep { flex: none; display: flex; align-items: center; height: 32px; border-radius: 10px; background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); align-self: center; }
+.cbstep button { all: unset; cursor: pointer; width: 30px; height: 32px; display: grid; place-items: center; font-size: 17px; color: var(--ink); border-radius: 10px; }
+.cbstep button:hover:not(:disabled) { background: var(--lg-track); }
+.cbstep button:disabled { opacity: .3; cursor: default; }
+.cbstep input { width: 28px; height: 32px; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: center; color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.cbstep input::-webkit-inner-spin-button, .cbstep input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cbstep input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+/* too narrow for both side by side: the picture on top over the full width, the questions below in two columns */
+@container (max-width: 680px) {
+  .cedbody { grid-template-columns: minmax(0, 1fr); }
+  .cedside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  .cedside > .cedshapes, .cedside > label:first-child, .cedside > .linkbtn { grid-column: 1 / -1; }
+}
+@container (max-width: 430px) { .cedside { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .cedgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cedtile { min-height: 150px; padding: 10px 8px 12px; } .cedtile .cabpict { height: 76px; }
+  .cabview { padding: 14px 8px; } .cvrow { gap: 6px; } .cvslots { gap: 4px; }
+  .cabedit > .cedshapes .cabpict { height: 62px; } .cabedit > .cedshapes button { font-size: 13px; padding: 12px 4px; }
+}
+.slotdlg .cemats { margin-top: 6px; }
+/* storage view: a removed slot or a shorter level leaves an empty space; a dry box carries a drop */
+.slotgap { min-height: 0; }
+.slot .dropico { position: absolute; right: 5px; bottom: 5px; width: 11px; height: 11px; fill: #4c8dff; stroke: none; opacity: .9; }
+.slot.drybox:not(.free) .dropico { fill: currentColor; opacity: .7; }
+/* slot window: front/back, how many side by side, the two ways to number behind a gap */
+.slotdlg .sideseg { margin: 4px 0 12px; } .slotdlg .celist + .celist { margin-top: 8px; }
+.slotdlg .celist { margin-bottom: 12px; } .slotdlg .slotn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; } .slotdlg .slotn + .cerow { border-top: 1px solid var(--line); } .slotdlg .slotn .cestep { flex: none; width: 128px; } .slotdlg .slotn .cestep input { flex: 1; min-width: 0; width: 0; height: 40px; padding: 0; text-align: center; font-weight: 600; border: 0; background: transparent; box-shadow: none; appearance: textfield; color: var(--ink); }
+.slotdlg .slotn .cestep button { flex: none; width: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 19px; font-weight: 400; color: var(--ink); }
+.gapask { display: grid; gap: 10px; margin: 0 0 14px; } .gapask > div { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--empty); }
+.gapask code { font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; } .gapask small { font-size: 12.5px; color: var(--quiet); }
+/* setup assistant, step "Phone": two tiles, then the parts one after the other */
+.phtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
+.phtile { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 12px; border-radius: 18px; text-align: center; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--lg-edge); transition: box-shadow .2s, transform .2s; }
+.phtile:hover { transform: translateY(-2px); } .phtile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.phtile.on { box-shadow: inset 0 0 0 2px var(--accent); } .phtile b { font-size: 15.5px; } .phtile .sub { margin: 0; font-size: 12.5px; line-height: 1.35; }
+.phtile svg { width: 120px; height: 64px; margin-bottom: 4px; fill: none; stroke: var(--quiet); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.phtile.on svg { stroke: var(--accent); } .phtile .phdev { fill: var(--card); } .phtile .phdash { stroke: var(--accent); stroke-dasharray: 1 5; }
+#wizphone .phintro { margin: 0 0 12px; font-size: 13.5px; line-height: 1.45; }
+.phsteps { list-style: none; margin: 0 0 12px; padding: 0; }
+.phsteps > li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); } .phsteps > li > div { flex: 1; min-width: 0; padding-top: 2px; }
+.phsteps > li > .bhn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; font-size: 13px; color: var(--on-accent); background: var(--accent); }
+.phsteps > li.done > .bhn { background: var(--good); } .phsteps > li.later { opacity: .5; } .phsteps > li.later > .bhn { background: var(--quiet); }
+.phsteps .sub { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.45; } .phsteps .actions { margin: 0 0 8px; } .phsteps pre.cmd { margin: 0 0 8px; user-select: all; }
+.phsteps .iphnote, .phpart .iphnote { margin: 12px 0; }
+.dlg .iphnote + * { margin-top: 16px; }
+#wizphone a:not(.btn), .phonedlg .bhsteps a { color: var(--accent-ink); overflow-wrap: anywhere; }
+.phaddr button { flex: none; white-space: nowrap; }
+.phaddr input { flex: 1 1 200px; min-width: 0; box-sizing: border-box; height: 40px; font: inherit; font-size: 16px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.waitline { display: flex; align-items: center; gap: 8px; } .waitdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: waitdot 1.4s ease-in-out infinite; }
+@keyframes waitdot { 50% { opacity: .25; transform: scale(.7); } }
+

@@ -1518,7 +1518,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         oid = edit
         keep = sorted(seen)
         marks = ",".join("?" * len(keep))
-        conn.execute(f"UPDATE spools SET order_id = NULL WHERE order_id = ?" + (f" AND id NOT IN ({marks})" if keep else ""), [oid, *keep])
+        conn.execute("UPDATE spools SET order_id = NULL WHERE order_id = ?" + (f" AND id NOT IN ({marks})" if keep else ""), [oid, *keep])
     else:
         taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
         stamp = oid = "s" + datetime.now().strftime("%Y%m%d%H%M%S")
