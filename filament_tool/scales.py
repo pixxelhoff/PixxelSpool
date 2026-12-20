@@ -170,6 +170,9 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
     with _lock:
         sid = _by_tag(tray)
         _state(r["id"]).pop("empty_since", None)
+        at, on = r.get("at"), r.get("on") or {}
+        if at and sid and on.get("uid") == uid and on.get("spool") == sid and printing(at["printer"]):
+            return {"weigh": "printing"}        # read again while it prints: the pull of the printer is no weight, and the print is counted off at its end
         wireless_reader.keep(r, on={"uid": uid, "tray": tray, "spool": sid, "g": int(round(grams))})
         out = _hang(r, sid, grams) if sid else {"weigh": "no spool"}      # a new one: as soon as it is stored (heard)
     wireless_reader.changed()

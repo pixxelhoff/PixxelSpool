@@ -73,6 +73,12 @@ globals:
   - id: spool_on_at
     type: uint32_t
     initial_value: "0"
+  - id: cell_lost_at     # millis() of the second the load cell stopped answering (0: it answers)
+    type: uint32_t
+    initial_value: "0"
+  - id: light_s          # seconds below 60 g, in a row while a spool hangs on it, all of them since it was taken off
+    type: int
+    initial_value: "0"
   - id: sent_for         # the scan (scan_at) whose weight PixxelSpool already has
     type: uint32_t
     initial_value: "0"
@@ -134,7 +140,9 @@ sensor:
     update_interval: 200ms
     internal: true
     on_raw_value:
-      - lambda: id(raw_at) = millis() | 1;
+      # never 0 (= none) and never ahead of the clock: "millis() | 1" was 1 ms ahead half of the time, and compared within
+      # that millisecond a fresh value looked weeks old (the weight gone for a second, the spool "taken off")
+      - lambda: id(raw_at) = std::max<uint32_t>(millis(), 1);
     filters:
       - median:
           window_size: 5
@@ -241,14 +249,28 @@ interval:
           // 3. the weight, and whether a spool hangs on it
           float g = h.empty() ? NAN : ((steady ? mean : h.back()) - id(scale_offset)) / id(scale_per_g) - id(scale_drift);
           id(scale_grams).publish_state(g);
+          // a wire that loses contact for a moment (a spool that turns while printing is enough) says nothing about the
+          // spool: what hung there still does, so its chip is no new scan and does not beep on every turn
+          if (cell_ok) {
+            if (id(cell_lost_at) != 0) ESP_LOGW("scale", "Load cell back after %u s", (unsigned) ((now - id(cell_lost_at)) / 1000));
+            id(cell_lost_at) = 0;
+          } else if (id(cell_lost_at) == 0) {
+            id(cell_lost_at) = std::max<uint32_t>(now, 1);
+            ESP_LOGW("scale", "No weight from the load cell (%s, raw %.0f)", cell, raw);
+          }
           bool ready = id(scale_ready) && cell_ok;
-          if (!ready) id(spool_on) = false;
-          else if (id(spool_on) && !isnan(g) && g < 60.0f) {          // off at once, on only with a steady weight
-            id(spool_on) = false; id(spool_off_at) = now | 1; id(tell_now) = true;
+          if (cell_ok && !isnan(g) && g < 60.0f) id(light_s)++;
+          else if (id(spool_on)) id(light_s) = 0;
+          if (!id(scale_ready)) id(spool_on) = false;
+          else if (!cell_ok) {}                                        // not known right now: it stays as it was
+          else if (id(spool_on) && id(light_s) >= 2) {                 // off within two seconds, on only with a steady weight
+            id(spool_on) = false; id(spool_off_at) = std::max<uint32_t>(now, 1); id(tell_now) = true;
           } else if (!id(spool_on) && steady && g >= 60.0f) {
-            // taken off and something else hung on it, without its tag being read yet: the old one is gone
-            if (id(spool_off_at) != 0 && (int32_t) (id(scan_at) - id(spool_off_at)) < 0 && fabsf(g - id(spool_g)) > 15) id(last_scan_body) = "";
-            id(spool_on) = true; id(spool_on_at) = now; id(tell_now) = true;
+            // taken off and something else hung on it, without its tag being read yet: the old one is gone. Light for
+            // up to 3 s it was only lifted: the pull of the printer changes the weight by more than 15 g
+            if (id(spool_off_at) != 0 && id(light_s) > 3 && (int32_t) (id(scan_at) - id(spool_off_at)) < 0 && fabsf(g - id(spool_g)) > 15)
+              id(last_scan_body) = "";
+            id(spool_on) = true; id(spool_on_at) = now; id(light_s) = 0; id(tell_now) = true;
           }
           if (id(spool_on) && steady) id(spool_g) = g;
           if (ready && !id(spool_on) && steady && fabsf(g) < 8.0f)    // empty: creeps back to zero
@@ -258,7 +280,7 @@ interval:
           if (ready && away && now - id(scan_at) > 20000) id(last_scan_body) = "";
           if (id(last_scan_body).empty()) id(scan_uid) = "";
           // not calibrated yet it works like a reader
-          id(skip_uid) = ready && !away ? id(scan_uid) : std::string("");
+          id(skip_uid) = id(scale_ready) && !away ? id(scan_uid) : std::string("");
           id(quiet_errors) = id(spool_on) && (!id(scan_uid).empty() || now - id(spool_on_at) > 90000);
 
           // 4. the hello: at once when something happened, every 10 s otherwise, all the time while it is being set up
