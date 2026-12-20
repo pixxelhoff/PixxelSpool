@@ -313,6 +313,7 @@ def trays(state: dict) -> list:
                 "color": (t.get("tray_color") or "")[:6].upper(), "cols": [c[:6].upper() for c in t.get("cols") or []],
                 "material_id": t.get("tray_info_idx") or "", "remain": _f(t.get("remain")),
                 "weight": _f(t.get("tray_weight")), "active": str(gid) in now,
+                "k": _f(t.get("k")), "cali_idx": int(_f(t.get("cali_idx"), -1)),
                 "humidity": int(_f(unit.get("humidity"), 0)) or None,
                 "humidity_pct": hum_raw, "temp": temp,
                 "dry_time": _f(unit.get("dry_time")),
@@ -325,6 +326,7 @@ def trays(state: dict) -> list:
             "color": (ext.get("tray_color") or "")[:6].upper(), "cols": [],
             "material_id": ext.get("tray_info_idx") or "", "remain": _f(ext.get("remain")),
             "weight": _f(ext.get("tray_weight")), "active": str(ext.get("id")) in now,
+            "k": _f(ext.get("k")), "cali_idx": int(_f(ext.get("cali_idx"), -1)),
             "humidity": None, "humidity_pct": None, "temp": None, "dry_time": None,
         })
     return out
@@ -398,6 +400,26 @@ def _drying(unit: dict):
 
 def _slot_name(uid: int, tid: int) -> str:
     return f"AMS HT {uid - HT_BASE + 1}" if uid >= HT_BASE else f"AMS {uid + 1} · Slot {tid + 1}"
+
+
+def tray_at(p: dict, gid: int) -> dict:
+    """The tray of a slot number (_gid; 254/255 the external holders), {} when there is none."""
+    if gid >= 254:
+        return next((x for x in _ext_trays(p) if int(_f(x.get("id"), -1)) == gid), {})
+    uid, tid = (gid, 0) if gid >= HT_BASE else (gid // 4, gid % 4)
+    return next((t for u in _units(p.get("ams") or {}) if int(_f(u.get("id"), -1)) == uid
+                 for t in u.get("tray") or [] if int(_f(t.get("id"), -1)) == tid), {})
+
+
+def nozzle_dia(p: dict) -> str:
+    """The nozzle diameter as the printer's commands write it: "0.4"."""
+    d = _f(p.get("nozzle_diameter"), 0.4) or 0.4
+    return f"{d:g}"
+
+
+def one_nozzle(p: dict) -> bool:
+    """A printer with one nozzle: the flow dynamics profiles of H2 series printers belong to a nozzle and extruder each."""
+    return len(((p.get("device") or {}).get("extruder") or {}).get("info") or []) <= 1
 
 
 def _split_slot(v: int):
@@ -484,6 +506,8 @@ def ha_trays(state: dict, model: str = "") -> list:
             "ams": ams_no, "filament_id": t.get("tray_info_idx") or "", "material_id": t.get("tray_info_idx") or "",
             "tag_uid": t.get("tag_uid") or "",
             "tray_weight": t.get("tray_weight") or 0, "label": label, "state": label,
+            # flow dynamics: the K value in use and the printer's profile for it (-1: the filament's default), kvalues.py
+            "k": _f(t.get("k")), "cali_idx": int(_f(t.get("cali_idx"), -1)),
         }
         if unit is not None:
             hum, temp = _unit_climate(unit)
@@ -703,7 +727,7 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
         modes = []
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
-            "options": print_options(p, printer), "calib": calib_steps(p, printer)}
+            "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p)}
 
 
 # --- print options and calibration, as Bambu Studio's "Print options" and "Calibration" (DevPrintOptions, Calibration.cpp)
@@ -1416,7 +1440,8 @@ class BambuThread(threading.Thread):
         self._serial = ""
         self._bits = None        # AMS presence/reading bits of the last report
         self._soon: list = []    # times at which to ask for the full state again (after a spool change)
-        self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason)
+        self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason, data)
+        self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
         # may be old (a print may have started meanwhile), so nothing is started on it
         self.fresh = False
@@ -1557,6 +1582,19 @@ class BambuThread(threading.Thread):
             if not isinstance(steps, list) or not steps or any(s not in can for s in steps):
                 raise ValueError("Invalid request")
             return cmd(command="calibration", option=sum(1 << CALIB_BITS[s] for s in set(steps)))
+        if action == "ksel":        # flow dynamics profile of a slot: one of the printer's for its filament, or -1 (default)
+            gid, idx = num("gid"), num("cali_idx")
+            if not (0 <= gid < 16 or HT_BASE <= gid <= HT_BASE + 7 or gid in (254, 255)):
+                raise ValueError("Invalid request")
+            tray = tray_at(p, gid)
+            fid = tray.get("tray_info_idx") or ""
+            if not one_nozzle(p):
+                raise ValueError("Invalid request")
+            if not fid or idx != -1 and not any(r["cali_idx"] == idx and r["filament_id"] == fid for r in self.k_table()):
+                raise ValueError("Invalid request")
+            uid, tid = (255, 0) if gid >= 254 else (gid, 0) if gid >= HT_BASE else (gid // 4, gid % 4)
+            return cmd(command="extrusion_cali_sel", tray_id=254 if gid >= 254 else gid, ams_id=uid, slot_id=tid, cali_idx=idx,
+                       filament_id=fid, nozzle_diameter=nozzle_dia(p))
         if action in ("dry", "dry_stop"):
             uid = num("ams")
             unit = next((u for u in _units(p.get("ams") or {}) if int(_f(u.get("id"), -1)) == uid), None)
@@ -1602,6 +1640,28 @@ class BambuThread(threading.Thread):
         return self.request({"print": {"command": "back_to_center"}} if _fun_bit(p, 32) else
                             {"print": {"command": "gcode_line", "param": "G28 \n"}}, MOVE_WAIT)
 
+    def k_table(self) -> list:
+        """The printer's flow dynamics profiles for its nozzle: [{cali_idx, name, filament_id, k}]. Asked again only when
+        the printer counts a change (cali_version) or another nozzle is in."""
+        with self._lock:
+            p = dict(self.raw.get("print") or {})
+        key = (p.get("cali_version"), nozzle_dia(p))
+        if self._ktab and self._ktab[0] == key and key[0] is not None:
+            return self._ktab[1]
+        r = self.request({"print": {"command": "extrusion_cali_get", "filament_id": "", "nozzle_diameter": key[1]}}, 6)
+        if not r["ok"]:
+            raise self.refusal(r)
+        if not isinstance(r.get("data"), dict):
+            raise ValueError("The printer did not send its flow dynamics profiles")
+        rows = []
+        for f in r["data"].get("filaments") or []:
+            k = _f(f.get("k_value") if isinstance(f, dict) else None, -1)
+            if isinstance(f, dict) and 0 <= k <= 10 and str(f.get("cali_idx", "")).lstrip("-").isdigit():
+                rows.append({"cali_idx": int(f["cali_idx"]), "name": str(f.get("name") or "")[:80],
+                             "filament_id": str(f.get("filament_id") or ""), "k": round(k, 4)})
+        self._ktab = (key, rows)
+        return rows
+
     @staticmethod
     def refusal(r: dict) -> Exception:
         """What to tell the user about a refused command. "ERROR STATE": a message is still open on the printer (also one
@@ -1629,7 +1689,7 @@ class BambuThread(threading.Thread):
                 r = (seq,) + r
                 if not r[1].startswith("FAIL"):
                     self.state.pop("locked", None)
-                    return {"ok": True, "reason": ""}
+                    return {"ok": True, "reason": "", **({"data": r[3]} if r[3] is not None else {})}
                 locked = "verify" in r[2].lower()
                 if locked:
                     self.state["locked"] = True
@@ -1718,11 +1778,12 @@ class BambuThread(threading.Thread):
             with self._lock:
                 merge(self.raw, data)
             # the answer to a command: in "print", or in "xcam" / "camera" for those of the camera
-            pr = next((data[k] for k in ("print", "xcam", "camera") if isinstance(data.get(k), dict) and data[k].get("result")), None) \
-                if isinstance(data, dict) else None
-            if isinstance(pr, dict) and pr.get("result") and pr.get("command") not in (None, "push_status"):
-                self._replies[str(pr.get("sequence_id", ""))] = (str(pr.get("result")).upper(), str(pr.get("reason") or json.dumps(
-                {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]))
+            # (the list of flow dynamics profiles comes without a result, its data is kept for request())
+            pr = next((data[k] for k in ("print", "xcam", "camera") if isinstance(data.get(k), dict)
+                       and (data[k].get("result") or data[k].get("command") == "extrusion_cali_get")), None) if isinstance(data, dict) else None
+            if isinstance(pr, dict) and pr.get("command") not in (None, "push_status"):
+                self._replies[str(pr.get("sequence_id", ""))] = (str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or json.dumps(
+                {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]), pr if pr.get("command") == "extrusion_cali_get" else None)
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)
                     self._replies.pop(next(iter(self._replies)), None)
             if isinstance(data, dict) and isinstance(data.get("print"), dict) and data["print"].get("ams_mapping"):
@@ -2015,6 +2076,9 @@ class MockPrinter(BambuThread):
 
     def command(self, payload: dict) -> None:
         pass
+
+    def k_table(self) -> list:
+        return self.raw.get("_mock_ktab") or []
 
     def _fetch_weights(self, jb: dict) -> None:
         self.state.update(weights=self.raw.get("_mock_weights") or {}, weights_task=jb["task"], weights_name=jb["name"])

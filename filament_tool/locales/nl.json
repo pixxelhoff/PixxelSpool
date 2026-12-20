@@ -4298,5 +4298,15 @@
  "Videos": "Video’s",
  "Part {0} of {1}": "Deel {0} van {1}",
  "{0} part": "{0} deel",
- "{0} parts": "{0} delen"
+ "{0} parts": "{0} delen",
+ "Flow dynamics": "Flowdynamiek",
+ "Default of the filament": "Standaard van het filament",
+ "This spool printed with “{0}” before: it gets it back each time it goes into the AMS.": "Deze spoel printte eerder met ‘{0}’: ze krijgt het terug telkens als ze in de AMS komt.",
+ "Profiles on the printer for this filament, nozzle {0} mm.": "Profielen in de printer voor dit filament, nozzle {0} mm.",
+ "No profiles on the printer for this filament yet. Calibrate it in Bambu Studio first.": "De printer heeft nog geen profiel voor dit filament. Kalibreer het eerst in Bambu Studio.",
+ "It can be changed when the printer is not printing.": "Je kunt het wijzigen als de printer niet print.",
+ "The spool keeps this profile.": "De spoel houdt dit profiel.",
+ "The printer uses this profile now.": "De printer gebruikt nu dit profiel.",
+ "The printer did not send its flow dynamics profiles": "De printer heeft zijn flowdynamiekprofielen niet gestuurd",
+ "Flow dynamics profiles can be chosen here for printers with one nozzle": "Flowdynamiekprofielen kun je hier kiezen voor printers met één nozzle"
 }

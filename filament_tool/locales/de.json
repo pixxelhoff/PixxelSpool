@@ -4298,5 +4298,15 @@
  "Videos": "Videos",
  "Part {0} of {1}": "Teil {0} von {1}",
  "{0} part": "{0} Teil",
- "{0} parts": "{0} Teile"
+ "{0} parts": "{0} Teile",
+ "Flow dynamics": "Flussdynamik",
+ "Default of the filament": "Standard des Filaments",
+ "This spool printed with “{0}” before: it gets it back each time it goes into the AMS.": "Diese Spule hat zuletzt mit „{0}“ gedruckt: Sie bekommt das Profil jedes Mal zurück, wenn sie ins AMS kommt.",
+ "Profiles on the printer for this filament, nozzle {0} mm.": "Profile im Drucker für dieses Filament, Düse {0} mm.",
+ "No profiles on the printer for this filament yet. Calibrate it in Bambu Studio first.": "Im Drucker gibt es noch kein Profil für dieses Filament. Kalibriere es zuerst in Bambu Studio.",
+ "It can be changed when the printer is not printing.": "Ändern lässt es sich, wenn der Drucker nicht druckt.",
+ "The spool keeps this profile.": "Die Spule behält dieses Profil.",
+ "The printer uses this profile now.": "Der Drucker nutzt jetzt dieses Profil.",
+ "The printer did not send its flow dynamics profiles": "Der Drucker hat seine Profile für die Flussdynamik nicht geschickt",
+ "Flow dynamics profiles can be chosen here for printers with one nozzle": "Profile für die Flussdynamik lassen sich hier für Drucker mit einer Düse wählen"
 }

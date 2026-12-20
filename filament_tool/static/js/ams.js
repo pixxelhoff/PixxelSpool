@@ -224,16 +224,35 @@ async function amsSlotMenu(b) {
   // with a Filament Track Switch the printer asks which nozzle to feed
   const load = !ams || t.loaded ? [] : pr?.switch ? [["Nozzle L", 1], ["Nozzle R", 0]].map(([n, x]) => ({ label: L("Load into {0}", tr(n)), value: `load:${x}` }))
     : [{ label: L("Load"), value: "load" }];
+  // flow dynamics: with one nozzle, for a slot whose filament the printer knows
+  const kv = pr?.ctl?.kvals && t.filament_id && t.k != null && { label: L("Flow dynamics"), sub: `K ${(+t.k).toFixed(3)}`, value: "kvals" };
   const choices = [...load, ams && t.loaded && { label: L("Unload"), value: "unload" },
-    ams && { label: L("Read again"), value: "reread" }, t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }].filter(Boolean);
+    ams && { label: L("Read again"), value: "reread" }, t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }, kv].filter(Boolean);
   const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || traySlot(t.name, t.printer), { title: traySlot(t.name, t.printer), cls: "stack", choices });
   if (!v) return;
+  if (v === "kvals") return kvalDialog(t, busy);
   try {
     if (v === "reread") await api("api/printer/reread", { method: "POST", body: { printer: t.printer, entity: t.entity } });
     const [act, ext] = v.split(":");     // "load:1": into nozzle 1
     if (act !== "reread") await ctl(t.printer, act, { entity: t.entity, ...(ext != null ? { extruder: +ext } : {}) });
     toast(L({ reread: "The AMS reads the slot again.", load: "The printer loads the filament.", unload: "The printer unloads the filament.", slot_info: "Sent to the printer." }[act]));
   } catch (err) { toast(tr(err.message)); await loadPrinter(); }   // refused for good: the buttons go away
+}
+// flow dynamics of a slot: the printer's profiles for its filament (as Bambu Studio's calibration tab lists them); the
+// spool keeps the one chosen and gets it back when it comes into a slot again (kvalues.py)
+async function kvalDialog(t, busy) {
+  let d; try { d = await api(`api/printer/kvalues?printer=${encodeURIComponent(t.printer)}&entity=${encodeURIComponent(t.entity)}`); }
+  catch (err) { return toast(tr(err.message)); }
+  const k3 = (k) => `K ${(+k).toFixed(3)}`;
+  const choices = [{ label: L("Default of the filament"), sub: d.cali_idx === -1 && d.k != null ? k3(d.k) : "", value: "-1", on: d.cali_idx === -1 },
+    ...d.profiles.map((r) => ({ label: r.name || k3(r.k), sub: k3(r.k), value: String(r.cali_idx), on: r.cali_idx === d.cali_idx }))];
+  const mem = d.remembered && t.spool ? ` ${L("This spool printed with “{0}” before: it gets it back each time it goes into the AMS.", d.remembered.name)}` : "";
+  const text = (d.profiles.length ? L("Profiles on the printer for this filament, nozzle {0} mm.", d.nozzle) : L("No profiles on the printer for this filament yet. Calibrate it in Bambu Studio first."))
+    + (busy ? ` ${L("It can be changed when the printer is not printing.")}` : "") + mem;
+  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy });
+  if (busy || v == null || +v === d.cali_idx) return;
+  try { await ctl(t.printer, "ksel", { entity: t.entity, cali_idx: +v }); toast(t.spool ? L("The spool keeps this profile.") : L("The printer uses this profile now.")); }
+  catch (err) { toast(tr(err.message)); }
 }
 // drying in an AMS 2 Pro or AMS HT: start with the values for the loaded material (Bambu Lab's), or stop
 async function dryDialog(key) {

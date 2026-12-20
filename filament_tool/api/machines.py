@@ -13,7 +13,7 @@ from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (amsmatch, bambu, db, habuttons, hms, jobnames, live, logic, notices, printqueue, push, scales, settings,
+from .. import (amsmatch, bambu, db, habuttons, hms, jobnames, kvalues, live, logic, notices, printqueue, push, scales, settings,
                 spareparts, stats, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -102,6 +102,7 @@ def _bambu_changed(pid: str, res: dict) -> None:
                 t.start()
             _push_new_spools(pid)
             _auto_assign(pid)
+            kvalues.look(pid, printers.get(pid))
         except Exception as e:
             logging.getLogger("bambu").warning("Stock sync (%s): %s", pid, e)
     global _arc_now

@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
-from .. import bambu, camera, db, live, logic, printqueue, push, settings
+from .. import bambu, camera, db, kvalues, live, logic, printqueue, push, settings
 from ..live import broadcast, printer_id, printers
 from ..web import Body, Router
 from . import ams, signin
@@ -274,7 +274,7 @@ def printer_ctl(payload: dict = Body()):
     t = ctl_printer(payload, printing=act in CTL_PRINTING)
     a = dict(payload)
     try:
-        if act in ("load", "unload", "slot_info"):
+        if act in ("load", "unload", "slot_info", "ksel"):
             ent = str(payload.get("entity") or "")
             if not re.fullmatch(r"bambu:\d{1,3}", ent):      # DRU-7: no "bambu:-5" or "bambu:x"
                 raise ValueError("Invalid request")
@@ -286,11 +286,50 @@ def printer_ctl(payload: dict = Body()):
             if not s:
                 raise ValueError("No spool is assigned to this slot")
             a.update(s)
+        if act == "ksel":
+            return _ksel(t, a)
         return _ctl_answer(t.control(act, a))     # "dry": the softening point comes from the preset (COD-4)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     except (TypeError, KeyError):
         raise logic.InventoryError("Invalid request")
+
+
+def _ksel(t, a: dict) -> dict:
+    """Another flow dynamics profile for a slot; the spool in it keeps it (kvalues.py)."""
+    if not kvalues.can(t):
+        raise logic.InventoryError("Flow dynamics profiles can be chosen here for printers with one nozzle")
+    out = _ctl_answer(t.control("ksel", a))
+    tray = next((x for x in ams.view() if x.get("entity") == f"bambu:{a['gid']}" and x["printer"] == t.pid), None)
+    sp = (tray or {}).get("spool")
+    if sp:
+        k = kvalues.slot(t, a["gid"])
+        with db.session() as conn:
+            kvalues.remember(conn, sp["id"], next((r for r in k["profiles"] if r["cali_idx"] == int(a["cali_idx"])), None), k["nozzle"])
+    return out
+
+
+@router.get("/api/printer/kvalues")
+def printer_kvalues(printer: str = "", entity: str = ""):
+    """The flow dynamics of a slot: the K value in use and the printer's profiles for its filament, and the one its spool
+    printed with before (by name)."""
+    t = ctl_printer({"printer": printer}, printing=True)
+    if not re.fullmatch(r"bambu:\d{1,3}", entity):
+        raise logic.InventoryError("Invalid request")
+    if not kvalues.can(t):
+        raise logic.InventoryError("Flow dynamics profiles can be chosen here for printers with one nozzle")
+    gid = int(entity.split(":")[1])
+    try:
+        out = kvalues.slot(t, gid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    tray = next((x for x in ams.view() if x.get("entity") == entity and x["printer"] == t.pid), None)
+    sp = (tray or {}).get("spool")
+    if sp:
+        with db.session() as conn:
+            r = conn.execute("SELECT k_profile FROM spools WHERE id = ?", (sp["id"],)).fetchone()
+        out["remembered"] = kvalues.remembered(r and r["k_profile"])
+    return out
 
 
 def _ctl_answer(r: dict) -> dict:
