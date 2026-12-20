@@ -80,9 +80,10 @@ Film.carton = (root, sp) => node(root, `<div class="pf-carton"><i></i><div>${Fil
 Film.sticker = (root) => node(root, `<div class="pf-nfc"><svg viewBox="0 0 60 60"><path d="M30 8a22 22 0 1 0 22 22M30 16a14 14 0 1 0 14 14"/></svg></div>`);
 // an AMS from the front: four spools side by side behind the cover. What stands in it is put on the stage between back() and glass().
 Film.ams = (root) => {
-  const back = node(root, `<div class="pf-ams back"></div>`); let glass;
+  const back = node(root, `<div class="pf-ams back"><span class="lid"></span></div>`); let glass;
   const bay = (p, k) => ({ x: p.x + (-69 + k * 46) * (p.s || 1), y: p.y - 13 * (p.s || 1), s: 102 / 116 * (p.s || 1) });
-  return { bay, close() { glass = node(root, `<div class="pf-ams glass"><span></span><p>${"<i></i>".repeat(4)}</p></div>`); }, set(p, on = -1) { back.set(p); glass.set(p); [...glass.e.querySelectorAll("i")].forEach((i, k) => i.classList.toggle("on", k === on)); } };
+  return { bay, close() { glass = node(root, `<div class="pf-ams glass"><span class="lid"></span><p>${"<i></i>".repeat(4)}</p></div>`); }, set(p, on = -1, open = 0) { back.set(p); glass.set(p); // open: 0 … 1; the lid hangs at the back, so once it is past the upright it stands behind the spools
+    [glass, back].forEach((n, k) => { n.css(".lid", "transform", `perspective(700px) rotateX(${(open * 152).toFixed(1)}deg)`); n.css(".lid", "visibility", (open * 152 < 90) === !k ? "visible" : "hidden"); }); [...glass.e.querySelectorAll("i")].forEach((i, k) => i.classList.toggle("on", k === on)); } };
 };
 // a printer from the front; done (0…1) is how much of the vase stands
 Film.printer = (root, hex) => {

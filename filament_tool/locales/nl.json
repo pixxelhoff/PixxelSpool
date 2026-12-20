@@ -4217,7 +4217,7 @@
  "Then <b>how many spools fit side by side</b> on one level: 6.": "Dan, <b>hoeveel spoelen naast elkaar</b> er op één niveau passen: 6.",
  "When a spool goes into the AMS, PixxelSpool checks it out automatically: <b>its slot stays reserved for it.</b>": "Als een spoel in de AMS gaat, boekt PixxelSpool hem automatisch uit: <b>zijn plek blijft voor hem gereserveerd.</b>",
  "An open spool takes up moisture: PixxelSpool suggests drying, for example after <b>4 weeks</b>.": "Een open spoel trekt vocht aan: PixxelSpool stelt drogen voor, bijvoorbeeld na <b>4 weken</b>.",
- "Before a print, PixxelSpool checks <b>whether the filament is enough.</b>": "Voor het printen controleert PixxelSpool <b>of er genoeg filament is.</b>",
+ "Before the print, PixxelSpool checks whether the filament is enough. <b>It was weighed, so it is clear: it will do.</b>": "Voor het printen controleert PixxelSpool of er genoeg filament is. <b>De spoel is gewogen, dus het is zeker: het is genoeg.</b>",
  "Dry it now": "Nu drogen",
  "Enough filament": "Genoeg filament",
  "Filament used": "Verbruik",

@@ -4217,7 +4217,7 @@
  "Then <b>how many spools fit side by side</b> on one level: 6.": "Dann, <b>wie viele Rollen nebeneinander</b> auf eine Ebene passen: 6.",
  "When a spool goes into the AMS, PixxelSpool checks it out automatically: <b>its slot stays reserved for it.</b>": "Kommt eine Rolle ins AMS, bucht PixxelSpool sie automatisch aus: <b>Ihr Platz bleibt für sie reserviert.</b>",
  "An open spool takes up moisture: PixxelSpool suggests drying, for example after <b>4 weeks</b>.": "Eine offene Rolle zieht Feuchte: PixxelSpool schlägt Trocknen vor, zum Beispiel nach <b>4 Wochen</b>.",
- "Before a print, PixxelSpool checks <b>whether the filament is enough.</b>": "Vor dem Druck prüft PixxelSpool, <b>ob das Filament reicht.</b>",
+ "Before the print, PixxelSpool checks whether the filament is enough. <b>It was weighed, so it is clear: it will do.</b>": "Vor dem Druck prüft PixxelSpool, ob das Filament reicht. <b>Weil die Rolle gewogen ist, steht fest: Es reicht noch.</b>",
  "Dry it now": "Jetzt trocknen",
  "Enough filament": "Filament reicht",
  "Filament used": "Verbrauch",

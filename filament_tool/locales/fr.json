@@ -4217,7 +4217,7 @@
  "Then <b>how many spools fit side by side</b> on one level: 6.": "Ensuite, <b>combien de bobines côte à côte</b> tiennent sur un niveau : 6.",
  "When a spool goes into the AMS, PixxelSpool checks it out automatically: <b>its slot stays reserved for it.</b>": "Quand une bobine entre dans l'AMS, PixxelSpool la déstocke automatiquement : <b>son emplacement reste réservé pour elle.</b>",
  "An open spool takes up moisture: PixxelSpool suggests drying, for example after <b>4 weeks</b>.": "Une bobine ouverte prend l'humidité : PixxelSpool propose de la sécher, par exemple après <b>4 semaines</b>.",
- "Before a print, PixxelSpool checks <b>whether the filament is enough.</b>": "Avant l'impression, PixxelSpool vérifie <b>s'il y a assez de filament.</b>",
+ "Before the print, PixxelSpool checks whether the filament is enough. <b>It was weighed, so it is clear: it will do.</b>": "Avant l'impression, PixxelSpool vérifie s'il y a assez de filament. <b>La bobine a été pesée, c'est donc sûr : il en reste assez.</b>",
  "Dry it now": "À sécher",
  "Enough filament": "Assez de filament",
  "Filament used": "Consommation",
