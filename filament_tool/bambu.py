@@ -759,6 +759,9 @@ def print_options(p: dict, printer: str) -> list:
         add("plate", "plate", xc.get("buildplate_marker_detector"))
     if xcfg is not None and _fun_bit(p, 2, "fun2"):
         add("plate_align", "plate", _bits(xcfg, 20))
+    rec = (p.get("ipcam") or {}).get("ipcam_record") if isinstance(p.get("ipcam"), dict) else None
+    if rec in ("enable", "disable"):      # print recording (X1, H2 series): the camera records every print to the SD card
+        add("recording", "general", rec == "enable")
     if p.get("support_auto_recovery_step_loss"):
         add("auto_recovery", "general", _bits(cfg, 16, hexstr=True) if cfg else hf >> 4 & 1)
     for key, fun, sup, val, cbit in (("sound", 8, 18, 17, 22), ("tangle", 9, 19, 20, 23), ("blob", 13, 25, 24, 24)):
@@ -1544,6 +1547,8 @@ class BambuThread(threading.Thread):
                 lv = {"halt_print_sensitivity": a.get("level", opt["level"])} if "levels" in opt else {}
                 return self.request({"xcam": {"command": "xcam_control_set", "module_name": XCAM_MODULES[opt["key"]], "control": on,
                                               "enable": on, "print_halt": True, **lv}})
+            if opt["key"] == "recording":
+                return self.request({"camera": {"command": "ipcam_record_set", "control": "enable" if on else "disable"}})
             if opt["key"] == "auto_recovery":
                 return cmd(command="print_option", option=int(on), auto_recovery=on)
             return cmd(command="print_option", **{PRINT_OPTIONS[opt["key"]]: on})

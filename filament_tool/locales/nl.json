@@ -4291,5 +4291,12 @@
  "Choose at least one step.": "Kies minstens één stap.",
  "Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.": "Haal eerst alles van de printplaat. De printer beweegt, warmt op en maakt lawaai; dat duurt een paar minuten tot een half uur.",
  "For the high-temperature bed leveling, unload the filament first.": "Ontlaad voor het heet nivelleren eerst het filament.",
- "The printer calibrates.": "De printer kalibreert."
+ "The printer calibrates.": "De printer kalibreert.",
+ "Print recording": "Printopname",
+ "The camera records every print to the SD card": "De camera neemt elke print op de SD-kaart op",
+ "Recording": "Opname",
+ "Videos": "Video’s",
+ "Part {0} of {1}": "Deel {0} van {1}",
+ "{0} part": "{0} deel",
+ "{0} parts": "{0} delen"
 }

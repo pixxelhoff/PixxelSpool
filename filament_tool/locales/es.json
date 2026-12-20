@@ -4291,5 +4291,12 @@
  "Choose at least one step.": "Elige al menos un paso.",
  "Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.": "Primero retira todo de la placa. La impresora se mueve, se calienta y hace ruido; tarda de unos minutos a media hora.",
  "For the high-temperature bed leveling, unload the filament first.": "Para la nivelación en caliente, descarga antes el filamento.",
- "The printer calibrates.": "La impresora se está calibrando."
+ "The printer calibrates.": "La impresora se está calibrando.",
+ "Print recording": "Grabación de la impresión",
+ "The camera records every print to the SD card": "La cámara graba cada impresión en la tarjeta SD",
+ "Recording": "Grabación",
+ "Videos": "Vídeos",
+ "Part {0} of {1}": "Parte {0} de {1}",
+ "{0} part": "{0} parte",
+ "{0} parts": "{0} partes"
 }

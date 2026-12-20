@@ -42,10 +42,13 @@ def timelapse_list(fresh: int = 1):
         pid, name = p["printer"], bambu.name_of(p["printer"])
         with db.session() as conn:
             prints = {r["id"]: r for r in _lapse_prints(conn, pid)} if p["videos"] else {}
-        z = timelapse.zone(p["videos"], list(prints.values()))
+        laps = [v for v in p["videos"] if v["kind"] == "timelapse"]
+        recs = [v for v in p["videos"] if v["kind"] == "recording"]
+        z = timelapse.zone(laps or recs, list(prints.values()))
         for v in p["videos"]:
             v["ts"] = v["ts"] and timelapse.local(v["ts"], z)
-        of = timelapse.match(p["videos"], list(prints.values()))
+        # a timelapse per print, a recording in parts of ten minutes: each part to the print it lies in
+        of = {**timelapse.match(laps, list(prints.values())), **timelapse.match(recs, list(prints.values()), many=True)}
         out["printers"].append({"id": pid, "name": name, "error": p["error"], "count": len(p["videos"]), "at": p["at"]})
         for v in p["videos"]:
             r = prints.get(of.get(v["id"]))

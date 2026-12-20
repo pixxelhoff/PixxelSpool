@@ -334,6 +334,7 @@ const PRINT_OPT = {
   displacement: ["Print loosening", "The part shifts or falls over"], first_layer: ["First layer inspection", "Checks the first layer with the lidar"],
   plate: ["Build plate detection", "Right type and position of the plate"], plate_align: ["Build plate alignment", "Pauses when the plate sits askew"],
   auto_recovery: ["Recovery from step loss", "The printer finds its position again"], sound: ["Notification sounds", "The printer beeps for messages"],
+  recording: ["Print recording", "The camera records every print to the SD card"],
   tangle: ["Filament tangle detection", "Pauses when the filament is tangled"], blob: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"],
 };
 const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity" };

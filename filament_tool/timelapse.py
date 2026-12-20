@@ -1,5 +1,6 @@
 """Timelapse videos of the printers: what lies in the folder /timelapse of their SD card or USB stick, fetched over FTPS
-when somebody wants to watch one. On the printer only remove() deletes something: the one video somebody asked for.
+when somebody wants to watch one. Also the print recordings of X1 and H2 series (folder /ipcam, about ten minutes each,
+when "Print recording" is on), to look up what went wrong. On the printer only remove() deletes something: the one video somebody asked for.
 
 X1 and H2 series write MP4 (H.264), which every browser plays. A1 and P1 series write AVI (single JPEG pictures), which
 none does: those are turned into MP4 once. Fetched videos stay in DATA_DIR/timelapse (at most LIMIT, the ones not
@@ -29,6 +30,7 @@ log = logging.getLogger(__name__)
 
 DIR = db.DATA_DIR / "timelapse"
 FOLDER = "/timelapse"
+RECORDINGS = "/ipcam"        # print recordings (X1, H2 series): a video's "dir" says which folder it is in
 LIMIT = 1024 ** 3            # all fetched videos together
 MAX_SIZE = 600 * 1024 ** 2   # one video
 MAX_VIDEOS = 1000            # per printer
@@ -97,16 +99,23 @@ def _name_ok(n: str) -> bool:
     return 0 < len(n) <= 160 and not n.startswith(".") and not re.search(r"[/\\\x00-\x1f\x7f]", n)
 
 
+def _dir(v: dict) -> str:
+    return RECORDINGS if v.get("dir") == RECORDINGS else FOLDER
+
+
 def _read(cfg: dict) -> list:
-    """The videos on a printer, newest first."""
+    """The videos on a printer, newest first: timelapses and print recordings."""
     f = bambu._ftp(cfg)
+    out = []
     try:
-        files = _entries(f, FOLDER)
-        pics = {n.rsplit(".", 1)[0]: n for n in _entries(f, FOLDER + "/thumbnail") if n.lower().endswith((".jpg", ".jpeg", ".png")) and _name_ok(n)}
+        for d in (FOLDER, RECORDINGS):
+            files = _entries(f, d)
+            pics = {n.rsplit(".", 1)[0]: n for n in (_entries(f, d + "/thumbnail") if files else {})
+                    if n.lower().endswith((".jpg", ".jpeg", ".png")) and _name_ok(n)}
+            out += [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0]), **({"dir": d} if d != FOLDER else {})}
+                    for n, s in files.items() if n.lower().endswith(KINDS) and _name_ok(n) and s > 0]
     finally:
         _bye(f)
-    out = [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0])}
-           for n, s in files.items() if n.lower().endswith(KINDS) and _name_ok(n) and s > 0]
     out.sort(key=lambda v: (v["ts"] or "", v["name"]), reverse=True)
     return out[:MAX_VIDEOS]
 
@@ -145,7 +154,7 @@ def _pid_ok(pid: str) -> bool:
 
 def vid(pid: str, v: dict) -> str:
     """Id of a video, also its file name here: another recording under the same name is another one."""
-    return hashlib.sha1(f"{pid}|{v['name']}|{v['size']}".encode()).hexdigest()[:20]
+    return hashlib.sha1(f"{pid}|{v['name']}|{v['size']}{'|' + RECORDINGS if v.get('dir') == RECORDINGS else ''}".encode()).hexdigest()[:20]
 
 
 def _known(pid: str) -> dict:
@@ -155,7 +164,7 @@ def _known(pid: str) -> dict:
             return _lists[pid]
     try:
         d = json.loads((DIR / f"{pid}.json").read_text(encoding="utf-8"))
-        vs = [{k: v.get(k) for k in ("name", "size", "ts", "pic", "gone")} for v in d["videos"] if _name_ok(v["name"]) and int(v["size"])]
+        vs = [{k: v.get(k) for k in ("name", "size", "ts", "pic", "gone", "dir")} for v in d["videos"] if _name_ok(v["name"]) and int(v["size"])]
         got = {"at": float(d["at"]), "videos": vs, "error": None}
     except (OSError, ValueError, KeyError, TypeError):
         got = {"at": 0.0, "videos": [], "error": None}
@@ -224,6 +233,7 @@ def listing(printers: dict, fresh: bool = True) -> list:
             here = (DIR / f"{i}.mp4").exists()
             if here or not v.get("gone"):
                 vs.append({"id": i, "name": v["name"], "size": v["size"], "ts": v["ts"], "here": here, "gone": bool(v.get("gone")),
+                           "kind": "recording" if v.get("dir") == RECORDINGS else "timelapse",
                            "pic": (DIR / f"{i}.jpg").exists()})
         out.append({"printer": pid, "error": k["error"] if cfg else "off", "at": k["at"], "videos": vs})
     return out
@@ -265,16 +275,17 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
                 log.info("Deleting a timelapse, %s: %s", bambu.name_of(pid), type(e).__name__)
                 raise LapseError("The printer did not answer. Is it switched on?")
             try:
-                there = _entries(f, FOLDER)
+                d = _dir(v)
+                there = _entries(f, d)
                 if v["name"] in there and there[v["name"]] != v["size"]:      # another recording has this name by now
                     raise LapseError("This video has changed on the printer. Open the list again.")
                 if v["name"] in there:
-                    f.delete(f"{FOLDER}/{v['name']}")
-                    if v["name"] in _entries(f, FOLDER):
+                    f.delete(f"{d}/{v['name']}")
+                    if v["name"] in _entries(f, d):
                         raise LapseError("The printer did not delete the video.")
                 if v.get("pic"):
                     try:
-                        f.delete(f"{FOLDER}/thumbnail/{v['pic']}")
+                        f.delete(f"{d}/thumbnail/{v['pic']}")
                     except ftplib.Error:
                         pass
             except LapseError:
@@ -336,7 +347,7 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
             _jobs[i].update(k)
     try:
         with _turn(pid):
-            _get(cfg, f"{FOLDER}/{v['name']}", raw, v["size"], lambda n: say(done=n))
+            _get(cfg, f"{_dir(v)}/{v['name']}", raw, v["size"], lambda n: say(done=n))
         with _lock:
             _urgent[pid] -= 1
         waits = False
@@ -378,7 +389,7 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
 
 def _pictures(pid: str, cfg: dict) -> None:
     """Fetch the printer's pictures of its videos that are not here yet, in the background."""
-    todo = [(DIR / f"{vid(pid, v)}.jpg", v["pic"]) for v in _known(pid)["videos"] if v.get("pic") and not v.get("gone")]
+    todo = [(DIR / f"{vid(pid, v)}.jpg", f"{_dir(v)}/thumbnail/{v['pic']}") for v in _known(pid)["videos"] if v.get("pic") and not v.get("gone")]
     todo = [x for x in todo if not x[0].exists()][:300]
     with _lock:
         if not todo or pid in _pics or _urgent.get(pid):
@@ -395,7 +406,7 @@ def _pictures(pid: str, cfg: dict) -> None:
                         break
                     tmp = target.with_suffix(".part")
                     try:
-                        _pull(f, f"{FOLDER}/thumbnail/{name}", tmp, 4 * 1024 ** 2)
+                        _pull(f, name, tmp, 4 * 1024 ** 2)
                         with open(tmp, "rb") as t:
                             if t.read(4).startswith((b"\xff\xd8\xff", b"\x89PNG")):
                                 tmp.replace(target)
@@ -636,11 +647,12 @@ def zone(videos: list, prints: list) -> str:
     return best[0]
 
 
-def match(videos: list, prints: list) -> dict:
+def match(videos: list, prints: list, many: bool = False) -> dict:
     """{video id: print id}: a recording starts with the print, so it belongs to the one it lies in: its start plus the
     duration is the print's end. prints: [{"id", "ts" (its end), "minutes"}] of the same printer. Nothing when in doubt;
-    of two videos for one print only the closer one."""
+    of two videos for one print only the closer one, unless many (the ten-minute parts of a print recording)."""
     best: dict = {}                     # print id -> (distance, video id)
+    out: dict = {}
     for v in videos:
         if not v["ts"]:
             continue
@@ -656,6 +668,8 @@ def match(videos: list, prints: list) -> dict:
         if hits:
             hits.sort()                 # the first print that ended after the recording began
             d, pid = hits[0]
-            if pid not in best or d < best[pid][0]:
+            if many:
+                out[v["id"]] = pid
+            elif pid not in best or d < best[pid][0]:
                 best[pid] = (d, v["id"])
-    return {v: p for p, (_, v) in best.items()}
+    return out if many else {v: p for p, (_, v) in best.items()}

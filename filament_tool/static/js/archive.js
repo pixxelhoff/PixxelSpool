@@ -173,7 +173,7 @@ function drawArchive() {
       const more = e.target.closest("[data-prnmore]"); if (more) { more.disabled = true; loadPrnLog(true); }
     };
   }
-  setHtml(box.querySelector(".prnseg"), seg(L("View"), [["log", L("History")], ["files", L("Files")], ["lapse", L("Timelapses")]], prnMode, "data-prnmode"));
+  setHtml(box.querySelector(".prnseg"), seg(L("View"), [["log", L("History")], ["files", L("Files")], ["lapse", lapData?.videos.some(lapRec) ? L("Videos") : L("Timelapses")]], prnMode, "data-prnmode"));
   setHtml(box.querySelector(".prnprn"), prns.length > 1 ? seg(L("Printer"), ["", ...prns].map((p) => [p, p || L("All printers")]), arcPrn, "data-arcprn") : "");
   const body = box.querySelector(".prnbody");
   if (log) {

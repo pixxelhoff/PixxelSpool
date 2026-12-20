@@ -8,7 +8,20 @@ async function loadLapse(fresh = 1) {
   if (n !== lapAsk) return;
   lapData = d; drawArchive();
 }
-const lapName = (v) => v.print?.name || L("Timelapse");
+const lapRec = (v) => v.kind === "recording";
+const lapName = (v) => v.print?.name || (lapRec(v) ? L("Print recording") : L("Timelapse"));
+// the cards: a timelapse each; a print recording comes in parts of ten minutes, the parts of one print are one card
+// (newest part first, as the list). Its player starts with the first part.
+function lapGroups(vs) {
+  const out = [], of = new Map();
+  for (const v of vs) {
+    if (!lapRec(v) || !v.print) { out.push([v]); continue; }
+    const k = `${v.printer}|${v.print.id}`;
+    if (!of.has(k)) { of.set(k, []); out.push(of.get(k)); }
+    of.get(k).push(v);
+  }
+  return out;
+}
 const lapPic = (v) => v.pic ? `api/timelapse/${v.id}/picture` : v.print ? `api/prints/${v.print.id}/thumb?big=1` : "";
 const lapTime = (v) => v.ts ? dateTimeShort(v.ts) : v.name;
 // Safari (and every browser on the iPhone) shows only the key frames above 2×: there 4× is a copy whose clock runs
@@ -27,14 +40,19 @@ function drawLapse() {
   if (!d) return setHtml(box, `<p class="sub lapnote">${esc(L("Asking the printers for their videos …"))}</p><div class="lapgrid" aria-hidden="true">${`<span class="lapcard ghost"><span class="lappic"></span><span class="lapbody"><i></i><i></i></span></span>`.repeat(8)}</div>`);
   const notes = d.printers.filter((p) => p.error && (!arcPrn || p.name === arcPrn)).map((p) => `<p class="sub lapnote">${esc(p.error !== "off" ? `${p.name}: ${tr(p.error)}` : p.count ? L("{0} is not connected: you see the videos known so far.", p.name) : L("{0} is not connected.", p.name))}</p>`).join("");
   if (!vs.length) return setHtml(box, notes + `<p class="sub">${esc(d.videos.length ? L("Nothing found.") : d.printers.length ? L("No timelapses on your printers yet. Switch on “Timelapse” when you start a print.") : L("Timelapses need the direct printer connection (Options › Devices and connections)."))}</p>`);
-  const many = d.printers.length > 1, months = new Map();
-  for (const v of vs) { const k = v.ts ? toDate(v.ts).toLocaleDateString(LOCALE, { month: "long", year: "numeric" }) : L("Without a date"); months.set(k, [...(months.get(k) || []), v]); }
-  const card = (v) => `<button type="button" class="lapcard" data-lap="${v.id}" aria-label="${esc(`${lapName(v)}, ${lapTime(v)}`)}">
-    <span class="lappic${lapPic(v) ? "" : " none"}${v.pic ? "" : " plate"}">${lapPic(v) ? `<img src="${lapPic(v)}" loading="lazy" alt="">` : ""}<span class="lapplay">${PLAY_SVG}</span></span>
-    <span class="lapbody"><b class="prnname">${esc(lapName(v))}</b><span class="sub">${[v.ts ? `<span>${esc(dateTimeShort(v.ts))}</span>` : "", many ? esc(v.printer) : "", v.print?.state === "failed" ? `<span class="badc">${esc(L("not successful"))}</span>` : `<span class="lapsize">${esc(fmtSize(v.size))}</span>`].filter(Boolean).join(" · ")}</span></span></button>`;
+  const many = d.printers.length > 1, months = new Map(), gs = lapGroups(vs);
+  for (const g of gs) { const v = g.at(-1), k = v.ts ? toDate(v.ts).toLocaleDateString(LOCALE, { month: "long", year: "numeric" }) : L("Without a date"); months.set(k, [...(months.get(k) || []), g]); }
+  const card = (g) => { const v = g.at(-1), rec = lapRec(v), size = g.reduce((a, x) => a + x.size, 0);
+    return `<button type="button" class="lapcard" data-lap="${v.id}" aria-label="${esc(`${lapName(v)}, ${lapTime(v)}`)}">
+    <span class="lappic${lapPic(v) ? "" : " none"}${v.pic ? "" : " plate"}">${lapPic(v) ? `<img src="${lapPic(v)}" loading="lazy" alt="">` : ""}<span class="lapplay">${PLAY_SVG}</span>${rec ? `<span class="lapkind">${esc(L("Recording"))}</span>` : ""}</span>
+    <span class="lapbody"><b class="prnname">${esc(lapName(v))}</b><span class="sub">${[v.ts ? `<span>${esc(dateTimeShort(v.ts))}</span>` : "", many ? esc(v.printer) : "", v.print?.state === "failed" ? `<span class="badc">${esc(L("not successful"))}</span>` : "", rec && g.length > 1 ? `<span class="lapsize">${esc(Lp(g.length, "{0} part", "{0} parts"))}</span>` : v.print?.state === "failed" ? "" : `<span class="lapsize">${esc(fmtSize(size))}</span>`].filter(Boolean).join(" · ")}</span></span></button>`; };
   setHtml(box, notes + [...months].map(([k, x]) => `<h4 class="prnday"><span>${esc(k)}</span><span class="sub">${esc(Lp(x.length, "{0} video", "{0} videos"))}</span></h4><div class="lapgrid">${x.map(card).join("")}</div>`).join(""));
   box.querySelectorAll(".lappic img").forEach((i) => (i.onerror = () => { i.closest(".lappic").classList.add("none"); i.remove(); }));
-  box.querySelectorAll("[data-lap]").forEach((b) => (b.onclick = () => openLapse(lapShown().find((v) => v.id === b.dataset.lap), lapShown())));
+  // a timelapse: the arrows go through the timelapses shown; a print recording: through its parts
+  box.querySelectorAll("[data-lap]").forEach((b) => (b.onclick = () => {
+    const g = gs.find((x) => x.some((v) => v.id === b.dataset.lap)), v = g.find((v) => v.id === b.dataset.lap);
+    openLapse(v, lapRec(v) ? g : gs.filter((x) => !lapRec(x[0])).map((x) => x[0]));
+  }));
 }
 // the player: the video is fetched from the printer first (with how far it is), then it starts by itself.
 // list: the videos to go through with the arrows
@@ -185,7 +203,8 @@ async function showLapse(st, v) {
   w.querySelector(".lapstage").classList.remove("ready"); w.querySelector(".lapload").classList.remove("bad"); w.querySelector('[data-lp="retry"]').hidden = true;
   for (const b of w.querySelectorAll('.lapctl [data-lp="play"], .lapctl [data-lp="full"], .lapctl input')) b.disabled = true;
   w.querySelector(".lapctl input").value = 0; w.querySelector(".lapctl input").style.setProperty("--at", "0%"); w.querySelector(".laptime").textContent = "0:00";
-  w.querySelector("h3").innerHTML = `<span class="lapttl">${esc(lapName(v))}</span><span class="sub">${esc([lapTime(v), v.printer].filter(Boolean).join(" · "))}</span>`;
+  const part = lapRec(v) && st.list.length > 1 ? L("Part {0} of {1}", st.list.length - i, st.list.length) : "";
+  w.querySelector("h3").innerHTML = `<span class="lapttl">${esc(lapName(v))}</span><span class="sub">${esc([part, lapTime(v), v.printer].filter(Boolean).join(" · "))}</span>`;
   w.querySelector(".lapdlg").setAttribute("aria-label", lapName(v));
   const im = w.querySelector(".lapposter"); im.onerror = () => { im.hidden = true; }; im.hidden = !v.pic; if (v.pic) im.src = lapPic(v);
   const ft = w.querySelector(".lapfoot"), pr = w.querySelector('[data-lp="print"]');
@@ -212,7 +231,9 @@ async function showLapse(st, v) {
 }
 // the card of a print: its timelapse, when a printer has one (a new print asks the printer, older ones are known)
 async function printLapse(ps) {
-  const id = ps.p.id, has = (d) => d.videos.find((v) => v.print?.id === id);
+  // a timelapse first; for a print that failed the print recording first (it shows what went wrong), in its parts
+  const id = ps.p.id, has = (d) => { const all = d.videos.filter((v) => v.print?.id === id), rec = all.filter(lapRec), lap = all.find((v) => !lapRec(v));
+    const v = ps.p.state === "failed" ? rec.at(-1) || lap : lap || rec.at(-1); if (v) ps.lapList = lapRec(v) ? rec : [v]; return v; };
   if (ps.lapFor !== id) { ps.lapFor = id; ps.lap = null;
     try {
       let d = await api("api/timelapse?fresh=0"), v = has(d);
@@ -224,12 +245,12 @@ async function printLapse(ps) {
   if (printSheet !== ps || ps.p.id !== id || !ps.lap || ps.el.querySelector(".lapgo, [data-lapgo]")) return;
   const shot = ps.el.querySelector(".pshot"), dl = ps.el.querySelector(".psinfo .dlist");
   if (!shot) {      // a print without a picture: a row in the list
-    dl?.insertAdjacentHTML("beforeend", detRow(L("Timelapse"), esc(L("Play")), { mark: "chev", attr: "data-lapgo" }));
-    const r = dl?.querySelector("[data-lapgo]"); if (r) r.onclick = (e) => { e.stopPropagation(); openLapse(ps.lap); };
+    dl?.insertAdjacentHTML("beforeend", detRow(lapRec(ps.lap) ? L("Print recording") : L("Timelapse"), esc(L("Play")), { mark: "chev", attr: "data-lapgo" }));
+    const r = dl?.querySelector("[data-lapgo]"); if (r) r.onclick = (e) => { e.stopPropagation(); openLapse(ps.lap, ps.lapList); };
     return;
   }
-  const b = document.createElement("button"); b.className = "lapgo"; b.innerHTML = `${PLAY_SVG}<span>${esc(L("Timelapse"))}</span>`;
-  b.onclick = (e) => { e.stopPropagation(); openLapse(ps.lap); };
+  const b = document.createElement("button"); b.className = "lapgo"; b.innerHTML = `${PLAY_SVG}<span>${esc(lapRec(ps.lap) ? L("Print recording") : L("Timelapse"))}</span>`;
+  b.onclick = (e) => { e.stopPropagation(); openLapse(ps.lap, ps.lapList); };
   shot.append(b); requestAnimationFrame(() => b.classList.add("in"));
 }
 async function emptyArchive() {
