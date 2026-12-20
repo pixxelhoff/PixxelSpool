@@ -50,7 +50,7 @@ function connectLive() {
       setReader(overview?.reader || {}); drawWreaders(); drawToday();
       if (had.size || scales().length) { if (scaleSig() !== scaleWas) { scaleWas = scaleSig(); drawAms(); drawPrinter(); } else scaleNums(); }
       const fresh = scales().find((c) => !had.has(c.id));      // just paired: set it up right away
-      if (fresh && view === "tools" && !document.querySelector(".dlgwrap")) setupScale(fresh.id);
+      if (fresh && view === "tools" && !document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupScale(fresh.id);
     }
     if (msg.type === "scan") { beep(true); await refresh(); handleScan(msg.result); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }

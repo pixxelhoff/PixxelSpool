@@ -18,7 +18,7 @@ function drawReaderTool() {
     $("#readerinfo").insertAdjacentHTML("beforeend", ` <span class="rtag ${ok ? "ok" : "warn"}">${L(ok ? "tested" : "untested")}</span>`);
   }
   if (hostKind() === "haapp") {      // USB reader on the Home Assistant server: no reader types there, nothing plugged in is no error
-    $("#srvinfo").innerHTML = esc(L("Status: {0}", r.status === "missing" ? L("not found") : st) + (what ? " · " + what : ""))
+    $("#srvinfo").innerHTML = esc((r.status === "missing" ? L("not found") : st) + (what ? " · " + what : ""))
       + (r.status === "ready" && r.detail ? ` <span class="rtag ${TESTED_READERS.test(r.detail) ? "ok" : "warn"}">${L(TESTED_READERS.test(r.detail) ? "tested" : "untested")}</span>` : "");
     drawSrvPorts();
   }
@@ -217,7 +217,7 @@ async function drawWreaders() {
     : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L(r.kind === "scale" ? "The update did not arrive: the scale still runs v{0}." : "The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
     : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", r.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
     : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install firmware”.", r.fw_latest))}</span>` : "";
-  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
+  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : `<li data-wr="${esc(r.id)}"><span class="scaleico">${icon("nfc")}</span><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : r.nfc_shaky ? ` <span class="rtag warn">${L("Loose contact")}</span>` : ""}` : r.asleep ? L("asleep") : L("disconnected")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${(r.nfc_missing || r.nfc_shaky) ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}${r.ip && wrTest(r.fw) ? ` ${esc(L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout."))} <a href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}</a>` : ""}</span>` : ""}
       ${fwLine(r)}
@@ -229,13 +229,14 @@ async function drawWreaders() {
   const listChanged = $("#wrList").dataset.h !== listHtml;
   if (listChanged) { $("#wrList").innerHTML = listHtml; $("#wrList").dataset.h = listHtml; }
   const box = $("#wrCode"), on = d.code_active && wrCodeShown;
-  box.hidden = !on; $("#wrPair").hidden = on;
+  box.hidden = !on; $("#wrActions").hidden = on;
+  $("#wrNew").textContent = d.readers.length ? L("Another device") : L("No device paired yet"); $("#wrPair").classList.toggle("primary", !d.readers.length);
   if (on && !box.querySelector(`[data-code="${wrCodeShown}"]`)) {
-    box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><div class="wrfind" role="status"></div><details class="wrhand"><summary>${L("Enter it by hand")}</summary><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown)}</b> <button type="button" class="small" data-wrcopy>${L("Copy")}</button>
+    box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><div class="wrfind" role="status"></div><div class="wrfoot"><details class="wrhand"><summary>${L("Enter it by hand")}</summary><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown)}</b> <button type="button" class="small" data-wrcopy>${L("Copy")}</button>
       <ol class="sub wrsteps"><li>${L("Open the reader's own page in the browser (the installer and your router show its address).")}</li>
         <li>${L("Enter the PixxelSpool address:")} ${d.addresses.map((a) => `<code translate="no">${esc(a)}</code>`).join(` <span class="sub">${L("or")}</span> `)}</li>
         <li>${L("Then enter this code. A rising melody means paired.")}</li></ol>
-      <p class="sub">${L("The code is valid for 10 minutes.")}</p></details><div class="actions"><button id="wrCancel">${L("Cancel")}</button></div></div>`;
+      <p class="sub">${L("The code is valid for 10 minutes.")}</p></details><button type="button" class="small" id="wrCancel">${L("Cancel")}</button></div></div>`;
     box.querySelector("[data-wrcopy]").onclick = () => copyText(wrCodeShown);
     findWreaders();
     $("#wrCancel").onclick = async () => { wrCodeShown = ""; await api("api/wreader/code", { method: "POST", body: { cancel: true } }).catch(() => {}); drawWreaders(); };
@@ -275,10 +276,9 @@ async function findWreaders() {
   box.innerHTML = `<p class="wrseek"><span class="spin" aria-hidden="true"></span>${L("Looking for devices in your network …")}</p>`;
   let list = []; try { list = (await api("api/wreader/find", { method: "POST", body: {} })).devices; } catch (e) { /* by hand, below */ }
   if (!box.isConnected) return;
-  box.innerHTML = (list.length ? `<ul class="pklist wrfound">${list.map((d) => `<li data-found="${esc(d.name)}"><span class="scaleico">${icon(d.kind === "scale" ? "pixxelscale" : "nfc")}</span><div class="grow"><b translate="no">${d.kind === "scale" ? "PixxelScale neo" : esc(L("NFC reader"))}</b>
-      <span class="sub" translate="no">${esc(d.title.split(" ").pop())} · <span class="nb">${esc(d.ip)}</span></span>${d.paired ? `<span class="sub">${esc(L("paired with another PixxelSpool"))}</span>` : ""}</div><button type="button" class="${d.paired ? "" : "primary"}">${L("Pair")}</button></li>`).join("")}</ul>`
-    : `<p><b>${L("No new device found")}</b><br><span class="sub">${L("Is it switched on and in the same Wi-Fi? A reader on a battery sleeps: press its button first.")}</span></p>`)
-    + `<button type="button" class="small wragain">${L("Search again")}</button>`;
+  box.innerHTML = `<div class="wrfhead"><b>${list.length ? L("Found in your network") : L("No new device found")}</b><button type="button" class="small wragain">${L("Search again")}</button></div>` + (list.length ? `<ul class="pklist wrfound">${list.map((d) => `<li data-found="${esc(d.name)}"><span class="scaleico">${icon(d.kind === "scale" ? "pixxelscale" : "nfc")}</span><div class="grow"><b translate="no">${d.kind === "scale" ? "PixxelScale neo" : esc(L("NFC reader"))}</b>
+      <span class="sub" translate="no">${esc(d.title.split(" ").pop())} · <span class="nb">${esc(d.ip)}</span></span>${d.paired ? `<span class="sub">${esc(L("paired with another PixxelSpool"))}</span>` : ""}</div><button type="button" class="small ${d.paired ? "" : "primary"}">${L("Pair")}</button></li>`).join("")}</ul>`
+    : `<p class="sub">${L("Is it switched on and in the same Wi-Fi? A reader on a battery sleeps: press its button first.")}</p>`);
   box.querySelector(".wragain").onclick = findWreaders;
   if (!list.length) box.parentNode.querySelector(".wrhand").open = true;
   box.querySelectorAll("[data-found] button").forEach((btn) => btn.onclick = async () => {

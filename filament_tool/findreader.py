@@ -204,6 +204,8 @@ def find(seconds: float = 2.2) -> list:
     out = []
     for d in devices:
         status = d.pop("status")
+        if d["name"].lower().startswith("pixxelclock"):       # the clock is no reader, this version cannot use it yet
+            continue
         if (status.startswith("Paired") or not status) and (d["name"] in names or d["ip"] in ips):
             continue
         # one of ours that lost its way (another address of this computer) is just paired again

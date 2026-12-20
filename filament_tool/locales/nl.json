@@ -4236,5 +4236,11 @@
  "The parcel is here? Hold the reader to the boxes, it reads <b>right through the cardboard.</b> PixxelSpool enters price and slot.": "Is het pakket er? Houd de lezer tegen de dozen: hij leest <b>dwars door het karton.</b> PixxelSpool vult prijs en plek in.",
  "The statistics show you <b>usage, costs and stock value</b> all by themselves.": "De statistiek toont je vanzelf <b>verbruik, kosten en voorraadwaarde.</b>",
  "Turquoise": "Turquoise",
- "While it prints, PixxelSpool counts along: <b>you always see how much is left.</b>": "Tijdens het printen telt PixxelSpool mee: <b>je ziet altijd hoeveel er nog op zit.</b>"
+ "While it prints, PixxelSpool counts along: <b>you always see how much is left.</b>": "Tijdens het printen telt PixxelSpool mee: <b>je ziet altijd hoeveel er nog op zit.</b>",
+ "Build it yourself": "Zelf bouwen",
+ "No device paired yet": "Nog geen apparaat gekoppeld",
+ "Another device": "Nog een apparaat",
+ "Switch it on, PixxelSpool finds it in your network.": "Zet het aan, PixxelSpool vindt het in je netwerk.",
+ "Over a USB cable, in Chrome or Edge": "Via een USB-kabel, in Chrome of Edge",
+ "Found in your network": "Gevonden in je netwerk"
 }

@@ -29,7 +29,7 @@ function drawHost() {
   if (!h.kind) return;
   $("#sysreboot").hidden = $("#syspoweroff").hidden = !h.power;
   $("#sysrestart").hidden = !h.restart; $("#systool").classList.toggle("hostoff", !h.restart && !h.power); if (!h.restart && !h.power) $("#systool").hidden = true;
-  if (h.kind === "haapp") $("#wreaders").after($("#amsreads"));      // no reader on a cable there: the wireless one comes first
+  if (h.kind === "haapp") $("#srvreader").after($("#amsreads"));      // no reader on a cable there: the wireless one comes first
   document.querySelectorAll('[data-rmode="pn532"]').forEach((b) => (b.hidden = !h.pn532));
   document.querySelectorAll(".pi-only").forEach((el) => (el.hidden = h.kind !== "pi"));
   if (h.kind === "haapp") try { const f = window.frameElement; if (f?.title) { f.setAttribute("aria-label", f.title); f.removeAttribute("title"); } } catch (e) {}      // Home Assistant's tooltip over the whole page

@@ -45,13 +45,13 @@ button.shopkpi { display: flex; flex-direction: column; align-items: stretch; ju
 @media (max-width: 700px) { .dlg.listdlg:has(> .optwin) { width: 100%; } }
 /* one device in its window: only it, unfolded */
 .dlg.listdlg > h3.wintitle ~ #bambutool .ordrow > summary { pointer-events: none; } .dlg.listdlg > h3.wintitle ~ #bambutool .ordrow > summary .chev { display: none; }
-#readertool.one > :not(.wreaders), #readertool.one .wreaders > :not(#wrList), #readertool.one .wreaders > .actions { display: none !important; }
+#readertool.one > :not(.wreaders), #readertool.one .wreaders > :not(.wrcard), #readertool.one .wrcard > :not(#wrList) { display: none !important; } #readertool.one .wrcard { background: none; box-shadow: none; }
 #wrList [data-wr][hidden] { display: none; }
 #readertool.one .wreaders { margin: 0; padding: 0; border: 0; }
 /* its "…" menu lies open below as rows (icon, name, how it is set), its name is the title of the window */
 .scaleimg, .wrlist .menu > * > .icon { display: none; }
 #readertool.one .wrlist > li { flex-wrap: wrap; gap: 14px; padding: 16px 16px 0; overflow: hidden; }
-#readertool.one .wrlist > li > .grow { gap: 6px; } #readertool.one .wrlist > li > .grow > b { display: none; }
+#readertool.one .wrlist > li > .grow { flex: 1 1 60%; gap: 6px; } #readertool.one .wrlist > li > .grow > b { display: none; }
 #readertool.one .scaleico, #readertool.one .scpl { display: none; } #readertool.one .scaleimg { display: block; flex: none; width: 70px; height: auto; align-self: center; }
 #readertool.one .wrlist .moremenu { flex: 1 1 100%; margin: 0 -16px; order: 9; } #readertool.one .wrlist .morebtn { display: none; }
 #readertool.one .wrlist .menu { display: block !important; position: static; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

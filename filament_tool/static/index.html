@@ -309,19 +309,26 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <h4 class="rsec">Wireless readers and PixxelScale</h4>
         <p class="sub wizonly nohaapp">No reader on a cable? A wireless reader is the second choice: pair it right here.</p>
         <p class="sub wizonly haapponly">Do you already have a wireless reader? Switch it on and pair it here.</p>
+        <div class="optcard wrcard">
+          <div id="wrList"></div>
+          <div id="wrCode" hidden></div>
+          <div class="wrrow" id="wrActions"><span class="scaleico ico" data-ico="plus"></span><span class="grow"><b id="wrNew"></b><small>Switch it on, PixxelSpool finds it in your network.</small></span><button id="wrPair">Pair a device</button></div>
+        </div>
+        <h4 class="rsec wrbuild">Build it yourself</h4>
         <p class="sub nohaappwiz">A wireless reader you build yourself: an ESP32 with a PN532, on a battery or on a power supply. It sends the spool’s details to PixxelSpool. <span class="nohaapp">It works at the same time as a reader on a cable.</span></p>
-        <div id="wrList"></div>
-        <div id="wrCode" hidden></div>
-        <div class="actions" id="wrActions"><button id="wrPair">Pair a device</button><button id="wrInstall">Install firmware</button></div>
+        <div class="optcard wrlinks">
         <a class="golink" id="wrWiring" href="#" target="_blank" rel="noopener"><span class="ico" data-ico="wrench"></span><span class="grow"><b>Parts and wiring</b><small>What you need and how to connect it</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></a>
         <a class="golink" id="wrScale" href="#" target="_blank" rel="noopener"><span class="ico" data-ico="pixxelscale"></span><span class="grow"><b><span>Build a PixxelScale neo</span> <i class="betatag" translate="no">Beta</i></b><small>The spool holder that reads and weighs</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></a>
+        <button type="button" class="golink" id="wrInstall"><span class="ico" data-ico="download"></span><span class="grow"><b>Install firmware</b><small>Over a USB cable, in Chrome or Edge</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></button>
+        </div>
       </div>
       <div class="srvreader" id="srvreader">
         <h4 class="rsec">USB reader on the server</h4>
         <p class="sub">Only if your server stands by your spools: the reader is plugged into it. Card readers such as the ACR122U are found by themselves, for a PN532 board choose its port.</p>
-        <p class="sub" id="srvinfo"></p>
-        <div class="optrow"><span>PN532 port</span><select id="srvport"></select></div>
-        <p class="sub" id="srvhint"></p>
+        <div class="optcard">
+          <div class="optrow"><span>Status</span><span id="srvinfo"></span></div>
+          <div class="optrow"><span>PN532 port<small class="ohint" id="srvhint"></small></span><select id="srvport"></select></div>
+        </div>
       </div>
     </div>
     <div class="tool optwin" id="hawin">

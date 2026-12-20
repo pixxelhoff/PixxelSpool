@@ -67,7 +67,6 @@ ul.shop li > select.stsel { margin: 0; }
 #readertool .wrlist li { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 #readertool .optcard + .readerhelp { margin-top: 10px; }
 #readertool .wreaders > .actions { margin-bottom: 4px; }
-.dlg a.golink { width: 100%; }
 #hatool .hahint { margin: 0; padding: 0 14px 12px; color: var(--quiet); font-size: 13px; }
 .haint code { display: inline-block; max-width: 100%; box-sizing: border-box; word-break: normal; overflow-wrap: anywhere; padding: 3px 8px; margin: 3px 0; border-radius: 8px; user-select: all; -webkit-user-select: all; }
 .haint > .sub { font-size: 13px; margin-bottom: 2px; }
