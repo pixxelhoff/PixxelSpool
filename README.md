@@ -67,7 +67,7 @@ any browser and needs no account and no cloud.
 - **Camera in view:** as a large picture with zoom, or, on a computer or tablet, as picture-in-picture
   that stays in front on every page.
 - **Enough filament?** PixxelSpool tells you before the start and names the slot of a spare spool.
-- **[PixxelScale neo](#pixxelscale-neo-beta) (beta):** the spool holder to build yourself that reads and weighs the external spool.
+- **[PixxelScale neo](#pixxelscale-neo):** the spool holder to build yourself that reads and weighs the external spool.
 - **Back to its place:** a spool you take out of the AMS finds its way home.
 - **Messages** in the app and as push messages. Switch off the single ones you do not need.
 - **Advanced control:** temperatures, fans, axes and bed, loading and unloading filament, drying in the AMS. That needs
@@ -108,7 +108,7 @@ any browser and needs no account and no cloud.
 
 ### And also
 
-A [wireless reader](#wireless-reader) and a [scale](#pixxelscale-neo-beta) to build yourself or an inexpensive [USB reader](#nfc-readers) · English, German,
+A [wireless reader](#wireless-reader) and a [scale](#pixxelscale-neo) to build yourself or an inexpensive [USB reader](#nfc-readers) · English, German,
 Spanish, French and Dutch · prices in €, $, £, CHF or with a symbol of your own · grams or ounces, °C or °F · password
 with passkeys · nightly backups · light and dark design
 
@@ -300,7 +300,7 @@ computer), then pair it with the 6-digit code from **Pair a device**. Later upda
 reader keeps dropping out, PixxelSpool shows "Loose contact", and **Wiring test** on the reader's page beeps at every
 dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
-### PixxelScale neo (beta)
+### PixxelScale neo
 
 <p align="center">
   <img src="docs/img/scale-14.webp" width="760" alt="PixxelScale neo on its table stand, with and without a spool">
@@ -314,7 +314,7 @@ still to come, more Bambu Lab printers follow bit by bit.
 
 The [build page](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) has the parts list, wiring, assembly and
 firmware. After pairing, PixxelSpool guides you through zeroing and calibrating; an unopened 1 kg pack of sugar or flour
-is enough as a weight. The scale is still a beta: parts, housing and firmware can change.
+is enough as a weight.
 
 ## Updates and backups
 

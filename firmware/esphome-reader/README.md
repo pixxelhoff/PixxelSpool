@@ -55,9 +55,7 @@ Browser install (no tools needed): open https://pixxelhoff.github.io/PixxelSpool
 uses ESP Web Tools; Wi-Fi is set over the cable (Improv). It is built from `web/` by
 `.github/workflows/reader-firmware.yml`. To try it locally: `web/build.sh --serve`, then open http://localhost:8138.
 
-## PixxelScale neo (beta)
-
-Brand new: parts, housing and firmware can still change.
+## PixxelScale neo
 
 `pixxelscale.yaml`: the DevKitC reader plus a load cell (5 kg bending beam) with an HX711, inside a printed spool holder.
 A spool on it is read as always and weighed once it hangs still. PixxelSpool assigns it to the external spool of the

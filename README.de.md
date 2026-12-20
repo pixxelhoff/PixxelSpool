@@ -66,7 +66,7 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 - **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als Picture-in-Picture,
   das auf jeder Seite vorn bleibt.
 - **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
-- **[PixxelScale neo](#pixxelscale-neo-beta) (Beta):** der Rollenhalter zum Selberbauen, der die externe Spule liest und wiegt.
+- **[PixxelScale neo](#pixxelscale-neo):** der Rollenhalter zum Selberbauen, der die externe Spule liest und wiegt.
 - **Zurück an den Platz:** Eine Rolle, die du aus dem AMS nimmst, findet wieder nach Hause.
 - **Meldungen** in der App und als Push-Nachricht. Was dich nicht stört, schaltest du einzeln aus.
 - **Erweiterte Steuerung:** Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen. Das
@@ -108,7 +108,7 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 
 ### Außerdem
 
-[Funkleser](#funkleser) und [Waage](#pixxelscale-neo-beta) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
+[Funkleser](#funkleser) und [Waage](#pixxelscale-neo) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
 Französisch und Niederländisch · Preise in €, $, £, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F ·
 Kennwort mit Passkeys · nächtliche Sicherungen · helles und dunkles Design
 
@@ -310,7 +310,7 @@ per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt�
 des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
-### PixxelScale neo (Beta)
+### PixxelScale neo
 
 <p align="center">
   <img src="docs/img/scale-14.webp" width="760" alt="PixxelScale neo auf dem Tischständer, mit und ohne Rolle">
@@ -324,7 +324,7 @@ H2-Reihe kommt noch, weitere Drucker von Bambu Lab folgen nach und nach.
 
 Auf der [Bauseite](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) findest du Teileliste, Kabelplan, Zusammenbau
 und die Firmware. Nach dem Koppeln führt dich PixxelSpool durch Tarieren und Kalibrieren; als Gewicht reicht eine
-ungeöffnete 1-kg-Packung Zucker oder Mehl. Die Waage ist noch eine Beta: Teile, Gehäuse und Firmware können sich ändern.
+ungeöffnete 1-kg-Packung Zucker oder Mehl.
 
 ## Updates und Sicherungen
 
