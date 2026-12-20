@@ -23,6 +23,9 @@ const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.in
 // a finished or failed print that is hidden (its × or after "Show finished prints") no longer colours the card
 function pcls(p) { return (p.state === "failed" && !p.job_done_old) || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" ? "ok" : ""; }
 const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
+// the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
+const PM_ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.01"/></svg>';
+const PM_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
 function pfull(p) {
   const active = PACTIVE.includes(p.state);
   const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
@@ -30,8 +33,9 @@ function pfull(p) {
   const area = (m) => m.area ? ` (${esc(areas[m.area] || m.area)})` : "";
   const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
-    : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
-      <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span><button type="button" class="small pmhide" data-pmhide="${esc(m.ecode)}">${L("Hide")}</button></span></li>`).join("")}</ul>` : "";
+    : `<li class="${esc(m.level)}"><span class="pmico">${m.level === "info" ? PM_INFO : PM_ALERT}</span>
+      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ↗</a></span></span>
+      <button type="button" class="pmhide" data-pmhide="${esc(m.ecode)}" aria-label="${esc(L("Hide"))}" title="${esc(L("Hide"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join("")}</ul>` : "";
   // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"

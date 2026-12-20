@@ -117,11 +117,16 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .upnotes pre { white-space: pre-wrap; font-size: 13px; background: var(--empty); padding: 8px 10px; border-radius: 8px; max-height: 280px; overflow-y: auto; }
-.pmsgs { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.pmsgs li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 10%, transparent); }
-.pmsgs li.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); }
-.pmsgs li.info { background: var(--empty); }
-.pmsgs .sub { display: block; margin-top: 2px; } .pmsgs .pmhide { margin-top: 8px; }
+/* messages of the printer: calm like the tiles around them, only the icon carries the color of the level */
+.pmsgs { --lv: var(--bad); list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.pmsgs li { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px 40px 12px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font-weight: 400; }
+.pmsgs li.warn { --lv: var(--warn); } .pmsgs li.info { --lv: var(--accent-ink); } .pmsgs .grow { min-width: 0; }
+.pmico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--lv) 16%, transparent); color: var(--lv); }
+.pmico svg, .pmhide svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pmsgs b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .pmsgs .sub { display: block; margin-top: 3px; font-size: 13px; }
+.pmsgs .pmfoot { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; white-space: nowrap; } .pmfoot a { color: var(--accent-ink); font-weight: 600; text-decoration: none; } .pmfoot a:hover { text-decoration: underline; }
+.pmsgs .pmhide { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; box-shadow: none; color: var(--quiet); cursor: pointer; }
+.pmsgs .pmhide:hover { background: var(--lg-knob, var(--line)); color: var(--ink); } .pmhide svg { width: 16px; height: 16px; }
 .nfcbadge { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 800 13px/1 system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #ff5c7a, #d81b78); }
 .plainlist { list-style: none; margin: 8px 0; padding: 0; max-height: 50vh; overflow-y: auto; }
 .plainlist li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); cursor: pointer; }
