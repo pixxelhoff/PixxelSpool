@@ -565,7 +565,7 @@ class ReaderThread(threading.Thread):
         self._reload = threading.Event()
 
     def reload(self) -> None:
-        self.status = None      # main.py reports "starting" meanwhile; the next status must be sent again even if it is "ready"
+        self.status = None      # live.py reports "starting" meanwhile; the next status must be sent again even if it is "ready"
         self._reload.set()
 
     def _set(self, status: str, detail: str = "") -> None:

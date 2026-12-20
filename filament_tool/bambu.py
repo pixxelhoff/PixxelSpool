@@ -82,7 +82,7 @@ def name_of(pid: str) -> str:
     return next((p["name"] for p in _read() if p["id"] == pid), pid or "")
 
 
-# #169: own picture per printer (data dir, written by main.py), None = the drawn standard printer
+# #169: own picture per printer (data dir, written by api/machines.py), None = the drawn standard printer
 IMAGE_DIR = db.DATA_DIR / "printer-images"
 
 
@@ -1714,7 +1714,7 @@ class BambuThread(threading.Thread):
                       "; ".join(f'{t["name"]} {t["type"] or "-"} {t["color"] or ""} {t["remain"]} % uuid {(t["tray_uuid"] or "")[:8]}' for t in ts))
             self._sig = sig
             # a full report has arrived: printers without an AMS report an empty unit list, the external
-            # holder is then all there is (main._direct)
+            # holder is then all there is (_direct in api/machines.py)
             self.state.update(trays=ht, job=jb, ams_known=isinstance(a.get("ams"), list))
             self.on_change({"trays": True})
 

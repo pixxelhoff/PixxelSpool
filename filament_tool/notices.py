@@ -500,8 +500,8 @@ class Watcher(threading.Thread):
     def _tried(self, pid: str, printed: bool) -> None:
         """The print started last is over: one from the queue that never began waits there again."""
         try:
-            from . import main
-            main.queue_tried(pid, printed)
+            from .api import control
+            control.queue_tried(pid, printed)
         except Exception:
             log.exception("Print queue: copy not given back")
 
@@ -575,8 +575,8 @@ class Watcher(threading.Thread):
         """The printer is free and the print queue has something for it: say what, to start it once the plate is
         cleared (never started by itself: something is still on the build plate)."""
         try:
-            from . import main
-            nxt = main.queue_next(pid)
+            from .api import queue
+            nxt = queue.queue_next(pid)
         except Exception:
             return False
         if not nxt:

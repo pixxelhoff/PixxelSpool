@@ -1,6 +1,6 @@
 // PixxelSpool web UI – a single page without a build step or framework.
 //
-// Data comes from the REST API in main.py; /api/events (server-sent events) triggers a refresh when something
+// Data comes from the REST API (filament_tool/api); /api/events (server-sent events) triggers a refresh when something
 // changes. Every view is plain HTML rendered from template strings (always escape user data with esc()).
 // User-facing texts are written in English and translated via L()/T()/tr() with the dictionaries in
 // filament_tool/locales/*.json; run tools/i18n.py after adding or changing texts.

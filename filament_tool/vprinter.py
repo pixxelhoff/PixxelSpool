@@ -646,12 +646,12 @@ class _Printer:
 
     # --- state the slicer asks for
     def status(self, full: bool = True, sn: str = "") -> dict:
-        from . import main
+        from . import bambu, live
         dev0 = self.by_sn.get(sn) or self.devs[0]
         model, base, real = dev0["model"], {}, ""
-        for pid, t in list(main._printers.items()):
-            s = (main.bambu.get(pid) or {}).get("serial") or ""
-            if main.bambu.model_name(s) == model:
+        for pid, t in list(live.printers.items()):
+            s = (bambu.get(pid) or {}).get("serial") or ""
+            if bambu.model_name(s) == model:
                 base, real = ((t.snapshot().get("print") or {}) if t else {}), s
                 break
         # everything the real printer reports (newer models describe their AMS, nozzles and extruders in many fields),

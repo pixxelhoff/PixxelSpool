@@ -25,7 +25,7 @@ LOCALES = ROOT / "locales"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
-    # main._adv_pw_error in the Home Assistant app (a choice the scan does not see)
+    # signin.adv_pw_error in the Home Assistant app (a choice the scan does not see)
     "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
     # timelapse.py: why a list or a video did not come
     "The printer did not answer. Is it switched on?", "The video could not be fetched from the printer.",
@@ -258,10 +258,10 @@ def py_keys() -> set:
     pat = re.compile(r'(?:Error|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
                      r'_set\("\w+",\s*[^"\n]*((?:f?"(?:[^"\\]|\\.)*"))')
     import ast
-    lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "main.py").read_text(encoding="utf-8"), re.S | re.M)
-    if lt:                                  # texts of the label page (static/labels.html gets them from main.py)
+    lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "api" / "pages.py").read_text(encoding="utf-8"), re.S | re.M)
+    if lt:                                  # texts of the label page (static/labels.html gets them from there)
         keys |= set(ast.literal_eval(lt.group(1)))
-    for f in ROOT.glob("*.py"):
+    for f in [*ROOT.glob("*.py"), *ROOT.glob("api/*.py")]:
         for m in pat.finditer(f.read_text(encoding="utf-8")):
             raw = next(g for g in m.groups() if g)
             k = _fstr(raw)

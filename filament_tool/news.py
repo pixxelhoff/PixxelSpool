@@ -45,7 +45,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
-FACTS = ("printer", "ha", "orders", "reader", "control")     # main._news_facts fills them in
+FACTS = ("printer", "ha", "orders", "reader", "control")     # api/system.py fills them in
 
 NEWS = [
     {"id": "xmas-2026", "version": "1.4.0-beta.1", "end": "2027-01-01", "scene": "tree",

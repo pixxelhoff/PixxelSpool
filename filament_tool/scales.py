@@ -36,7 +36,7 @@ WATCH_S = 20            # a window shows the live weight: the scale says hello e
 _lock = threading.RLock()
 _st: dict = {}          # scale id -> {"empty_since", "printed_at", "order", "watch_until", "why", "told"} (not saved)
 _last: dict = {}        # spool id -> when a scale last wrote a history entry for it
-# set by main.py
+# set by api/readers.py
 broadcast: Callable[[dict], None] = lambda msg: None
 printing: Callable[[str], bool] = lambda pid: False                 # a print runs on this printer
 on_assigned: Callable[[dict], None] = lambda tray: None             # tell the printer what hangs there

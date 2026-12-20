@@ -59,7 +59,7 @@ class BadScan(ValueError):
 
 
 def set_listener(fn: Callable[[], None]) -> None:
-    """fn() is called when the list or the state of a reader changes (main.py broadcasts it to the open pages)."""
+    """fn() is called when the list or the state of a reader changes (api/readers.py broadcasts it to the open pages)."""
     global _on_change
     _on_change = fn
 
