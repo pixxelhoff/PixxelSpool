@@ -2,7 +2,8 @@
 /* 1.4 print queue on top of the print view */
 .qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .qhead h3 { margin: 0; }
-.qhead .filebtn { margin-left: auto; }
+.qhead .mwbtn { margin-left: auto; text-decoration: none; } .qhead .mwbtn + .filebtn { margin-left: 0; }
+.mwsteps { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 8px; text-align: left; }
 .qcard > p.sub { margin: 8px 0 0; }
 .qprinters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 2px; font-size: 14px; }
 .qpr { display: inline-flex; align-items: center; gap: 6px; }
@@ -160,9 +161,10 @@
 .dlg.listdlg:has(> #vptool) { width: min(640px, calc(100vw - 48px)); }
 #vptool .vpinfo { padding: 0; }
 #vptool h4 { margin: 18px 0 8px; }
-.vpwarn { border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent);
+/* the one-time setup of the virtual printer: a calm note, no warning */
+.vpwarn { border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 4%, transparent);
   border-radius: 14px; padding: 10px 14px; margin: 6px 0 14px; }
-.vpwarn b { color: var(--warn); }
+.vpwarn b { color: var(--ink); }
 .vpwarn p { margin: 6px 0 0; font-size: 14px; }
 .vpstat { padding: 4px 14px 10px; }
 .vpos { margin-bottom: 8px; }

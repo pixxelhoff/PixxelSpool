@@ -4,6 +4,18 @@
 // model it was sliced for (or to the one chosen). Nothing starts by itself – something may still be on the build
 // plate: a free printer shows "Start", which opens the usual "Print again" dialog with "The build plate is empty".
 let queueData = null, queueDrag = null, queueLead = null;      // queueDrag: the entry being dragged; queueLead: the one just moved
+// MakerWorld only as a bookmark: no connection to it, its terms forbid automated access. The first time a window
+// explains how a model from there gets to PixxelSpool; after that the button opens MakerWorld at once.
+const MW_URL = "https://makerworld.com/";
+async function makerWorldFirst() {
+  const html = `<p>${esc(L("MakerWorld opens in a window of its own. This is how a model gets to PixxelSpool:"))}</p><ol class="mwsteps">
+    <li>${esc(L("On MakerWorld, choose “Open in Bambu Studio”."))}</li>
+    <li>${esc(L("Slice it in Bambu Studio and send it to your printer: PixxelSpool takes the print into the print archive, with filament and costs. Or send it to the virtual printer: then it goes into the print queue."))}</li>
+    <li>${esc(L("Without Bambu Studio: download the sliced file and add it here with “Add print file”."))}</li></ol>`;
+  if (!await ask(html, { block: true, html: true, title: L("Prints from MakerWorld"), ok: L("To MakerWorld") })) return;
+  setPref("mwSeen", "1");
+  window.open(MW_URL, "_blank", "noopener");
+}
 async function loadQueue() {
   try { queueData = await api("api/queue"); } catch (e) { return; }
   if (!vpData) vpData = await api("api/vprinter").catch(() => null);     // the refresh button is for files the virtual printer received
@@ -102,6 +114,7 @@ function drawQueue() {
   const foc = document.activeElement?.closest?.('#pqueue [data-qa="up"], #pqueue [data-qa="down"]'), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
+      <a class="btn small mwbtn" href="${MW_URL}" target="_blank" rel="noopener" data-mwgo>${esc(L("To MakerWorld"))}</a>
       <label class="btn small filebtn">${L("Add print file")}<input type="file" id="qfile" accept=".3mf" multiple hidden></label></div>
     ${adv ? advPwMissing() ? `<p class="sub qadv">${esc(L("Prints start from the queue only with an app password."))} <a href="#" data-pwset>${esc(L("Set password"))}</a></p>` : ""
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
@@ -125,6 +138,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     if (li && e.target.dataset.qa === "printer") qSave(api(`api/queue/${li.dataset.q}`, { method: "PATCH", body: { printer: e.target.value || null } }));
   };
   box.onclick = async (e) => {
+    if (e.target.closest("[data-mwgo]") && !pref("mwSeen")) { e.preventDefault(); return makerWorldFirst(); }
     if (e.target.closest("[data-qhide]")) {
       e.preventDefault();
       if (!await ask(L("The print queue shows up again by itself when you turn on the advanced control."), { title: L("Hide the print queue?"), ok: L("Hide") })) return;
