@@ -452,7 +452,7 @@ function showView(v) {
   if (v === "reorg") drawReorg();
   if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadOffsite(); loadPush(); loadMsgs(); loadBambuCfg(); loadArchive(); }
   if (v === "statsview") loadStatsView();
-  if (v === "print") loadQueue();
+  if (v === "print") { loadQueue(); drawModelSites(); }
   drawBatch();
   if (other) fadeView($("#" + v));
 }

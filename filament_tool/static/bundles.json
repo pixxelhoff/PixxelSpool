@@ -46,6 +46,7 @@
   "js/archive.js",
   "js/timelapse.js",
   "js/viewer3d.js",
+  "js/modelsites.js",
   "js/queue.js",
   "js/prints.js",
   "js/prices.js",

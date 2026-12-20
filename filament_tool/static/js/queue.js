@@ -4,22 +4,6 @@
 // model it was sliced for (or to the one chosen). Nothing starts by itself – something may still be on the build
 // plate: a free printer shows "Start", which opens the usual "Print again" dialog with "The build plate is empty".
 let queueData = null, queueDrag = null, queueLead = null;      // queueDrag: the entry being dragged; queueLead: the one just moved
-// Model sites only as bookmarks: no connection to them (MakerWorld's terms forbid automated access, Printables has no
-// API for others). The first time a window explains how a model from there gets to PixxelSpool; after that an entry
-// opens its site at once.
-const MODEL_SITES = [{ id: "makerworld", name: "MakerWorld", by: "Bambu Lab", url: "https://makerworld.com/" },
-  { id: "printables", name: "Printables", by: "Prusa", url: "https://www.printables.com/" }];
-const modelSites = () => `<span class="moremenu qfind"><button type="button" class="small morebtn findbtn" aria-haspopup="menu">${esc(L("Find models"))}</button><div class="menu" role="menu" hidden>${MODEL_SITES.map((m) =>
-  `<a class="btn" role="menuitem" href="${m.url}" target="_blank" rel="noopener" data-site="${m.id}">${esc(m.name)}<small>${esc(m.by)}</small></a>`).join("")}</div></span>`;
-async function modelSiteFirst(m) {
-  const html = `<p>${esc(L("{0} opens in a window of its own. This is how a model gets to PixxelSpool:", m.name))}</p><ol class="mwsteps">
-    <li>${esc(L("Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file."))}</li>
-    <li>${esc(L("Slice it in Bambu Studio and send it to your printer: PixxelSpool takes the print into the print archive, with filament and costs. Or send it to the virtual printer: then it goes into the print queue."))}</li>
-    <li>${esc(L("Without Bambu Studio: download the sliced file and add it here with “Add print file”."))}</li></ol>`;
-  if (!await ask(html, { block: true, html: true, title: L("Models from the internet"), ok: L("To {0}", m.name) })) return;
-  setPref("modelSitesSeen", "1");
-  window.open(m.url, "_blank", "noopener");
-}
 async function loadQueue() {
   try { queueData = await api("api/queue"); } catch (e) { return; }
   if (!vpData) vpData = await api("api/vprinter").catch(() => null);     // the refresh button is for files the virtual printer received
@@ -118,8 +102,7 @@ function drawQueue() {
   const foc = document.activeElement?.closest?.('#pqueue [data-qa="up"], #pqueue [data-qa="down"]'), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
-      <span class="qacts">${modelSites()}
-      <label class="btn small filebtn">${L("Add print file")}<input type="file" id="qfile" accept=".3mf" multiple hidden></label></span></div>
+      <label class="btn small filebtn">${L("Add print file")}<input type="file" id="qfile" accept=".3mf" multiple hidden></label></div>
     ${adv ? advPwMissing() ? `<p class="sub qadv">${esc(L("Prints start from the queue only with an app password."))} <a href="#" data-pwset>${esc(L("Set password"))}</a></p>` : ""
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
@@ -142,8 +125,6 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     if (li && e.target.dataset.qa === "printer") qSave(api(`api/queue/${li.dataset.q}`, { method: "PATCH", body: { printer: e.target.value || null } }));
   };
   box.onclick = async (e) => {
-    const site = e.target.closest("[data-site]");
-    if (site && !pref("modelSitesSeen")) { e.preventDefault(); return modelSiteFirst(MODEL_SITES.find((m) => m.id === site.dataset.site)); }
     if (e.target.closest("[data-qhide]")) {
       e.preventDefault();
       if (!await ask(L("The print queue shows up again by itself when you turn on the advanced control."), { title: L("Hide the print queue?"), ok: L("Hide") })) return;

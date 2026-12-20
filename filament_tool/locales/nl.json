@@ -4322,10 +4322,9 @@
  "So that Bambu Studio sees PixxelSpool as a printer, you replace one certificate file in Bambu Studio once. PixxelSpool keeps the original. After an update of Bambu Studio this step is needed again; PixxelSpool tells you when. Bambu Lab does not officially support this.": "Zodat Bambu Studio PixxelSpool als printer herkent, vervang je één keer een certificaatbestand in Bambu Studio. PixxelSpool bewaart het origineel. Na een update van Bambu Studio is deze stap opnieuw nodig; PixxelSpool laat het je dan weten. Bambu Lab ondersteunt deze manier niet officieel.",
  "It also works without any setup: slice in Bambu Studio, export the file (File › Export › Export plate sliced file) and load it in Check 3MF. From there it goes into the queue as well.": "Het kan ook zonder instellen: slice in Bambu Studio, exporteer het bestand (Bestand › Exporteren › Gesliced plaatbestand exporteren) en laad het in ‘3MF controleren’. Vandaar gaat het ook in de wachtrij.",
  "Slice it in Bambu Studio and send it to your printer: PixxelSpool takes the print into the print archive, with filament and costs. Or send it to the virtual printer: then it goes into the print queue.": "Slice het in Bambu Studio en stuur het naar je printer: PixxelSpool neemt de print op in het printarchief, met filament en kosten. Of stuur het naar de virtuele printer: dan komt het in de printwachtrij.",
- "Without Bambu Studio: download the sliced file and add it here with “Add print file”.": "Zonder Bambu Studio: download het gesliced bestand en voeg het hier toe met ‘Printbestand toevoegen’.",
  "Find models": "Modellen zoeken",
- "Models from the internet": "Modellen van internet",
  "To {0}": "Naar {0}",
- "{0} opens in a window of its own. This is how a model gets to PixxelSpool:": "{0} opent in een eigen venster. Zo komt een model in PixxelSpool:",
- "Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file.": "Open het model in Bambu Studio: op MakerWorld met ‘Openen in Bambu Studio’, op Printables eerst downloaden en dan het bestand openen."
+ "Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file.": "Open het model in Bambu Studio: op MakerWorld met ‘Openen in Bambu Studio’, op Printables eerst downloaden en dan het bestand openen.",
+ "The sites open in a window of their own. This is how a model gets to PixxelSpool:": "De sites openen in een eigen venster. Zo komt een model in PixxelSpool:",
+ "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Zonder Bambu Studio: download het gesliced bestand en zet het in de printwachtrij met ‘Printbestand toevoegen’."
 }
