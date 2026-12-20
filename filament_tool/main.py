@@ -22,7 +22,7 @@ from typing import Optional
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import settings, insights
@@ -1867,11 +1867,26 @@ def timelapse_picture(vid: str):
 
 
 @app.get("/api/timelapse/{vid}/video")
-def timelapse_video(vid: str, download: int = 0):
-    """The video itself, in parts as the browser asks for them (Range)."""
+def timelapse_video(request: Request, vid: str, download: int = 0, fast: int = 0):
+    """The video itself, in parts as the browser asks for them (Range). fast=1: its clock runs twice as fast (Safari, 4x)."""
     p = timelapse.video(vid)
     if not p:
         return JSONResponse({"detail": "No video"}, status_code=404)
+    if fast:
+        patches, size = timelapse.faster(p), p.stat().st_size
+        if not patches:
+            return JSONResponse({"detail": "No video"}, status_code=404)
+        m = re.fullmatch(r"bytes=(\d{0,15})-(\d{0,15})", request.headers.get("range", "").strip())
+        m = m if m and (m[1] or m[2]) else None
+        a, b = 0, size - 1
+        if m:
+            a, b = (int(m[1]), min(int(m[2] or b), b)) if m[1] else (max(0, size - int(m[2])), b)
+            if a > b:
+                return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+        head = {"Cache-Control": "private, max-age=86400", "Accept-Ranges": "bytes", "Content-Length": str(b - a + 1)}
+        if m:
+            head["Content-Range"] = f"bytes {a}-{b}/{size}"
+        return StreamingResponse(timelapse.part(p, a, b, patches), status_code=206 if m else 200, media_type="video/mp4", headers=head)
     name = None
     if download:
         try:

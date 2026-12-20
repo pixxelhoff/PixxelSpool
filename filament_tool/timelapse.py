@@ -428,6 +428,55 @@ def video(i: str) -> Optional[Path]:
     return p if re.fullmatch(r"[0-9a-f]{20}", i or "") and p.exists() else None
 
 
+def faster(path: Path, k: int = 2) -> list:
+    """Safari shows only the key frames above 2x. So 4x is the same video at 2x whose clock runs twice as fast: only the
+    time scales (mvhd, mdhd) change, no picture is touched. Returns [(offset, 4 bytes)], empty if it cannot be done."""
+    out = []
+
+    def walk(f, pos: int, end: int) -> None:
+        while pos + 8 <= end:
+            f.seek(pos)
+            h = f.read(16)
+            size, kind, head = int.from_bytes(h[:4], "big"), h[4:8], 8
+            if size == 1:
+                size, head = int.from_bytes(h[8:16], "big"), 16
+            elif size == 0:
+                size = end - pos
+            if size < head or pos + size > end:
+                raise ValueError
+            if kind in (b"moov", b"trak", b"mdia"):
+                walk(f, pos + head, pos + size)
+            elif kind in (b"mvhd", b"mdhd"):
+                f.seek(pos + head)
+                at = pos + head + (20 if f.read(1) == b"\x01" else 12)      # version 1 has 64-bit times before it
+                f.seek(at)
+                out.append((at, (int.from_bytes(f.read(4), "big") * k).to_bytes(4, "big")))
+            pos += size
+
+    try:
+        with open(path, "rb") as f:
+            walk(f, 0, path.stat().st_size)
+    except (OSError, ValueError, OverflowError, RecursionError):
+        return []
+    return out if len(out) > 1 else []
+
+
+def part(path: Path, a: int, b: int, patches: list):
+    """Bytes a to b (included) of the file with the patches in them, in pieces."""
+    with open(path, "rb") as f:
+        f.seek(a)
+        while a <= b:
+            chunk = bytearray(f.read(min(262144, b - a + 1)))
+            if not chunk:
+                return
+            for at, new in patches:
+                for i, c in enumerate(new):
+                    if 0 <= at + i - a < len(chunk):
+                        chunk[at + i - a] = c
+            yield bytes(chunk)
+            a += len(chunk)
+
+
 # ---------------------------------------------------------------- video files (PyAV)
 
 def _av():

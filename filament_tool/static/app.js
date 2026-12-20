@@ -11880,6 +11880,11 @@ async function loadLapse(fresh = 1) {
 const lapName = (v) => v.print?.name || L("Timelapse");
 const lapPic = (v) => v.pic ? `api/timelapse/${v.id}/picture` : v.print ? `api/prints/${v.print.id}/thumb?big=1` : "";
 const lapTime = (v) => v.ts ? dateTimeShort(v.ts) : v.name;
+// Safari (and every browser on the iPhone) shows only the key frames above 2×: there 4× is a copy whose clock runs
+// twice as fast, played at 2×. st.k: how much faster the clock of the video shown runs
+const LAP_KEYS = typeof HTMLVideoElement.prototype.webkitSupportsPresentationMode === "function";
+const lapK = (st) => LAP_KEYS && st.speed > 2 && !st.noFast ? 2 : 1;
+const lapSrc = (st, k) => `api/timelapse/${st.v.id}/video${k > 1 ? "?fast=1" : ""}`;
 const PLAY_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg>`;
 function lapShown() {
   const q = arcQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -11910,7 +11915,7 @@ function openLapse(v, list = [v]) {
       <button class="camx" data-lp="delete" aria-label="${esc(L("Delete video"))}" title="${esc(L("Delete video"))}">${icon("trash")}</button>
       <a class="camx" data-lp="save" hidden aria-label="${esc(L("Download video"))}" title="${esc(L("Download video"))}">${icon("download")}</a>
       <button class="camx" data-lp="close" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">${x}</button></div>
-    <div class="lapstage"><img class="lapposter" alt=""><video playsinline muted loop preload="auto"></video>
+    <div class="lapstage"><img class="lapposter" alt=""><div class="lapview"><video playsinline muted loop preload="auto"></video></div>
       <button class="lapbig" data-lp="play" hidden aria-label="${esc(L("Play"))}">${PLAY_SVG}</button>
       <div class="lapload" role="status"><span class="lapmsg"></span><span class="lapbar"><i></i></span><button class="small" data-lp="retry" hidden>${esc(L("Try again"))}</button></div></div>
     <div class="lapctl"><button class="camx" data-lp="play" disabled></button>
@@ -11919,28 +11924,38 @@ function openLapse(v, list = [v]) {
       <button class="camx" data-lp="full" disabled aria-label="${esc(L("Full screen"))}" title="${esc(L("Full screen"))}">${ar("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")}</button></div>
     <div class="lapfoot"><button class="small" data-lp="older" aria-label="${esc(L("Older"))}">${ar("m14 6-6 6 6 6")}<span>${esc(L("Older"))}</span></button><button class="small" data-lp="print" hidden>${esc(L("Show print"))}</button><button class="small" data-lp="newer" aria-label="${esc(L("Newer"))}"><span>${esc(L("Newer"))}</span>${ar("m10 6 6 6-6 6")}</button></div></div>`;
   document.body.append(wrap);
-  const st = lapSheet = { wrap, list, v: null, n: 0, prev: document.activeElement, vid: wrap.querySelector("video"), speed: [0.5, 1, 2, 4].includes(+pref("lapSpeed", "1")) ? +pref("lapSpeed", "1") : 1 };
-  const vid = st.vid, bar = wrap.querySelector("input"), q = (k) => wrap.querySelector(`.lapctl [data-lp="${k}"]`);
+  const st = lapSheet = { wrap, list, v: null, n: 0, k: 1, swap: null, prev: document.activeElement, vid: wrap.querySelector("video"), speed: [0.5, 1, 2, 4].includes(+pref("lapSpeed", "1")) ? +pref("lapSpeed", "1") : 1 };
+  let vid;
+  const bar = wrap.querySelector("input"), q = (k) => wrap.querySelector(`.lapctl [data-lp="${k}"]`);
   const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   const state = () => {
-    const p = !vid.paused; q("play").innerHTML = p ? `<svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>` : PLAY_SVG;
+    const p = st.swap ? st.swap.play : !vid.paused; q("play").innerHTML = p ? `<svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>` : PLAY_SVG;
     q("play").setAttribute("aria-label", p ? L("Pause") : L("Play")); q("play").title = p ? L("Pause") : L("Play");
     wrap.querySelector(".lapbig").hidden = p || !vid.src || !st.ready;
   };
   const tick = () => {
     const d = vid.duration || 0; if (!st.drag) bar.value = d ? 1000 * vid.currentTime / d : 0;
-    bar.style.setProperty("--at", `${bar.value / 10}%`); wrap.querySelector(".laptime").textContent = d ? `${mmss(vid.currentTime)} / ${mmss(d)}` : "0:00";
+    bar.style.setProperty("--at", `${bar.value / 10}%`); wrap.querySelector(".laptime").textContent = d ? `${mmss(vid.currentTime * st.k)} / ${mmss(d * st.k)}` : "0:00";
     if (lapSheet === st && !vid.paused) requestAnimationFrame(tick);
   };
   st.state = state; st.tick = tick;
-  vid.onplay = () => { state(); tick(); }; vid.onpause = vid.onseeked = () => { state(); tick(); };
-  // (the iPhone loads no pictures before playing starts, so the length has to be enough)
-  vid.onloadedmetadata = () => { if (st.v && !st.ready) { lapShape(st, vid.videoWidth / vid.videoHeight); st.unzoom = camZoom(wrap.querySelector(".lapstage"), vid); st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); tick(); } };
-  vid.onerror = () => { if (vid.getAttribute("src")) lapFail(st, L("The video cannot be played.")); };
-  bar.oninput = () => { st.drag = true; if (vid.duration) vid.currentTime = bar.value / 1000 * vid.duration; bar.style.setProperty("--at", `${bar.value / 10}%`); };
+  st.use = (x) => {      // the video shown (4× in Safari is another one, see lapSwap)
+    vid = st.vid = x;
+    x.onplay = x.onpause = x.onseeked = () => { state(); tick(); };
+    // (the iPhone loads no pictures before playing starts, so the length has to be enough)
+    x.onloadedmetadata = () => { if (st.v && !st.ready) { lapShape(st, x.videoWidth / x.videoHeight); st.unzoom = camZoom(wrap.querySelector(".lapstage"), wrap.querySelector(".lapview")); st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); x.playbackRate = st.speed / st.k; for (const b of [q("play"), q("full"), bar]) b.disabled = false; x.play().catch(state); state(); tick(); lapSwap(st); } };
+    x.onerror = () => {
+      if (!x.getAttribute("src")) return;
+      if (st.k === 1) return lapFail(st, L("The video cannot be played."));
+      st.noFast = true; if (st.ready) lapSwap(st); else { st.k = 1; x.src = lapSrc(st, 1); x.load(); }
+    };
+  };
+  st.use(st.vid);
+  const seek = (t) => { vid.currentTime = t / st.k; if (st.swap?.vid.readyState) st.swap.vid.currentTime = t / st.swap.k; };      // t: in the clock of the original
+  bar.oninput = () => { st.drag = true; if (vid.duration) seek(bar.value / 1000 * vid.duration * st.k); bar.style.setProperty("--at", `${bar.value / 10}%`); };
   bar.onchange = () => { st.drag = false; };
-  const speed = () => { q("speed").textContent = `${st.speed.toLocaleString(LOCALE)}×`; vid.playbackRate = st.speed; };
-  const toggle = () => { if (st.ready) vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
+  const speed = () => { q("speed").textContent = `${st.speed.toLocaleString(LOCALE)}×`; if (st.ready) lapSwap(st); };
+  const toggle = () => { if (st.ready && st.swap) { if (st.swap.play = !st.swap.play) st.swap.vid.play().catch(() => {}); else st.swap.vid.pause(); state(); } else if (st.ready) vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
   const act = (k) => {
     if (k === "close") closeLapse();
     else if (k === "play") toggle();
@@ -11966,7 +11981,7 @@ function openLapse(v, list = [v]) {
     const k = e.key, own = e.target.closest?.("button, a, input");
     if (k === "Escape") { if (!document.fullscreenElement) { e.preventDefault(); e.stopPropagation(); closeLapse(); } }
     else if (k === " " && (!own || own === bar)) { e.preventDefault(); toggle(); }
-    else if ((k === "ArrowLeft" || k === "ArrowRight") && own !== bar && st.ready) { e.preventDefault(); vid.currentTime = Math.max(0, Math.min(vid.duration || 0, vid.currentTime + (k === "ArrowLeft" ? -1 : 1))); }
+    else if ((k === "ArrowLeft" || k === "ArrowRight") && own !== bar && st.ready) { e.preventDefault(); seek(Math.max(0, Math.min(vid.duration * st.k || 0, vid.currentTime * st.k + (k === "ArrowLeft" ? -1 : 1)))); }
   };
   document.addEventListener("keydown", st.key, true);
   speed(); showLapse(st, v); syncCam();
@@ -11978,22 +11993,47 @@ function lapShape(st, now = 0) {
   const k = `lapAr.${st.v.printer}`; if (now > .4 && now < 4) setPref(k, now.toFixed(4));
   st.wrap.querySelector(".lapdlg").style.setProperty("--ar", +pref(k, "") || 16 / 9);
 }
+// sets the speed. Where that needs the faster copy (or the original again), it loads in a second video under the one
+// shown, which stands still meanwhile and goes when the new one is at the same spot. play() has to be in the click itself:
+// an iPhone in low power mode allows it only there
+function lapSwap(st) {
+  const old = st.vid, k = lapK(st), play = st.swap ? st.swap.play : !old.paused;
+  if (st.swap?.k === k) return;
+  lapDrop(st);
+  const stay = (on) => { old.playbackRate = st.speed / st.k; if (on && old.paused) old.play().catch(st.state); st.state(); };
+  if (k === st.k) return stay(play);
+  const x = Object.assign(document.createElement("video"), { playsInline: true, muted: true, loop: true, preload: "auto" }), sw = st.swap = { vid: x, k, play };
+  const take = () => {
+    if (st.swap !== sw) return;
+    st.swap = null; st.k = k; old.onplay = old.onpause = old.onseeked = old.onerror = null; st.use(x); x.playbackRate = st.speed / k;
+    if (!sw.play) x.pause(); else if (x.paused) x.play().catch(st.state);
+    st.state(); st.tick();
+    setTimeout(() => lapGone(old), 80);      // its first picture is there by then
+  };
+  x.onloadedmetadata = () => { x.currentTime = Math.min(old.currentTime * st.k / k, x.duration || 0); setTimeout(take, 1500); };
+  x.onseeked = () => { if (!x.seeking) take(); };
+  x.onerror = () => { if (st.swap !== sw) return; st.noFast = true; lapDrop(st); if (old.error) lapFail(st, L("The video cannot be played.")); else stay(sw.play); };
+  old.before(x); x.src = lapSrc(st, k); if (play) x.play().catch(() => {}); else x.load();
+  old.pause(); st.state();
+}
+function lapGone(x) { x.onplay = x.onpause = x.onseeked = x.onerror = x.onloadedmetadata = null; x.pause(); x.removeAttribute("src"); x.load(); x.remove(); }
+function lapDrop(st) { const x = st.swap?.vid; st.swap = null; if (x) lapGone(x); }
 function closeLapse() {
   const st = lapSheet; if (!st) return; lapSheet = null; st.n++;
   document.removeEventListener("keydown", st.key, true);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  st.vid.pause(); st.wrap.classList.remove("in"); setTimeout(() => { st.unzoom?.(); st.vid.removeAttribute("src"); st.vid.load(); st.wrap.remove(); }, 180);
+  lapDrop(st); st.vid.pause(); st.wrap.classList.remove("in"); setTimeout(() => { st.unzoom?.(); st.vid.removeAttribute("src"); st.vid.load(); st.wrap.remove(); }, 180);
   setTimeout(syncCam, 0); if (st.prev?.isConnected) st.prev.focus?.({ preventScroll: true });
 }
 function lapFail(st, text) {
-  const w = st.wrap; w.querySelector(".lapstage").classList.remove("ready"); st.ready = false; st.state();
+  const w = st.wrap; w.querySelector(".lapstage").classList.remove("ready"); st.ready = false; lapDrop(st); st.state();
   w.querySelector(".lapload").classList.add("bad"); w.querySelector(".lapmsg").textContent = text; w.querySelector('[data-lp="retry"]').hidden = false;
 }
 // for good, on the printer too; then the next older one is shown (or the newer one, or the window closes)
 async function lapDelete(st) {
   const v = st.v, i = st.list.indexOf(v), btn = st.wrap.querySelector('[data-lp="delete"]');
   const text = v.gone ? L("It is no longer on {0}, so this is the last copy.", v.printer) : L("It is also deleted on the SD card or USB stick of {0}. This cannot be undone.", v.printer);
-  st.vid.pause();
+  if (st.swap?.play) { st.swap.play = false; st.swap.vid.pause(); } st.vid.pause();
   if (!await askConfirm(text, { title: L("Delete this video?"), ok: L("Delete"), danger: true })) { if (lapSheet === st && st.v === v && st.ready) st.vid.play().catch(() => {}); return; }
   btn.disabled = true;
   try { await api(`api/timelapse/${v.id}`, { method: "DELETE" }); } catch (e) { toast(tr(e.message)); return; } finally { btn.disabled = false; }
@@ -12009,6 +12049,7 @@ async function lapDelete(st) {
 async function showLapse(st, v) {
   const n = ++st.n, w = st.wrap, i = st.list.indexOf(v), alive = () => lapSheet === st && st.n === n;
   st.v = v; st.ready = false; st.drag = false; lapShape(st); st.unzoom?.(); st.unzoom = null;
+  lapDrop(st); st.noFast = false; st.k = 1;
   st.vid.pause(); st.vid.removeAttribute("src"); st.vid.load();
   w.querySelector(".lapstage").classList.remove("ready"); w.querySelector(".lapload").classList.remove("bad"); w.querySelector('[data-lp="retry"]').hidden = true;
   for (const b of w.querySelectorAll('.lapctl [data-lp="play"], .lapctl [data-lp="full"], .lapctl input')) b.disabled = true;
@@ -12036,7 +12077,7 @@ async function showLapse(st, v) {
   if (s.state !== "ready") return lapFail(st, s.error ? tr(s.error) : L("The video could not be fetched from the printer."));
   v.here = true; msg.textContent = ""; w.querySelector(".lapbar").hidden = true;
   sv.href = `api/timelapse/${v.id}/video?download=1`; sv.setAttribute("download", ""); sv.hidden = false;
-  st.vid.src = `api/timelapse/${v.id}/video`; st.vid.load();
+  st.k = lapK(st); st.vid.src = lapSrc(st, st.k); st.vid.load();
 }
 // the card of a print: its timelapse, when a printer has one (a new print asks the printer, older ones are known)
 async function printLapse(ps) {
