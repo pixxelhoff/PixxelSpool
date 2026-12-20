@@ -14,7 +14,7 @@ reported privately, see [SECURITY.md](SECURITY.md). Pull requests are welcome to
 | `filament_tool/main.py` | starts the server, puts the API together |
 | `filament_tool/api/` | the API, one file per topic (spools, queue, orders, backups …) |
 | `filament_tool/*.py` | the work behind it: database, printers, readers, Home Assistant, statistics |
-| `filament_tool/static/js/`, `static/css/` | the interface, one file per topic (`static/film/`: the 3D films of the setup assistant). No build step: the server puts the files together in the order of `static/bundles.json`; they share one scope |
+| `filament_tool/static/js/`, `static/css/` | the interface, one file per topic (`static/film/`: the films of the setup assistant). No build step: the server puts the files together in the order of `static/bundles.json`; they share one scope |
 | `filament_tool/locales/` | translations, English is the source; check with `python3 tools/i18n.py` |
 | `firmware/` | wireless reader and PixxelScale (ESPHome) |
 | `tools/dev/mock.sh` | test server with made-up data, no printer needed |
@@ -62,7 +62,7 @@ bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Pull Requests sind e
 | `filament_tool/main.py` | startet den Server und setzt die API zusammen |
 | `filament_tool/api/` | die API, eine Datei je Thema (Spulen, Warteschlange, Bestellungen, Sicherungen …) |
 | `filament_tool/*.py` | die Arbeit dahinter: Datenbank, Drucker, Lesegeräte, Home Assistant, Statistik |
-| `filament_tool/static/js/`, `static/css/` | die Oberfläche, eine Datei je Thema (`static/film/`: die 3D-Filme des Einrichtungsassistenten). Kein Build-Schritt: Der Server setzt die Dateien in der Reihenfolge von `static/bundles.json` zusammen, sie teilen sich einen Namensraum |
+| `filament_tool/static/js/`, `static/css/` | die Oberfläche, eine Datei je Thema (`static/film/`: die Filme des Einrichtungsassistenten). Kein Build-Schritt: Der Server setzt die Dateien in der Reihenfolge von `static/bundles.json` zusammen, sie teilen sich einen Namensraum |
 | `filament_tool/locales/` | Übersetzungen, Ausgangssprache ist Englisch; prüfen mit `python3 tools/i18n.py` |
 | `firmware/` | Funk-Lesegerät und PixxelScale (ESPHome) |
 | `tools/dev/mock.sh` | Testserver mit erfundenen Daten, ohne Drucker |

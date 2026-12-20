@@ -78,6 +78,7 @@
   "css/storagehelp.css",
   "css/catalog.css",
   "css/intro.css",
+  "css/film.css",
   "css/history.css",
   "css/signin.css",
   "css/today.css",
@@ -111,8 +112,7 @@
   "css/start.css"
  ],
  "film.js": [
-  "film/gl.js",
-  "film/shapes.js",
+  "film/stage.js",
   "film/things.js",
   "film/player.js",
   "film/intro.js",

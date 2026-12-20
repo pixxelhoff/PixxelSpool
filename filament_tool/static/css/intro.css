@@ -1,16 +1,7 @@
 /* The films of the setup assistant (static/film) */
 .ps-intro { display: grid; gap: 12px; justify-items: center; }
 .pi-stage { position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; width: 100%; border-radius: 22px; cursor: pointer; border: 1px solid var(--lg-edge); box-shadow: 0 14px 38px var(--lg-shade); }
-.pi-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 400 / 260; }
 .pi-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 var(--lg-hi); }
-/* the writing in the picture: small glass pills that follow their thing */
-.pi-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.pi-labels span { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: .45em; padding: .36em .85em; border-radius: 99px; white-space: nowrap; font-size: clamp(10px, 2.5cqw, 15px); line-height: 1.25; color: var(--ink);
-  background: color-mix(in srgb, var(--card) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 0 0 .5px var(--lg-edge), 0 6px 18px rgba(0,0,0,.2); will-change: transform; }
-.pi-labels span.accent { color: var(--on-accent); background: var(--accent); }
-.pi-labels span.num { justify-content: center; min-width: 2em; padding: .3em .5em; font-weight: 700; color: var(--on-accent); background: var(--accent); }
-.pi-labels span.place { padding-left: .36em; font-weight: 650; } .pi-labels em { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; font-style: normal; font-size: .9em; font-weight: 700; color: var(--on-accent); background: var(--accent); }
-.pi-labels i { width: .85em; height: .85em; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
 .pi-cap { min-height: 2.8em; margin: 0; width: 100%; max-width: 34em; text-align: center; font-size: 17px; line-height: 1.4; letter-spacing: -.15px; color: var(--quiet); text-wrap: balance; transition: opacity .25s, transform .25s; }
 .pi-cap b { color: var(--ink); font-weight: 650; }
 .pi-cap.out { opacity: 0; transform: translateY(5px); }
@@ -41,7 +32,6 @@
 .pi-end { position: absolute; inset: 0; z-index: 1; cursor: default; display: grid; place-content: center; justify-items: center; gap: 10px; border-radius: inherit;
   background: color-mix(in srgb, var(--card) 45%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
 .pi-end[hidden] { display: none; }
-.pi-stage > canvas, .pi-stage > .pi-labels { transition: opacity .5s, filter .5s; } .pi-stage.done > canvas { filter: blur(5px); } .pi-stage.done > .pi-labels { opacity: 0; }
 .pi-end b { font-size: 22px; font-weight: 700; letter-spacing: -.3px; color: var(--ink); }
 .pi-check { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #fff;
   background: linear-gradient(180deg, color-mix(in srgb, var(--good) 80%, #fff), var(--good)); box-shadow: 0 8px 26px color-mix(in srgb, var(--good) 45%, transparent); }
@@ -57,8 +47,6 @@
 @keyframes wizGlow { 50% { transform: scale(1.05); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 8px 30px color-mix(in srgb, var(--accent) 60%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .pi-end.on, .pi-end.on *, .wiznext #wiznext.glow { animation: none; } }
 :root.calm .pi-end.on, :root.calm .pi-end.on *, :root.calm .wiznext #wiznext.glow { animation: none; }
-/* without 3D in the browser: the texts as a list */
-.pi-list { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; font-size: 16px; line-height: 1.45; color: var(--quiet); } .pi-list b { color: var(--ink); font-weight: 650; }
 #wizintro { min-height: 100%; align-content: center; }   /* tall phone screens: the film sits in the middle, not at the top */
 .filmdlg .pi-stage { max-width: min(100%, calc((100dvh - 330px) * 1.538)); }   /* the storage film: the controls stay in view */
 @media (prefers-reduced-motion: reduce) { .pi-cap { transition: none; } }
