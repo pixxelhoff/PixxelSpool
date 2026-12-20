@@ -29,7 +29,12 @@
 .scalelive[data-step="zero"] .scsp { opacity: 0; }
 .scalenow { min-width: 0; }
 .scalenow b { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; transition: opacity .2s; }
-.scalenow .sub { display: block; margin-top: 4px; }
+.scalenow .sub { display: block; margin-top: 4px; } .scalenow .sub::first-letter { text-transform: uppercase; }
+/* the weight settles: three dots in a wave, where the weight will stand */
+.settle { display: inline-flex; align-items: center; gap: 7px; height: 1.1em; vertical-align: top; } .settle i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: settle 1.3s ease-in-out infinite; }
+.settle i:nth-child(2) { animation-delay: .16s; } .settle i:nth-child(3) { animation-delay: .32s; }
+@keyframes settle { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-7px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .settle i { animation: none; opacity: .6; } }
 .scalenow .sub.bad { color: var(--bad); }
 .scalebody { display: grid; } .scalebody > div { grid-area: 1 / 1; min-width: 0; } .sbsize { visibility: hidden; } .sbold { pointer-events: none; }
 .scaledlg [data-sback] { transition: opacity .25s; } .scaledlg [data-sback].gone { opacity: 0; visibility: hidden; }

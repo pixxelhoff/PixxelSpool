@@ -167,8 +167,10 @@ function setupScale(id, at = "") {
     const lacks = c.online && !bad && c.steady && c.grams < -15 && step === 2;
     // before it is calibrated its grams mean nothing yet
     const real = c.calibrated && step !== 2;
-    num.textContent = !c.online || bad ? "–" : lacks && !busy ? "!" : !step ? "✓" : real && c.grams != null ? fmtW(c.grams) : c.steady ? "✓" : "…"; num.classList.toggle("moving", !c.steady && step > 0);
-    note.textContent = !c.online ? L("The scale is not reachable right now") : bad ? `${st.textContent}. ${st.title}` : busy ? L("Waiting until the weight is steady …") : err || lacks && L("Lighter than at zero: go back and zero it again") || L(!step ? "connected" : c.steady ? "steady" : "moving");
+    const txt = !c.online || bad ? "–" : lacks && !busy ? "!" : !step ? "✓" : real && c.grams != null ? fmtW(c.grams) : c.steady && !busy ? "✓" : "";
+    num.classList.toggle("moving", !!txt && !c.steady && step > 0);
+    if (txt) num.textContent = txt; else if (!num.querySelector(".settle")) num.innerHTML = '<span class="settle" aria-hidden="true"><i></i><i></i><i></i></span>';      // drawn once: the wave does not start over with every value
+    note.textContent = !c.online ? L("The scale is not reachable right now") : bad ? `${st.textContent}. ${st.title}` : busy ? L("Waiting until the weight is steady …") : err || lacks && L("Lighter than at zero: go back and zero it again") || L(!step ? "connected" : c.steady ? "steady" : "settling down");
     note.classList.toggle("bad", bad || (!!err || lacks) && !busy || !c.online);
     const g = outW(plainNum(q("#scaleg")?.value ?? ""));
     next.textContent = [L("Next"), L("Set to zero"), L("Calibrate"), L("Done")][step]; next.classList.toggle("busy", !!busy);
