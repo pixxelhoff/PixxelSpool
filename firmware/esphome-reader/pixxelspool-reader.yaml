@@ -17,7 +17,7 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.5-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.6-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_OFF  # "Battery fitted" on the reader's page (on: a handheld reader); kept over updates

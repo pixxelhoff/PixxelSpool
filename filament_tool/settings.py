@@ -27,6 +27,9 @@ HA_ENTITIES = ("queue", "spools", "storage", "free_slots", "shopping", "used_tod
                "pause_resume", "stop", "home", "bed", "speed",
                "event_print_finished", "event_print_failed", "event_queue_ready", "event_not_enough_filament",
                "event_spool_low", "event_spool_empty", "event_below_min")
+# off until someone switches them on ("ha_extra"), also on installations from before they existed: a full storage
+# easily makes a hundred sensors
+HA_EXTRA = ("each_spool",)
 
 
 DEFAULTS = {
@@ -70,6 +73,7 @@ DEFAULTS = {
     "ha_on": True,            # Home Assistant on/off, credentials are kept
     "climate": {},            # per cabinet: {"temp": entity_id, "hum": entity_id, "max_hum": 50}
     "ha_off": ["external_spools"],   # entities the Home Assistant integration leaves out (keys of HA_ENTITIES)
+    "ha_extra": [],           # entities that are off unless switched on here (keys of HA_EXTRA)
     "plugs": {},              # a plug of Home Assistant per printer: {printer id: "switch.…"}
     "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
     "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
@@ -920,6 +924,8 @@ def save(patch: dict) -> dict:
             cur["climate"] = clean
         if isinstance(patch.get("ha_off"), list):
             cur["ha_off"] = sorted({x for x in patch["ha_off"] if x in HA_ENTITIES})
+        if isinstance(patch.get("ha_extra"), list):
+            cur["ha_extra"] = sorted({x for x in patch["ha_extra"] if x in HA_EXTRA})
         if isinstance(patch.get("plugs"), dict):
             cur["plugs"] = {str(k)[:20]: v for k, v in patch["plugs"].items()
                             if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"switch\.[\w.]{1,120}", v)}

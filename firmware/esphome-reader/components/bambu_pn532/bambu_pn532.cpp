@@ -15,6 +15,7 @@ static const uint8_t CMD_POWER_DOWN = 0x16;
 static const uint8_t CMD_IN_DATA_EXCHANGE = 0x40;
 static const uint8_t CMD_IN_LIST_PASSIVE_TARGET = 0x4A;
 static const uint8_t CMD_IN_RELEASE = 0x52;
+static const uint8_t ACTIVATION_RETRIES = 0x02;  // as in filament_tool/reader.py, which asks the same module over USB
 static const uint8_t MIFARE_AUTH_A = 0x60;
 static const uint8_t MIFARE_READ = 0x30;
 
@@ -131,8 +132,9 @@ bool BambuPN532::init_() {
     ESP_LOGW(TAG, "SAM configuration failed");
     return false;
   }
-  // look for a tag only once per InListPassiveTarget, so a poll without a tag returns right away
-  this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, 0x00}, r);
+  // MaxRetries: the last byte is how often a poll tries again to wake a tag (0xFF: until one comes). Some PN532 boards
+  // miss the first try; with two more an empty poll still answers long before update() calls it late
+  this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, ACTIVATION_RETRIES}, r);
   return true;
 }
 

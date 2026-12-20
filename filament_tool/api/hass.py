@@ -137,13 +137,17 @@ def _ha_storage(ov: dict, lang: str) -> tuple[list, list]:
     names = {c["key"]: " · ".join(x for x in (c.get("name"), c.get("label")) if x) or c.get("code") for c in cfg.get("cabinets") or []}
     names.update({r["key"]: r.get("name") or r.get("code") for r in cfg.get("reserves") or []})
     spools, shelves, seen = [], {}, set()
+    trays = {t["spool"]["id"]: t for t in ov.get("ams") or [] if t.get("spool")}
+    printers = {p["id"]: p.get("name") for p in ov.get("printers") or []}
 
     def add(sp: dict, where: str, cab) -> None:
         if sp["id"] in seen:
             return
         seen.add(sp["id"])
         spools.append({**_ha_spool(sp, lang), "brand": sp.get("brand") or "Bambu Lab", "material": db.material(sp.get("line") or "") or None,
-                       "cabinet": cab, "location": "ams" if sp.get("ams_slot") else where})
+                       "cabinet": cab, "location": "ams" if sp.get("ams_slot") else where,
+                       # where in the printer: "AMS 1 · Slot 2" or "External spool", as the entities of the printer name it
+                       "tray": (trays.get(sp["id"]) or {}).get("name"), "printer": printers.get((trays.get(sp["id"]) or {}).get("printer"))})
 
     for s in ov.get("slots") or []:
         key, where = s.get("cabinet"), "storage" if s.get("kind") == "cabinet" else "overflow"
@@ -203,7 +207,7 @@ def ha_state(request: Request):
                          "next": _ha_print(nxt) if nxt else None})
     storage, shelves = _ha_storage(ov, lang)
     return {"version": __version__, "advanced": signin.adv_allowed(), "currency": st.get("currency") or "EUR",
-            "off": st.get("ha_off") or [], "storage": storage, "shelves": shelves,
+            "off": st.get("ha_off") or [], "extra": st.get("ha_extra") or [], "storage": storage, "shelves": shelves,
             "emptied": [{"id": r["id"], "name": nm(r), "hex": r.get("hex")} for r in gone],     # spools used up in the last day
             "stock": {"spools": stats.get("spools"), "slots": stats.get("cabinet_slots"), "used": stats.get("cabinet_used"),
                       "free": max(0, (stats.get("cabinet_slots") or 0) - (stats.get("cabinet_used") or 0)),

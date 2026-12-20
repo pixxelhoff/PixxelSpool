@@ -21,7 +21,7 @@
 substitutions:
   name: pixxelscale
   friendly_name: PixxelScale
-  fw_version: "0.9.2-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
+  fw_version: "0.9.3-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
   hw_name: "PixxelScale neo (ESP32 DevKitC, HX711)"
   ap_ssid: "PixxelScale"
   pin_hx_dout: GPIO16

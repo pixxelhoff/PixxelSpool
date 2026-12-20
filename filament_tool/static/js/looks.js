@@ -102,9 +102,11 @@ const PHONE = /iPhone|iPod/.test(navigator.userAgent) || /Android.*Mobile/.test(
 $("#phoneopen") && ($("#phoneopen").onclick = phoneTip);
 $("#hamovebtn").onclick = haMove;
 $("#newsopen") && ($("#newsopen").onclick = () => showNews("latest"));
-// Options › Entities in Home Assistant: what the integration creates; settings.HA_ENTITIES has the keys
+// Options › Entities in Home Assistant: what the integration creates; settings.HA_ENTITIES and HA_EXTRA have the keys
+const HA_EXTRA = ["each_spool"];      // off until switched on
+const haEntOff = () => new Set([...(SET().ha_off || []), ...HA_EXTRA.filter((k) => !(SET().ha_extra || []).includes(k))]);
 const HA_ENT = [
-  ["PixxelSpool", "", [["spools", "Spools"], ["storage", "Spools in storage (list)"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
+  ["PixxelSpool", "", [["spools", "Spools"], ["storage", "Spools in storage (list)"], ["each_spool", "One sensor for each spool"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
     ["used_today", "Filament today"], ["cost_today", "Filament cost today"]]],
   ["Each printer", "", [["status", "Status"], ["progress", "Progress"], ["time_left", "Time left"],
     ["current_spool", "Current spool"], ["ams_slots", "AMS slots"], ["external_spools", "External spool holders"],
@@ -120,19 +122,19 @@ const HA_ENT = [
 ];
 function drawHaEnt() {
   const sum = $("#haentsum"); if (!sum) return;
-  const off = new Set(SET().ha_off || []), all = HA_ENT.flatMap(([, , items]) => items);
+  const off = haEntOff(), all = HA_ENT.flatMap(([, , items]) => items);
   sum.textContent = L("{0} of {1} on", all.filter(([k]) => !off.has(k)).length, all.length);
 }
 // the choice opens in a dialog: one compact list per group, saved with OK
 $("#haentbtn").onclick = () => {
-  const off = new Set(SET().ha_off || []);
+  const off = haEntOff();
   const body = `<div class="haentdlg">` + HA_ENT.map(([title, note, items]) => `<section><h4>${esc(L(title))}</h4>${note ? `<p class="sub">${esc(L(note))}</p>` : ""}<div class="haentgrid">`
     + items.map(([k, label]) => `<label><input type="checkbox" data-haent="${k}"${off.has(k) ? "" : " checked"}> ${esc(L(label))}</label>`).join("") + `</div></section>`).join("")
     + `<p class="sub haentmail">${esc(L("Missing an entity? Write us an email:"))} <a href="mailto:contact@pixxelhoff.com?subject=PixxelSpool%20%E2%80%93%20Home%20Assistant" translate="no">contact@pixxelhoff.com</a></p></div>`;
   ask(body, { block: true, cls: "haentwide", title: L("Entities in Home Assistant"), ok: L("Save"),
     before: async () => {
-      const ha_off = [...document.querySelectorAll(".haentdlg [data-haent]")].filter((x) => !x.checked).map((x) => x.dataset.haent);
-      await saveSettings({ ha_off }); drawHaEnt(); return true;
+      const boxes = [...document.querySelectorAll(".haentdlg [data-haent]")], pick = (on, extra) => boxes.filter((x) => x.checked === on && HA_EXTRA.includes(x.dataset.haent) === extra).map((x) => x.dataset.haent);
+      await saveSettings({ ha_off: pick(false, false), ha_extra: pick(true, true) }); drawHaEnt(); return true;
     } });
 };
 // the cards the integration brings: how to put them on a dashboard

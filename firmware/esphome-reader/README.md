@@ -128,4 +128,6 @@ Wi-Fi coming back; firmware 0.5.3).
   (after a short power loss it still takes commands but never answers), 3 within 5 minutes are reported as
   `"shaky": true`. **Wiring test** on the reader's page asks the PN532 many times a second for 60 s: a low note for
   every dropout, a high one when the contact is back, the count under **Wiring test result**.
+- **Several tries per poll** (0.5.6, PixxelScale 0.9.3): each poll tries up to three times to wake a tag, as some PN532 boards miss the
+  first try. `ACTIVATION_RETRIES` in `bambu_pn532.cpp`; an empty poll has to answer within the 500 ms in `update()`.
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.
