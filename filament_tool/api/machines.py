@@ -342,8 +342,8 @@ def _printer_card(pid: str, t) -> dict:
     pv = bambu.printer_view(snap, bambu.model_name(t._serial))
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
-    if pv["messages"]:       # without those switched off under Options > Alerts
-        off = notices.muted() | notices.hidden(pid)
+    if pv["messages"]:       # without those switched off under Options > Alerts, and a print cancelled by the user
+        off = notices.muted() | notices.hidden(pid) | hms.CANCELLED
         pv["messages"] = [m for m in pv["messages"] if m["ecode"] not in off]
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
     if ids:

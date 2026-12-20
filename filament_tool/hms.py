@@ -25,6 +25,9 @@ LANGS = {"de": "de", "en": "en", "es": "es", "fr": "fr", "nl": "nl"}
 LEVEL = {1: "bad", 2: "bad", 3: "warn", 4: "info"}   # 1 fatal, 2 serious, 3 common, 4 info
 # codes without a text that the printer does not show either, whatever their level (camera status at a print start)
 SILENT = {"0C0001000002001B"}
+# "The task was canceled." and "Job was cancelled.": nothing is broken, the printer's card leaves them out. The only two
+# codes in Bambu Lab's lists (all models) that say nothing more than that; others cancelled because of a fault and stay
+CANCELLED = {"0300400C", "0500400E"}
 # part of the printer a code belongs to (first byte of the code), for codes Bambu Lab has no text for
 AREA = {"03": "Motion system", "05": "Mainboard / network", "07": "AMS", "08": "Toolhead", "0C": "Camera",
         "12": "AMS lite", "18": "AMS HT", "1A": "Hotend rack", "29": "Air filter"}
