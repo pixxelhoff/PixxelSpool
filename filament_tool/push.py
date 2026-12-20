@@ -279,8 +279,10 @@ def _day(iso: str) -> str:
     return f[3].join({"d": d, "m": m, "y": y}[c] for c in f[:3])
 
 
-def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "") -> None:
-    """Send a bell notification as push in the background, if devices are registered and the kind is enabled."""
+def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "",
+           printer: str = "") -> None:
+    """Send a bell notification as push in the background, if devices are registered and the kind is enabled.
+    printer: through Home Assistant with a picture of its camera (Web Push carries no pictures)."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
     if not (subs or phones) or kind not in kinds():
         return
@@ -301,7 +303,11 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
     if phones:
         from . import hapush
-        hapush.send_later(*message)
+        hapush.send_later(*message, printer=printer)
+
+
+# a picture of a printer's camera now (JPEG) or None; set by api/control.py, which keeps the cameras
+picture = lambda pid: None
 
 
 # symbol in front of the headline; the operating system already shows the app name next to it

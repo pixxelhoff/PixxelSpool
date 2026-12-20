@@ -51,11 +51,12 @@ def _send(conn: http.client.HTTPConnection, method: str, path: str, data: Option
         conn.close()
 
 
-def request(method: str, path: str, body: Optional[dict] = None, timeout: float = 10) -> tuple:
+def request(method: str, path: str, body: Optional[dict] = None, timeout: float = 10, raw: Optional[bytes] = None,
+            ctype: str = "") -> tuple:
     """Call the Supervisor API (path like /addons/self/info or /core/api/states). Returns (status, body bytes).
-    Raises OSError when the Supervisor cannot be reached at all."""
-    data = json.dumps(body).encode() if body is not None else None
-    headers = {"Content-Type": "application/json"} if data is not None else {}
+    raw: a body other than JSON, of the type ctype. Raises OSError when the Supervisor cannot be reached at all."""
+    data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
+    headers = {"Content-Type": ctype or "application/json"} if data is not None else {}
     if SOCKET and os.path.exists(SOCKET):
         try:
             return _send(_SocketConnection(SOCKET, timeout), method, path, data, headers)

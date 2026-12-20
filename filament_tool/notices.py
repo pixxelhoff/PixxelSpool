@@ -33,14 +33,15 @@ BUSY, ENDS = ("prepare", "slicing", "running", "pause"), ("finish", "failed")
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
-        push_too: bool = True) -> bool:
-    """Store a new notification. Returns False if the key already exists. push_too=False: only in the bell."""
+        push_too: bool = True, printer: str = "") -> bool:
+    """Store a new notification. Returns False if the key already exists. push_too=False: only in the bell.
+    printer: the push through Home Assistant shows what its camera sees now."""
     with db.session() as conn:
         cur = conn.execute("INSERT OR IGNORE INTO notices (kind, key, level, title, args, link) VALUES (?, ?, ?, ?, ?, ?)",
                            (kind, key, level, title, json.dumps(args or [], ensure_ascii=False), link))
         new = cur.rowcount > 0
     if new and push_too:
-        push.notify(kind, title, args, level, link, key)
+        push.notify(kind, title, args, level, link, key, printer)
     return new
 
 
@@ -463,7 +464,7 @@ class Watcher(threading.Thread):
                 new |= self._closed(pid, task, name, st, j.get("progress") or 0, raw, pn, prev in BUSY)
             elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
-                new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn")
+                new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", printer=pid)
             elif st not in BUSY and prev in BUSY:       # cancelled, and the printer only says "idle"
                 self._tried(pid, (self._last.get(pid) or {}).get("pct", 0) >= 1)
             # a separate check: it must not swallow the "failed" notice above
@@ -491,7 +492,7 @@ class Watcher(threading.Thread):
             else:
                 tpl, a = ("Printer error {0} ({1}) – please check the printer", [m["code"], pn]) if pn \
                     else ("Printer error {0} – please check the printer", [m["code"]])
-            if add("printer", f"hms:{task or pid + ':'}:{m['ecode']}", tpl, a, m["level"], link(m)):
+            if add("printer", f"hms:{task or pid + ':'}:{m['ecode']}", tpl, a, m["level"], link(m), printer=pid):
                 new = True
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])
@@ -520,20 +521,21 @@ class Watcher(threading.Thread):
                 with db.session() as conn:
                     conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
         link = f"print:{rec['id']}:{rec['month']}" if rec else ""
+        cam = "" if last else pid       # the camera picture in the push: not when the next print runs already
         if st == "finish" and rec and skipped:
             # objects were skipped: the amounts of the file are too high, the print can be weighed or corrected
             tpl = ("Print on {1} finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?") if pn \
                 else ("Print finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print finished, {2} objects skipped: {0}. Check the amounts?")
-            return add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", link)
+            return add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", link, printer=cam)
         if st == "finish":
-            return add("print", f"finish:{task}", "Print finished on {1}: {0}" if pn else "Print finished: {0}", [name, pn] if pn else [name], "ok")
+            return add("print", f"finish:{task}", "Print finished on {1}: {0}" if pn else "Print finished: {0}", [name, pn] if pn else [name], "ok", printer=cam)
         if rec and progress >= 1:
             # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
             g = round(rec["grams"] or 0)
             tpl = ("Print on {1} not finished: {0}. Weigh the leftovers and enter them?" if pn else "Print not finished: {0}. Weigh the leftovers and enter them?") \
                 + (" Estimated: {2} g" if g else "")
-            return add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", link)
-        return add("print", f"failed:{task}", "Print failed on {1}: {0}" if pn else "Print failed: {0}", [name, pn] if pn else [name], "bad")
+            return add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", link, printer=cam)
+        return add("print", f"failed:{task}", "Print failed on {1}: {0}" if pn else "Print failed: {0}", [name, pn] if pn else [name], "bad", printer=cam)
 
     def _missed(self, pid: str, run: dict, pn: str) -> bool:
         """The next print runs already, the end of the one before (run) fell between two looks: book it with what was last

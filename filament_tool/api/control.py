@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
-from .. import bambu, camera, db, live, logic, printqueue, settings
+from .. import bambu, camera, db, live, logic, printqueue, push, settings
 from ..live import broadcast, printer_id, printers
 from ..web import Body, Router
 from . import ams, signin
@@ -27,6 +27,21 @@ def _cam(pid: str) -> camera.Camera:
     return cameras[pid]
 
 
+def _still(pid: str, wait: float = 12):
+    """A picture of the camera now (JPEG), None when it is off or sends nothing."""
+    if settings.load().get("camera", "off") == "off" or not bambu.get(pid):
+        return None
+    cam = _cam(pid)
+    hd = cam.get_mode() == "max"      # a single picture: at full resolution there
+    jpg, end = None if hd else cam.frame, time.time() + wait
+    while not jpg and time.time() < end:
+        jpg = cam.wait(cam.seq_hd if hd else cam.seq, timeout=2, hd=hd)[1]
+    return jpg
+
+
+push.picture = _still       # the push through Home Assistant shows what the camera sees
+
+
 @router.get("/api/camera")
 def camera_info(printer: str = ""):
     return {**_cam(printer_id(printer)).info(), "mode": settings.load().get("camera", "off")}
@@ -34,13 +49,10 @@ def camera_info(printer: str = ""):
 
 @router.get("/api/camera/snapshot")
 def camera_snapshot(printer: str = ""):
-    cam = _cam(printer_id(printer))
-    hd = cam.get_mode() == "max"      # a single picture: at full resolution there
-    jpg, end = None if hd else cam.frame, time.time() + 12
-    while not jpg and time.time() < end:
-        jpg = cam.wait(cam.seq_hd if hd else cam.seq, timeout=2, hd=hd)[1]
+    pid = printer_id(printer)
+    jpg = _still(pid)
     if not jpg:
-        return JSONResponse({"error": cam.detail or "No camera image"}, status_code=503)
+        return JSONResponse({"error": _cam(pid).detail or "No camera image"}, status_code=503)
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
