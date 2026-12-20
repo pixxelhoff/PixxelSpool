@@ -4321,10 +4321,11 @@
  "One-time setup": "Configurar una vez",
  "So that Bambu Studio sees PixxelSpool as a printer, you replace one certificate file in Bambu Studio once. PixxelSpool keeps the original. After an update of Bambu Studio this step is needed again; PixxelSpool tells you when. Bambu Lab does not officially support this.": "Para que Bambu Studio reconozca PixxelSpool como impresora, sustituyes una vez un archivo de certificado en Bambu Studio. PixxelSpool guarda el original. Tras una actualización de Bambu Studio hace falta repetir el paso; PixxelSpool te avisa. Bambu Lab no admite oficialmente este método.",
  "It also works without any setup: slice in Bambu Studio, export the file (File › Export › Export plate sliced file) and load it in Check 3MF. From there it goes into the queue as well.": "También funciona sin configurar nada: lamina en Bambu Studio, exporta el archivo (Archivo › Exportar › Exportar archivo de placa laminada) y cárgalo en «Comprobar 3MF». Desde ahí también va a la cola.",
- "To MakerWorld": "Ir a MakerWorld",
- "Prints from MakerWorld": "Impresiones de MakerWorld",
- "MakerWorld opens in a window of its own. This is how a model gets to PixxelSpool:": "MakerWorld se abre en una ventana aparte. Así llega un modelo a PixxelSpool:",
- "On MakerWorld, choose “Open in Bambu Studio”.": "En MakerWorld, elige «Abrir en Bambu Studio».",
  "Slice it in Bambu Studio and send it to your printer: PixxelSpool takes the print into the print archive, with filament and costs. Or send it to the virtual printer: then it goes into the print queue.": "Lamínalo en Bambu Studio y envíalo a tu impresora: PixxelSpool guarda la impresión en el archivo de impresiones, con filamento y costes. O envíalo a la impresora virtual: entonces va a la cola de impresión.",
- "Without Bambu Studio: download the sliced file and add it here with “Add print file”.": "Sin Bambu Studio: descarga el archivo ya laminado y añádelo aquí con «Añadir archivo de impresión»."
+ "Without Bambu Studio: download the sliced file and add it here with “Add print file”.": "Sin Bambu Studio: descarga el archivo ya laminado y añádelo aquí con «Añadir archivo de impresión».",
+ "Find models": "Buscar modelos",
+ "Models from the internet": "Modelos de internet",
+ "To {0}": "Ir a {0}",
+ "{0} opens in a window of its own. This is how a model gets to PixxelSpool:": "{0} se abre en una ventana aparte. Así llega un modelo a PixxelSpool:",
+ "Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file.": "Abre el modelo en Bambu Studio: en MakerWorld con «Abrir en Bambu Studio»; en Printables, descárgalo primero y abre el archivo."
 }

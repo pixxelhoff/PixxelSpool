@@ -2,7 +2,10 @@
 /* 1.4 print queue on top of the print view */
 .qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .qhead h3 { margin: 0; }
-.qhead .mwbtn { margin-left: auto; text-decoration: none; } .qhead .mwbtn + .filebtn { margin-left: 0; }
+.qhead .qacts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.qhead .qacts .filebtn { margin-left: 0; }
+.qfind > .findbtn { letter-spacing: normal; font-weight: inherit; }
+.qfind > .menu > a.btn small { opacity: .7; font-size: 12px; }
 .mwsteps { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 8px; text-align: left; }
 .qcard > p.sub { margin: 8px 0 0; }
 .qprinters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 2px; font-size: 14px; }
@@ -70,7 +73,7 @@
   display: inline-grid; place-items: center; flex: none; }
 .qhead .qrefresh svg { width: 16px; height: 16px; display: block; }
 .qhead .qrefresh.spin svg { animation: verspin .7s linear infinite; }
-.qhead .qrefresh + .filebtn { margin-left: 0; }
+.qhead .qrefresh + .qacts { margin-left: 0; }
 
 
 
