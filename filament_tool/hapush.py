@@ -139,7 +139,8 @@ def choose(phone: str, on: bool, origin: str = "") -> None:
 def _target(origin: str, url: str) -> str:
     """What a tap opens: PixxelSpool in Home Assistant's sidebar, or the address it was set up with."""
     if host.HAAPP:
-        return host.ha_panel()
+        to = host.ha_panel()        # what to open ("#queue") behind it: PixxelSpool reads it from the address of HA's page
+        return to + url[url.find("#"):] if to and "#" in url else to
     return origin + url if origin else ""
 
 
