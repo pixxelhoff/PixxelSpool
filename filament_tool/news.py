@@ -63,7 +63,7 @@ NEWS = [
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
      "text": "Our biggest update so far. The highlights at a glance:",
      "tiles": [
-         {"icon": "pixxelscale", "title": "PixxelScale neo", "tag": "Beta", "size": "hero", "go": "readertool", "site": "scale",
+         {"icon": "pixxelscale", "title": "PixxelScale neo", "size": "hero", "go": "readertool", "site": "scale",
           "text": "Hang your spool on it, and PixxelSpool knows how much is left.",
           "more": ["Our own scale to build yourself: it recognizes your spool and weighs it.",
                    "No more guessing: you see what is left live on the printer card.",
