@@ -4326,5 +4326,11 @@
  "To {0}": "Ir a {0}",
  "Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file.": "Abre el modelo en Bambu Studio: en MakerWorld con «Abrir en Bambu Studio»; en Printables, descárgalo primero y abre el archivo.",
  "The sites open in a window of their own. This is how a model gets to PixxelSpool:": "Los sitios se abren en una ventana aparte. Así llega un modelo a PixxelSpool:",
- "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Sin Bambu Studio: descarga el archivo ya laminado y añádelo a la cola con «Añadir archivo de impresión»."
+ "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Sin Bambu Studio: descarga el archivo ya laminado y añádelo a la cola con «Añadir archivo de impresión».",
+ "Opens in a new window": "Se abre en una ventana nueva",
+ "How a model gets to PixxelSpool": "Cómo llega un modelo a PixxelSpool",
+ "Why not directly in PixxelSpool?": "¿Por qué no directamente en PixxelSpool?",
+ "MakerWorld forbids automated access to the site in its terms of use. Neither MakerWorld nor Printables has an official interface.": "MakerWorld prohíbe en sus condiciones de uso el acceso automatizado al sitio. Ni MakerWorld ni Printables tienen una interfaz oficial.",
+ "Programs that load models directly anyway use rebuilt access and mostly your Bambu account. That can be blocked at any time.": "Los programas que aun así cargan modelos directamente usan accesos imitados y casi siempre tu cuenta de Bambu. Eso puede bloquearse en cualquier momento.",
+ "So PixxelSpool sticks to links: allowed, without an account and without a cloud. Once printed, every model still ends up in the print archive.": "Por eso PixxelSpool se queda con los enlaces: permitido, sin cuenta y sin nube. Una vez impreso, cada modelo llega igualmente al archivo de impresiones."
 }

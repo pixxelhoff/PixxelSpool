@@ -6,10 +6,17 @@
 /* "Find models": a small button above the tiles of the print page, its menu with the bookmarks */
 #printbar { display: flex; justify-content: flex-end; margin: 0 0 10px; }
 #printbar:empty { display: none; }
-.qfind > .findbtn { letter-spacing: normal; font-weight: inherit; }
-.qfind > .menu > a.btn small { opacity: .7; font-size: 12px; }
-.qfind > .menu > .sitehelp { flex-direction: row !important; align-items: center !important; gap: 8px; font-size: 13px; color: var(--muted, inherit); }
-.qfind > .menu > .sitehelp .icon { width: 16px; height: 16px; }
+.qfind > .findbtn { letter-spacing: normal; font-weight: inherit; display: inline-flex; align-items: center; gap: 6px; }
+.qfind > .findbtn .icon { width: 16px; height: 16px; }
+.qfind > .menu { min-width: min(280px, 86vw); }
+.qfind > .menu > :is(a.site, .sitehelp) { flex-direction: row !important; align-items: center !important; gap: 12px; text-decoration: none; }
+.qfind > .menu > a.site .grow { display: flex; flex-direction: column; min-width: 0; }
+.qfind > .menu > a.site small { opacity: .65; font-size: 12px; font-weight: 400; }
+.qfind > .menu > a.site .icon { width: 18px; height: 18px; opacity: .7; flex: none; }
+.qfind > .menu .extico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .6; flex: none; margin-left: auto; }
+.qfind > .menu > .sitehelp { text-align: left; }
+.qfind > .menu > .sitehelp .icon { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.qfind > .menu > a.site + .sitehelp { border-top: 1px solid var(--line) !important; }
 .mwsteps { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 8px; text-align: left; }
 .qcard > p.sub { margin: 8px 0 0; }
 .qprinters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 2px; font-size: 14px; }

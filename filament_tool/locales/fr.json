@@ -4326,5 +4326,11 @@
  "To {0}": "Vers {0}",
  "Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file.": "Ouvre le modèle dans Bambu Studio : sur MakerWorld avec « Ouvrir dans Bambu Studio », sur Printables télécharge-le d'abord puis ouvre le fichier.",
  "The sites open in a window of their own. This is how a model gets to PixxelSpool:": "Les sites s'ouvrent dans une fenêtre à part. Voici comment un modèle arrive dans PixxelSpool :",
- "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Sans Bambu Studio : télécharge le fichier déjà tranché et ajoute-le à la file d'attente avec « Ajouter un fichier d'impression »."
+ "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Sans Bambu Studio : télécharge le fichier déjà tranché et ajoute-le à la file d'attente avec « Ajouter un fichier d'impression ».",
+ "Opens in a new window": "S'ouvre dans une nouvelle fenêtre",
+ "How a model gets to PixxelSpool": "Comment un modèle arrive dans PixxelSpool",
+ "Why not directly in PixxelSpool?": "Pourquoi pas directement dans PixxelSpool ?",
+ "MakerWorld forbids automated access to the site in its terms of use. Neither MakerWorld nor Printables has an official interface.": "MakerWorld interdit dans ses conditions d'utilisation l'accès automatisé au site. Ni MakerWorld ni Printables n'ont d'interface officielle.",
+ "Programs that load models directly anyway use rebuilt access and mostly your Bambu account. That can be blocked at any time.": "Les programmes qui chargent quand même les modèles directement utilisent des accès reconstitués et le plus souvent ton compte Bambu. Cela peut être bloqué à tout moment.",
+ "So PixxelSpool sticks to links: allowed, without an account and without a cloud. Once printed, every model still ends up in the print archive.": "PixxelSpool s'en tient donc aux liens : autorisé, sans compte et sans cloud. Une fois imprimé, chaque modèle arrive quand même dans l'archive d'impression."
 }

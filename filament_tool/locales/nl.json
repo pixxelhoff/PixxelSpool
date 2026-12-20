@@ -4326,5 +4326,11 @@
  "To {0}": "Naar {0}",
  "Open the model in Bambu Studio: on MakerWorld with “Open in Bambu Studio”, on Printables download it first and open the file.": "Open het model in Bambu Studio: op MakerWorld met ‘Openen in Bambu Studio’, op Printables eerst downloaden en dan het bestand openen.",
  "The sites open in a window of their own. This is how a model gets to PixxelSpool:": "De sites openen in een eigen venster. Zo komt een model in PixxelSpool:",
- "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Zonder Bambu Studio: download het gesliced bestand en zet het in de printwachtrij met ‘Printbestand toevoegen’."
+ "Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”.": "Zonder Bambu Studio: download het gesliced bestand en zet het in de printwachtrij met ‘Printbestand toevoegen’.",
+ "Opens in a new window": "Opent in een nieuw venster",
+ "How a model gets to PixxelSpool": "Zo komt een model in PixxelSpool",
+ "Why not directly in PixxelSpool?": "Waarom niet direct in PixxelSpool?",
+ "MakerWorld forbids automated access to the site in its terms of use. Neither MakerWorld nor Printables has an official interface.": "MakerWorld verbiedt in zijn gebruiksvoorwaarden geautomatiseerde toegang tot de site. Noch MakerWorld noch Printables heeft een officiële interface.",
+ "Programs that load models directly anyway use rebuilt access and mostly your Bambu account. That can be blocked at any time.": "Programma's die modellen toch direct laden, gebruiken nagebouwde toegangen en meestal je Bambu-account. Dat kan op elk moment worden geblokkeerd.",
+ "So PixxelSpool sticks to links: allowed, without an account and without a cloud. Once printed, every model still ends up in the print archive.": "Daarom blijft PixxelSpool bij links: toegestaan, zonder account en zonder cloud. Eenmaal geprint komt elk model toch in het printarchief."
 }
