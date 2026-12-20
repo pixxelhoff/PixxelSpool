@@ -288,12 +288,22 @@ function openCtl(pid) {
     const cold = (h.cur ?? 0) < 170, b = (v, ico, t) => `<button type="button" data-ctlext="${v}" data-nozzle="${h.nozzle}" ${cold ? "disabled" : ""} title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg>10 mm</button>`;
     return `<div class="dtile ctltile"><span class="dlab">${esc(tr(h.label))}</span>${cold ? `<small class="sub">${esc(L("at least {0}", fmtT(170)))}</small>` : ""}<span class="ctlpair">${b(-10, "up", L("Retract 10 mm"))}${b(10, "dn", L("Extrude 10 mm"))}</span></div>`;
   }).join("");
+  // the print options the printer reports, as in Bambu Studio and Bambu Handy: AI detections with their sensitivity, the
+  // build plate, the rest; calibration only while it does not print
+  const opt = (o) => `<div class="optrow"><span>${esc(L(PRINT_OPT[o.key][0]))}<small class="ohint">${esc(L(PRINT_OPT[o.key][1]))}</small></span>${o.levels
+    ? `<select data-ctloptlv="${o.key}" aria-label="${esc(L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
+  const opts = ["ai", "plate", "general"].map((g) => (c.options || []).filter((o) => o.group === g && PRINT_OPT[o.key])).filter((l) => l.length)
+    .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
+  const cal = active || !(c.calib || []).length ? "" : `<div class="optcard">${c.calib.map((s) => `<label class="optrow"><span>${esc(L(CALIB[s]))}</span><span class="tgl"><input type="checkbox" role="switch" data-calstep="${s}" checked><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
+    <button type="button" class="ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
+  // options and calibration: on a computer below the moves, on the phone (one column) after temperatures and fans
+  const narrow = matchMedia("(max-width: 700px)").matches, more = sec(L("Print options"), opts, "ctlopts") + sec(L("Calibration"), cal, "ctlopts");
   // the live picture on top, the moves right below it: what the printer does is in sight
   const camOn = (SET().camera || "off") !== "off" && p.connected;
   // on a computer two columns: picture and moves on the left, temperatures, fans and extruder on the right
   const two = !!(camOn || axes), name = `${L("Control")} · ${p.printer_name || p.model || ""}`;
-  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
+  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${narrow ? "" : more}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}${narrow ? more : ""}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
   [...document.querySelectorAll(".ctlwide .sheetx")].pop()?.focus({ preventScroll: true });
   const img = [...document.querySelectorAll(".ctlwide .ctlcam img")].pop(); if (!img) return;
   cam.dlg = p.id; syncCam();   // the card's picture pauses: one stream is enough
@@ -316,6 +326,39 @@ function openCtl(pid) {
   const again = setInterval(play, 540000); play();
   done.then(() => { open = false; clearInterval(again); ac?.abort(); img.src = "data:,"; cam.dlg = false; syncCam(); });
 }
+// the print options by key (bambu.print_options): name and one line about it; the sensitivity levels
+const PRINT_OPT = {
+  ai: ["AI monitoring", "The camera watches for spaghetti"], spaghetti: ["Spaghetti detection", "Loose, tangled filament"],
+  pileup: ["Purge chute pile-up", "Waste piling up in the purge chute"], clump: ["Nozzle clumping", "Filament or dirt clumping on the nozzle"],
+  airprint: ["Air printing", "No filament comes out of the nozzle"], fod: ["Foreign objects", "Something on the build plate at the start"],
+  displacement: ["Print loosening", "The part shifts or falls over"], first_layer: ["First layer inspection", "Checks the first layer with the lidar"],
+  plate: ["Build plate detection", "Right type and position of the plate"], plate_align: ["Build plate alignment", "Pauses when the plate sits askew"],
+  auto_recovery: ["Recovery from step loss", "The printer finds its position again"], sound: ["Notification sounds", "The printer beeps for messages"],
+  tangle: ["Filament tangle detection", "Pauses when the filament is tangled"], blob: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"],
+};
+const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity" };
+const CALIB = { lidar: "Micro lidar calibration", bed: "Auto bed leveling", vibration: "Vibration compensation", motor_noise: "Motor noise cancellation",
+  nozzle: "Nozzle offset calibration", bed_hot: "High-temperature bed leveling", clump: "Nozzle clumping detection calibration" };
+document.addEventListener("change", async (e) => {
+  const sw = e.target.closest("[data-ctlopt], [data-ctloptlv]"); if (!sw) return;
+  const row = sw.closest(".optrow"), on = row.querySelector("[data-ctlopt]"), lv = row.querySelector("[data-ctloptlv]");
+  const pid = sw.closest("[data-printer]")?.dataset.printer;
+  on.disabled = true; if (lv) lv.disabled = true;
+  try { await ctl(pid, "option", { key: on.dataset.ctlopt, on: on.checked, ...(lv ? { level: lv.value } : {}) }); }
+  catch (err) { toast(tr(err.message)); if (sw === on) on.checked = !on.checked; }
+  on.disabled = false; if (lv) lv.disabled = !on.checked;
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ctlcal]"); if (!b) return;
+  const steps = [...b.closest(".ctlsec").querySelectorAll("[data-calstep]:checked")].map((x) => x.dataset.calstep);
+  if (!steps.length) return toast(L("Choose at least one step."));
+  const msg = L("Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.")
+    + (steps.includes("bed_hot") ? " " + L("For the high-temperature bed leveling, unload the filament first.") : "");
+  if (!await ask(msg, { title: L("Start calibration?"), ok: L("Start calibration") })) return;
+  b.disabled = true;
+  try { await ctl(b.dataset.ctlcal, "calibrate", { steps }); toast(L("The printer calibrates.")); } catch (err) { toast(tr(err.message)); }
+  b.disabled = false;
+});
 // while printing: pause or resume, cancel, the speed level
 const PRINT_ICO = { pause: "M8 5v14M16 5v14", resume: "M7 4.5v15l12-7.5z", stop: "M6 6h12v12H6z" };
 const pspeed = (p) => `<select class="pspeed" data-pspeed data-printer="${esc(p.id)}" aria-label="${esc(L("Speed"))}">${[[1, "Silent"], [2, "Standard"], [3, "Sport"], [4, "Turbo"]].map(([n, s]) => `<option value="${n}"${p.ctl.speed === n ? " selected" : ""}>${esc(tr(s))}</option>`).join("")}</select>`;

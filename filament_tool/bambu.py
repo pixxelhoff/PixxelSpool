@@ -702,7 +702,83 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
         fans = [{"id": i, "name": names[i], "pct": min(100, round((_f(p.get(k), 0) or 0) / 15 * 10) * 10)} for i, k in keys.items()]
         modes = []
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
-            "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()}}
+            "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
+            "options": print_options(p, printer), "calib": calib_steps(p, printer)}
+
+
+# --- print options and calibration, as Bambu Studio's "Print options" and "Calibration" (DevPrintOptions, Calibration.cpp)
+# by model (resources/printers/*.json there): AI monitoring with the camera, first layer inspection (lidar), build plate marker
+AI_MONITOR = ("X1 Carbon", "X1", "X1E", "H2D", "H2C", "H2S", "H2D Pro", "P2S", "X2D")
+FIRST_LAYER = ("X1 Carbon", "X1", "X1E")
+LEVELS = ("low", "medium", "high")
+# key -> the camera module that switches it (xcam_control_set) or the field of print_option
+XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pileup": "pileup_detector", "clump": "clump_detector",
+                "airprint": "airprint_detector", "fod": "fod_check", "displacement": "model_movement_check",
+                "first_layer": "first_layer_inspector", "plate": "buildplate_marker_detector", "plate_align": "plate_offset_switch"}
+PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect"}
+# calibration steps: their bit in the "calibration" command
+CALIB_BITS = {"lidar": 0, "bed": 1, "vibration": 2, "motor_noise": 3, "nozzle": 4, "bed_hot": 5, "clump": 6}
+
+
+def _bits(v, start: int, n: int = 1, hexstr: bool = False) -> Optional[int]:
+    try:
+        x = int(str(v), 16) if hexstr else int(v)
+    except (TypeError, ValueError):
+        return None
+    return x >> start & ((1 << n) - 1)
+
+
+def print_options(p: dict, printer: str) -> list:
+    """The print options the printer reports, read as Bambu Studio reads them: [{key, group (ai/plate/general), on, level,
+    levels}]. Only what this printer has: newer firmware says so in fun/fun2 and xcam.cfg, older in home_flag."""
+    xc = p.get("xcam") if isinstance(p.get("xcam"), dict) else {}
+    cfg = p.get("cfg") if isinstance(p.get("cfg"), str) and p.get("cfg") else None
+    xcfg, hf = xc.get("cfg"), int(_f(p.get("home_flag"), 0) or 0)
+    has_fun = bool(p.get("fun"))
+    out = []
+
+    def add(key, group, on, level=None, levels=()):
+        if on is not None:
+            out.append({"key": key, "group": group, "on": bool(on), **({"level": level, "levels": list(levels)} if levels else {})})
+    if xcfg is not None:        # H2 series and newer: each AI detection of its own, with a sensitivity of 0-2
+        for key, bit, sup in (("spaghetti", 7, 42), ("pileup", 10, 43), ("clump", 13, 44), ("airprint", 16, 45)):
+            if _fun_bit(p, sup):
+                add(key, "ai", _bits(xcfg, bit), {0: "low", 1: "medium", 2: "high"}.get(_bits(xcfg, bit + 1, 2), "medium"), LEVELS)
+        for key, bit, sup in (("fod", 21, 13), ("displacement", 22, 14)):
+            if _fun_bit(p, sup, "fun2"):
+                add(key, "ai", _bits(xcfg, bit))
+    elif printer in AI_MONITOR:
+        if cfg:
+            on, lv = _bits(cfg, 15, hexstr=True), {0: "never_halt", 1: "low", 2: "medium", 3: "high"}.get(_bits(cfg, 13, 2, True))
+        else:
+            on, lv = xc.get("printing_monitor", xc.get("spaghetti_detector")), xc.get("halt_print_sensitivity")
+        add("ai", "ai", on, lv if lv in ("never_halt",) + LEVELS else "medium", ("never_halt",) + LEVELS)
+    if printer in FIRST_LAYER:
+        add("first_layer", "plate", _bits(cfg, 12, hexstr=True) if cfg else xc.get("first_layer_inspector"))
+    if p.get("support_build_plate_marker_detect") is not False:
+        add("plate", "plate", xc.get("buildplate_marker_detector"))
+    if xcfg is not None and _fun_bit(p, 2, "fun2"):
+        add("plate_align", "plate", _bits(xcfg, 20))
+    if p.get("support_auto_recovery_step_loss"):
+        add("auto_recovery", "general", _bits(cfg, 16, hexstr=True) if cfg else hf >> 4 & 1)
+    for key, fun, sup, val, cbit in (("sound", 8, 18, 17, 22), ("tangle", 9, 19, 20, 23), ("blob", 13, 25, 24, 24)):
+        if _fun_bit(p, fun) if has_fun else hf >> sup & 1:
+            add(key, "general", _bits(cfg, cbit, hexstr=True) if cfg else hf >> val & 1)
+    return out
+
+
+def calib_steps(p: dict, printer: str) -> list:
+    """The calibration steps Bambu Studio offers for this printer (its order): the lidar on the X1, bed leveling and
+    vibration on all, motor noise on the A1 (or when the printer says so), nozzle offset and the bed hot on the H2 series."""
+    steps = (["lidar"] if printer.startswith("X1") else []) + ["bed", "vibration"]
+    noise = _fun_bit(p, 10) if p.get("fun") else bool(int(_f(p.get("home_flag"), 0) or 0) >> 21 & 1)
+    if printer in ("A1", "A1 mini") or noise:
+        steps.append("motor_noise")
+    if printer in ("H2D", "H2C", "H2D Pro", "X2D"):
+        steps += ["nozzle", "bed_hot"]
+    if printer in ("H2S", "P2S"):
+        steps += ["bed_hot", "clump"]
+    return steps
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
@@ -1459,6 +1535,23 @@ class BambuThread(threading.Thread):
                 return cmd(command="ams_change_filament", ams_id=uid, target=gid, slot_id=tid, curr_temp=mid(cur), tar_temp=mid(tray),
                            **({"extruder_id": int(ext)} if ext is not None else {}))
             return cmd(command="ams_change_filament", ams_id=uid, target=255, slot_id=255, curr_temp=mid(tray), tar_temp=mid(tray))
+        if action == "option":      # a print option: only one the printer reports (COD-4), its sensitivity from its list
+            opt = next((o for o in print_options(p, model_name(self._serial or "")) if o["key"] == a.get("key")), None)
+            if not opt or not isinstance(a.get("on"), bool) or "levels" in opt and a.get("level", opt["level"]) not in opt["levels"]:
+                raise ValueError("Invalid request")
+            on = a["on"]
+            if opt["key"] in XCAM_MODULES:
+                lv = {"halt_print_sensitivity": a.get("level", opt["level"])} if "levels" in opt else {}
+                return self.request({"xcam": {"command": "xcam_control_set", "module_name": XCAM_MODULES[opt["key"]], "control": on,
+                                              "enable": on, "print_halt": True, **lv}})
+            if opt["key"] == "auto_recovery":
+                return cmd(command="print_option", option=int(on), auto_recovery=on)
+            return cmd(command="print_option", **{PRINT_OPTIONS[opt["key"]]: on})
+        if action == "calibrate":
+            steps, can = a.get("steps"), calib_steps(p, model_name(self._serial or ""))
+            if not isinstance(steps, list) or not steps or any(s not in can for s in steps):
+                raise ValueError("Invalid request")
+            return cmd(command="calibration", option=sum(1 << CALIB_BITS[s] for s in set(steps)))
         if action in ("dry", "dry_stop"):
             uid = num("ams")
             unit = next((u for u in _units(p.get("ams") or {}) if int(_f(u.get("id"), -1)) == uid), None)
@@ -1619,7 +1712,9 @@ class BambuThread(threading.Thread):
                 return
             with self._lock:
                 merge(self.raw, data)
-            pr = data.get("print") if isinstance(data, dict) else None
+            # the answer to a command: in "print", or in "xcam" / "camera" for those of the camera
+            pr = next((data[k] for k in ("print", "xcam", "camera") if isinstance(data.get(k), dict) and data[k].get("result")), None) \
+                if isinstance(data, dict) else None
             if isinstance(pr, dict) and pr.get("result") and pr.get("command") not in (None, "push_status"):
                 self._replies[str(pr.get("sequence_id", ""))] = (str(pr.get("result")).upper(), str(pr.get("reason") or json.dumps(
                 {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]))

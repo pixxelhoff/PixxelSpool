@@ -203,6 +203,10 @@ def js_keys() -> set:
         pat = r'\b(?:title|text): ' + STR if name == "TOUR" else r'\["\w+", ' + STR
         for sm in re.finditer(pat, blk):
             keys.add(_unesc(sm.group(1)))
+    for name in ("PRINT_OPT", "OPT_LEVEL", "CALIB"):    # print options and calibration steps (control window): all values are texts
+        a = src.index("const %s = {" % name)
+        for sm in re.finditer(STR, src[a:src.index("};", a)]):
+            keys.add(_unesc(sm.group(1)))
     a = src.index("const TODAY_GROUPS = [")   # group names of the "Today" hints in Options
     for sm in re.finditer(r'\[' + STR + r', \[', src[a:src.index(";\n", a)]):
         keys.add(_unesc(sm.group(1)))

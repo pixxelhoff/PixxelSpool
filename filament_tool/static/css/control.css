@@ -248,3 +248,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .swzoom .swshare { font: inherit; padding: 8px 16px; }
 /* "Assign spool" under the name of the unknown spool, in line with its text */
 .ams li .what .assignbtn { display: block; margin: 6px 0 0; }
+/* print options and calibration in the control: rows in a card, a sensitivity beside its switch */
+.ctlopts { display: grid; gap: 10px; } .ctlopts .optcard { margin: 0; } .ctlopts .optrow { gap: 10px; min-height: 52px; }
+.ctlopts .optrow > span:first-child { flex: 1; min-width: 0; } .ctlopts .optrow select { flex: none; width: auto; margin: 0; min-height: 32px; padding: 4px 26px 4px 10px; font-size: 13px; }
+.ctlopts label.optrow { cursor: pointer; } .ctlcalgo { justify-self: start; }

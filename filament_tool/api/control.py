@@ -251,7 +251,7 @@ def send_slot(tray: dict) -> None:
 
 
 # what may be sent while a print runs (moving, the extruder and loading may not)
-CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop")
+CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option")
 
 
 @router.post("/api/printer/ctl")
@@ -284,7 +284,7 @@ def printer_ctl(payload: dict = Body()):
 def _ctl_answer(r: dict) -> dict:
     if not r["ok"]:
         logging.getLogger("bambu").info("Printer refused a command: %s", r["reason"])
-        raise t.refusal(r)
+        raise bambu.BambuThread.refusal(r)
     return {"ok": True}
 
 
