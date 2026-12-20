@@ -24,7 +24,7 @@ log = logging.getLogger("scale")
 QUIET_S = 15 * 60       # weighed again within this time: no new history entry and no note (only the rest changes)
 GONE_G = 60             # lighter than this nothing hangs on it (as in the firmware)
 OFF_S = 15              # empty this long = the spool was taken off (shorter: only lifted)
-SETTLE_S = 60           # after a print: first its grams are counted off, then the scale has the last word
+SETTLE_S = 60           # on its own, after a print: first its grams are counted off, then the scale has the last word
 OTHER_G = 25            # without a tag: this much heavier or lighter than before is another spool
 LOAD_G = 50             # zeroed with more than this on it: the zero point is wrong
 HEAVY_G = 200           # this much heavier than a full spool (or 20 %, if that is more): that weight is wrong
@@ -250,7 +250,9 @@ def _follow(r: dict, st: dict, p: dict) -> None:
         if sid:
             on = {"uid": "", "tray": "", "spool": sid, "g": g}
             _hang(r, sid, g)
-    elif on and on["spool"] and idle and (off := _off_by(on["spool"], g, step_g(r))) is not None:
+    # at the holder of a printer only the weight it was hung on with counts: once the printer loads the filament it pulls
+    # on the spool, the scale shows that pull and not what is left. From then on the prints are counted off (Wladi, 20.12.)
+    elif on and on["spool"] and idle and not at and (off := _off_by(on["spool"], g, step_g(r))) is not None:
         if not off:
             st.pop("why", None)
         elif at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
