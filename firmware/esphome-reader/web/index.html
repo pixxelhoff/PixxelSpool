@@ -61,7 +61,6 @@
   .ways .tag { color:var(--pink); font-size:.84rem; font-weight:600; margin-top:auto; padding-top:8px; }
   .rsum { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; justify-content:space-between; }
   .kinds { grid-template-columns:repeat(2, minmax(0, 1fr)); margin:0 0 20px; } .kinds button { flex-direction:row; gap:16px; align-items:center; } .kinds button > span { flex:1; min-width:0; } .kinds b, .kinds .sub { display:block; }
-  .beta { display:inline-block; padding:2px 8px; border-radius:99px; background:color-mix(in srgb, var(--pink) 18%, transparent); color:color-mix(in srgb, var(--pink) 78%, var(--ink)); font-size:.74rem; font-style:normal; font-weight:700; line-height:1.4; vertical-align:middle; } .tip.betanote { margin:0 0 20px; }
   .kinds svg { width:44px; height:44px; flex:none; fill:none; stroke:var(--pink); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   /* the four wires of the load cell, in the colours they really have */
   .stage .w.out .halo { stroke:var(--quiet); stroke-width:6.5; }
@@ -152,10 +151,8 @@
 
   <div class="ways kinds noprint" role="group" aria-labelledby="hKind"><span id="hKind" hidden data-t="kH">What do you want to build?</span>
     <button type="button" data-kind="reader"><svg viewBox="0 0 38 38"><rect x="4" y="8" width="17" height="24" rx="5"/><path d="M26 15a7 7 0 0 1 0 10M30 11a13 13 0 0 1 0 18M9 14h7v7H9z"/></svg><span><b data-t="kR">NFC reader</b><span class="sub" data-t="kRs">Hold a spool to it, and PixxelSpool opens it. On a cable or with a battery.</span></span></button>
-    <button type="button" data-kind="scale"><svg viewBox="0 0 38 38"><circle cx="19" cy="15" r="12"/><circle cx="19" cy="15" r="4"/><path d="M16 27v4M22 27v4M16 30.5c-5 .3-9 1.3-9 2.6 0 1.5 5 2.7 12 2.7s12-1.2 12-2.7c0-1.3-4-2.3-9-2.6"/></svg><span><b>PixxelScale neo <i class="beta">Beta</i></b><span class="sub" data-t="kSs">A spool holder that reads the spool and weighs it. For the external spool of your printer.</span></span></button>
+    <button type="button" data-kind="scale"><svg viewBox="0 0 38 38"><circle cx="19" cy="15" r="12"/><circle cx="19" cy="15" r="4"/><path d="M16 27v4M22 27v4M16 30.5c-5 .3-9 1.3-9 2.6 0 1.5 5 2.7 12 2.7s12-1.2 12-2.7c0-1.3-4-2.3-9-2.6"/></svg><span><b>PixxelScale neo</b><span class="sub" data-t="kSs">A spool holder that reads the spool and weighs it. For the external spool of your printer.</span></span></button>
   </div>
-
-  <p class="tip betanote" data-if="scale"><span><i class="beta">Beta</i> <span data-t="sBeta">The PixxelScale neo is brand new. Details of the parts, housing and firmware can still change. If something doesn't fit, tell me on GitHub.</span></span></p>
 
   <section class="card noprint" id="solder">
     <p class="eyebrow" data-t="e0">Good to know first</p><h2 data-t="h0">You'll need to solder a little</h2>
@@ -167,7 +164,7 @@
     </div>
   </section>
 
-  <div class="onlyprint"><h1><span data-if="!scale">PixxelSpool <span data-t="docTitle">wireless reader</span></span><span data-if="scale">PixxelScale neo Beta</span></h1><p>pixxelhoff.github.io/PixxelSpool/reader</p></div>
+  <div class="onlyprint"><h1><span data-if="!scale">PixxelSpool <span data-t="docTitle">wireless reader</span></span><span data-if="scale">PixxelScale neo</span></h1><p>pixxelhoff.github.io/PixxelSpool/reader</p></div>
   <section class="card" data-if="scale" id="print">
     <p class="eyebrow" data-t="e1">Step 1</p><h2 data-t="sP">Print the housing</h2>
     <p class="sub" data-t="sPs">This takes a few hours. Time enough to get the parts from step 2.</p>
