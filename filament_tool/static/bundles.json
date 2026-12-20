@@ -109,5 +109,13 @@
   "css/devices.css",
   "css/statspage.css",
   "css/start.css"
+ ],
+ "film.js": [
+  "film/gl.js",
+  "film/shapes.js",
+  "film/things.js",
+  "film/player.js",
+  "film/intro.js",
+  "film/storage.js"
  ]
 }

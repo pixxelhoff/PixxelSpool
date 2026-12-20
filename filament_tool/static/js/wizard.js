@@ -38,13 +38,13 @@ const WIZ = [
       }
       if (box.isConnected) { drawRegion(box, () => wizMore()); wizMore(); }
     } },
-  // animated tour of the principle (intro.js); stopped when the step is left or redrawn
-  { title: "How it works", html: () => `<div id="wizintro"></div>`,
+  // the film about the principle (static/film); stopped when the step is left or redrawn
+  { title: "How it works", wide: true, html: () => `<div id="wizintro"></div>`,
     enter: () => {
       const h = $("#wizintro"), nx = $("#wiznext");
       h.addEventListener("pi-end", () => { nx.classList.remove("glow"); void nx.offsetWidth; nx.classList.add("glow"); });
       nx.onanimationend = () => nx.classList.remove("glow");
-      wiz.introStop = mountIntro(h);
+      wiz.introStop = Film.mount(h, "intro");
     }, leave: () => { stopIntro(); $("#wiznext").classList.remove("glow"); } },
   { title: "Privacy", html: () => `${wizHead("privacy", L("Your data stays with you"), L("PixxelSpool runs entirely in your home."))}
       <ul class="wizpoints">

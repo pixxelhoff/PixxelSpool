@@ -5,7 +5,7 @@
     python3 tools/i18n.py --keys     # print all source texts
 
 Source texts come from
-  - static/js/*.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
+  - static/js/*.js and static/film/*.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
   - static/index.html: static text and placeholder/title/aria-label/data-tab
   - Python code: error and status messages (f-strings become {0}, {1} …)
   - news.py: title, text and button label of the messages after the start
@@ -185,14 +185,9 @@ def _balanced(src: str, i: int) -> str:
 
 
 def js_keys() -> set:
-    src = "".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))["app.js"])
+    src = "".join("".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))[name])
+                  for name in ("app.js", "film.js"))
     keys = set()
-    # the wizard's animated tour
-    intro = (ROOT / "static" / "intro.js").read_text(encoding="utf-8")
-    for m in re.finditer(r"\b(?:L|Lp)\(", intro):
-        for sm in re.finditer(r'(===|!==)?\s*' + STR, _balanced(intro, m.end())):
-            if not sm.group(1):
-                keys.add(_unesc(sm.group(2)))
     for m in re.finditer(r"\b(?:L|Lp)\(", src):
         inner = _balanced(src, m.end())
         for sm in re.finditer(r'(===|!==)?\s*' + STR, inner):

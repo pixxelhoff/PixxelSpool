@@ -607,7 +607,7 @@ async function storageFilm() {
   const p = ask(`<div class="stfilm"></div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it"), cls: "helpdlg filmdlg",
     extra: [{ label: L("All details"), value: "more" }] });
   const host = [...document.querySelectorAll(".stfilm")].at(-1);
-  const stop = mountIntro(host, { film: "storage" });
+  const stop = Film.mount(host, "storage");
   const v = await p; stop();
   if (v === "more") cabHelpText();
 }
