@@ -10897,7 +10897,7 @@ const TOOL_ICONS = {
   layouttool: "grid", intool: "scan", ordertidy: "list", contstool: "box", airtool: "drop", drytool: "heat", msgsec: "printer", pushkinds: "sliders",
   unittool: "scale", movetool: "layers", updopts: "sliders", spacetool: "box", warntool: "spool", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
   backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
-  abouttool: "heart", legaltool: "file", usedtool: "trash",
+  abouttool: "heart", softtool: "layers", legaltool: "file", usedtool: "trash",
 };
 $("#donatebtn")?.addEventListener("click", () => showDonate(false));
 document.querySelectorAll("#tools [data-ico], #shop [data-ico]").forEach((el) => { if (el.classList.contains("ico")) el.innerHTML = icon(el.dataset.ico); });
@@ -10930,6 +10930,7 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
   h.onclick = () => { const on = !tool.classList.contains("open"); foldTo(tool, on);
     if (on && tool.id === "logtool") loadLogs();
     if (on && tool.id === "usedtool") loadUsedUp();
+    if (on && tool.id === "softtool") loadSoft();
     if (on && tool.id === "systool") loadSystem(); };
 });
 let optCat = "stock";
@@ -10946,7 +10947,7 @@ function filterOpts() {
   document.querySelectorAll("#tools .optcat").forEach((c) => {
     let any = false;
     c.querySelectorAll(":scope > .tool").forEach((t) => {
-      const hit = !t.classList.contains("hostoff") && (!q || t.textContent.replaceAll("\u00ad", "").toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)));
+      const hit = !t.classList.contains("hostoff") && (!q || (t.id === "softtool" ? t.querySelector("h3") : t).textContent.replaceAll("\u00ad", "").toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)));
       t.hidden = !hit; any = any || hit; if (hit && q) hits++;
     });
     c.hidden = q ? !any : c.dataset.cat !== optCat;
@@ -14886,6 +14887,16 @@ function drawUpdate() {
 // used-up spools by month (earlier years: by year), newest open; a search field once there are many
 const usedOpen = new Map();
 let usedQ = "";
+// Options › About: the software, data and findings PixxelSpool uses (static/thirdparty.json, checked by tools/thirdparty.py)
+async function loadSoft() {
+  const box = $("#softbox"); if (box.querySelector("details")) return;
+  const text = (t) => Array.isArray(t) ? L(...t) : L(t);      // ["Needed by {0}", "FastAPI"]
+  try {
+    const r = await fetch("static/thirdparty.json"); if (!r.ok) throw new Error();
+    box.innerHTML = `<div class="optcard">${(await r.json()).groups.map((g, i) => `<details class="ordrow"${i ? "" : " open"}><summary><span><b>${esc(L(g.title))}</b></span><span class="sub">${g.items.length}</span>${CHEV}</summary>
+      <div>${g.items.map((x) => `<a class="softrow" href="${esc(x.url)}" target="_blank" rel="noopener"><span><b translate="no">${esc(x.name)}</b><small class="ohint">${esc(text(x.for))}</small></span><small>${esc(Array.isArray(x.license) ? text(x.license) : x.license)}</small></a>`).join("")}</div></details>`).join("")}</div>`;
+  } catch { box.innerHTML = `<p class="sub">${L("The list could not be loaded.")}</p>`; }
+}
 async function loadUsedUp() {
   const box = $("#usedbox"); if (!box) return;
   let list; try { list = await api("api/usedup"); } catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; return; }

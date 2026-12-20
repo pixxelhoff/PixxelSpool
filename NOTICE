@@ -17,3 +17,16 @@ AGPL-3.0. You may not use them for derived projects, forks or products, or in a
 way that suggests your project comes from or is endorsed by pixxelhoff. If you
 publish a modified version, please give it a different name and logo. Saying
 truthfully that your project is based on PixxelSpool is fine.
+
+Software and data of others
+---------------------------
+PixxelSpool uses software, data and findings of other projects, each under its
+own license. The full list with purpose, license and link is in
+filament_tool/static/thirdparty.json and in the app under Options > About >
+"Software and data used". In particular:
+
+- The color codes and color names in filament_tool/bambu_katalog.json come from
+  Bambu Studio (https://github.com/bambulab/BambuStudio, AGPL-3.0).
+- The layout of the Bambu tags is based on findings of the RFID Tag Guide by the
+  Bambu Research Group
+  (https://github.com/Bambu-Research-Group/RFID-Tag-Guide).

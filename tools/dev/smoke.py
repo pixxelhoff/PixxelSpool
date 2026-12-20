@@ -7,6 +7,8 @@
 
 Phone and desktop widths are tested; screenshots land in .devdata/shots/.
 """
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,5 +42,11 @@ with sync_playwright() as p:
             problems.append(f"{name}: page is {overflow}px too wide")
         page.close()
     browser.close()
+# the list of software used (Options › About) must name every package; an automatic security update does not wait for it
+listed = subprocess.run([sys.executable, str(Path(__file__).resolve().parent.parent / "thirdparty.py")], capture_output=True, text=True)
+if listed.returncode:
+    print(listed.stdout + listed.stderr)
+    if not os.environ.get("GITHUB_ACTIONS"):
+        problems.append("tools/thirdparty.py: the list of software used is not up to date")
 print("\n".join(problems) or "OK: no JavaScript errors, no horizontal overflow")
 sys.exit(1 if problems else 0)

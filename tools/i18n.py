@@ -278,8 +278,16 @@ def news_keys() -> set:
         m for n in NEWS for x in n.get("tiles", []) for m in x.get("more", [])} | {m for n in NEWS for m in n.get("lines", [])}
 
 
+def thirdparty_keys() -> set:
+    """Group titles and purposes of the list "Software and data used"; a list is a text with its parts, ["Needed by {0}", "FastAPI"]."""
+    groups = json.loads((ROOT / "static" / "thirdparty.json").read_text(encoding="utf-8"))["groups"]
+    items = [x for g in groups for x in g["items"]]
+    return ({g["title"] for g in groups} | {x["for"] if isinstance(x["for"], str) else x["for"][0] for x in items}
+            | {x["license"][0] for x in items if not isinstance(x["license"], str)})
+
+
 def all_keys() -> set:
-    return {k for k in (js_keys() | html_keys() | py_keys() | news_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
+    return {k for k in (js_keys() | html_keys() | py_keys() | news_keys() | thirdparty_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
 
 
 def main():

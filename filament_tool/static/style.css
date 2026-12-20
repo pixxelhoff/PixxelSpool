@@ -3840,6 +3840,12 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .usedrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 14px; min-height: 48px; box-sizing: border-box; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .usedrow > span:nth-child(2) { flex: 1 1 0; min-width: 0; }
 .usedrow .chev { color: var(--quiet); }
+/* Options › About: software and data used, a row per project with its license on the right */
+.softrow { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 48px; box-sizing: border-box; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 15px; }
+.softrow > span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .softrow b { font-weight: 600; }
+.softrow > small { flex: 0 1 auto; max-width: 42%; font-size: 12.5px; line-height: 1.35; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+#tools #softtool > h3 .otitle { flex: 0 1 auto; min-width: 0; }
+@media (hover: hover) { .softrow:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } .softrow:hover b { color: var(--accent-ink); } }
 .hahint { padding-top: 0; font-size: 13px; }
 .optcard .optrow input[type=number] { border: 1px solid var(--line); }
 .optcard .optrow select { margin: 0; border: 1px solid var(--line); }
@@ -5989,7 +5995,7 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--lg-edge, var(--line)); }
 .linktile > span:last-child { min-width: 0; overflow-wrap: break-word; } .linktile .ico { display: inline-flex; flex: none; color: var(--accent-ink); } .linktile .ico .icon { width: 20px; height: 20px; }
 @media (hover: hover) { .linktile:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); } }
-#legaltool .sub:first-child { margin-top: 0; }
+#legaltool .sub:first-child, #softtool .sub:first-child { margin-top: 0; }
 @media (max-width: 700px) {
   .linktile { padding: 9px 11px; gap: 9px; font-size: 14px; }
   .themepick { gap: 8px; } .themepick button { padding: 6px 6px 8px; } .thpic { height: 60px; padding: 16px 7px 7px; gap: 5px; }
