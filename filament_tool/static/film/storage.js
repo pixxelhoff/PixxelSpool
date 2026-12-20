@@ -1,108 +1,101 @@
-// The film behind "?" in the storage setup: a cabinet, a rod and two dry boxes become storages, what goes in, and the reserve.
+// The film behind "?" in the storage setup, in one go through a room: a cabinet, a rod on the wall and two dry boxes become storages; what goes in, and the reserve.
 Film.storage = () => {
-  const { part, show, fly, mix, ease, keys, node, pill, card, dot, tile, spool } = Film, SP = Film.SP(), N = { cab: L("Cabinet"), rod: L("Rod"), box: L("Dry boxes"), res: L("Reserve") }, TEAL = "#14a69a", A = Film.letter();
-  const SH = 76, LIST = [[0, 1, 2, 3, 5, 6], [7, 4, 8, 9, 10, 11], [12, 13, 0, 5, 3, 2], [8, 10, 6]], RODS = [2, 0, 9, 6, 1, 8, 3, 5], BOXES = [[3, 7, 5, 8], [0, 10, 1, null]];
-  // the room: everything stands on the ground at y = 447; the camera goes to what the text is about
-  const room = (root, o = {}) => {
-    const cam = Film.group(root), g = cam.e, parts = {}, layer = (k) => { const e = document.createElement("div"); e.className = "pf-layer"; g.append(e); return (parts[k] = e); };
-    node(g, `<div class="pf-ground"></div>`).set({ x: 600, y: 827 });
-    const cab = layer("cab"), S = Film.shelf(cab, { x: 36, y: 70, cols: 6, rows: 4, pitch: 46, lh: 92, sh: SH }); S.n.set(S.mid); const kit = node(cab, `<div class="pf-kit"><i></i></div>`), sp = {};
-    LIST.forEach((r, l) => r.forEach((i, p) => { if ((o.free || []).includes(`${l}${p}`)) return; sp[`c${l}${p}`] = spool(cab, SP[i][0]).set(S.at(l, p)); })); kit.set({ x: S.at(3, 4).x, y: 407 });
-    const rod = layer("rod"), rx = (k) => ({ x: 473 + k * 38, y: 138, s: SH / 116 }); node(rod, `<div class="pf-rail" style="width:340px;height:11px"></div>`).set({ x: 606, y: 138 }); RODS.forEach((i, k) => spool(rod, SP[i][0]).set(rx(k)));
-    const box = layer("box"), bx = (b, k) => ({ x: 454 + b * 182 + k * 37, y: 402, s: SH / 116 }), W = 170; [0, 1].forEach((b) => node(box, `<div class="pf-box back" style="width:${W}px;height:112px"></div>`).set({ x: 509.5 + b * 182, y: 391 }));
-    const inBox = document.createElement("div"); box.append(inBox); BOXES.forEach((r, b) => r.forEach((i, k) => { if (i != null) spool(inBox, SP[i][0]).set(bx(b, k)); })); [0, 1].forEach((b) => node(box, `<div class="pf-box front" style="width:${W}px;height:112px"><b></b><i></i><i></i></div>`).set({ x: 509.5 + b * 182, y: 391 }));
-    const desk = layer("desk"), R = Film.reader(desk), crate = layer("crate"), inCrate = document.createElement("div"), slats = `${"<i></i>".repeat(3)}</div>`; node(crate, `<div class="pf-crate back">${slats}`).set({ x: 1075, y: 402 }); crate.append(inCrate);
-    const cx = (k) => ({ x: 1022 + k * 35, y: 384, s: SH / 116 }); [[0, 2], [1, 11], [3, 10]].forEach(([k, i]) => spool(inCrate, SP[i][0]).set(cx(k))); node(crate, `<div class="pf-crate">${slats}`).set({ x: 1075, y: 408 });
-    const top = layer("top"); R.set({ o: 0 });
-    return { cam, g, S, sp, kit, rx, bx, cx, R, cab, rod, box, crate, desk, top, inBox, inCrate, look: (k, v) => { parts[k].style.opacity = v.toFixed(3); }, hop: (k, y) => { parts[k].style.transform = y ? `translateY(${y.toFixed(1)}px)` : ""; } };
-  };
-  const TAG = { cab: [195, 40], rod: [606, 62], box: [600, 306], res: [1075, 318] }, tagged = (R, t, at, html, k, cls = "") => { const n = pill(R.top, html, "big " + cls); return (o, s = 1) => n.set({ x: TAG[k][0], y: TAG[k][1], s, o }); };
-  const hopAt = (t, a) => -16 * Math.sin(Math.PI * part(t, a, a + .6, ease.lin));
-  const step = (s) => `<div class="pf-row pf-step"><span>${esc(s)}</span><b><u>−</u><em>0</em><u>+</u></b></div>`;
+  const { part, show, fly, mix, ease, node, pill, card, dot, who, row, spool } = Film, SP = Film.SP(), N = { cab: L("Cabinet"), rod: L("Rod"), box: L("Dry boxes"), res: L("Reserve") }, TEAL = "#14a69a", A = Film.letter(), BENCH = 640, SH = 102, Z = SH / 116;
+  const LIST = [[0, -1, 2, 3, 5, 6], [7, 4, 8, 9, 10, 11], [12, 13, 1, 5, 3, 2], [8, 10, 6]], RODS = [2, 0, 9, 6, 1, 8, 3, 5], BOXES = [[3, 7, 5, 8], [0, 10, 1]], RES = [2, 11, -1, 10];
+  // when each part starts: the places, the cabinet, more storages, what goes in, the reserve
+  const T = { all: 0, cab: 13.5, more: 44.5, goes: 70, res: 88 }, END = 115.5;
 
-  // 1 ---- three places at home
-  const places = (root) => {
-    const R = room(root), names = ["cab", "rod", "box"].map((k, i) => tagged(R, 0, 0, `<i class="nr">${i + 1}</i>${esc(N[k])}`, k)), nums = [...R.top.querySelectorAll(".nr")];
+  const build = (root) => {
+    // ---- the room: everything stands where it stands, only the camera moves
+    const far = Film.group(root), cam = Film.group(root), g = cam.e, layer = () => { const e = document.createElement("div"); e.className = "pf-layer"; g.append(e); return e; };
+    node(far.e, `<div class="ws-window"><i></i><b></b><u></u><s></s></div>`).set({ x: 625, y: 330 }); node(far.e, `<div class="ws-frame">${Film.logo}</div>`).set({ x: 1480, y: 345, s: .72 });
+    node(g, `<div class="ws-bench"><i></i><b></b><b></b></div>`).set({ x: 1300, y: BENCH + 200 });
+    Film.ground(g, 430, 26).set({ x: 246, y: BENCH + 3 }); const cab = layer(), S = Film.shelf(cab, { x: 60, y: 134, cols: 6, rows: 4, pitch: 56, lh: 124, sh: SH, pad: 6 }); S.n.set(S.mid); const sp = {};
+    LIST.forEach((r, l) => r.forEach((i, p) => { if (i >= 0) sp[`${l}${p}`] = spool(cab, SP[i][0]).fill(1 - ((l * 6 + p) * 37 % 60) / 100).set(S.at(l, p)); })); const kit = node(cab, `<div class="pf-kit"><i></i></div>`), KIT = { x: S.at(3, 4).x, y: 594, s: 1.15 };
+    Film.ground(g, 120).set({ x: 610, y: BENCH + 2 }); node(g, Film.plant).set({ x: 610, y: BENCH - 88 });
+    const rx = (k) => ({ x: 829 + k * 46, y: 210, s: Z }); node(g, `<div class="pf-rail" style="width:424px;height:12px"></div>`).set({ x: 990, y: 210 }); RODS.forEach((i, k) => spool(g, SP[i][0]).fill(1 - k * 29 % 50 / 100).set(rx(k)));
+    const bx = (b, k) => ({ x: 817.5 + b * 220 + k * 45, y: 578, s: Z }), BX = (b) => ({ x: 885 + b * 220, y: 573 }); [0, 1].forEach((b) => { Film.ground(g, 250).set({ x: BX(b).x, y: BENCH + 2 }); node(g, `<div class="pf-box back" style="width:206px;height:134px"></div>`).set(BX(b)); });
+    const inBox = layer(); BOXES.forEach((r, b) => r.forEach((i, k) => spool(inBox, SP[i][0]).set(bx(b, k)))); const fronts = [0, 1].map((b) => node(g, `<div class="pf-box front" style="width:206px;height:134px"><b></b><i></i><i></i></div>`).set(BX(b)));
+    const RX = 1300, R = (Film.ground(g, 210).set({ x: RX, y: BENCH + 3 }), Film.reader(g)), LIE = { x: RX, y: BENCH - 43.5, r: 90, s: Z };
+    const CX = 1515, slats = `${"<i></i>".repeat(3)}</div>`, cx = (k) => ({ x: CX - 69 + k * 46, y: 573, s: Z }); Film.ground(g, 270, 22).set({ x: CX, y: BENCH + 3 }); node(g, `<div class="pf-crate back" style="width:226px;height:84px">${slats}`).set({ x: CX, y: 592 });
+    const inCrate = layer(); RES.forEach((i, k) => { if (i >= 0) spool(inCrate, SP[i][0]).set(cx(k)); }); node(g, `<div class="pf-crate" style="width:226px;height:84px">${slats}`).set({ x: CX, y: 598 }); const top = layer();
+    const sizes = { cab: [246, 92], rod: [990, 118], box: [995, 458], res: [CX, 486] };
+
+    // ---- on the things: names, numbers, frames
+    const TAG = ["cab", "rod", "box"].map((k, i) => ({ k, at: sizes[k], n: pill(top, `<i class="nr">${i + 1}</i>${esc(N[k])}`, "big") })), nr = TAG.map((q) => q.n.$(".nr")), mats = [["cab", "PLA", "accent"], ["rod", L("Everything"), ""], ["box", "PETG", "good"]].map(([k, s, c]) => ({ k, at: sizes[k], n: pill(top, esc(s), "big " + c) })), tres = pill(top, esc(N.res), "big accent");
+    const ring = (w, h) => node(top, `<i class="pf-ring" style="width:${w}px;height:${h}px"></i>`), rl = ring(342, 112), rs = ring(50, 112), rk = ring(160, 84), rb = ring(50, 112), r1 = ring(50, 112), r2 = ring(106, 114); [r2, rl].forEach((q) => { q.e.style.background = "none"; q.e.style.boxShadow = "0 0 0 6px color-mix(in srgb, var(--accent) 24%, transparent)"; });
+    const num = (s) => pill(top, String(s), "num"), lv = [1, 2, 3, 4].map(num), sd = [1, 2, 3, 4, 5, 6].map(num), rn = RODS.map((_, k) => num(k + 1)), bn = [1, 2].map(num), kn = [0, 1].flatMap((b) => [0, 1, 2, 3].map((k) => ({ b, k, n: num(k + 1) })));
+    const teal = spool(top, TEAL), own = spool(inBox, TEAL), where = pill(top, `${N.box[0]}‑2‑4`, "accent big"), red = SP[0][0], first = sp["00"], two = spool(top, red), kept = spool(inCrate, red), side = spool(top, red);
+
+    // ---- the app in front of it: the editor with its questions, the storages side by side
+    const X = 598, ask = (s) => `<div class="pf-row pf-step"><span>${esc(s)}</span><b><u>−</u><em>0</em><u>+</u></b></div>`, slots = (n, cols, h, cls = "") => `<div class="pf-prev ${cls}" style="grid-template-columns:repeat(${cols},1fr)">${`<i style="height:${h}px"></i>`.repeat(n)}</div>`;
+    const ed = (title, prev, qs) => { const n = card(root, `<h5>${esc(title)}</h5>${prev}${qs.map(ask).join("")}`, 366), rows = [...n.e.querySelectorAll(".pf-step")]; return { n, rows, val: rows.map((e) => e.querySelector("em")), sl: [...n.e.querySelectorAll(".pf-prev i")] }; };
+    const eCab = ed(L("Cabinet or shelf"), slots(24, 6, 42), [L("How many levels?"), L("How many spools fit side by side on a level?")]), eRod = ed(N.rod, `<div style="padding:26px 0 20px">${slots(8, 8, 62, "rod")}</div>`, [L("How many rods?"), L("How many spools fit on a rod?")]), eBox = ed(L("Boxes"), `<div class="pf-two">${slots(4, 4, 74, "box")}${slots(4, 4, 74, "box")}</div>`, [L("How many boxes?"), L("How many spools fit in one box?")]);
+    const code = card(root, `<div class="pf-code"><b>${A}</b><i>-</i><b>2</b><i>-</i><b>3</b></div>${[[A, N.cab], ["2", `${L("Level")} 2`], ["3", L("Slot {0}", 3)]].map(([k, v]) => `<div class="pf-row"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}`, 340), cb = [...code.e.querySelectorAll(".pf-code b")], cr = [...code.e.querySelectorAll(".pf-row")];
+    const cells = (n, cols, gap) => `<p style="grid-template-columns:repeat(${cols},9px)">${Array.from({ length: n }, (_, k) => `<u${gap && k >= gap ? ` class="no"` : ""}></u>`).join("")}</p>`;
+    const strip = card(root, `<h5>${esc(L("Your storages"))}</h5><div class="pf-strip">${[[N.cab, 21, cells(24, 6, 21), "PLA"], [N.rod, 8, cells(8, 8), L("Everything")], [N.box, 8, cells(4, 4) + cells(4, 4), "PETG"]].map(([n, k, p, m], i) => `<div class="s"><i>${i + 1}</i><div class="pv">${p}</div><b>${esc(n)}</b><span>${esc(L("{0} slots", k))}</span><em>${esc(m)}</em></div>`).join("")}<div class="add">+ ${esc(L("Add another storage"))}</div></div>`, 764), st = [...strip.e.querySelectorAll(".s")], sm = st.map((e) => e.querySelector("em")), sn = st.map((e) => e.querySelector("span")), add = strip.$(".add"), ttl = strip.$("h5");
+    const found = card(root, `${who([TEAL, L("Turquoise"), "", "PETG"], "PETG")}${row(L("Slot"), `<span class="sl">${N.box[0]}‑2‑4</span>`)}`, 300), second = card(root, `${who(SP[0])}${row(L("Slot"), `<span class="sl">${esc(N.res)}</span>`)}`, 300);
+    const msg = card(root, `<div class="pf-note"><img src="static/logo.svg?v=5" alt=""><div><b>${dot(red)} ${esc(SP[0][1])}</b><span>${esc(L("The next one is in the crate"))}</span></div></div>`, 380), sw = card(root, `<h5>${esc(N.cab)}</h5><div class="pf-row" style="min-height:68px"><span style="color:var(--ink);font-weight:650;white-space:normal">${esc(L("Several spools of one color"))}</span>${Film.sw}</div><div class="pf-prev" style="margin-top:14px;grid-template-columns:repeat(6,1fr)">${[0, 0, 2, 3, 5, 6].map((i) => `<i class="c" style="height:66px;background:${SP[i][0]}"></i>`).join("")}</div>`, 366), kn2 = sw.$(".pf-sw"), knob = kn2.querySelector("i"), pv = [...sw.e.querySelectorAll(".pf-prev i")], tap = Film.tap(root);
+    // where a part of a card is on the stage
+    const inside = (c, e, x, y) => { let a = e.offsetWidth / 2, b = e.offsetHeight / 2, q = e; while (q && q !== c.e) { a += q.offsetLeft; b += q.offsetTop; q = q.offsetParent; } return [x - c.e.offsetWidth / 2 + a, y - c.e.offsetHeight / 2 + b]; };
+    const right = (c, t, a, b, y = 262, x = X) => { const i = part(t, a, a + .8, ease.out), o = part(t, b, b + .6, ease.in); c.set({ x: mix(mix(1020, x, i), 1020, o), y, o: i > 0 && o < 1 ? 1 : 0 }); }, put = (e, v) => { if (e.textContent !== String(v)) e.textContent = v; }, vis = (e, o, s = 1) => { e.style.opacity = o.toFixed(2); e.style.transform = `scale(${Math.max(.01, s).toFixed(3)})`; }, pop = (t, a, d = .4) => part(t, a, a + d, ease.back);
+    const count = (t, a, d, n) => Math.min(n, Math.max(0, Math.floor((t - a) / d) + 1)), hop = (t, a) => 16 * Math.sin(Math.PI * part(t, a, a + .55, ease.lin));
+
+    const ALL = [640, 345, .66], DESK = [640, 466, .62], CAB = [452, 385, .94], ROD = [1201, 352, .94], BOX = [1201, 470, .94], PUT = [1120, 452, 1.14], RES1 = [1405, 472, 1.26], TOP = [300, 270, 1.3], shot = (t, s, back) => [t, ...s, back];
+    const SHOTS = [[0, 200, 290, 1.55], [2.2, 246, 296, 1.02], [2.5, 246, 296, 1.02], shot(4, [990, 235, 1.35], .12), shot(4.9, [990, 240, 1.35]), shot(5.9, [995, 530, 1.35]), shot(6.9, [995, 530, 1.35]), shot(8.2, ALL), shot(13.4, ALL), shot(15.2, CAB), shot(44.3, CAB), shot(45.8, DESK), shot(47.8, DESK), shot(49.4, ROD), shot(53.8, ROD), shot(55, BOX), shot(62.3, BOX), shot(64, DESK), shot(77.2, DESK), shot(78.8, PUT), shot(87.6, PUT), shot(89.4, RES1), shot(96, RES1), shot(97.8, TOP, .42), shot(100.2, TOP), shot(101.9, RES1, .42), shot(102.6, RES1), shot(104.9, TOP, .42), shot(105.5, TOP), shot(106.7, CAB), shot(113, CAB), shot(115.2, ALL)];
     return (t) => {
-      R.cam.look(mix(420, 404, part(t, 0, 5)), 258, mix(1.08, .99, part(t, 0, 5))); ["cab", "rod", "box"].forEach((k, i) => { const a = 1.2 + i * 1.3, b = 7.6 + i * .9; R.hop(k, hopAt(t, a) + hopAt(t, b)); names[i](part(t, a, a + .4, ease.out), mix(.8, 1, part(t, a, a + .5, ease.back)));
-        const q = part(t, b, b + .5); nums[i].style.cssText = `width:${(34 * q).toFixed(1)}px;margin-right:${(-9 * (1 - q)).toFixed(1)}px;margin-left:${(-10 * q).toFixed(1)}px;transform:scale(${part(t, b, b + .6, ease.back).toFixed(3)})`; });
+      const V = Film.shots(t, SHOTS), z = V[2], lx = V[0] + 4 * Math.sin(t * .37) / z, ly = V[1] + 3 * Math.sin(t * .29) / z; cam.look(lx, ly, z); far.look(400 + (lx - 400) * .94, 260 + (ly - 260) * .94, z); const big = 1 / z;
+
+      // 1 ---- three places at home: each one gets its name, then its number
+      TAG.forEach((q, i) => { const a = [.9, 3.7, 5.7][i], b = 8.6 + i * .8, o = part(t, a, a + .3) * (1 - part(t, 13.2, 13.6)), m = part(t, b, b + .4); q.n.set({ x: q.at[0], y: q.at[1] + (i === 1 && t < 8 ? 12 : 0) - hop(t, b), s: big * .95 * Math.max(.01, pop(t, a, .5)), o });
+        nr[i].style.cssText = `width:${(34 * m).toFixed(1)}px;margin-right:${(-9 * (1 - m)).toFixed(1)}px;margin-left:${(-10 * m).toFixed(1)}px;transform:scale(${Math.max(.01, pop(t, b, .5)).toFixed(3)})`; });
+
+      // 2 ---- the cabinet: count the levels, count side by side, the toolbox, the address
+      let u = t - T.cab; const lev = count(u, 2.6, .8, 4), cols = count(u, 9.4, .55, 6), gone = part(u, 18.5, 18.9); right(eCab.n, u, 1.1, 23); put(eCab.val[0], lev); put(eCab.val[1], cols);
+      eCab.rows[0].classList.toggle("hot", u > 2.2 && u < 7.6); eCab.rows[1].classList.toggle("hot", u > 8.6 && u < 14.6);
+      eCab.sl.forEach((e, k) => { const l = Math.floor(k / 6), p = k % 6, a = p ? 9.4 + p * .55 : 2.6 + l * .8, cut = l === 3 && p > 2 ? gone : 0; vis(e, part(u, a, a + .2) * (1 - cut), pop(u, a) * (1 - .6 * cut)); e.classList.toggle("on", u < 15 && (p ? u > 8.6 : u < 8.6)); e.classList.toggle("bad", l === 3 && p > 2 && u > 16.4); });
+      lv.forEach((n, l) => { const a = 2.6 + l * .8; n.set({ x: 60, y: S.at(l, 0).y, s: big * .92 * Math.max(.01, pop(u, a)), o: part(u, a, a + .15) * (l === 1 ? 1 - part(u, 30, 30.4) : 1 - part(u, 22.8, 23.2)) }); });
+      const L1 = Math.min(3, Math.max(0, part(u, 3.3, 3.6) + part(u, 4.1, 4.4) + part(u, 4.9, 5.2))), side1 = Math.max(0, Math.min(5, [1, 2, 3, 4, 5].reduce((s, k) => s + part(u, 9.4 + k * .55 - .15, 9.4 + k * .55 + .1), 0))); rl.set({ x: 246, y: mix(S.at(0, 0).y, S.at(3, 0).y, L1 / 3) - 4, o: show(u, 2.5, 6.6, .25) });
+      const lead = part(u, 26.6, 27.6); if (u < 20) rs.set({ x: S.at(0, side1).x, y: S.at(0, 0).y, o: show(u, 9.2, 13.6, .25) }); else rs.set({ x: mix(S.at(1, 0).x, S.at(1, 2).x, lead), y: S.at(1, 0).y, o: show(u, 26.2, 30.2, .3) * (.84 + .16 * Math.sin(t * 5)) });
+      sd.forEach((n, p) => { const a = 9.4 + p * .55, q = S.at(0, p), b = p < 3 ? 26.5 + p * .5 : 1e9, again = u > 20; n.set(again ? { x: S.at(1, p).x, y: S.at(1, p).y + 6, s: .86 * Math.max(.01, pop(u, b, .35)), o: part(u, b, b + .15) * (1 - part(u, p < 2 ? 28.2 : 30, p < 2 ? 28.5 : 30.4)) } : { x: q.x, y: q.y + 6, s: .86 * Math.max(.01, pop(u, a, .35)), o: part(u, a, a + .15) * (1 - part(u, 14.8, 15.2)) }); });
+      kit.set({ ...KIT, y: KIT.y - hop(u, 15.8) }); rk.set({ x: KIT.x, y: 590, o: show(u, 16.1, 21.8, .3) });
+      right(code, u, 23.7, 30.5); cb.forEach((e, k) => e.classList.toggle("on", u > 24.5 + k)); cr.forEach((e, k) => vis(e, part(u, 24.5 + k, 24.8 + k), mix(.9, 1, pop(u, 24.5 + k))));
+
+      // 3 ---- the rod and the boxes; in the end all three stand side by side in the app, and each one knows what goes in
+      const up = Math.max(part(t, 45.4, 46.2, ease.out) * (1 - part(t, 47.9, 48.5, ease.in)), part(t, 63.6, 64.4, ease.out) * (1 - part(t, 77, 77.6, ease.in))), late = t > 60, m0 = t > 70.6; strip.set({ x: 400, y: mix(640, 428, up), o: up > 0 ? 1 : 0 }); strip.css("", "width", late ? "764px" : "420px"); strip.css(".pf-strip", "grid-template-columns", `repeat(${late ? 4 : 2}, 1fr)`); put(ttl, m0 ? L("What goes into this storage?") : L("Your storages"));
+      st.forEach((e, i) => { const a = i ? 64.5 + i * .6 : 0; e.style.display = !i || late ? "" : "none"; vis(e, part(t, a, a + .2), pop(t, a, .45)); e.classList.toggle("hot", t > 71 + i * 1.5 && t < 72.5 + i * 1.5); vis(sm[i], part(t, 71.2 + i * 1.5, 71.4 + i * 1.5), pop(t, 71.2 + i * 1.5)); sn[i].style.opacity = t > 71.2 + i * 1.5 ? 0 : 1; });
+      add.style.transform = `scale(${(1 - .05 * show(t, 47.15, 47.3, .1)).toFixed(3)})`;
+      u = t - T.more; right(eRod.n, u, 4.4, 9.2); right(eBox.n, u, 10, 17.6); const r8 = count(u, 6.2, .32, 8), b2 = count(u, 11.5, .7, 2), b4 = count(u, 13.6, .5, 4); put(eRod.val[0], u > 5.4 ? 1 : 0); put(eRod.val[1], r8); put(eBox.val[0], b2); put(eBox.val[1], b4);
+      eRod.rows[0].classList.toggle("hot", u > 5 && u < 6); eRod.rows[1].classList.toggle("hot", u >= 6 && u < 9.2); eBox.rows[0].classList.toggle("hot", u > 11 && u < 13.2); eBox.rows[1].classList.toggle("hot", u >= 13.2 && u < 17.4);
+      eRod.sl.forEach((e, k) => { const a = 6.2 + k * .32; vis(e, part(u, a, a + .15), pop(u, a)); }); eBox.sl.forEach((e, k) => { const a = 13.6 + (k % 4) * .5; vis(e, part(u, a, a + .15), pop(u, a)); }); [...eBox.n.e.querySelectorAll(".pf-prev")].forEach((e, b) => vis(e, part(u, 11.5 + b * .7, 11.7 + b * .7), pop(u, 11.5 + b * .7)));
+      rn.forEach((n, k) => { const a = 6.2 + k * .32; n.set({ x: rx(k).x, y: rx(k).y + 76, s: .84 * Math.max(.01, pop(u, a, .35)), o: part(u, a, a + .12) * (1 - part(u, 9.2, 9.5)) }); }); bn.forEach((n, b) => { const a = 11.5 + b * .7; n.set({ x: BX(b).x, y: 478, s: big * Math.max(.01, pop(u, a)), o: part(u, a, a + .12) * (1 - part(u, 17.6, 17.9)) }); });
+      kn.forEach((q) => { const a = 13.6 + q.k * .5; q.n.set({ x: bx(q.b, q.k).x, y: bx(q.b, q.k).y + 6, s: .84 * Math.max(.01, pop(u, a, .35)), o: part(u, a, a + .12) * (1 - part(u, 17.6, 17.9)) }); });
+
+      // 4 ---- PLA here, PETG there; a new spool finds its way
+      mats.forEach((q, i) => { const a = 71.2 + i * 1.5; q.n.set({ x: q.at[0], y: q.at[1] - hop(t, a), s: Math.min(big, 1.5) * Math.max(.01, pop(t, a, .5)), o: part(t, a, a + .2) * (1 - part(t, i === 2 ? 81.6 : 87, i === 2 ? 81.9 : 87.4)) }); });
+      u = t - T.goes; const B = bx(1, 3), over = (q) => ({ ...q, y: q.y - 128 }), down = (q, k) => ({ ...q, y: q.y - 128 * (1 - k) }), inn = u > 15.9; teal.set({ ...(u < 14 ? fly(part(u, 8.8, 10.6, ease.lin), { x: 1560, y: 200, r: 20, s: Z }, LIE, 40) : fly(part(u, 14.4, 15.9, ease.lin), LIE, over(B), 30)), o: u > 8.8 && !inn ? 1 : 0 }); own.set({ ...down(B, part(u, 15.9, 16.6)), o: inn ? 1 : 0 });
+      const lid = part(u, 14.3, 15.1) * (1 - part(u, 16.7, 17.3)); fronts[1].css("b", "transform", lid ? `translate(${(-150 * lid).toFixed(1)}px,${(-20 * Math.sin(lid * Math.PI / 2)).toFixed(1)}px) rotate(${(-3 * lid).toFixed(1)}deg)` : "none"); found.set({ x: 606, y: mix(-130, 128, part(u, 11, 11.7, ease.out) * (1 - part(u, 17.2, 17.8, ease.in))), o: u > 11 && u < 17.8 ? 1 : 0 });
+      rb.set({ ...B, s: 1, o: show(u, 12.2, 16.8, .3) * (.8 + .2 * Math.sin(t * 5)) }); where.set({ x: BX(1).x - 30, y: 440, s: .9 * Math.max(.01, pop(u, 12.4, .5)), o: part(u, 12.4, 12.7) * (1 - part(u, 17.2, 17.5)) });
+
+      // 5 ---- the reserve, the next spool from the crate, and two of one color side by side
+      u = t - T.res; tres.set({ x: CX, y: 486, s: .78 * Math.max(.01, pop(u, 1.4, .5)), o: part(u, 1.4, 1.7) * (1 - show(u, 6, 7.3, .3)) * (1 - part(u, 13.7, 13.9)) }); const C = cx(2), T0 = S.at(0, 0), T1 = S.at(0, 1), inC = u > 6.8 && u < 14.9;
+      two.set({ ...(u < 5 ? fly(part(u, 2.2, 4, ease.lin), { x: 1150, y: 250, r: -20, s: Z }, LIE, 30) : u < 10 ? fly(part(u, 5.5, 6.8, ease.lin), LIE, over(C), 20) : fly(part(u, 14.9, 17, ease.lin), over(C), T0, 30)), o: u > 2.2 && !inC && u < 17 ? 1 : 0 }); kept.set({ ...down(C, u < 10 ? part(u, 6.8, 7.5) : 1 - part(u, 14.2, 14.9)), o: inC ? 1 : 0 });
+      second.set({ x: 208, y: mix(-130, 128, part(u, 4.3, 5, ease.out) * (1 - part(u, 7.8, 8.4, ease.in))), o: u > 4.3 && u < 8.4 ? 1 : 0 }); R.set({ x: RX, y: BENCH - 12, s: 1 }, Math.max(show(t, 80.7, 82.8, .3), show(u, 4.1, 5.6, .25)), t);
+      const used = part(u, 9.9, 11.2, ease.lin), empty = part(u, 11.3, 11.7); if (u < 17) first.fill(1 - used).set({ ...T0, y: T0.y - 30 * empty, o: 1 - empty }); else first.fill(1).set(T0);
+      if (u > 12.8 && u < 14.6) r1.set({ ...C, s: 1, o: show(u, 13.2, 14.3, .2) }); else r1.set({ ...T0, s: 1, o: show(u, 11.3, 12.4, .3) }); msg.set({ x: 585, y: mix(-80, 76, part(u, 11.5, 12.1, ease.out) * (1 - part(u, 17, 17.5, ease.in))), o: u > 11.5 && u < 17.5 ? 1 : 0 });
+      right(sw, u, 18.5, 25); const on = part(u, 20.6, 20.95); knob.style.transform = `translateX(${(22 * on).toFixed(1)}px)`; kn2.style.background = on > .5 ? "var(--good)" : ""; vis(pv[1], part(u, 23.2, 23.4), pop(u, 23.2)); pv.slice(0, 2).forEach((e) => e.classList.toggle("sel", u > 23.4));
+      side.set({ ...fly(part(u, 21.4, 23.2, ease.lin), { x: 60, y: 760, r: -25, s: Z }, T1, 60), o: u > 21.4 ? 1 : 0 }); r2.set({ x: (T0.x + T1.x) / 2, y: T0.y, o: show(u, 23.4, 25.2, .3) });
+
+      // the fingertip
+      const at = t < 48.6 ? inside(strip, add, 400, 428) : u > 19 ? inside(sw, kn2, X, 262) : inside(eCab.n, eCab.sl[21], X, 262), when = t < 40 ? T.cab + 18.4 : t < 60 ? 47.2 : T.res + 20.5; if (t < 40) at.splice(0, 2, ...inside(eCab.n, eCab.sl[22], X, 262)); tap(t, when, at[0], at[1]);
     };
   };
 
-  // 2 ---- the cabinet: levels, spools side by side, the toolbox, and the address of a slot
-  const cabinet = (root) => {
-    const R = room(root), S = R.S, pane = card(root, `<h5>${esc(N.cab)}</h5><div style="height:232px"></div>${step(L("Levels"))}${step(L("Spools side by side"))}`, 344), st = [...pane.e.querySelectorAll(".pf-step")], val = st.map((e) => e.querySelector("em"));
-    const cell = (l, p) => ({ x: 462 + p * 51, y: 142 + l * 56 }), mini = [0, 1, 2, 3].flatMap((l) => [0, 1, 2, 3, 4, 5].map((p) => ({ l, p, n: tile(root, null, { w: 44, h: 49 }), c: LIST[l][p] != null ? tile(root, ["" + SP[LIST[l][p]][0], "", ""], { w: 44, h: 49 }) : null })));
-    const lv = [0, 1, 2, 3].map((l) => pill(R.top, String(l + 1), "num")), sd = [0, 1, 2, 3, 4, 5].map((p) => pill(R.top, String(p + 1), "num")), kr = node(R.top, `<i class="pf-ring" style="width:140px;height:74px"></i>`), sr = node(R.top, `<i class="pf-ring" style="width:38px;height:84px"></i>`);
-    const code = card(root, `<div class="pf-code"><b>${A}</b><i>-</i><b>2</b><i>-</i><b>3</b></div>${[[A, N.cab], ["2", `${L("Level")} 2`], ["3", L("Slot {0}", 3)]].map(([k, v]) => `<div class="pf-row"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}`, 344), cb = [...code.e.querySelectorAll(".pf-code b")], cr = [...code.e.querySelectorAll(".pf-row")];
-    return (t) => {
-      const z = part(t, 0, 1.6); R.cam.look(mix(404, 357, z), mix(258, 259, z), mix(.99, 1.09, z)); ["rod", "box", "crate", "desk"].forEach((k) => R.look(k, 1 - z)); const p1 = part(t, .9, 1.8, ease.out), end = part(t, 23.2, 24);
-      pane.set({ x: mix(620, 590, p1), y: 262, o: p1 * (1 - end) }); const rows = Math.min(4, Math.max(0, Math.floor((t - 2.2) / .75) + 1)), cols = Math.min(6, Math.max(0, Math.floor((t - 9.2) / .5) + 1)), last = t < 18 ? 6 : Math.max(3, 6 - Math.floor((t - 18) / .55) - 1);
-      st[0].classList.toggle("hot", t > 1.8 && t < 8); st[1].classList.toggle("hot", t >= 8.2 && t < 23); val[0].textContent = rows; val[1].textContent = t > 15.6 && t < 23 ? last : cols;
-      lv.forEach((n, l) => { const a = 2.2 + l * .75, on = part(t, a, a + .4, ease.back), keep = l === 1 ? 1 : 1 - part(t, 23, 23.4); n.set({ x: 12, y: S.at(l, 0).y, s: .86 * Math.max(.01, on), o: part(t, a, a + .15) * (l === 3 ? 1 : 1 - .6 * show(t, 15.6, 22.6)) * keep }); });
-      sd.forEach((n, p) => { const a = 9.2 + p * .5, q = S.at(0, p), off = part(t, 15.2, 15.6), again = p < 3 ? part(t, 26.4 + p * .35, 26.7 + p * .35) : 0; n.set(again ? { x: S.at(1, p).x, y: S.at(1, p).y, s: .8, o: again * (p < 2 ? 1 - part(t, 28, 28.4) : 1) } : { x: q.x, y: q.y + 20, s: .8 * Math.max(.01, part(t, a, a + .35, ease.back)), o: part(t, a, a + .15) * (1 - off) }); });
-      R.kit.set({ x: S.at(3, 4).x, y: 407 + hopAt(t, 15.8) }); kr.set({ x: S.at(3, 4).x, y: 405, o: show(t, 16, 22.6, .3) });
-      mini.forEach((q) => { const a = 2.2 + q.l * .75, b = 9.2 + q.p * .5, ghost = part(t, a, a + .3), real = q.p ? part(t, b, b + .3, ease.back) : part(t, b, b + .3), cut = q.l === 3 && q.p >= 3 ? part(t, 18 + (5 - q.p) * .55, 18.35 + (5 - q.p) * .55) : 0, o = (1 - end) * (q.p ? Math.min(1, real) : ghost) * (1 - cut); q.n.set({ ...cell(q.l, q.p), s: q.p ? Math.max(.01, real) : 1, o });
-        if (q.c) q.c.set({ ...cell(q.l, q.p), o: part(t, 20.6 + (q.l + q.p) * .09, 21 + (q.l + q.p) * .09) * (1 - end) }); });
-      code.set({ x: 590, y: mix(285, 262, part(t, 23.8, 24.6, ease.out)), o: part(t, 23.8, 24.4) }); cb.forEach((e, k) => e.classList.toggle("on", t > 24.4 + k)); cr.forEach((e, k) => { e.style.opacity = part(t, 24.4 + k, 24.8 + k).toFixed(2); });
-      const a = S.at(1, 2); sr.set({ x: a.x, y: a.y, o: part(t, 27.4, 27.8) * (.8 + .2 * Math.sin(t * 5)) });
-    };
-  };
-
-  // 3 ---- the rod, the boxes, and the list of all of them
-  const more = (root) => {
-    const R = room(root), done = [[1, N.cab, L("{0} slots", 21)], [2, N.rod, L("{0} slots", 8)], [3, N.box, L("{0} slots", 8)]].map(([k, n, s]) => `<div class="r${k}"><i>${k}</i><b>${esc(n)}</b><span>${esc(s)}</span></div>`).join(""), list = card(root, `<h5>${esc(L("Your storages"))}</h5><div class="pf-list">${done}<div class="add">+ ${esc(L("Add another storage"))}</div></div>`, 344), rw = [1, 2, 3].map((k) => list.$(".r" + k)), add = list.$(".add"), tap = Film.tap(root);
-    const pr = card(root, `<h5>${esc(N.rod)}</h5>${step(L("Rods"))}${step(L("Spools side by side"))}`, 344), pb = card(root, `<h5>${esc(N.box)}</h5>${step(L("Boxes"))}${step(L("Spools per box"))}`, 344), rv = [...pr.e.querySelectorAll("em")], bv = [...pb.e.querySelectorAll("em")];
-    const rn = RODS.map((_, k) => pill(R.top, String(k + 1), "num")), bn = [0, 1].map((b) => pill(R.top, String(b + 1), "num")), kn = [0, 1].flatMap((b) => [0, 1, 2, 3].map((k) => ({ b, k, n: pill(R.top, String(k + 1), "num") })));
-    return (t) => {
-      const V = keys(t, [[0, [357, 259, 1.09]], [2.4, [357, 259, 1.09]], [4, [780, 146, 1.06]], [10.4, [780, 146, 1.06]], [11.8, [780, 366, 1.06]], [18.4, [780, 366, 1.06]], [20, [790, 258, .51]]]); R.cam.look(...V); R.look("crate", 0); R.look("desk", 0); const wide = part(t, 18.6, 20);
-      R.look("cab", Math.max(1 - part(t, 2.4, 3.4), wide)); R.look("rod", part(t, 2.4, 3.6) * (1 - show(t, 10.6, 18.4))); R.look("box", Math.max(part(t, 2.4, 3.6) * (1 - show(t, 2, 10.4)), wide));
-      const l1 = show(t, 0, 2.9, .3), l2 = show(t, 9.6, 11.4, .3), l3 = part(t, 18.6, 19.4), n = t < 5 ? 1 : t < 15 ? 2 : 3; list.set({ x: 590, y: 262, o: Math.max(l1, l2, l3) }); rw.forEach((e, k) => { e.style.display = k < n ? "" : "none"; }); add.style.transform = `scale(${(1 - .05 * Math.max(show(t, 2.35, 2.5, .1), show(t, 10.95, 11.1, .1))).toFixed(3)})`;
-      tap(t < 6 ? t : t - 8.6, 2.4, 590, t < 6 ? 301 : 331);
-      pr.set({ x: 590, y: 262, o: show(t, 3.4, 9.2, .4) }); rv[0].textContent = t > 4.4 ? 1 : 0; const rk = Math.min(8, Math.max(0, Math.floor((t - 5.2) / .36) + 1)); rv[1].textContent = rk; rn.forEach((q, k) => { const a = 5.2 + k * .36; q.set({ x: R.rx(k).x, y: R.rx(k).y + 64, s: .78 * Math.max(.01, part(t, a, a + .35, ease.back)), o: part(t, a, a + .12) * (1 - part(t, 9.4, 9.8)) }); });
-      pb.set({ x: 590, y: 262, o: show(t, 11.9, 18.1, .4) }); bv[0].textContent = t > 13.4 ? 2 : t > 12.8 ? 1 : 0; bv[1].textContent = Math.min(4, Math.max(0, Math.floor((t - 14.4) / .5) + 1));
-      bn.forEach((q, b) => { const a = 12.8 + b * .6; q.set({ x: 509.5 + b * 182, y: 306, s: Math.max(.01, part(t, a, a + .4, ease.back)), o: part(t, a, a + .12) * (1 - part(t, 18.2, 18.6)) }); }); kn.forEach((q) => { const a = 14.4 + q.k * .5; q.n.set({ x: R.bx(q.b, q.k).x, y: 474, s: .78 * Math.max(.01, part(t, a, a + .35, ease.back)), o: part(t, a, a + .12) * (1 - part(t, 18.2, 18.6)) }); });
-    };
-  };
-
-  // 4 ---- what goes in: PLA here, PETG there, and a new spool finds its way
-  const goes = (root) => {
-    const R = room(root), tags = [["cab", "PLA", "accent"], ["rod", L("Everything"), ""], ["box", "PETG", "good"]].map(([k, s, c]) => tagged(R, 0, 0, esc(s), k, c)), fs = spool(R.top, TEAL), own = spool(R.inBox, TEAL), ring = node(R.top, `<i class="pf-ring" style="width:38px;height:84px"></i>`), lab = pill(R.top, `${dot(TEAL)} PETG`, "big"), where = pill(R.top, N.box[0] + "‑2‑4", "accent big");
-    return (t) => {
-      const V = keys(t, [[0, [404, 258, .99]], [7.8, [404, 258, .99]], [9.4, [740, 300, 1.22]], [18, [740, 300, 1.22]]]); R.cam.look(...V); R.look("crate", 1 - .999 * part(t, 0, .1) + part(t, 8.6, 9.6) * .999);
-      tags.forEach((f, k) => { const a = 1 + k * 1.5; R.hop(["cab", "rod", "box"][k], hopAt(t, a)); f(part(t, a, a + .3) * (k === 2 ? 1 - part(t, 13.2, 13.5) : 1), mix(.7, 1, part(t, a, a + .5, ease.back))); });
-      const X = 880, F = { x: X, y: 409, r: 90, s: SH / 116 }, T = R.bx(1, 3), q = t < 14.4 ? fly(part(t, 9.6, 11.2, ease.lin), { x: X, y: 120, s: SH / 116 }, F, 0) : fly(part(t, 14.4, 16, ease.lin), F, T, 70), inn = t > 16 ? 1 : 0; R.R.set({ x: X, y: 437, s: .84, o: part(t, 8.2, 9) }, show(t, 11.3, 13.6, .3), t);
-      fs.set({ ...q, o: part(t, 9.2, 9.6) * (1 - inn) }); own.set({ ...T, o: inn }); lab.set({ x: X, y: 330, s: .8, o: show(t, 11.6, 14.1, .3) }); ring.set({ ...T, o: show(t, 12.8, 16, .3) * (.8 + .2 * Math.sin(t * 5)) }); where.set({ x: T.x, y: 306, s: .8 * mix(.7, 1, part(t, 13.2, 13.7, ease.back)), o: part(t, 13.2, 13.5) });
-    };
-  };
-
-  // 5 ---- the reserve, and how two spools of one color can stand together
-  const spare = (root) => {
-    const R = room(root, { free: ["01"] }), tag = tagged(R, 0, 0, esc(N.res), "res", "accent"), S = R.S, red = SP[0][0], first = R.sp.c00, two = spool(R.top, red), low = spool(R.inCrate, red), own = spool(R.cab, red), r1 = node(R.top, `<i class="pf-ring" style="width:38px;height:84px"></i>`), r2 = node(R.top, `<i class="pf-ring" style="width:38px;height:84px"></i>`), msg = pill(root, `${dot(red)} ${esc(L("The next one is in the crate"))}`, "big");
-    const sw = card(root, `<h5>${esc(N.cab)}</h5><div class="pf-row" style="min-height:64px"><span style="color:var(--ink);font-weight:650;white-space:normal">${esc(L("Several spools of one color"))}</span>${Film.sw}</div><div style="height:96px"></div>`, 344), b1 = tile(root, ["#d8322c", "", "10200"], { w: 60, h: 78 }), b2 = tile(root, ["#d8322c", "", "10200"], { w: 60, h: 78 }), tap = Film.tap(root), k = sw.$(".pf-sw"), knob = k.querySelector("i"), both = node(R.top, `<i class="pf-ring" style="width:86px;height:86px;background:none"></i>`);
-    return (t) => {
-      const V = keys(t, [[0, [740, 300, 1.1]], [1.4, [930, 300, 1.3]], [8.6, [930, 300, 1.3]], [10.2, [590, 262, .68]], [17.6, [590, 262, .68]], [19.2, [357, 259, 1.09]]]); R.cam.look(...V); const late = part(t, 17.6, 18.8); ["rod", "box", "crate", "desk"].forEach((q) => R.look(q, 1 - late));
-      R.R.set({ x: 880, y: 437, s: .84 }, show(t, 4.2, 5, .25), t); tag(part(t, 1.2, 1.6) * (1 - late), mix(.7, 1, part(t, 1.2, 1.7, ease.back))); const F = { x: 880, y: 409, r: 90, s: SH / 116 }, C = R.cx(2), T = S.at(0, 0), T2 = S.at(0, 1);
-      // a second red one: over the reader into the crate; later it takes the place of the first
-      const a = t < 5.2 ? fly(part(t, 2.6, 4, ease.lin), { x: 880, y: 120, s: SH / 116 }, F, 0) : t < 14 ? fly(part(t, 5.2, 6.8, ease.lin), F, C, 80) : fly(part(t, 14, 16.2, ease.lin), C, T, 190), inC = t > 6.8 && t < 14; two.set({ ...a, o: t > 2.5 && !inC && t < 16.2 ? 1 : 0 }); low.set({ ...C, o: inC ? 1 : 0 });
-      const used = part(t, 10, 11.6, ease.lin), gone = part(t, 11.6, 12.1); first.fill(1 - used).set({ ...T, o: t > 16.2 ? 1 : 1 - gone }); if (t > 16.2) first.fill(1);
-      r1.set({ ...T, o: show(t, 11.6, 13.8, .3) }); r2.set({ ...C, o: show(t, 12.4, 14, .3) * (.8 + .2 * Math.sin(t * 6)) }); msg.set({ x: 400, y: 470, s: mix(.8, 1, part(t, 12.2, 12.7, ease.back)), o: show(t, 12.2, 16.8, .3) });
-      // the switch: the second one right beside the first
-      sw.set({ x: 590, y: 262, o: part(t, 18.8, 19.6) }); const on = part(t, 21, 21.35); tap(t, 21, 714, 225); knob.style.transform = `translateX(${(22 * on).toFixed(1)}px)`; k.style.background = on > .5 ? "var(--good)" : ""; const nx = part(t, 22, 23.8, ease.lin); b1.set({ x: 470, y: 325, o: part(t, 19, 19.6) }); b2.set({ x: 538, y: 325, s: Math.max(.01, part(t, 23.6, 24.1, ease.back)), o: part(t, 23.6, 23.8) });
-      own.set({ ...fly(nx, { x: 430, y: 560, s: SH / 116 }, T2, 40), o: t > 22 ? 1 : 0 }); both.set({ x: (T.x + T2.x) / 2, y: T.y, o: part(t, 24, 24.4) });
-    };
-  };
-
-  const sc = []; let at = 0; const scene = (name, len, build) => { sc.push({ name, from: at, to: at += len, build }); }, caps = [], say = (off, s, still) => { const f = sc.at(-1).from; caps.push([f + off, s, f + still]); };
-  scene(L("Your storages"), 13.5, places);
-  say(0, L("Maybe it looks like this at your place: <b>a cabinet, a rod on the wall and two dry boxes.</b>"), 5.5); say(6.8, L("For PixxelSpool each of these places is <b>a storage of its own</b>. You add as many as you have."), 12);
-  scene(N.cab, 31, cabinet);
-  say(0, L("Start with one, for example the cabinet. <b>Count its levels:</b> 4."), 6.5); say(8, L("Then <b>how many spools fit side by side</b> on one level: 6."), 13.5); say(15.2, L("The toolbox takes up space at the bottom? Then this level simply has <b>only 3 slots.</b>"), 22); say(23, L("Now every slot has an address. <b>C‑2‑3</b> means: cabinet, level 2, slot 3."), 30);
-  scene(L("More storages"), 25.5, more);
-  say(0, L("The cabinet is done. The rod is your <b>next storage</b>: tap “Add another storage”."), 8.8); say(9.6, L("And the boxes are the third one: <b>2 boxes, each with room for 4 spools.</b>"), 17.5); say(18.4, L("Cabinet, rod and boxes now stand <b>side by side in your list.</b>"), 23);
-  scene(L("Materials"), 18, goes);
-  say(0, L("For each storage you say <b>what goes in</b>, for example PLA in the cabinet and PETG in the dry boxes."), 6); say(8.2, L("Put a new PETG spool on the reader, and PixxelSpool shows you <b>the free slot in the right storage.</b>"), 13.9);
-  scene(N.res, 27, spare);
-  say(0, L("Spools without a fixed slot go in <b>the reserve</b>, for example a crate: stock, whatever no longer fits, or the second spool of a color."), 7.5); say(9.2, L("Is the first one used up? PixxelSpool tells you: <b>the next one is in the crate.</b>"), 13.4); say(17.6, L("Rather keep them together? Switch on <b>“Several spools of one color”</b> for a storage, and the second one gets the slot next to the first."), 26);
-  return { scenes: sc, caps, last: L("Start with your first storage. More follow with <b>“Add another storage”</b>.") };
+  const names = [[L("Your storages"), T.all], [N.cab, T.cab], [L("More storages"), T.more], [L("Materials"), T.goes], [N.res, T.res]];
+  return { build, scenes: names.map(([name, from], k) => ({ name, from, to: names[k + 1]?.[1] ?? END })), last: L("Start with your first storage. More follow with <b>“Add another storage”</b>."), caps: [
+    [0, L("Maybe it looks like this at your place: <b>a cabinet, a rod on the wall and two dry boxes.</b>"), 8.3], [7.4, L("For PixxelSpool each of these places is <b>a storage of its own</b>. You add as many as you have."), 12],
+    [13.5, L("Start with one, for example the cabinet. <b>Count its levels:</b> 4."), 20], [21.5, L("Then <b>how many spools fit side by side</b> on one level: 6."), 27], [28.7, L("The toolbox takes up space at the bottom? Then this level simply has <b>only 3 slots.</b>"), 34], [36.5, L("Now every slot has an address. <b>C‑2‑3</b> means: cabinet, level 2, slot 3."), 43],
+    [44.5, L("The cabinet is done. The rod is your <b>next storage</b>: tap “Add another storage”."), 53.4], [54.1, L("And the boxes are the third one: <b>2 boxes, each with room for 4 spools.</b>"), 61.5], [62.7, L("Cabinet, rod and boxes now stand <b>side by side in your list.</b>"), 68],
+    [70, L("For each storage you say <b>what goes in</b>, for example PLA in the cabinet and PETG in the dry boxes."), 76], [78, L("Put a new PETG spool on the reader, and PixxelSpool shows you <b>the free slot in the right storage.</b>"), 83.6],
+    [88, L("Spools without a fixed slot go in <b>the reserve</b>, for example a crate: stock, whatever no longer fits, or the second spool of a color."), 95.4], [96.4, L("Is the first one used up? PixxelSpool tells you: <b>the next one is in the crate.</b>"), 101.9], [105.4, L("Rather keep them together? Switch on <b>“Several spools of one color”</b> for a storage, and the second one gets the slot next to the first."), 112.6]] };
 };

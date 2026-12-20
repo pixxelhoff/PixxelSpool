@@ -114,6 +114,8 @@
  "film.js": [
   "film/stage.js",
   "film/things.js",
+  "film/app.js",
+  "film/workshop.js",
   "film/player.js",
   "film/intro.js",
   "film/storage.js"

@@ -7,23 +7,28 @@ Film.SP = () => [["#d8322c", L("Red"), "10200", "PLA Basic"], ["#ff7a1a", L("Ora
   ["#f4f4f0", L("Jade White"), "10100", "PLA Basic"], ["#93d6ba", L("Mint"), "10502", "PLA Matte"], ["#232327", L("Black"), "11101", "PLA Matte"], ["#b4b8c0", L("Silver"), "10102", "PLA Basic"], ["#8a5a3c", L("Brown"), "10800", "PLA Basic"], ["#6b7076", L("Gray"), "10103", "PLA Basic"]];
 const dim = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) < 150; };
 // the light on round filament, shared by all spools
+const stops = (l) => l.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("");
 Film.defs = `<svg class="pf-defs" aria-hidden="true"><defs>
-  <linearGradient id="pf-round" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".1" stop-color="#000" stop-opacity=".08"/><stop offset=".27" stop-color="#fff" stop-opacity=".36"/><stop offset=".42" stop-color="#fff" stop-opacity=".06"/><stop offset=".68" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".52"/></linearGradient>
-  <linearGradient id="pf-deep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
-  <linearGradient id="pf-flange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pf-fl1)"/><stop offset=".3" stop-color="var(--pf-fl2)"/><stop offset="1" stop-color="var(--pf-fl3)"/></linearGradient>
-  <pattern id="pf-wind" width="2.9" height="8" patternUnits="userSpaceOnUse"><rect width=".9" height="8" fill="#000" fill-opacity=".17"/><rect x="1.3" width=".7" height="8" fill="#fff" fill-opacity=".13"/></pattern></defs></svg>`;
-// a spool, 44 × 116; fill(0…1) is what is left on it
+  <linearGradient id="pf-round" x1="0" y1="0" x2="0" y2="1">${stops([[0, "#000", .55], [.05, "#000", .3], [.14, "#000", .04], [.2, "#fff", .1], [.27, "#fff", .5], [.31, "#fff", .42], [.4, "#fff", .08], [.56, "#000", .02], [.78, "#000", .24], [.94, "#000", .5], [1, "#000", .42]])}</linearGradient>
+  <linearGradient id="pf-deep" x1="0" y1="0" x2="1" y2="0">${stops([[0, "#000", .5], [.13, "#000", .08], [.3, "#000", 0], [.8, "#000", 0], [1, "#000", .4]])}</linearGradient>
+  <linearGradient id="pf-flange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pf-fl3)"/><stop offset=".12" stop-color="var(--pf-fl2)"/><stop offset=".28" stop-color="var(--pf-fl1)"/><stop offset=".42" stop-color="var(--pf-fl2)"/><stop offset="1" stop-color="var(--pf-fl3)"/></linearGradient>
+  <linearGradient id="pf-cast" x1="0" y1="0" x2="1" y2="0">${stops([[0, "#000", .34], [1, "#000", 0]])}</linearGradient>
+  <pattern id="pf-wind" width="2.6" height="8" patternUnits="userSpaceOnUse"><rect width=".8" height="8" fill="#000" fill-opacity=".22"/><rect x="1.2" width=".6" height="8" fill="#fff" fill-opacity=".17"/></pattern></defs></svg>`;
+// a spool, 44 × 116, edge on: two flanges, the filament between them, its last layer not quite full. fill(0…1) is what is left on it
 Film.spool = (root, hex) => {
-  const n = node(root, `<svg class="pf-spool" width="44" height="116" viewBox="0 0 44 116"><rect class="pf-core" x="7" y="43" width="30" height="30"/>
-    <g class="fil"><rect x="6.5" y="8" width="31" height="100" rx="1.5" fill="${hex}"/><rect x="6.5" y="8" width="31" height="100" rx="1.5" fill="url(#pf-wind)"/><rect x="6.5" y="8" width="31" height="100" rx="1.5" fill="url(#pf-round)"/><rect x="6.5" y="8" width="31" height="100" fill="url(#pf-deep)"/></g>
-    <rect class="pf-fl" x="1" y="1" width="6.4" height="114" rx="3.2"/><rect class="pf-fl" x="36.6" y="1" width="6.4" height="114" rx="3.2"/><path class="pf-fh" d="M2.4 5v104M38 5v104"/></svg>`), fil = n.$(".fil"); let f = 1;
-  n.fill = (v) => { const k = Math.round((.31 + .69 * Math.max(0, v)) * 500) / 500; if (k !== f) { f = k; fil.style.transform = `scaleY(${k})`; } fil.style.visibility = v > .004 ? "" : "hidden"; return n; }; return n;
+  const band = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" fill="${hex}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" fill="url(#pf-wind)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" fill="url(#pf-round)"/>`;
+  const n = node(root, `<svg class="pf-spool" width="44" height="116" viewBox="0 0 44 116"><rect class="cast" x="42" y="5" width="11" height="109" fill="url(#pf-cast)"/><rect class="pf-core" x="7" y="41" width="30" height="34"/><rect x="7" y="41" width="30" height="34" fill="url(#pf-round)"/>
+    <g class="fil">${band(6.5, 9, 31, 98)}${band(6.5, 7, 20.5, 102)}<path d="M27 9v98" stroke="#000" stroke-opacity=".3" stroke-width=".9"/><rect x="6.5" y="7" width="31" height="102" fill="url(#pf-deep)"/></g>
+    <rect class="pf-fl" x="1" y="1" width="6.6" height="114" rx="3.3"/><rect class="pf-fl" x="36.4" y="1" width="6.6" height="114" rx="3.3"/><path class="pf-fh" d="M2.5 6v98M37.9 6v98"/></svg>`), fil = n.$(".fil"); let f = 1;
+  n.fill = (v) => { const k = Math.round((.34 + .66 * Math.max(0, v)) * 500) / 500; if (k !== f) { f = k; fil.style.transform = `scaleY(${k})`; } fil.style.visibility = v > .004 ? "" : "hidden"; return n; }; return n;
 };
-// a shelf of wood; at(level, place) is the middle of a spool standing there
+// a shelf of wood with light under every board; at(level, place) is the middle of a spool standing there
 Film.shelf = (root, { x, y, cols, rows, pitch = 60, lh = 138, sh = 116, pad = 10 }) => {
-  const b = 9, side = 11, w = cols * pitch + 2 * (side + pad), h = rows * lh + b, n = node(root, `<div class="pf-shelf" style="width:${w}px;height:${h}px">${Array.from({ length: rows }, (_, k) => `<i style="top:${b + k * lh}px;height:${lh - b}px"></i><b style="top:${(k + 1) * lh}px;height:${b}px"></b>`).join("")}<b style="top:0;height:${b}px"></b><u></u><u></u></div>`);
-  return { n, w, h, mid: { x: x + w / 2, y: y + h / 2 }, at: (l, p) => ({ x: x + side + pad + pitch * (p + .5), y: y + (l + 1) * lh - sh / 2, s: sh / 116 }) };
+  const b = 10, side = 12, w = cols * pitch + 2 * (side + pad), h = rows * lh + b, n = node(root, `<div class="pf-shelf" style="width:${w}px;height:${h}px">${Array.from({ length: rows }, (_, k) => `<i style="top:${b + k * lh}px;height:${lh - b}px"></i><b style="top:${(k + 1) * lh}px;height:${b}px"></b>`).join("")}<b style="top:0;height:${b}px"></b><u></u><u></u></div>`);
+  return { n, w, h, x, y, mid: { x: x + w / 2, y: y + h / 2 }, at: (l, p) => ({ x: x + side + pad + pitch * (p + .5), y: y + (l + 1) * lh - sh / 2, s: sh / 116 }) };
 };
+// the soft shadow where something stands
+Film.ground = (root, w, h = 18) => node(root, `<i class="pf-ground2" style="width:${w}px;height:${h}px"></i>`);
 // a slot of the storage as the app shows it: the color with its number, or free
 Film.tile = (root, sp, { w = 48, h = 64, name = "" } = {}) => node(root, `<div class="pf-tile${sp ? dim(sp[0]) ? " dk" : "" : " free"}" style="width:${w}px;height:${h}px;${sp ? `--c:${sp[0]}` : ""}"><span>${sp ? sp[2] : name}</span></div>`);
 Film.card = (root, html, w, cls = "") => node(root, `<div class="pf-card ${cls}" style="width:${w}px">${html}</div>`);
@@ -33,10 +38,9 @@ Film.pill = (root, html, cls = "") => node(root, `<div class="pf-pill ${cls}">${
 // the head of a spool's card: its color, name and line
 Film.who = (sp, sub) => `<div class="pf-who"><i style="background:${sp[0]}"></i><div><b>${esc(sp[1])}</b><span>${esc(sub || `${sp[3]} · ${sp[2]}`)}</span></div></div>`;
 const LOGO = `<img src="static/logo.svg?v=5" alt="">`, WORD = `Pi<em>xx</em>elSpool`;
-// the app in a window
-Film.win = (root, w, h, tab = 0) => node(root, `<div class="pf-win" style="width:${w}px;height:${h}px"><header>${LOGO}<b>${WORD}</b><nav>${[L("Storage"), L("Print"), L("Shopping"), L("Colors"), L("Statistics")].map((s, k) => `<span class="${k === tab ? "on" : ""}">${esc(s)}</span>`).join("")}</nav></header></div>`);
 Film.phone = (root, html = "") => node(root, `<div class="pf-phone"><div class="scr">${html}</div></div>`);
 Film.brand = `<div class="pf-brand">${LOGO}<b>${WORD}</b></div>`;
+Film.logo = LOGO; Film.word = WORD;
 // the NFC reader from the front; on(k) lights it, ring(t, start) sends waves
 Film.reader = (root) => {
   const w = [0, 1, 2].map(() => node(root, `<div class="pf-wave"></div>`)), n = node(root, `<div class="pf-reader"><i></i></div>`);

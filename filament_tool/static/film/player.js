@@ -1,7 +1,6 @@
 // The player of the films: a picture, one line of text, a bar per scene and three buttons.
 // A film is a function of the time alone, so every moment can be shown at once: for jumping, pausing and for people who do not want motion.
 (() => {
-const ease = Film.ease, part = Film.part;
 const dark = () => { const n = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); return /^#[0-9a-f]{6}$/i.test(n) && parseInt(n.slice(1, 3), 16) < 110; };
 
 // show a film in host. Returns the function that stops it. At the end host gets the event "pi-end".
@@ -29,12 +28,8 @@ Film.mount = (host, name) => {
   };
   const size = () => { pf.style.transform = `scale(${stage.clientWidth / 800})`; };
 
-  // each scene has a layer of its own, made when it is first seen; one fades into the next
-  const draw = (time) => film.scenes.forEach((s, k) => {
-    const o = (k ? part(time, s.from, s.from + .5, ease.out) : 1) * (k < film.scenes.length - 1 ? 1 - part(time, s.to, s.to + .4) : 1);
-    if (o && !s.e) { s.e = document.createElement("div"); s.e.className = "pf-layer"; const next = film.scenes.slice(k + 1).find((q) => q.e); pf.insertBefore(s.e, next ? next.e : null); s.set = s.build(s.e); }
-    if (!s.e) return; s.e.style.opacity = o.toFixed(3); s.e.style.display = o ? "" : "none"; if (o) s.set(Math.min(time, s.to + .5) - s.from);
-  });
+  // a film is built once; from then on it only moves what is there
+  const draw = film.build(pf);
   const say = (s) => { if (cap.dataset.s === s) return; cap.dataset.s = s; cap.classList.add("out"); clearTimeout(say.w); say.w = setTimeout(() => { cap.innerHTML = s; cap.classList.remove("out"); }, cap.textContent ? 180 : 0); };
   const tell = () => {
     let k = 0; while (k < film.caps.length - 1 && t >= film.caps[k + 1][0]) k++; if (!over) say(film.caps[k][1]);

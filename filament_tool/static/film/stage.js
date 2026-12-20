@@ -9,8 +9,6 @@ const part = Film.part = (t, a, b, e = ease.io) => e(Math.min(1, Math.max(0, (t 
 const mix = Film.mix = (a, b, k) => a + (b - a) * k;
 // there from a to b: comes and goes softly
 Film.show = (t, a, b = 1e9, soft = .4) => part(t, a, a + soft, ease.out) * (1 - part(t, b, b + soft));
-// a value along keys [[time, value], …]: it rests before the first and after the last one
-Film.keys = (t, list, e = ease.io) => { let k = 0; while (k < list.length - 1 && t >= list[k + 1][0]) k++; const A = list[k], B = list[k + 1]; if (!B || t <= A[0]) return A[1]; const q = part(t, A[0], B[0], e); return Array.isArray(A[1]) ? A[1].map((v, i) => mix(v, B[1][i], q)) : mix(A[1], B[1], q); };
 // on the way from pose A to pose B, up in an arc
 Film.fly = (k, A, B, up = 60) => { const q = ease.io(k); return { x: mix(A.x, B.x, q), y: mix(A.y, B.y, q) - 4 * q * (1 - q) * up, r: mix(A.r || 0, B.r || 0, ease.io(Math.min(1, k * 1.15))), s: mix(A.s ?? 1, B.s ?? 1, q) }; };
 
@@ -24,6 +22,10 @@ const node = Film.node = (parent, html) => {
     css(c, p, v) { const q = c ? e.querySelector(c) : e; if (q.style.getPropertyValue(p) !== v) q.style.setProperty(p, v); return n; } };
   return n;
 };
+// where the camera looks: [[time, x, y, zoom, back], …]. Between two shots it zooms evenly towards the next one, as a real camera does,
+// and on a long way it steps back for a moment (back: 0…1).
+Film.shots = (t, list, e = ease.io) => { let k = 0; while (k < list.length - 1 && t >= list[k + 1][0]) k++; const A = list[k], B = list[k + 1]; if (!B || t <= A[0]) return A.slice(1, 4);
+  const q = part(t, A[0], B[0], e), z = Math.exp(mix(Math.log(A[3]), Math.log(B[3]), q)), f = Math.abs(A[3] - B[3]) < .01 ? q : (1 / A[3] - 1 / z) / (1 / A[3] - 1 / B[3]); return [mix(A[1], B[1], f), mix(A[2], B[2], f), z * (1 - (B[4] || 0) * Math.sin(Math.PI * q))]; };
 // several things that move together, as seen by a camera: look at (x, y), z times as large
 Film.group = (parent) => { const e = document.createElement("div"); e.className = "pf-g"; parent.append(e); let was = ""; return { e, look(x = 400, y = 260, z = 1) { const m = `translate(400px,260px) scale(${z.toFixed(4)}) translate(${(-x).toFixed(2)}px,${(-y).toFixed(2)}px)`; if (m !== was) e.style.transform = was = m; },
   fade(o) { e.style.opacity = o; e.style.visibility = o > 0 ? "" : "hidden"; } }; };
