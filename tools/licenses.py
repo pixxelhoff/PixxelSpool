@@ -50,8 +50,6 @@ SOURCES = {
     "SQLite": ["text:SQLite is in the public domain: https://www.sqlite.org/copyright.html"],
     "OpenSSL": [RAW + "openssl/openssl/openssl-4.0.3/LICENSE.txt"],
     "cryptography": ["pypi:cryptography", "crates:pyca/cryptography/{version}/Cargo.lock"],
-    "Pydantic, pydantic-core": ["pypi:pydantic", "pypi:pydantic-core", "crates:pydantic/pydantic/v{version}/pydantic-core/Cargo.lock"],
-    "cbor2": ["pypi:cbor2", "crates:agronholm/cbor2/{version}/rust/Cargo.lock"],
     "pySerial": [RAW + "pyserial/pyserial/v3.5/LICENSE.txt"],
     "FFmpeg": [FF + "LICENSE.md", LGPL3, LGPL21, GPL3, GPL2, RAW + "FFmpeg/nv-codec-headers/n13.0.19.0/include/ffnvcodec/nvEncodeAPI.h#comment",
                RAW + "GPUOpen-LibrariesAndSDKs/AMF/v1.5.0/LICENSE.txt"],

@@ -17,6 +17,7 @@ Usage: python -m filament_tool.auth status | reset
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -298,9 +299,9 @@ _PK_TABLE = """CREATE TABLE IF NOT EXISTS passkeys (
 
 
 def passkeys_available() -> bool:
-    """The WebAuthn library is installed (missing e.g. when an update could not install the new packages)."""
+    """The FIDO2 library is installed (missing e.g. when an update could not install the new packages)."""
     try:
-        import webauthn  # noqa: F401
+        import fido2.server  # noqa: F401
         return True
     except Exception:
         return False
@@ -415,31 +416,49 @@ def _take(tid: str, kind: str, rp_id: str) -> bytes:
     return item[1]
 
 
+_ALGORITHMS = (-8, -7, -257)       # EdDSA, ES256, RS256 (Windows Hello): what browsers and devices use for passkeys
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _fido(rp_id: str, host: str):
+    """Checks the answers of the browser: challenge, address, signature, and that the person was verified."""
+    from fido2.server import Fido2Server, reject_cross_origin
+    allowed = _origins(rp_id, host)
+    return Fido2Server({"id": rp_id, "name": RP_NAME}, verify_origin=lambda o: o in allowed, allowed_algorithms=_ALGORITHMS,
+                       verify_top_origin=reject_cross_origin)
+
+
+def _state(challenge: bytes) -> dict:
+    return {"challenge": _b64(challenge), "user_verification": "required"}
+
+
 def passkey_register_options(rp_id: str) -> dict:
-    from webauthn import generate_registration_options, options_to_json
-    from webauthn.helpers.structs import (AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor,
-                                          ResidentKeyRequirement, UserVerificationRequirement)
-    from webauthn.helpers import base64url_to_bytes
     conn = _pk_db()
     try:
         have = [r[0] for r in conn.execute("SELECT cred_id FROM passkeys WHERE rp_id = ?", (rp_id,))]
     finally:
         conn.close()
-    opts = generate_registration_options(
-        rp_id=rp_id, rp_name=RP_NAME, user_id=USER_ID, user_name="PixxelSpool", user_display_name="PixxelSpool",
-        authenticator_selection=AuthenticatorSelectionCriteria(resident_key=ResidentKeyRequirement.REQUIRED,
-                                                               user_verification=UserVerificationRequirement.REQUIRED),
-        exclude_credentials=[PublicKeyCredentialDescriptor(id=base64url_to_bytes(c)) for c in have])
-    return {"ticket": _ticket("reg", opts.challenge, rp_id), "options": json.loads(options_to_json(opts))}
+    challenge = secrets.token_bytes(64)
+    return {"ticket": _ticket("reg", challenge, rp_id), "options": {
+        "rp": {"name": RP_NAME, "id": rp_id},
+        "user": {"id": _b64(USER_ID), "name": "PixxelSpool", "displayName": "PixxelSpool"},
+        "challenge": _b64(challenge),
+        "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in _ALGORITHMS],
+        "timeout": 60000,
+        "excludeCredentials": [{"id": c, "type": "public-key"} for c in have],
+        "authenticatorSelection": {"residentKey": "required", "requireResidentKey": True, "userVerification": "required"},
+        "attestation": "none"}}
 
 
 def passkey_register(rp_id: str, host: str, ticket: str, credential: dict, name: str) -> dict:
-    from webauthn import verify_registration_response
-    from webauthn.helpers import bytes_to_base64url
     challenge = _take(ticket, "reg", rp_id)
     try:
-        v = verify_registration_response(credential=credential, expected_challenge=challenge, expected_rp_id=rp_id,
-                                         expected_origin=_origins(rp_id, host), require_user_verification=True)
+        from fido2 import cbor
+        got = _fido(rp_id, host).register_complete(_state(challenge), credential)
+        cred_id, key = _b64(got.credential_data.credential_id), cbor.encode(got.credential_data.public_key)
     except Exception as e:
         raise ValueError(f"The passkey could not be checked: {e}")
     transports = (credential.get("response") or {}).get("transports") or []
@@ -447,7 +466,7 @@ def passkey_register(rp_id: str, host: str, ticket: str, credential: dict, name:
     conn = _pk_db()
     try:
         cur = conn.execute("INSERT INTO passkeys (cred_id, public_key, sign_count, rp_id, name, transports) VALUES (?,?,?,?,?,?)",
-                           (bytes_to_base64url(v.credential_id), v.credential_public_key, v.sign_count, rp_id, name,
+                           (cred_id, key, got.counter, rp_id, name,
                             json.dumps([str(t) for t in transports][:8])))
         conn.commit()
         return {"id": cur.lastrowid, "name": name}
@@ -458,15 +477,27 @@ def passkey_register(rp_id: str, host: str, ticket: str, credential: dict, name:
 
 
 def passkey_login_options(rp_id: str) -> dict:
-    from webauthn import generate_authentication_options, options_to_json
-    from webauthn.helpers.structs import UserVerificationRequirement
     # no list of allowed keys: the browser offers the passkeys it has for this address (discoverable credentials)
-    opts = generate_authentication_options(rp_id=rp_id, user_verification=UserVerificationRequirement.REQUIRED)
-    return {"ticket": _ticket("auth", opts.challenge, rp_id), "options": json.loads(options_to_json(opts))}
+    challenge = secrets.token_bytes(64)
+    return {"ticket": _ticket("auth", challenge, rp_id), "options": {
+        "challenge": _b64(challenge), "timeout": 60000, "rpId": rp_id, "allowCredentials": [], "userVerification": "required"}}
+
+
+def _check_signature(rp_id: str, host: str, challenge: bytes, credential: dict, row) -> int:
+    """Raises when the answer was not signed with the saved key; returns the new signature counter."""
+    from fido2 import cbor
+    from fido2.cose import CoseKey
+    from fido2.webauthn import Aaguid, AttestedCredentialData, AuthenticationResponse
+    answer = AuthenticationResponse.from_dict(credential)
+    saved = AttestedCredentialData.create(Aaguid.NONE, answer.raw_id, CoseKey.parse(cbor.decode(bytes(row["public_key"]))))
+    _fido(rp_id, host).authenticate_complete(_state(challenge), [saved], answer)
+    count = answer.response.authenticator_data.counter
+    if (count or row["sign_count"]) and count <= row["sign_count"]:      # a counter that does not go up: a copied key
+        raise RuntimeError('the signature counter did not go up')
+    return count
 
 
 def passkey_login(rp_id: str, host: str, ticket: str, credential: dict, client: str = "") -> bool:
-    from webauthn import verify_authentication_response
     challenge = _take(ticket, "auth", rp_id)
     cred_id = str((credential or {}).get("rawId") or (credential or {}).get("id") or "")
     conn = _pk_db()
@@ -475,13 +506,11 @@ def passkey_login(rp_id: str, host: str, ticket: str, credential: dict, client: 
         if not row or row["rp_id"] != rp_id:
             raise ValueError("This passkey is not known to PixxelSpool (any more). Please sign in with the password.")
         try:
-            v = verify_authentication_response(credential=credential, expected_challenge=challenge, expected_rp_id=rp_id,
-                                               expected_origin=_origins(rp_id, host), credential_public_key=row["public_key"],
-                                               credential_current_sign_count=row["sign_count"], require_user_verification=True)
+            count = _check_signature(rp_id, host, challenge, credential, row)
         except Exception as e:
             raise ValueError(f"The passkey could not be checked: {e}")
         conn.execute("UPDATE passkeys SET sign_count = ?, last_used = datetime('now', 'localtime') WHERE id = ?",
-                     (v.new_sign_count, row["id"]))
+                     (count, row["id"]))
         conn.commit()
         _forget_fails(client)
         return True

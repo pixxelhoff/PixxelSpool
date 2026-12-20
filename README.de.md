@@ -372,7 +372,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 FILAMENT_MOCK=1 .venv/bin/python run.py      # ohne Leser und Drucker, http://localhost:8000
 ```
 
-FastAPI-Backend in `filament_tool/`, schlichtes HTML/JS/CSS in `filament_tool/static/` (kein Build-Schritt),
+Starlette-Backend in `filament_tool/`, schlichtes HTML/JS/CSS in `filament_tool/static/` (kein Build-Schritt),
 Übersetzungen in `filament_tool/locales/`. Siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Du willst etwas ändern oder ergänzen?** PixxelSpool entwickelt sich noch schnell. Am besten

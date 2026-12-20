@@ -137,6 +137,7 @@ def setup() -> None:
         logging.getLogger("logs").warning("Log file not available: %s", e)
     for h in handlers:
         root.addHandler(h)
+    logging.getLogger("fido2").setLevel(logging.WARNING)      # writes every passkey sign-in with the key's number otherwise
     # uvicorn's own loggers do not propagate; access logs are too noisy for the viewer
     for name in ("uvicorn", "uvicorn.error"):
         lg = logging.getLogger(name)

@@ -1,4 +1,4 @@
-"""Web server (FastAPI): REST API, live updates via server-sent events, the single-page UI and background threads.
+"""Web server: REST API, live updates via server-sent events, the single-page UI and background threads.
 
 User-facing texts are English; the browser translates them with filament_tool/locales/*.json (de, es, fr, nl).
 """
@@ -20,10 +20,11 @@ import zipfile
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Body, FastAPI, HTTPException, Query, Request
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
+from starlette.staticfiles import StaticFiles
 
 from . import settings, insights
 from . import db, jobnames, logic
@@ -31,6 +32,7 @@ from .reader import ReaderThread
 from .homeassistant import HAThread
 from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, timelapse, updater, vprinter
 from . import findreader, halink, scales, wireless_reader, zips
+from .web import App, Body, Query, Router, to_json
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logs.setup()
@@ -40,11 +42,11 @@ LOCALES = Path(__file__).parent / "locales"
 MOCK = os.environ.get("FILAMENT_MOCK") == "1"
 _started = time.time()
 
-app = FastAPI(title="PixxelSpool")
+app, router = App(), Router()
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.middleware("http")
+@app.check
 async def no_stale_cache(request: Request, call_next):
     """Make the iPhone home-screen app always load the new UI after an update."""
     resp = await call_next(request)
@@ -102,7 +104,7 @@ _HA_KEY_PATHS = {"/api/ha/state": "GET", "/api/events": "GET", "/api/auth": "GET
 _api_log = logging.getLogger("api")
 
 
-@app.middleware("http")
+@app.check
 async def log_calls(request: Request, call_next):
     """Detailed log only: every API call that changes something, and failed ones (path and status, never the body)."""
     if not _api_log.isEnabledFor(logging.DEBUG) or not request.url.path.startswith("/api/"):
@@ -141,7 +143,7 @@ def _local_host(host: str) -> bool:
     return any(h == x or h.endswith("." + x) for x in own)
 
 
-@app.middleware("http")
+@app.check
 async def local_names_only(request: Request, call_next):
     """DNS rebinding: a foreign web page can point its own domain name at the Pi's address and then talk to
     PixxelSpool as if it were its own site, the browser lets it read the answers. Without an app password that would
@@ -153,7 +155,6 @@ async def local_names_only(request: Request, call_next):
                 "PIXXELSPOOL_HOSTS.")
         if request.url.path.startswith("/api/"):
             return JSONResponse({"error": text}, status_code=403)
-        from fastapi.responses import PlainTextResponse
         return PlainTextResponse(text, status_code=403)
     return await call_next(request)
 
@@ -161,7 +162,7 @@ async def local_names_only(request: Request, call_next):
 _DIRECT = host.direct_access()
 
 
-@app.middleware("http")
+@app.check
 async def ha_direct_access(request: Request, call_next):
     """Home Assistant app with "Direct access" switched off in its options: only Home Assistant's sidebar gets in.
     The port in the home network answers with a note; the page's files stay open (Docker's health check fetches one).
@@ -173,12 +174,11 @@ async def ha_direct_access(request: Request, call_next):
                 "switch on “Direct access” in Home Assistant under Settings › Apps › PixxelSpool › Configuration.")
         if request.url.path.startswith("/api/"):
             return JSONResponse({"error": text}, status_code=403)
-        from fastapi.responses import PlainTextResponse
         return PlainTextResponse(text, status_code=403)
     return await call_next(request)
 
 
-@app.middleware("http")
+@app.check
 async def same_origin_only(request: Request, call_next):
     """Changes only from PixxelSpool's own pages: a foreign web page open in the same browser must not be able to
     send requests that empty spools, start a bulk inventory and so on (CSRF). Browsers mark such requests with
@@ -219,7 +219,7 @@ _SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-ur
 
 
 class BodyGuard:
-    """Pure ASGI wrapper (it has to see the body before FastAPI reads it into memory). Also: file uploads must say
+    """Pure ASGI wrapper (it has to see the body before the app reads it into memory). Also: file uploads must say
     what they are (PixxelSpool's own page always does), so an old browser without Sec-Fetch-Site cannot be made to
     post a backup from a foreign page either."""
 
@@ -259,7 +259,7 @@ class BodyGuard:
         return await self.app(scope, counted, send)
 
 
-@app.middleware("http")
+@app.check
 async def require_login(request: Request, call_next):
     """With an app password (Options › System) everything except the page itself, its files and the login needs a
     valid login cookie. Without a password nothing changes."""
@@ -276,7 +276,6 @@ async def require_login(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"error": "login", "login": True}, status_code=401)
-    from fastapi.responses import RedirectResponse
     return RedirectResponse(ingress_prefix(request) + "/")
 
 
@@ -307,7 +306,7 @@ def _login_cookie(request: Request, resp, remember: bool = True):
     return resp
 
 
-@app.get("/api/auth")
+@router.get("/api/auth")
 def auth_state(request: Request):
     on, sidebar = auth.enabled(), from_ha_sidebar(request)
     return {"enabled": on, "needed": password_needed(), "ok": sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")),
@@ -316,8 +315,8 @@ def auth_state(request: Request):
             "passkeys": auth.passkeys_count() if on else 0, "passkey_lib": auth.passkeys_available()}
 
 
-@app.post("/api/auth/login")
-def auth_login(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/login")
+def auth_login(request: Request, payload: dict = Body()):
     if not auth.enabled():
         return {"ok": True}
     try:
@@ -332,7 +331,7 @@ def auth_login(request: Request, payload: dict = Body(...)):
     return _login_cookie(request, JSONResponse({"ok": True}), bool(payload.get("remember", True)))
 
 
-@app.post("/api/auth/logout")
+@router.post("/api/auth/logout")
 def auth_logout(request: Request):
     auth.end_session(request.cookies.get(auth.COOKIE, ""))      # SIC-2: the cookie stops working on the server, too
     resp = JSONResponse({"ok": True})
@@ -432,8 +431,8 @@ def _password_hint_gone() -> None:
     broadcast({"type": "notices", **notices.unread()})
 
 
-@app.post("/api/auth/password")
-def auth_password(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/password")
+def auth_password(request: Request, payload: dict = Body()):
     """Turn the password on or change it. Returns the new recovery code (shown once)."""
     _auth_change_allowed(request, payload)
     try:
@@ -447,14 +446,14 @@ def auth_password(request: Request, payload: dict = Body(...)):
     return _login_cookie(request, JSONResponse({"ok": True, "code": code}))
 
 
-@app.post("/api/auth/recovery-code")
-def auth_recovery_code(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/recovery-code")
+def auth_recovery_code(request: Request, payload: dict = Body()):
     _auth_change_allowed(request, payload)
     return {"code": auth.new_recovery_code()}
 
 
-@app.post("/api/auth/off")
-def auth_off(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/off")
+def auth_off(request: Request, payload: dict = Body()):
     if settings.load().get("lan_control") and password_needed():
         raise logic.InventoryError("Turn off advanced control first (Options › Advanced control): without a password anyone in your network could control your printers.")
     if _remote_serving():
@@ -498,15 +497,15 @@ def _need_login(request: Request) -> None:
         raise logic.InventoryError("Please sign in first")
 
 
-@app.post("/api/auth/passkey/options")
+@router.post("/api/auth/passkey/options")
 def auth_passkey_options(request: Request):
     """Sign-in with a passkey, step 1: a fresh challenge for the browser."""
     _passkeys_ready()
     return auth.passkey_login_options(_rp(request)[0])
 
 
-@app.post("/api/auth/passkey/login")
-def auth_passkey_login(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/passkey/login")
+def auth_passkey_login(request: Request, payload: dict = Body()):
     """Sign-in with a passkey, step 2: check the browser's answer, then the same login cookie as with the password."""
     _passkeys_ready()
     rp_id, hostport = _rp(request)
@@ -517,22 +516,22 @@ def auth_passkey_login(request: Request, payload: dict = Body(...)):
     return _login_cookie(request, JSONResponse({"ok": True}), bool(payload.get("remember", True)))
 
 
-@app.get("/api/auth/passkeys")
+@router.get("/api/auth/passkeys")
 def auth_passkeys(request: Request):
     _need_login(request)
     return {"passkeys": auth.passkeys_list(), "rp_id": _rp(request)[0]}
 
 
-@app.post("/api/auth/passkeys/options")
-def auth_passkeys_add_options(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/passkeys/options")
+def auth_passkeys_add_options(request: Request, payload: dict = Body()):
     """Add a passkey, step 1: needs the current password, like every other change of the sign-in."""
     _need_login(request)
     _auth_change_allowed(request, payload)
     return auth.passkey_register_options(_rp(request)[0])
 
 
-@app.post("/api/auth/passkeys")
-def auth_passkeys_add(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/passkeys")
+def auth_passkeys_add(request: Request, payload: dict = Body()):
     """Add a passkey, step 2: the ticket from step 1 shows that the password was entered."""
     _need_login(request)
     rp_id, hostport = _rp(request)
@@ -543,8 +542,8 @@ def auth_passkeys_add(request: Request, payload: dict = Body(...)):
         raise logic.InventoryError(str(e))
 
 
-@app.patch("/api/auth/passkeys/{pk_id}")
-def auth_passkeys_rename(request: Request, pk_id: int, payload: dict = Body(...)):
+@router.patch("/api/auth/passkeys/{pk_id}")
+def auth_passkeys_rename(request: Request, pk_id: int, payload: dict = Body()):
     _need_login(request)
     try:
         auth.passkey_rename(pk_id, str(payload.get("name") or ""))
@@ -553,15 +552,15 @@ def auth_passkeys_rename(request: Request, pk_id: int, payload: dict = Body(...)
     return {"ok": True}
 
 
-@app.delete("/api/auth/passkeys/{pk_id}")
+@router.delete("/api/auth/passkeys/{pk_id}")
 def auth_passkeys_remove(request: Request, pk_id: int):
     _need_login(request)
     auth.passkey_remove(pk_id)
     return {"ok": True}
 
 
-@app.post("/api/auth/recover")
-def auth_recover(request: Request, payload: dict = Body(...)):
+@router.post("/api/auth/recover")
+def auth_recover(request: Request, payload: dict = Body()):
     """Forgotten password: recovery code plus a new password."""
     try:
         code = auth.recover(str(payload.get("code") or ""), str(payload.get("password") or ""), _client_key(request))
@@ -898,7 +897,7 @@ def on_status(status: str, detail: str) -> None:
     broadcast({"type": "reader", **_reader_state})
 
 
-@app.on_event("startup")
+@app.on_start
 async def startup() -> None:
     for f in db.DATA_DIR.glob("restore-*.upload"):       # a restore cut off by a power cut: a whole backup copy
         f.unlink(missing_ok=True)
@@ -1081,7 +1080,7 @@ def _thumbs_backfill() -> None:
         time.sleep(900)
 
 
-@app.on_event("shutdown")
+@app.on_stop
 async def shutdown() -> None:
     from . import power
     power.clean_stop()
@@ -1118,20 +1117,20 @@ def _daily_backups() -> None:
         time.sleep(min((nxt - now).total_seconds(), 6 * 3600))
 
 
-@app.exception_handler(logic.InventoryError)
+@app.on_error(logic.InventoryError)
 async def inventory_error(_: Request, exc: logic.InventoryError):
     return JSONResponse({"error": str(exc)}, status_code=409)
 
 
 # a request body with a missing field or a wrong type (e.g. {"slot_id": "x"}) is the caller's mistake: answer 400
 # instead of an "Internal Server Error"; the log keeps the details in case it was a bug after all
-@app.exception_handler(KeyError)
-@app.exception_handler(TypeError)
-@app.exception_handler(ValueError)
-@app.exception_handler(AttributeError)
-@app.exception_handler(OverflowError)            # a number larger than the database can hold
-@app.exception_handler(sqlite3.InterfaceError)    # a list or object where a text or number belongs
-@app.exception_handler(sqlite3.ProgrammingError)
+@app.on_error(KeyError)
+@app.on_error(TypeError)
+@app.on_error(ValueError)
+@app.on_error(AttributeError)
+@app.on_error(OverflowError)            # a number larger than the database can hold
+@app.on_error(sqlite3.InterfaceError)    # a list or object where a text or number belongs
+@app.on_error(sqlite3.ProgrammingError)
 async def bad_request(request: Request, exc: Exception):
     _api_log.warning("Bad request %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
     return JSONResponse({"error": str(logic.InventoryError("Invalid request"))}, status_code=400)   # (InventoryError: so i18n.py finds the text)
@@ -1139,8 +1138,8 @@ async def bad_request(request: Request, exc: Exception):
 
 # two screens (or the AMS and a screen) changing the same thing at once: the database turned the later change down
 # (slot taken, spool or color deleted in the meantime, database busy): a clear 409 instead of an "Internal Server Error"
-@app.exception_handler(sqlite3.IntegrityError)
-@app.exception_handler(sqlite3.OperationalError)
+@app.on_error(sqlite3.IntegrityError)
+@app.on_error(sqlite3.OperationalError)
 async def changed_meanwhile(request: Request, exc: Exception):
     if isinstance(exc, sqlite3.OperationalError) and not any(w in str(exc) for w in ("locked", "busy")):
         _api_log.error("Database error %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
@@ -1156,9 +1155,8 @@ DONATE_LINKS = {
 }
 
 
-@app.get("/")
+@router.get("/")
 def index(request: Request):
-    from fastapi.responses import HTMLResponse
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     ver = str(int(max(f.stat().st_mtime for f in STATIC.iterdir())))
     from . import __version__
@@ -1250,7 +1248,7 @@ def _color_targets(conn, ids: list) -> dict:
             for r in conn.execute(q, ids)}
 
 
-@app.get("/labels/qr")
+@router.get("/labels/qr")
 def label_qrs(request: Request, target: str = "color", ids: str = "", logo: int = 1, addr: str = ""):
     """QR codes for the labels page, fetched only for the labels that are made (#143: making every code with the page
     was too much work for a Pi): target "slot" opens a storage slot, "spool" a spool, "color" a color in PixxelSpool
@@ -1272,11 +1270,10 @@ def label_qrs(request: Request, target: str = "color", ids: str = "", logo: int 
     return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/labels")
+@router.get("/labels")
 def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: str = "", mode: str = "", spool: int = 0):
     """Printable labels (static/labels.html): slot labels on an A4 sheet, spool labels (mode=spools) or color labels
     (mode=colors, #130: one per color, e.g. for samples) for a label printer or an A4 sheet. The QR codes come from here."""
-    from fastapi.responses import HTMLResponse
     from html import escape
     bases, base, local = _label_bases(request, addr)
     cabs = {c["key"]: c for c in settings.load()["cabinets"]}
@@ -1358,7 +1355,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/api/events")
+@router.get("/api/events")
 async def events(request: Request):
     q: asyncio.Queue = asyncio.Queue()
     _subscribers.add(q)
@@ -1384,7 +1381,7 @@ async def events(request: Request):
                              headers={"Cache-Control": "no-cache"})
 
 
-@app.get("/api/overview")
+@router.get("/api/overview")
 def overview():
     with db.session() as conn:
         data = logic.overview(conn)
@@ -1414,7 +1411,7 @@ def overview():
     return data
 
 
-@app.get("/api/phone")
+@router.get("/api/phone")
 def phone_link(request: Request, home: bool = False, addr: str = ""):
     """The address a phone opens PixxelSpool at, with a QR code: the remote access address (HTTPS) when it runs,
     otherwise (or with home) the local one, which only works in the home network. addr: a Tailscale address typed in
@@ -1433,13 +1430,13 @@ def phone_link(request: Request, home: bool = False, addr: str = ""):
     return {"url": url, "local": local, "qr": remote.qr_svg(url, omitsize=True)}
 
 
-@app.get("/api/remote")
+@router.get("/api/remote")
 def remote_status():
     return remote.status()
 
 
-@app.post("/api/remote")
-def remote_action(request: Request, payload: dict = Body(...)):
+@router.post("/api/remote")
+def remote_action(request: Request, payload: dict = Body()):
     """Remote access: {"action": "login" | "https_on" | "https_off" | "on" | "off" | "logout"}."""
     act = payload.get("action")
     if act in ("login", "on", "https_on") and not auth.enabled():
@@ -1473,7 +1470,7 @@ def _news_facts(since: str = "", got: str = "") -> dict:
             "host": host.KIND, "models": [bambu.model_name(p.get("serial") or "") for p in prs], "facts": {k for k, v in has.items() if v}}
 
 
-@app.get("/api/news")
+@router.get("/api/news")
 def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False):
     """The message to open after the start, if one is due. since: the version this device saw last, got: the ids it has
     shown (those that come once per device). greeted: it has just shown a greeting. show: one message by its id or "latest", whatever its conditions say."""
@@ -1493,13 +1490,13 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
     return {"more": more, "version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes, "item": out}
 
 
-@app.post("/api/news/seen")
-def news_seen(payload: dict = Body(...)):
+@router.post("/api/news/seen")
+def news_seen(payload: dict = Body()):
     settings.mark_news(str(payload.get("id") or ""), {n["id"] for n in news.NEWS})
     return {"ok": True}
 
 
-@app.get("/api/system")
+@router.get("/api/system")
 def system_info():
     """Raspberry Pi: system version, automatic security updates and live values (Options › Raspberry Pi)."""
     if host.KIND != "pi":
@@ -1507,13 +1504,13 @@ def system_info():
     return {"pi": True, "started": _started, **host.os_info(), "stats": host.system_stats()}
 
 
-@app.get("/api/update")
+@router.get("/api/update")
 def update_status():
     return updater.status()
 
 
-@app.post("/api/update")
-def update_action(payload: dict = Body(...)):
+@router.post("/api/update")
+def update_action(payload: dict = Body()):
     """Updates: {"action": "check"} | {"action": "install"} | {"action": "rollback", "version": "v1.10.1"}."""
     act = payload.get("action")
     restart = host.restart if host.can_restart() else None
@@ -1532,21 +1529,21 @@ def update_action(payload: dict = Body(...)):
 
 # ------------------------------------------------------------------ brands, prices, weighing, statistics
 
-@app.get("/api/brands")
+@router.get("/api/brands")
 def brands_list():
     with db.session() as conn:
         return {"lines": brands.custom_lines(conn), "materials": brands.MATERIALS}
 
 
-@app.post("/api/brands/line")
-def brands_line(payload: dict = Body(...)):
+@router.post("/api/brands/line")
+def brands_line(payload: dict = Body()):
     with db.session() as conn:
         ln = brands.save_line(conn, payload)
     broadcast({"type": "changed"})
     return ln
 
 
-@app.delete("/api/brands/line/{line_id}")
+@router.delete("/api/brands/line/{line_id}")
 def brands_line_delete(line_id: int):
     with db.session() as conn:
         brands.delete_line(conn, line_id)
@@ -1554,15 +1551,15 @@ def brands_line_delete(line_id: int):
     return {"ok": True}
 
 
-@app.post("/api/brands/color")
-def brands_color(payload: dict = Body(...)):
+@router.post("/api/brands/color")
+def brands_color(payload: dict = Body()):
     with db.session() as conn:
         p = brands.save_color(conn, payload)
     broadcast({"type": "changed"})
     return p
 
 
-@app.delete("/api/brands/color/{product_id}")
+@router.delete("/api/brands/color/{product_id}")
 def brands_color_delete(product_id: int):
     with db.session() as conn:
         brands.delete_color(conn, product_id)
@@ -1572,8 +1569,8 @@ def brands_color_delete(product_id: int):
 
 # ------------------------------------------------------------------ import from Spoolman (read only there)
 
-@app.post("/api/spoolman/fetch")
-def spoolman_fetch(payload: dict = Body(...)):
+@router.post("/api/spoolman/fetch")
+def spoolman_fetch(payload: dict = Body()):
     from . import spoolman
     data, base, version = spoolman.fetch(str(payload.get("url") or ""))
     token = spoolman.load(data, base + (f" · Spoolman {version}" if version else ""))
@@ -1581,7 +1578,7 @@ def spoolman_fetch(payload: dict = Body(...)):
         return spoolman.preview(conn, token)
 
 
-@app.post("/api/spoolman/file")
+@router.post("/api/spoolman/file")
 async def spoolman_file(request: Request):
     from . import spoolman
     data = spoolman.parse_file(await request.body())
@@ -1590,8 +1587,8 @@ async def spoolman_file(request: Request):
         return spoolman.preview(conn, token)
 
 
-@app.post("/api/spoolman/commit")
-def spoolman_commit(payload: dict = Body(...)):
+@router.post("/api/spoolman/commit")
+def spoolman_commit(payload: dict = Body()):
     from . import spoolman
     choices = payload.get("choices") if isinstance(payload.get("choices"), dict) else {}
     labels = payload.get("labels") if isinstance(payload.get("labels"), dict) else {}
@@ -1606,7 +1603,7 @@ def spoolman_commit(payload: dict = Body(...)):
     return res
 
 
-@app.get("/api/propose/{product_id}")
+@router.get("/api/propose/{product_id}")
 def propose_get(product_id: int):
     """BES-2: where a new spool of this color would go now (the proposal of a scan, asked again)."""
     with db.session() as conn:
@@ -1616,34 +1613,34 @@ def propose_get(product_id: int):
         return logic.proposal(conn, product_id, r["name"] or "")
 
 
-@app.get("/api/prices")
+@router.get("/api/prices")
 def prices_get():
     with db.session() as conn:
         return brands.price_list(conn)
 
 
-@app.put("/api/prices")
-def prices_put(payload: dict = Body(...)):
+@router.put("/api/prices")
+def prices_put(payload: dict = Body()):
     with db.session() as conn:
         brands.set_prices(conn, payload.get("items") or [])
         return brands.price_list(conn)
 
 
-@app.get("/api/prices/last/{product_id}")
+@router.get("/api/prices/last/{product_id}")
 def price_last(product_id: int, standard: bool = False):
     """Last price paid for the line, or with standard=1 the line's standard price."""
     with db.session() as conn:
         return {"price": (brands.line_price if standard else brands.last_price)(conn, product_id)}
 
 
-@app.get("/api/deliveries")
+@router.get("/api/deliveries")
 def deliveries_get():
     with db.session() as conn:
         return brands.deliveries(conn)
 
 
-@app.put("/api/deliveries")
-def deliveries_put(payload: dict = Body(...)):
+@router.put("/api/deliveries")
+def deliveries_put(payload: dict = Body()):
     with db.session() as conn:
         if "set_refill" in payload:
             n = brands.set_delivery_refill(conn, payload.get("day"), payload.get("line_id"), bool(payload.get("refill")),
@@ -1657,14 +1654,14 @@ def deliveries_put(payload: dict = Body(...)):
     return {"updated": n, "items": out}
 
 
-@app.post("/api/spools/{spool_id}/price")
-def spool_price(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/price")
+def spool_price(spool_id: int, payload: dict = Body()):
     with db.session() as conn:
         return brands.set_spool_price(conn, spool_id, payload.get("price"))
 
 
-@app.post("/api/spools/{spool_id}/weigh")
-def spool_weigh(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/weigh")
+def spool_weigh(spool_id: int, payload: dict = Body()):
     for pid, t in list(_printers.items()) if _watch else []:
         _watch.look(pid, t)         # how far the print is at this moment
     with db.session() as conn:
@@ -1673,7 +1670,7 @@ def spool_weigh(spool_id: int, payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/spools/{spool_id}/ams-value")
+@router.post("/api/spools/{spool_id}/ams-value")
 def spool_ams_value(spool_id: int):
     """A weighed spool: use the reading of the AMS again."""
     with db.session() as conn:
@@ -1687,14 +1684,14 @@ def spool_ams_value(spool_id: int):
     return out
 
 
-@app.get("/api/stats")
+@router.get("/api/stats")
 def stats_get(frm: str = Query("", alias="from"), to: str = "", printer: str = ""):
     with db.session() as conn:
         return stats.overview(conn, frm, to, printer[:80])
 
 
-@app.post("/api/job/name")
-def job_name(payload: dict = Body(...)):
+@router.post("/api/job/name")
+def job_name(payload: dict = Body()):
     """#192: name and project for a print while it runs (or for its file next time). {"file", "name", "project"}."""
     try:
         r = jobnames.put(str(payload.get("file") or ""), str(payload.get("name") or ""), str(payload.get("project") or ""))
@@ -1704,22 +1701,22 @@ def job_name(payload: dict = Body(...)):
     return r
 
 
-@app.get("/api/projects")
+@router.get("/api/projects")
 def projects_get():
     """Project names to choose from for a print (stats.project_names)."""
     with db.session() as conn:
         return stats.project_names(conn, jobnames.projects())
 
 
-@app.get("/api/prints")
+@router.get("/api/prints")
 def prints_get(month: str = "", printer: str = "", frm: str = Query("", alias="from"), to: str = ""):
     """Recorded prints of one month (YYYY-MM), e.g. to remove a wrong value from the statistics."""
     with db.session() as conn:
         return stats.prints_of(conn, month, printer[:80], frm, to)
 
 
-@app.patch("/api/prints/{print_id}")
-def print_rename(print_id: int, payload: dict = Body(...)):
+@router.patch("/api/prints/{print_id}")
+def print_rename(print_id: int, payload: dict = Body()):
     """Rename one recorded print, or put it into a project (payload "project", empty = none)."""
     with db.session() as conn:
         if "name" in payload and not stats.rename_print(conn, print_id, payload.get("name")):
@@ -1729,8 +1726,8 @@ def print_rename(print_id: int, payload: dict = Body(...)):
     return {"ok": True}
 
 
-@app.put("/api/prints/{print_id}/usage")
-def print_usage(print_id: int, payload: dict = Body(...)):
+@router.put("/api/prints/{print_id}/usage")
+def print_usage(print_id: int, payload: dict = Body()):
     """Amounts per spool for a print whose print file could not be read: entered by hand or taken from a .gcode.3mf."""
     with db.session() as conn:
         try:
@@ -1746,7 +1743,7 @@ def print_usage(print_id: int, payload: dict = Body(...)):
     return {"ok": True}
 
 
-@app.delete("/api/prints/{print_id}")
+@router.delete("/api/prints/{print_id}")
 def print_delete(print_id: int):
     """Remove one recorded print: its filament and cost no longer count in the statistics.
     The spools themselves are not changed."""
@@ -1756,7 +1753,7 @@ def print_delete(print_id: int):
     return {"ok": True}
 
 
-@app.get("/api/prints/{print_id}/thumb")
+@router.get("/api/prints/{print_id}/thumb")
 def print_thumb(print_id: int, big: int = 0):
     """The plate picture of a recorded print, from its print file (small unless big=1)."""
     with db.session() as conn:
@@ -1774,7 +1771,7 @@ def print_thumb(print_id: int, big: int = 0):
 
 # ---------------------------------------------------------------- print archive (archive.py)
 
-@app.get("/api/archive")
+@router.get("/api/archive")
 def archive_list(fit: int = 0):
     """fit (GB, ARC-1): also the files that would go with this much room ("gone"), as the confirmation lists them"""
     out = {"files": archive.listing(), **archive.usage(), "on": archive.on()}
@@ -1800,23 +1797,23 @@ def _archive_printing() -> dict:
     return out
 
 
-@app.delete("/api/archive")
+@router.delete("/api/archive")
 def archive_clear():
     return {"removed": archive.clear()}
 
 
-@app.get("/api/cache")
+@router.get("/api/cache")
 def cache_usage():
     """Options › System: what PixxelSpool keeps besides the data, each to delete: 3D previews, print files, timelapses."""
     return {"previews": archive.previews(), "archive": archive.usage(), "timelapse": timelapse.usage()}
 
 
-@app.delete("/api/cache/previews")
+@router.delete("/api/cache/previews")
 def cache_clear_previews():
     return {"removed": archive.clear_previews()}
 
 
-@app.delete("/api/cache/timelapse")
+@router.delete("/api/cache/timelapse")
 def cache_clear_timelapse():
     """Only the copies here: on the printers nothing is deleted."""
     return {"removed": timelapse.clear()}
@@ -1836,7 +1833,7 @@ def _lapse_prints(conn, pid: str) -> list:
                                           (bambu.name_of(pid), pid == first))]
 
 
-@app.get("/api/timelapse")
+@router.get("/api/timelapse")
 def timelapse_list(fresh: int = 1):
     """The videos of all printers, newest first, each with the print it shows (when that is clear)."""
     out = {"printers": [], "videos": []}
@@ -1856,7 +1853,7 @@ def timelapse_list(fresh: int = 1):
     return out
 
 
-@app.get("/api/timelapse/{vid}/picture")
+@router.get("/api/timelapse/{vid}/picture")
 def timelapse_picture(vid: str):
     p = timelapse.picture(vid)
     if not p:
@@ -1866,7 +1863,7 @@ def timelapse_picture(vid: str):
     return FileResponse(p, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
 
 
-@app.get("/api/timelapse/{vid}/video")
+@router.get("/api/timelapse/{vid}/video")
 def timelapse_video(request: Request, vid: str, download: int = 0, fast: int = 0):
     """The video itself, in parts as the browser asks for them (Range). fast=1: its clock runs twice as fast (Safari, 4x)."""
     p = timelapse.video(vid)
@@ -1896,12 +1893,12 @@ def timelapse_video(request: Request, vid: str, download: int = 0, fast: int = 0
     return FileResponse(p, media_type="video/mp4", filename=name, headers={"Cache-Control": "private, max-age=86400"})
 
 
-@app.get("/api/timelapse/{vid}")
+@router.get("/api/timelapse/{vid}")
 def timelapse_state(vid: str):
     return timelapse.state(vid)
 
 
-@app.delete("/api/timelapse/{vid}")
+@router.delete("/api/timelapse/{vid}")
 def timelapse_remove(vid: str):
     """Delete a video for good, on the printer too."""
     try:
@@ -1913,7 +1910,7 @@ def timelapse_remove(vid: str):
     return {"ok": True}
 
 
-@app.post("/api/timelapse/{vid}")
+@router.post("/api/timelapse/{vid}")
 def timelapse_load(vid: str):
     """Fetch a video from its printer (the page then asks for its state until it is ready)."""
     try:
@@ -1930,16 +1927,15 @@ def _archived(sha: str) -> dict:
     return m
 
 
-@app.get("/api/archive/{sha}/file")
+@router.get("/api/archive/{sha}/file")
 def archive_file(sha: str):
     m = _archived(sha)
     return FileResponse(archive.path(sha), media_type="application/octet-stream", filename=m["name"])
 
 
-@app.get("/api/archive/{sha}/thumb")
+@router.get("/api/archive/{sha}/thumb")
 def archive_thumb(sha: str, plate: int = 0, big: int = 0):
     import zipfile
-    from fastapi.responses import Response
     m, f = archive.meta(sha), archive.path(sha)
     if not m or not f:
         return JSONResponse({"detail": "No picture"}, status_code=404)
@@ -1954,14 +1950,13 @@ def archive_thumb(sha: str, plate: int = 0, big: int = 0):
     return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 
-@app.get("/api/archive/{sha}/toolpath")
+@router.get("/api/archive/{sha}/toolpath")
 def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std"):
     """The 3D preview of a plate (toolpath.py); gz=1: gzip-compressed as kept, the browser unpacks it; detail: std,
     ext or max – how much of the infill and inner walls of a big print it keeps (each kept apart)."""
     import gzip
     import zipfile
     import zlib
-    from fastapi.responses import Response
     from . import toolpath
     m = _archived(sha)
     try:
@@ -1974,8 +1969,8 @@ def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std")
                     headers={"Cache-Control": "no-cache"})
 
 
-@app.patch("/api/archive/{sha}")
-def archive_rename(sha: str, payload: dict = Body(...)):
+@router.patch("/api/archive/{sha}")
+def archive_rename(sha: str, payload: dict = Body()):
     """{"name"}: another name for an archived file (its ending stays)."""
     _archived(sha)
     try:
@@ -1987,7 +1982,7 @@ def archive_rename(sha: str, payload: dict = Body(...)):
     return {"name": name}
 
 
-@app.delete("/api/archive/{sha}")
+@router.delete("/api/archive/{sha}")
 def archive_remove(sha: str, unused: int = 0):
     """unused: just uploaded and then cancelled. It only goes when nothing uses it by now (another window may have
     queued or started it)."""
@@ -2021,7 +2016,7 @@ def _model_fits(model: str, cfg: dict) -> bool:
     return not norm(model) or not mine or norm(model) == mine     # ARC-10: a model PixxelSpool does not know yet: allowed
 
 
-@app.get("/api/archive/{sha}/plan")
+@router.get("/api/archive/{sha}/plan")
 def archive_plan(sha: str):
     """For "Print again": the file's plates, and per printer whether it can print it now (why not) with its loaded
     slots and a slot for each filament of each plate."""
@@ -2099,8 +2094,8 @@ def archive_plan(sha: str):
     return {**m, "plates": plates, "printers": out, "last": last}
 
 
-@app.post("/api/archive/{sha}/print")
-def archive_print(sha: str, payload: dict = Body(...)):
+@router.post("/api/archive/{sha}/print")
+def archive_print(sha: str, payload: dict = Body()):
     """Print an archived file again: {printer, plate, slots: {filament id: slot gid}, bed_leveling, timelapse}.
     The file goes onto the printer's SD card first (unless it is there already)."""
     m = _archived(sha)
@@ -2213,7 +2208,7 @@ class _UploadSlot:
             _archive_uploads[0] -= 1
 
 
-@app.post("/api/archive/upload")
+@router.post("/api/archive/upload")
 async def archive_upload(request: Request, name: str = ""):
     """A sliced print file (.gcode.3mf) into the print archive, to print it or put it into the queue."""
     with _UploadSlot():
@@ -2225,7 +2220,7 @@ async def archive_upload(request: Request, name: str = ""):
         return await _archive_blob(blob, name)
 
 
-@app.post("/api/archive/checked/{token}")
+@router.post("/api/archive/checked/{token}")
 async def archive_checked(token: str, name: str = ""):
     """The print file just checked (3MF check) into the print archive, without uploading it again."""
     f = _tmf_file(token)
@@ -2301,13 +2296,13 @@ def _queue_view() -> dict:
                                           "sending": _sending_q.get(p["id"]), "starting": p["id"] not in _sending_q and p["pending"]} for p in prs]}
 
 
-@app.get("/api/queue")
+@router.get("/api/queue")
 def queue_get():
     return _queue_view()
 
 
-@app.post("/api/queue")
-def queue_add(payload: dict = Body(...)):
+@router.post("/api/queue")
+def queue_add(payload: dict = Body()):
     """{sha, plate, printer (none: the next free fitting one), copies, prefer: {filament id: product id}}"""
     if not isinstance(payload.get("sha"), str):
         raise logic.InventoryError("Invalid request")
@@ -2320,8 +2315,8 @@ def queue_add(payload: dict = Body(...)):
     return {"id": qid, **_queue_view()}
 
 
-@app.patch("/api/queue/{qid}")
-def queue_change(qid: int, payload: dict = Body(...)):
+@router.patch("/api/queue/{qid}")
+def queue_change(qid: int, payload: dict = Body()):
     try:
         with db.session(write=True) as conn:
             printqueue.change(conn, qid, payload)
@@ -2331,15 +2326,15 @@ def queue_change(qid: int, payload: dict = Body(...)):
     return _queue_view()
 
 
-@app.put("/api/queue/order")
-def queue_order(payload: dict = Body(...)):
+@router.put("/api/queue/order")
+def queue_order(payload: dict = Body()):
     with db.session(write=True) as conn:
         printqueue.order(conn, payload.get("ids"))
     broadcast({"type": "queue"})
     return _queue_view()
 
 
-@app.delete("/api/queue/{qid}")
+@router.delete("/api/queue/{qid}")
 def queue_remove(qid: int):
     with db.session(write=True) as conn:
         printqueue.remove(conn, qid)
@@ -2425,28 +2420,27 @@ def _vp_refresh() -> None:
         threading.Thread(target=vprinter.start, daemon=True, name="vprinter-refresh").start()
 
 
-@app.get("/api/vprinter")
+@router.get("/api/vprinter")
 def vprinter_get(request: Request):
     # the port this server answers on: for the link that opens the page outside Home Assistant (downloads)
     return {**vprinter.public(), "port": (request.scope.get("server") or (None, 8000))[1]}
 
 
-@app.put("/api/vprinter")
-def vprinter_put(payload: dict = Body(...)):
+@router.put("/api/vprinter")
+def vprinter_put(payload: dict = Body()):
     vprinter.save(payload)
     vprinter.start()        # waits until it listens or gave up
     return vprinter.public()
 
 
-@app.get("/api/vprinter/ca.pem")
+@router.get("/api/vprinter/ca.pem")
 def vprinter_ca():
-    from fastapi.responses import Response
     return Response(vprinter.ca_pem(), media_type="application/x-pem-file",
                     headers={"Content-Disposition": 'attachment; filename="pixxelspool-virtual-printer-ca.pem"'})
 
 
-@app.put("/api/vprinter/original")
-def vprinter_original_put(payload: dict = Body(...)):
+@router.put("/api/vprinter/original")
+def vprinter_original_put(payload: dict = Body()):
     """The slicer's own printer.cer ({"text"}), as it was before the certificate of PixxelSpool went in: kept to put it back."""
     text = str(payload.get("text") or "")
     if not _pem_certs(text):
@@ -2476,9 +2470,8 @@ def _pem_certs(text: str) -> bool:
     return True
 
 
-@app.get("/api/vprinter/original")
+@router.get("/api/vprinter/original")
 def vprinter_original_get():
-    from fastapi.responses import Response
     p = vprinter.ORIGINAL
     if not p.exists():
         raise HTTPException(404, "No original kept")
@@ -2558,13 +2551,13 @@ def _button_press(pid: str, b: dict) -> None:
 habuttons.on_press = _button_press
 
 
-@app.get("/api/habuttons")
+@router.get("/api/habuttons")
 def habuttons_get():
     return habuttons.public()
 
 
-@app.post("/api/habuttons/learn")
-def habuttons_learn(payload: dict = Body(...)):
+@router.post("/api/habuttons/learn")
+def habuttons_learn(payload: dict = Body()):
     pid = str(payload.get("printer") or "")
     if pid not in _printers:
         raise logic.InventoryError("Printer is not connected")
@@ -2574,20 +2567,20 @@ def habuttons_learn(payload: dict = Body(...)):
     return habuttons.public()
 
 
-@app.post("/api/habuttons/stop")
+@router.post("/api/habuttons/stop")
 def habuttons_stop():
     habuttons.stop_learning()
     return habuttons.public()
 
 
-@app.delete("/api/habuttons/{pid}")
+@router.delete("/api/habuttons/{pid}")
 def habuttons_remove(pid: str):
     habuttons.remove(pid)
     return habuttons.public()
 
 
-@app.post("/api/queue/next")
-def queue_next_start(payload: dict = Body(...)):
+@router.post("/api/queue/next")
+def queue_next_start(payload: dict = Body()):
     """Start the next print of the queue on a printer ({printer}): the "Start next print" button of the Home Assistant
     integration."""
     if "start_next" in (settings.load().get("ha_off") or []):     # the entity switched off in Options › Home Assistant
@@ -2606,21 +2599,21 @@ def queue_next(pid: str) -> Optional[str]:
     return e["name"] if e else None     # printers a print file is being sent to right now (archive_print)
 
 
-@app.get("/api/prints/list")
+@router.get("/api/prints/list")
 def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60):
     """The history of prints (Jobs › Prints), in parts, also for one print file (sha) or one print (id)."""
     with db.session() as conn:
         return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit)
 
 
-@app.get("/api/prints/trash")
+@router.get("/api/prints/trash")
 def prints_trash():
     """Removed prints of the last 30 days (Jobs › Prints › Deleted)."""
     with db.session() as conn:
         return stats.trash(conn)
 
 
-@app.post("/api/prints/{print_id}/restore")
+@router.post("/api/prints/{print_id}/restore")
 def print_restore(print_id: int):
     """Undo the removal of a print: back from the trash (or, removed before there was one, from the newest backup)."""
     with db.session() as conn:
@@ -2633,26 +2626,26 @@ def print_restore(print_id: int):
 
 # ------------------------------------------------------------------ backup to a network share
 
-@app.get("/api/offsite")
+@router.get("/api/offsite")
 def offsite_get():
     return offsite.public()
 
 
-@app.put("/api/offsite")
-def offsite_put(payload: dict = Body(...)):
+@router.put("/api/offsite")
+def offsite_put(payload: dict = Body()):
     try:
         return offsite.save(payload)
     except ValueError as e:
         raise logic.InventoryError(str(e))
 
 
-@app.delete("/api/offsite")
+@router.delete("/api/offsite")
 def offsite_delete():
     offsite.delete()
     return offsite.public()
 
 
-@app.post("/api/offsite/run")
+@router.post("/api/offsite/run")
 def offsite_run():
     res = offsite.run(force=True)
     if res is None:
@@ -2660,7 +2653,7 @@ def offsite_run():
     return {**offsite.public(), "result": res}
 
 
-@app.get("/api/logs")
+@router.get("/api/logs")
 def api_logs(level: str = "", q: str = "", limit: int = 500):
     """Recent log lines for the viewer in Options › System, newest first (secrets redacted)."""
     return {"lines": logs.lines(level, q, max(1, min(limit, 2000)))}
@@ -2681,13 +2674,12 @@ def _diag() -> dict:
             "update_channel": st.get("update_channel"), "ha": bool(st.get("ha_on")), "mock": MOCK}
 
 
-@app.get("/api/orders/export/{year}.zip")
+@router.get("/api/orders/export/{year}.zip")
 def orders_export(year: str):
     """The receipts of a year for your records: every invoice or receipt PDF (named by day, shop and number) and a
     table of all orders and purchases of that year, as one ZIP."""
     import csv
     import io
-    from fastapi.responses import Response
     from . import invoice
     if not re.fullmatch(r"\d{4}", year or ""):
         return JSONResponse({"error": "Not found"}, status_code=404)
@@ -2742,12 +2734,11 @@ def orders_export(year: str):
                     headers={"Content-Disposition": f'attachment; filename="pixxelspool-receipts-{year}.zip"'})
 
 
-@app.get("/api/export/{what}.csv")
+@router.get("/api/export/{what}.csv")
 def api_export(what: str):
     """Spools or prints as a CSV file for Excel / Numbers (semicolon, decimal comma for German, UTF-8 with BOM)."""
     import csv
     import io
-    from fastapi.responses import Response
     de = settings.decimal_sep() == ","     # OPT-9: the decimal separator from the options (then ";" between cells)
     num = (lambda v, n=2: "" if v is None else (f"{v:.{n}f}".replace(".", ",") if de else f"{v:.{n}f}"))
 
@@ -2780,15 +2771,14 @@ def api_export(what: str):
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@app.get("/api/diag")
+@router.get("/api/diag")
 def api_diag():
     return _diag()
 
 
-@app.get("/api/logs/download")
+@router.get("/api/logs/download")
 def api_logs_download():
     """The log file as plain text for support requests (secrets redacted), with the facts of _diag() on top."""
-    from fastapi.responses import PlainTextResponse
     from . import __version__
     d = _diag()
     head = (f"# PixxelSpool {__version__} · {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
@@ -2797,11 +2787,10 @@ def api_logs_download():
     return PlainTextResponse(head + logs.export_text(), headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@app.get("/sw.js")
+@router.get("/sw.js")
 def service_worker(request: Request):
     """Service worker for push notifications; served from the root so its scope covers the whole app. #195: in Home
     Assistant's sidebar the app lives inside HA's page, so a tap on a notification opens that page."""
-    from fastapi.responses import Response
     js = (STATIC / "sw.js").read_text(encoding="utf-8")
     if from_ha_sidebar(request) and host.ha_panel():
         js = js.replace('const PANEL = "";', f"const PANEL = {json.dumps(host.ha_panel())};", 1)
@@ -2812,13 +2801,13 @@ def _push_state() -> dict:
     return {"key": push.public_key(), "devices": push.devices(), "kinds": push.kinds(), "ha_phones": len(push.ha_load().get("phones") or [])}
 
 
-@app.get("/api/push")
+@router.get("/api/push")
 def push_get():
     return _push_state()
 
 
-@app.post("/api/push/subscribe")
-def push_subscribe(payload: dict = Body(...)):
+@router.post("/api/push/subscribe")
+def push_subscribe(payload: dict = Body()):
     try:
         res = push.subscribe(payload.get("subscription") or {}, payload.get("name") or "")
     except ValueError as e:
@@ -2826,14 +2815,14 @@ def push_subscribe(payload: dict = Body(...)):
     return {**_push_state(), "id": res["id"]}
 
 
-@app.post("/api/push/unsubscribe")
-def push_unsubscribe(payload: dict = Body(...)):
+@router.post("/api/push/unsubscribe")
+def push_unsubscribe(payload: dict = Body()):
     push.unsubscribe(str(payload.get("id") or ""), str(payload.get("endpoint") or ""))
     return _push_state()
 
 
-@app.post("/api/push/test")
-def push_test(payload: dict = Body(default={})):
+@router.post("/api/push/test")
+def push_test(payload: dict = Body({})):
     res = push.send("✅ " + push._tr("Push works"), push._tr("This is how PixxelSpool messages look."), "/", "test", "normal",
                     str(payload.get("id") or ""))
     if not res["sent"]:
@@ -2841,15 +2830,15 @@ def push_test(payload: dict = Body(default={})):
     return {**_push_state(), "result": res}
 
 
-@app.get("/api/push/ha")
+@router.get("/api/push/ha")
 def push_ha_get():
     """Phones with the Home Assistant app; asks Home Assistant, so it can take a moment."""
     from . import hapush
     return hapush.state()
 
 
-@app.put("/api/push/ha")
-def push_ha_put(payload: dict = Body(...)):
+@router.put("/api/push/ha")
+def push_ha_put(payload: dict = Body()):
     from . import hapush
     try:
         hapush.choose(str(payload.get("id") or ""), bool(payload.get("on")), str(payload.get("origin") or ""))
@@ -2858,8 +2847,8 @@ def push_ha_put(payload: dict = Body(...)):
     return hapush.state()
 
 
-@app.post("/api/push/ha/test")
-def push_ha_test(payload: dict = Body(...)):
+@router.post("/api/push/ha/test")
+def push_ha_test(payload: dict = Body()):
     from . import hapush
     res = hapush.send("✅ " + push._tr("Push works"), push._tr("This is how PixxelSpool messages look."), "/", "test", "normal",
                       str(payload.get("id") or "-"))
@@ -2868,39 +2857,39 @@ def push_ha_test(payload: dict = Body(...)):
     return hapush.state()
 
 
-@app.put("/api/push/kinds")
-def push_kinds(payload: dict = Body(...)):
+@router.put("/api/push/kinds")
+def push_kinds(payload: dict = Body()):
     push.set_kinds(payload.get("kinds") or [])
     return _push_state()
 
 
-@app.get("/api/notices")
+@router.get("/api/notices")
 def get_notices(limit: int = 60):
     return notices.listing(max(1, min(limit, 200)))
 
 
-@app.post("/api/notices/read")
-def read_notices(payload: dict = Body(default={})):
+@router.post("/api/notices/read")
+def read_notices(payload: dict = Body({})):
     notices.mark_read(payload.get("ids"))
     return notices.unread()
 
 
-@app.get("/api/printer/messages")
+@router.get("/api/printer/messages")
 def printer_messages():
     """The last messages of the printers, to switch single ones off."""
     return {"items": [{**m, "printer": bambu.name_of(m["printer"]) if m["printer"] else ""} for m in notices.messages()]}
 
 
-@app.post("/api/printer/messages")
-def printer_message_off(payload: dict = Body(...)):
+@router.post("/api/printer/messages")
+def printer_message_off(payload: dict = Body()):
     if not notices.set_muted(str(payload.get("ecode") or ""), bool(payload.get("off"))):
         raise logic.InventoryError("Message not found")
     broadcast({"type": "changed"})
     return printer_messages()
 
 
-@app.post("/api/printer/messages/hide")
-def printer_message_hide(payload: dict = Body(...)):
+@router.post("/api/printer/messages/hide")
+def printer_message_hide(payload: dict = Body()):
     """{"printer", "ecode", "on"}: not on the printer's card any more until the printer takes the message back."""
     pid, ecode = str(payload.get("printer") or ""), str(payload.get("ecode") or "")
     if pid not in _printers or not re.fullmatch(r"[0-9A-F]{8}(?:[0-9A-F]{8})?", ecode):
@@ -2910,13 +2899,13 @@ def printer_message_hide(payload: dict = Body(...)):
     return {"ok": True}
 
 
-@app.delete("/api/notices")
+@router.delete("/api/notices")
 def clear_notices():
     notices.clear()
     return notices.unread()
 
 
-@app.delete("/api/notices/{notice_id}")
+@router.delete("/api/notices/{notice_id}")
 def delete_notice(notice_id: int):
     notices.hide(notice_id)
     return notices.unread()
@@ -3307,24 +3296,24 @@ def _ams_view(only: str = "") -> list:
     return out
 
 
-@app.get("/api/search")
+@router.get("/api/search")
 def search(q: str = ""):
     with db.session() as conn:
         return logic.search(conn, q) if q.strip() else {"spools": [], "missing": []}
 
 
-@app.get("/api/ha")
+@router.get("/api/ha")
 def ha_status():
     return _ha.state if _ha else {"status": "off", "trays": []}
 
 
-@app.get("/api/reorg")
+@router.get("/api/reorg")
 def reorg(mode: str = "zones"):
     with db.session() as conn:
         return logic.sort_plan(conn) if mode == "sort" else logic.reorg_plan(conn)
 
 
-@app.get("/api/tidy")
+@router.get("/api/tidy")
 def tidy(cab: str = "", keep: int = 0, reserve: int = 0, by: str = "", groups: str = "", gap: int = 0,
          rows: str = "", hue: str = "", pin: str = "", hold: str = "", orders: int = 0, gaps: int = 0, only: str = "",
          prefer: str = "", asis: int = 0):
@@ -3346,7 +3335,7 @@ def tidy(cab: str = "", keep: int = 0, reserve: int = 0, by: str = "", groups: s
         return logic.gaps_plan(conn, how) if gaps else logic.tidy_plan(conn, cab, bool(keep), bool(reserve), how)
 
 
-@app.get("/api/tidy/way")
+@router.get("/api/tidy/way")
 def tidy_way(by: str = "", groups: str = "", hue: str = ""):
     """The order the storage has now (by, groups, hue), for ordering anew in that same way; by/groups/hue: the way set
     for tidying up, first when equal."""
@@ -3356,8 +3345,8 @@ def tidy_way(by: str = "", groups: str = "", hue: str = ""):
     return {"by": w["by"], "groups": list(w.get("groups") or []), "hue": w.get("hue")}
 
 
-@app.post("/api/tidy/back")
-def tidy_back(payload: dict = Body(...)):
+@router.post("/api/tidy/back")
+def tidy_back(payload: dict = Body()):
     """Tidying up stopped halfway: the moves that take the spools back to where they were ({"target": {spool id: slot}})."""
     raw = payload.get("target")
     if not isinstance(raw, dict) or len(raw) > 5000:
@@ -3370,19 +3359,19 @@ def tidy_back(payload: dict = Body(...)):
         return {"steps": logic.tidy_steps(conn, target)[0]}
 
 
-@app.get("/api/catalog")
+@router.get("/api/catalog")
 def catalog():
     with db.session() as conn:
         return logic.catalog(conn)
 
 
-@app.get("/api/events/recent")
+@router.get("/api/events/recent")
 def recent():
     with db.session() as conn:
         return logic.recent_events(conn)
 
 
-@app.get("/api/products")
+@router.get("/api/products")
 def products():
     with db.session() as conn:
         return [dict(r) for r in conn.execute(
@@ -3390,14 +3379,14 @@ def products():
             "ORDER BY l.name, p.bambu_no")]
 
 
-@app.get("/api/usedup")
+@router.get("/api/usedup")
 def used_up():
     """Spools marked as empty, newest first (Options › Used-up spools)."""
     with db.session() as conn:
         return logic.used_up(conn)
 
 
-@app.get("/api/spools/{spool_id}")
+@router.get("/api/spools/{spool_id}")
 def spool(spool_id: int):
     with db.session() as conn:
         return logic.get_spool(conn, spool_id)
@@ -3426,8 +3415,8 @@ def _client_tag(t) -> dict:
     return out
 
 
-@app.post("/api/map")
-def map_variant(payload: dict = Body(...)):
+@router.post("/api/map")
+def map_variant(payload: dict = Body()):
     """Map a variant id to a product (or create a new product) and handle the scan again."""
     tag = _client_tag(payload["tag"])
     with db.session() as conn:
@@ -3447,8 +3436,8 @@ def _order_arg(payload: dict) -> Optional[str]:
     return str(payload["order"])[:20] if payload.get("order") is not None else None
 
 
-@app.post("/api/spools")
-def store(payload: dict = Body(...)):
+@router.post("/api/spools")
+def store(payload: dict = Body()):
     with db.session(write=True) as conn:
         if payload.get("link"):      # not from the open order: it is the unscanned spool of this color already in storage
             r = logic.handle_scan(conn, _client_tag(payload["tag"]))
@@ -3488,22 +3477,22 @@ def _action(fn, spool_id: int, *args):
     return res
 
 
-@app.post("/api/spools/{spool_id}/take")
+@router.post("/api/spools/{spool_id}/take")
 def take(spool_id: int):
     return _action(logic.take, spool_id)
 
 
-@app.post("/api/spools/{spool_id}/return")
+@router.post("/api/spools/{spool_id}/return")
 def put_back(spool_id: int):
     return _action(logic.put_back, spool_id)
 
 
-@app.post("/api/spools/{spool_id}/empty")
+@router.post("/api/spools/{spool_id}/empty")
 def empty(spool_id: int):
     return _action(logic.mark_empty, spool_id)
 
 
-@app.delete("/api/spools/{spool_id}")
+@router.delete("/api/spools/{spool_id}")
 def delete_spool(spool_id: int):
     """Remove a single spool for good (added by mistake, given away ...). Unlike "empty",
     the counter of empty spools stays as it is. The database is backed up first."""
@@ -3526,8 +3515,8 @@ def _unlock_arg(payload: dict) -> list:
     return [str(x) for x in u]
 
 
-@app.post("/api/spools/{spool_id}/move")
-def move(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/move")
+def move(spool_id: int, payload: dict = Body()):
     un = _unlock_arg(payload)
     if not un:
         return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True)
@@ -3538,8 +3527,8 @@ def move(spool_id: int, payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/slots/lock")
-def slots_lock(payload: dict = Body(...)):
+@router.post("/api/slots/lock")
+def slots_lock(payload: dict = Body()):
     """Keep slots for what lies there: {"slots": [ids], "for": "color" | "line" | null (unlock)}."""
     ids, what = payload.get("slots"), payload.get("for")
     if not isinstance(ids, list) or not ids or len(ids) > 2000 or what not in ("color", "line", None):
@@ -3550,8 +3539,8 @@ def slots_lock(payload: dict = Body(...)):
     return {"ok": True, "count": n}
 
 
-@app.post("/api/slots/keep")
-def slots_keep(payload: dict = Body(...)):
+@router.post("/api/slots/keep")
+def slots_keep(payload: dict = Body()):
     """Tidied up with "colors on order": {"slots": {slot id: product id}} stay free for those colors (replaces the ones before);
     {"remove": [slot ids]} lets these go."""
     gone = payload.get("remove")
@@ -3575,13 +3564,13 @@ def slots_keep(payload: dict = Body(...)):
     return {"ok": True, "count": n}
 
 
-@app.post("/api/spools/{spool_id}/refill-on-spool")
-def refill_on_spool(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/refill-on-spool")
+def refill_on_spool(spool_id: int, payload: dict = Body()):
     return _action(logic.refill_on_spool, spool_id, bool(payload.get("used_empty_spool")))
 
 
-@app.patch("/api/spools/{spool_id}")
-def patch(spool_id: int, payload: dict = Body(...)):
+@router.patch("/api/spools/{spool_id}")
+def patch(spool_id: int, payload: dict = Body()):
     return _action(logic.update_spool, spool_id, payload)
 
 
@@ -3589,12 +3578,12 @@ def _batch_state() -> dict:
     return {"active": _batch["active"], "items": _batch["items"], "uids": [t.get("tray_uid") for t in _batch["tags"]]}
 
 
-@app.get("/api/batch")
+@router.get("/api/batch")
 def batch_get():
     return _batch_state()
 
 
-@app.post("/api/batch/start")
+@router.post("/api/batch/start")
 def batch_start():
     if _audit["active"]:
         raise logic.InventoryError("A stock check is running. Finish or cancel it first.")
@@ -3604,14 +3593,14 @@ def batch_start():
     return _batch_state()
 
 
-@app.post("/api/batch/cancel")
+@router.post("/api/batch/cancel")
 def batch_cancel():
     _batch_set(active=False, tags=[], items=[])
     return _batch_state()
 
 
-@app.post("/api/batch/remove")
-def batch_remove(payload: dict = Body(...)):
+@router.post("/api/batch/remove")
+def batch_remove(payload: dict = Body()):
     """Take one scanned spool off the list again (tray_uid)."""
     uid = str((payload or {}).get("uid") or "")
     with _batch_lock:
@@ -3622,8 +3611,8 @@ def batch_remove(payload: dict = Body(...)):
     return _batch_state()
 
 
-@app.post("/api/batch/finish")
-def batch_finish(payload: dict = Body(default={})):
+@router.post("/api/batch/finish")
+def batch_finish(payload: dict = Body({})):
     """Store the scanned spools. reserve: the new ones go to the reserve first, to be put in their slots from there
     (falls back to free slots when there is no reserve; "reserve" in the answer says which). restore: tray uids of
     spools marked as empty that are stored again."""
@@ -3644,7 +3633,7 @@ def batch_finish(payload: dict = Body(default={})):
     return {"items": result, "reserve": reserve}
 
 
-@app.post("/api/batch/discard")
+@router.post("/api/batch/discard")
 def batch_discard():
     """Discard the list stored last ("Discard the scans" in the preview): as if it was never scanned (see
     logic.batch_discard). {"ok": false} when there is none (stored before this existed)."""
@@ -3661,7 +3650,7 @@ def batch_discard():
     return {"ok": True, **out}
 
 
-@app.post("/api/ha/sync")
+@router.post("/api/ha/sync")
 def ha_sync():
     """Poll Home Assistant now instead of waiting for the next interval."""
     if _ha is None:
@@ -3745,7 +3734,7 @@ def _ha_storage(ov: dict, lang: str) -> tuple[list, list]:
     return spools, [{**x, "rows": list(x["rows"].values())} for x in shelves.values()]
 
 
-@app.get("/api/ha/state")
+@router.get("/api/ha/state")
 def ha_state(request: Request):
     """Everything the Home Assistant integration shows, in one answer (it asks every 30 s and when something changed).
     Once a Home Assistant is paired, only with a key (or for a signed-in browser with an app password)."""
@@ -3804,25 +3793,25 @@ def ha_state(request: Request):
             "printers": printers}
 
 
-@app.get("/api/ha/meters")
+@router.get("/api/ha/meters")
 def ha_meters():
     """Energy sensors from Home Assistant, for the electricity of a printer's prints (energy.py)."""
     return (_ha.state.get("meters") if _ha else None) or []
 
 
-@app.get("/api/ha/switches")
+@router.get("/api/ha/switches")
 def ha_switches():
     """Switches from Home Assistant (plugs first) for assigning a plug to a printer."""
     return (_ha.state.get("switches") if _ha else None) or []
 
 
-@app.get("/api/ha/sensors")
+@router.get("/api/ha/sensors")
 def ha_sensors():
     """Temperature and humidity sensors from Home Assistant for assigning them to cabinets."""
     return (_ha.state.get("sensors") if _ha else None) or []
 
 
-@app.get("/api/climate")
+@router.get("/api/climate")
 def climate(days: int = 7):
     from . import homeassistant
     with db.session() as conn:
@@ -3841,21 +3830,21 @@ def climate(days: int = 7):
     return {"days": days, "cabinets": out, "room": (_ha.state.get("room") if _ha else None) or {}}
 
 
-@app.get("/api/ha/region")
+@router.get("/api/ha/region")
 def ha_region():
     """Country, currency and units from Home Assistant, as a suggestion for Land und Einheiten."""
     from . import homeassistant
     return homeassistant.region()
 
 
-@app.get("/api/ha/config")
+@router.get("/api/ha/config")
 def ha_config_get():
     from . import homeassistant
     return homeassistant.public_config()
 
 
-@app.put("/api/ha/config")
-async def ha_config_put(payload: dict = Body(...)):
+@router.put("/api/ha/config")
+async def ha_config_put(payload: dict = Body()):
     from . import homeassistant
     try:
         res = await asyncio.to_thread(homeassistant.save_config, payload.get("url"), payload.get("token"))
@@ -3865,7 +3854,7 @@ async def ha_config_put(payload: dict = Body(...)):
     return res
 
 
-@app.delete("/api/ha/config")
+@router.delete("/api/ha/config")
 def ha_config_delete():
     """Home Assistant switched off with "Delete data": address, token and sensor assignments go, the switch stays off."""
     from . import homeassistant
@@ -3877,7 +3866,7 @@ def ha_config_delete():
     return homeassistant.public_config()
 
 
-@app.post("/api/3mf")
+@router.post("/api/3mf")
 async def threemf_analyze(request: Request):
     from . import threemf
     blob = await request.body()
@@ -3939,11 +3928,10 @@ def _tmf_file(tok: str):
     return kept[1]
 
 
-@app.get("/api/3mf/kept/{tok}/thumb")
+@router.get("/api/3mf/kept/{tok}/thumb")
 def threemf_kept_thumb(tok: str, plate: int = 1, big: int = 1):
     """The plate picture of the print file just checked (3MF check), as in the print archive."""
     import zipfile
-    from fastapi.responses import Response
     try:
         with zipfile.ZipFile(_tmf_file(tok)) as z:
             png = bambu.plate_pngs(z, plate or 1)
@@ -3955,13 +3943,12 @@ def threemf_kept_thumb(tok: str, plate: int = 1, big: int = 1):
     return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
-@app.get("/api/3mf/kept/{tok}/toolpath")
+@router.get("/api/3mf/kept/{tok}/toolpath")
 def threemf_kept_toolpath(tok: str, plate: int = 1, gz: int = 0, detail: str = "std"):
     """The 3D preview of a plate of the print file just checked (as /api/archive/{sha}/toolpath)."""
     import gzip
     import zipfile
     import zlib
-    from fastapi.responses import Response
     from . import toolpath
     try:
         data = toolpath.cached(_tmf_file(tok), plate or 1, detail)
@@ -4029,7 +4016,7 @@ def _tmf_run(job: dict, blob: bytes) -> None:
         job["progress"], job["done"], job["ended"] = 1.0, True, time.time()
 
 
-@app.post("/api/3mf/jobs")
+@router.post("/api/3mf/jobs")
 async def threemf_job_start(request: Request):
     blob = await request.body()
     if not blob:
@@ -4049,8 +4036,8 @@ async def threemf_job_start(request: Request):
     return {"id": jid}
 
 
-@app.post("/api/fit")
-def fit_check(payload: dict = Body(...)):
+@router.post("/api/fit")
+def fit_check(payload: dict = Body()):
     """#167: do these Bambu Lab lines suit the printer? With "printer"/"nozzles" (from a 3MF file) against those,
     else against the connected printers: a line is only reported when it suits none of them. Returns {line: issues}."""
     info = logic.line_info().get("lines") or {}
@@ -4080,7 +4067,7 @@ def fit_check(payload: dict = Body(...)):
     return out
 
 
-@app.get("/api/3mf/jobs/{jid}")
+@router.get("/api/3mf/jobs/{jid}")
 def threemf_job_get(jid: str):
     job = _tmf_jobs.get(jid)
     if not job:
@@ -4093,7 +4080,7 @@ def threemf_job_get(jid: str):
     return out
 
 
-@app.delete("/api/3mf/jobs/{jid}")
+@router.delete("/api/3mf/jobs/{jid}")
 def threemf_job_cancel(jid: str):
     job = _tmf_jobs.pop(jid, None)
     if job:
@@ -4101,13 +4088,13 @@ def threemf_job_cancel(jid: str):
     return {"ok": True}
 
 
-@app.get("/api/audit")
+@router.get("/api/audit")
 def audit_get():
     return _audit_state()
 
 
-@app.post("/api/audit/start")
-def audit_start(payload: dict = Body(default={})):
+@router.post("/api/audit/start")
+def audit_start(payload: dict = Body({})):
     """Start the stock check. A running check is never started over (another page joins it), and spools scanned for
     the bulk inventory are only dropped with drop_batch=true (the page asks first)."""
     if _audit["active"]:
@@ -4127,8 +4114,8 @@ def audit_start(payload: dict = Body(default={})):
     return _audit_state()
 
 
-@app.post("/api/audit/goto")
-def audit_goto(payload: dict = Body(...)):
+@router.post("/api/audit/goto")
+def audit_goto(payload: dict = Body()):
     """Go to a slot. skip=true: the current slot stays unchecked (not counted as missing in the result)."""
     cur = _audit["order"][_audit["idx"]] if _audit["order"] else None
     if payload.get("skip") and cur and cur not in _audit["skipped"]:
@@ -4145,8 +4132,8 @@ def audit_goto(payload: dict = Body(...)):
     return _audit_state()
 
 
-@app.post("/api/audit/confirm")
-def audit_confirm(payload: dict = Body(...)):
+@router.post("/api/audit/confirm")
+def audit_confirm(payload: dict = Body()):
     sid, at = payload.get("spool_id"), payload.get("found_at")
     # only while a stock check runs, for a spool id and a slot code (nothing else lands in the state sent to every page)
     if not _audit["active"] or not isinstance(sid, int) or isinstance(sid, bool) \
@@ -4169,8 +4156,8 @@ def audit_confirm(payload: dict = Body(...)):
     return _audit_state()
 
 
-@app.post("/api/audit/guess")
-def audit_guess(payload: dict = Body(...)):
+@router.post("/api/audit/guess")
+def audit_guess(payload: dict = Body()):
     """The answer to "Is this the spool from …?": yes = the tag is linked to that spool (spool_id: the one picked of
     several), found here; no = unknown tag."""
     g = _audit.get("guess")
@@ -4201,8 +4188,8 @@ def audit_guess(payload: dict = Body(...)):
     return _audit_state()
 
 
-@app.post("/api/audit/free")
-def audit_free(payload: dict = Body(...)):
+@router.post("/api/audit/free")
+def audit_free(payload: dict = Body()):
     """End of the walk: scan the spools lying on free slots now (on=true), or that part is done (on=false)."""
     if not _audit["active"]:
         raise logic.InventoryError("Invalid request")
@@ -4211,15 +4198,15 @@ def audit_free(payload: dict = Body(...)):
     return _audit_state()
 
 
-@app.post("/api/audit/stop")
+@router.post("/api/audit/stop")
 def audit_stop():
     _audit_fresh()
     _audit_changed()
     return _audit_state()
 
 
-@app.post("/api/reset")
-def reset(payload: dict = Body(...)):
+@router.post("/api/reset")
+def reset(payload: dict = Body()):
     if payload.get("confirm") != logic.RESET_WORD:
         raise logic.InventoryError(f"Please type {logic.RESET_WORD} to confirm")
     backup = db.backup("before-reset")
@@ -4229,8 +4216,8 @@ def reset(payload: dict = Body(...)):
     return {"removed": n, "backup": backup.name}
 
 
-@app.post("/api/factory-reset")
-def factory_reset(payload: dict = Body(...)):
+@router.post("/api/factory-reset")
+def factory_reset(payload: dict = Body()):
     """Reset PixxelSpool to a new installation: the data files are deleted on the next start (db._factory_reset).
     No backup is made; the interface recommends downloading one first."""
     if payload.get("confirm") != logic.RESET_WORD:
@@ -4242,8 +4229,8 @@ def factory_reset(payload: dict = Body(...)):
     return {"restart": False}
 
 
-@app.post("/api/simulate")
-def simulate(tag: dict = Body(...)):
+@router.post("/api/simulate")
+def simulate(tag: dict = Body()):
     """Trigger a scan without a reader (test server only)."""
     if not MOCK:
         return JSONResponse({"error": "Not found"}, status_code=404)
@@ -4251,8 +4238,8 @@ def simulate(tag: dict = Body(...)):
     return _last_scan
 
 
-@app.post("/api/system")
-def system_action(payload: dict = Body(...)):
+@router.post("/api/system")
+def system_action(payload: dict = Body()):
     """Shut down or reboot the Pi, or only restart PixxelSpool (Linux only)."""
     import subprocess
     action = payload.get("action")
@@ -4275,20 +4262,20 @@ def system_action(payload: dict = Body(...)):
     return {"ok": True}
 
 
-@app.post("/api/usage")
-def count_usage(payload: dict = Body(...)):
+@router.post("/api/usage")
+def count_usage(payload: dict = Body()):
     """The browser reports each minute it is open and visible; after two hours it gets the donation note once."""
     return settings.count_use(payload.get("minutes", 1), payload.get("ready", False))
 
 
-@app.get("/api/settings")
+@router.get("/api/settings")
 def get_settings():
     cfg = settings.load()
     return {**cfg, "slot_letters": settings.slot_letters(cfg)}
 
 
-@app.put("/api/settings")
-def put_settings(payload: dict = Body(...)):
+@router.put("/api/settings")
+def put_settings(payload: dict = Body()):
     old = settings.load()
     # written by their own functions only, which check them (insights.record_order, save_part …)
     payload = {k: v for k, v in payload.items() if k not in ("orders", "parts", "suppliers", "claims", "credits_checked", "credits_used_before")}
@@ -4331,7 +4318,7 @@ def put_settings(payload: dict = Body(...)):
     return {**cur, "slot_letters": settings.slot_letters(cur), **({"slots_freed": freed} if freed else {})}
 
 
-@app.get("/api/backup/download")
+@router.get("/api/backup/download")
 def backup_download(ha: int = 0):
     """Backup as ZIP: database and settings. Credentials only go into the file with a password (POST below)."""
     from datetime import datetime
@@ -4343,11 +4330,10 @@ def backup_download(ha: int = 0):
                         background=BackgroundTask(os.unlink, tmpzip))
 
 
-@app.post("/api/backup/download")
-def backup_download_locked(payload: dict = Body(...)):
+@router.post("/api/backup/download")
+def backup_download_locked(payload: dict = Body()):
     """Same backup, encrypted with a password of the user's choice (file ending .pspbackup)."""
     from datetime import datetime
-    from fastapi.responses import Response
     tmpzip = _backup_zip(int(bool(payload.get("ha"))))
     try:
         blob = auth.encrypt_file(Path(tmpzip).read_bytes(), str(payload.get("password") or ""))
@@ -4409,11 +4395,10 @@ def _fill_backup_zip(tmpzip: str, tmpdb: str, ha: int) -> None:
                                                   "with_ha": bool(ha and ha_file.exists())}))
 
 
-@app.post("/api/backup/restore")
+@router.post("/api/backup/restore")
 async def backup_restore(request: Request):
     """Restore a backup (ZIP from above, its password-protected form or a single .db). The current state is backed up first."""
     import tempfile
-    from fastapi.concurrency import run_in_threadpool
     # to a file in the data folder: with many shop invoices a backup can be larger than the memory of a small Pi
     fd, tmp = tempfile.mkstemp(prefix="restore-", suffix=".upload", dir=db.DATA_DIR)
     try:
@@ -4471,14 +4456,14 @@ def _restore_upload(path: Path, pw: str):
         return _restore(files, pdfs=z)
 
 
-@app.get("/api/backups")
+@router.get("/api/backups")
 def backups_list():
     """Automatic backups on this device (nightly, before updates and before risky actions), newest first."""
     return db.list_backups()
 
 
-@app.post("/api/backups/restore")
-def backups_restore(payload: dict = Body(...)):
+@router.post("/api/backups/restore")
+def backups_restore(payload: dict = Body()):
     """Restore one of the automatic backups listed above (by its name from the list, nothing else)."""
     name = str(payload.get("name") or "")
     if name not in {b["name"] for b in db.list_backups()}:
@@ -4555,10 +4540,9 @@ def _restore_invoices(z) -> tuple:
 def _check_restored() -> None:
     """What the pages ask for first has to work with the restored data: numbers JSON does not know, or text where a
     number belongs, would leave the app empty. Raises when it does not."""
-    from fastapi.encoders import jsonable_encoder
     with db.session() as conn:
         for part in (logic.overview(conn), stats.overview(conn), insights.budget_month(), insights.credits_view(conn)):
-            json.dumps(jsonable_encoder(part), allow_nan=False)
+            to_json(part)
 
 
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
@@ -4671,7 +4655,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name, **({"skipped_invoices": skipped} if skipped else {})}
 
 
-@app.get("/api/setup")
+@router.get("/api/setup")
 def setup_info():
     """For the setup wizard: what is connected and what is configured."""
     usb = []
@@ -4690,15 +4674,15 @@ def setup_info():
     }
 
 
-@app.get("/api/reader/ports")
+@router.get("/api/reader/ports")
 def reader_ports():
     """USB serial ports for a PN532 board (radio sticks left out) and the one set in the options."""
     from . import reader
     return {**reader.port_choices(), "current": settings.load().get("pn532_port") or ""}
 
 
-@app.post("/api/reader/test")
-def reader_test(payload: dict = Body(...)):
+@router.post("/api/reader/test")
+def reader_test(payload: dict = Body()):
     import time as _t
     _reader_test["until"] = _t.time() + 120 if payload.get("on") else 0.0
     return {"on": bool(payload.get("on"))}
@@ -4717,28 +4701,28 @@ wireless_reader.set_listener(_wreader_changed)
 halink.set_listener(lambda: broadcast({"type": "halinks"}))
 
 
-@app.get("/api/ha/links")
+@router.get("/api/ha/links")
 def ha_links():
     """Home Assistant installations paired with the integration, and whether a pairing code is running."""
     return halink.listing()
 
 
-@app.post("/api/ha/links/code")
-def ha_links_code(payload: dict = Body(default={})):
+@router.post("/api/ha/links/code")
+def ha_links_code(payload: dict = Body({})):
     if payload.get("cancel"):
         halink.cancel_code()
         return halink.listing()
     return halink.new_code()
 
 
-@app.delete("/api/ha/links/{lid}")
+@router.delete("/api/ha/links/{lid}")
 def ha_links_remove(lid: str):
     halink.remove(lid)
     return halink.listing()
 
 
-@app.post(_HA_PAIR)
-def ha_pair(request: Request, payload: dict = Body(...)):
+@router.post(_HA_PAIR)
+def ha_pair(request: Request, payload: dict = Body()):
     """Called by the integration while it is set up, with the code from the options: gives its key."""
     try:
         return halink.pair(payload.get("code"), payload.get("name"), _client_key(request))
@@ -4753,7 +4737,7 @@ def _wreader_auth(request: Request):
     return r, None
 
 
-@app.get("/api/wreader")
+@router.get("/api/wreader")
 def wreader_list(request: Request):
     """Paired readers, plus the addresses a reader can reach PixxelSpool on (its setup page asks for one)."""
     port = (request.scope.get("server") or (None, None))[1]
@@ -4764,8 +4748,8 @@ def wreader_list(request: Request):
     return {**wireless_reader.listing(), "addresses": addrs, "installer": installer}
 
 
-@app.post("/api/wreader/code")
-def wreader_code(payload: dict = Body(default={})):
+@router.post("/api/wreader/code")
+def wreader_code(payload: dict = Body({})):
     """Start pairing: a 6-digit code the user types into the reader's setup page (or cancel it with {"cancel": true})."""
     if payload.get("cancel"):
         wireless_reader.cancel_code()
@@ -4773,14 +4757,14 @@ def wreader_code(payload: dict = Body(default={})):
     return wireless_reader.new_code()
 
 
-@app.post("/api/wreader/find")
+@router.post("/api/wreader/find")
 def wreader_find():
     """Readers and scales in the home network that are not paired here yet (takes about 2 seconds)."""
     return {"devices": findreader.find()}
 
 
-@app.post("/api/wreader/find/pair")
-def wreader_find_pair(request: Request, payload: dict = Body(...)):
+@router.post("/api/wreader/find/pair")
+def wreader_find_pair(request: Request, payload: dict = Body()):
     """{"name"}: one of the devices found before; it gets the address and the code from here and pairs itself."""
     port = (request.scope.get("server") or (None, None))[1]
     try:
@@ -4789,8 +4773,8 @@ def wreader_find_pair(request: Request, payload: dict = Body(...)):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
-@app.patch("/api/wreader/{rid}")
-def wreader_rename(rid: str, payload: dict = Body(...)):
+@router.patch("/api/wreader/{rid}")
+def wreader_rename(rid: str, payload: dict = Body()):
     """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
     {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own),
     {"step": 1|5|10} how finely it shows and enters the weight."""
@@ -4819,7 +4803,7 @@ def wreader_rename(rid: str, payload: dict = Body(...)):
     return wireless_reader.listing()
 
 
-@app.post("/api/wreader/{rid}/update")
+@router.post("/api/wreader/{rid}/update")
 def wreader_update(rid: str):
     """#129: order a firmware update over Wi-Fi; the reader picks it up with its next hello."""
     try:
@@ -4831,22 +4815,22 @@ def wreader_update(rid: str):
     return wireless_reader.listing()
 
 
-@app.delete("/api/wreader/{rid}")
+@router.delete("/api/wreader/{rid}")
 def wreader_remove(rid: str):
     wireless_reader.remove(rid)
     return wireless_reader.listing()
 
 
-@app.post("/api/wreader/pair")
-def wreader_pair(payload: dict = Body(...)):
+@router.post("/api/wreader/pair")
+def wreader_pair(payload: dict = Body()):
     try:
         return wireless_reader.pair(payload.get("code"), payload.get("name"), payload.get("fw"), payload.get("hw"), payload.get("dev"))
     except wireless_reader.PairError as e:
         return JSONResponse({"error": str(e)}, status_code=403)
 
 
-@app.post("/api/wreader/hello")
-def wreader_hello(request: Request, payload: dict = Body(default={})):
+@router.post("/api/wreader/hello")
+def wreader_hello(request: Request, payload: dict = Body({})):
     r, err = _wreader_auth(request)
     if err:
         return err
@@ -4854,8 +4838,8 @@ def wreader_hello(request: Request, payload: dict = Body(default={})):
     return {**out, **scales.heard(r, payload)} if payload.get("kind") == "scale" else out
 
 
-@app.post("/api/wreader/scan")
-def wreader_scan(request: Request, payload: dict = Body(...)):
+@router.post("/api/wreader/scan")
+def wreader_scan(request: Request, payload: dict = Body()):
     """A spool on a wireless reader. Answers with what happened, so the reader can beep accordingly:
     "ok" (known, put away, test scan …), "attention" (new or unknown spool: look at the screen), "error"."""
     r, err = _wreader_auth(request)
@@ -4891,8 +4875,8 @@ def _known_for_scale(tag: dict) -> bool:
         return conn.execute("SELECT 1 FROM spools WHERE tray_uid = ? AND status != 'empty'", (tag["tray_uid"],)).fetchone() is not None
 
 
-@app.post("/api/wreader/weight")
-def wreader_weight(request: Request, payload: dict = Body(...)):
+@router.post("/api/wreader/weight")
+def wreader_weight(request: Request, payload: dict = Body()):
     """PixxelScale: the spool scanned before hangs on the scale and its weight is steady now. Same body as a scan plus
     "grams" (spool and filament); what happens then: scales.py."""
     r, err = _wreader_auth(request)
@@ -4923,7 +4907,7 @@ scales.on_assigned = lambda tray: next((_send_slot(t) for t in _ams_view(tray["p
 scales.on_hung = _scale_hung
 
 
-@app.get("/api/wreader/{rid}/live")
+@router.get("/api/wreader/{rid}/live")
 def wreader_live(rid: str):
     """PixxelScale: its weight right now; while this is asked, the scale reports every second."""
     try:
@@ -4932,8 +4916,8 @@ def wreader_live(rid: str):
         return JSONResponse({"error": "Reader not found"}, status_code=404)
 
 
-@app.post("/api/wreader/{rid}/scale")
-def wreader_scale(rid: str, payload: dict = Body(...)):
+@router.post("/api/wreader/{rid}/scale")
+def wreader_scale(rid: str, payload: dict = Body()):
     """PixxelScale: {"do": "zero"} with nothing on it ("empty": true: the user looked), {"do": "calibrate", "g": 1000} with a known weight on it."""
     try:
         return scales.order(rid, str(payload.get("do") or ""), payload.get("g"), payload.get("empty") is True)
@@ -4943,7 +4927,7 @@ def wreader_scale(rid: str, payload: dict = Body(...)):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
-@app.post("/api/setup/done")
+@router.post("/api/setup/done")
 def setup_done():
     settings.fix_slot_letters()     # before setup_done: unsaved letters would fall back to the German ones after it
     cur = settings.save({"setup_done": True})
@@ -4952,7 +4936,7 @@ def setup_done():
     return cur
 
 
-@app.get("/api/bambu/config")
+@router.get("/api/bambu/config")
 def bambu_config_get():
     """Configured printers (without access codes) with their connection state."""
     cfg = bambu.public_config()
@@ -4962,8 +4946,8 @@ def bambu_config_get():
     return cfg
 
 
-@app.put("/api/bambu/config")
-def bambu_config_put(payload: dict = Body(...)):
+@router.put("/api/bambu/config")
+def bambu_config_put(payload: dict = Body()):
     """Add a printer (no "id") or change one: {"id"?, "name", "ip", "serial", "code"}. The connection is tested first."""
     before = bambu.name_of(payload["id"]) if payload.get("id") else None
     try:
@@ -4980,8 +4964,8 @@ def bambu_config_put(payload: dict = Body(...)):
     return {"ok": True, **res, **bambu.public_config()}
 
 
-@app.post("/api/bambu/printers/{pid}/on")
-def bambu_printer_on(pid: str, payload: dict = Body(...)):
+@router.post("/api/bambu/printers/{pid}/on")
+def bambu_printer_on(pid: str, payload: dict = Body()):
     """Switch the connection to one printer on or off; credentials are kept."""
     bambu.set_on(pid, bool(payload.get("on")))
     _sync_printers(reload=pid)
@@ -4989,7 +4973,7 @@ def bambu_printer_on(pid: str, payload: dict = Body(...)):
     return bambu.public_config()
 
 
-@app.delete("/api/bambu/config")
+@router.delete("/api/bambu/config")
 def bambu_config_delete(printer: str = ""):
     """Remove a printer (default: the only one). Spools in its AMS are marked 'to be put back'."""
     pid = printer or next(iter(_printers), "")
@@ -5037,14 +5021,13 @@ def _cam(pid: str) -> camera.Camera:
     return _cameras[pid]
 
 
-@app.get("/api/camera")
+@router.get("/api/camera")
 def camera_info(printer: str = ""):
     return {**_cam(_pid(printer)).info(), "mode": settings.load().get("camera", "off")}
 
 
-@app.get("/api/camera/snapshot")
+@router.get("/api/camera/snapshot")
 def camera_snapshot(printer: str = ""):
-    from fastapi.responses import Response
     cam = _cam(_pid(printer))
     hd = cam.get_mode() == "max"      # a single picture: at full resolution there
     jpg, end = None if hd else cam.frame, time.time() + 12
@@ -5055,7 +5038,7 @@ def camera_snapshot(printer: str = ""):
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
-@app.get("/api/camera/stream")
+@router.get("/api/camera/stream")
 def camera_stream(printer: str = "", hd: int = 0, raw: int = 0):
     """MJPEG stream for an <img>. Ends after 10 minutes; the page reconnects. hd=1: full resolution (large window).
     raw=1: the same bytes with a neutral type, read by the page itself in Home Assistant's sidebar. Home Assistant cuts
@@ -5100,8 +5083,8 @@ def _onoff(v) -> bool:
     raise logic.InventoryError("“on” must be true or false")
 
 
-@app.post("/api/printer/light")
-def printer_light(payload: dict = Body(...)):
+@router.post("/api/printer/light")
+def printer_light(payload: dict = Body()):
     """Switch a printer's chamber light: {"on": true|false, "printer": id}."""
     t = _printers.get(_pid(payload.get("printer") or ""))
     if not t:
@@ -5114,8 +5097,8 @@ def printer_light(payload: dict = Body(...)):
     return {"ok": True, "light": "on" if on else "off"}
 
 
-@app.post("/api/printer/plug")
-def printer_plug(payload: dict = Body(...)):
+@router.post("/api/printer/plug")
+def printer_plug(payload: dict = Body()):
     """Switch the printer's plug in Home Assistant (Options › Home Assistant): {"printer": id, "on": bool, "force"}.
     Off while it prints only with force (the page asks first)."""
     pid = _pid(payload.get("printer") or "")
@@ -5145,8 +5128,8 @@ def printer_plug(payload: dict = Body(...)):
     return {"ok": True, "state": "on" if on else "off"}
 
 
-@app.post("/api/printer/reread")
-def printer_reread(payload: dict = Body(...)):
+@router.post("/api/printer/reread")
+def printer_reread(payload: dict = Body()):
     """Let the AMS read a slot's tag again: {"printer": id, "entity": "bambu:<slot>"} (not the external holders).
     Advanced control: only with the option "lan_control" (the printer in LAN-only mode with developer mode)."""
     _adv_check()
@@ -5266,8 +5249,8 @@ def _send_slot(tray: dict) -> None:
 CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop")
 
 
-@app.post("/api/printer/ctl")
-def printer_ctl(payload: dict = Body(...)):
+@router.post("/api/printer/ctl")
+def printer_ctl(payload: dict = Body()):
     """Advanced control as in Bambu Studio's device tab: {"printer", "action", ...} (see BambuThread.control).
     Slots by "entity" (bambu:<gid>); "slot_info" sends the spool assigned to it; "dry" takes the presets."""
     act = str(payload.get("action") or "")
@@ -5301,8 +5284,8 @@ def _ctl_answer(r: dict) -> dict:
     return {"ok": True}
 
 
-@app.post("/api/printer/move")
-def printer_move(payload: dict = Body(...)):
+@router.post("/api/printer/move")
+def printer_move(payload: dict = Body()):
     """Move an axis (advanced control): {"printer": id, "axis": "X" | "Y" | "Z" (default, the bed), "step": -10 | -1 | 1 | 10}
     (the bed: minus is up, as in Bambu Studio)."""
     t = _ctl_printer(payload)
@@ -5315,8 +5298,8 @@ def printer_move(payload: dict = Body(...)):
         raise logic.InventoryError(str(e))
 
 
-@app.post("/api/printer/home")
-def printer_home(payload: dict = Body(...)):
+@router.post("/api/printer/home")
+def printer_home(payload: dict = Body()):
     """Home all axes (advanced control): {"printer": id}."""
     t = _ctl_printer(payload)
     try:
@@ -5337,7 +5320,7 @@ def _pimg_path(pid: str) -> Path:
     return PIMG_DIR / f"{pid}.img"
 
 
-@app.get("/api/printer/{pid}/image")
+@router.get("/api/printer/{pid}/image")
 def printer_image_get(pid: str):
     p = _pimg_path(pid)
     if not p.exists():
@@ -5347,7 +5330,7 @@ def printer_image_get(pid: str):
     return FileResponse(p, media_type=kind, headers={"Cache-Control": "private, max-age=31536000"})   # the URL carries ?v=<mtime>
 
 
-@app.put("/api/printer/{pid}/image")
+@router.put("/api/printer/{pid}/image")
 async def printer_image_put(pid: str, request: Request):
     if pid not in {p["id"] for p in bambu.public_config()["printers"]}:
         raise logic.InventoryError("Unknown printer")
@@ -5364,7 +5347,7 @@ async def printer_image_put(pid: str, request: Request):
     return {"ok": True, "image": bambu.image_version(pid)}
 
 
-@app.delete("/api/printer/{pid}/image")
+@router.delete("/api/printer/{pid}/image")
 def printer_image_delete(pid: str):
     _pimg_path(pid).unlink(missing_ok=True)
     broadcast({"type": "changed"})
@@ -5445,7 +5428,7 @@ def _job_end(task: str) -> float:
         return 0
 
 
-@app.post("/api/printer/{pid}/job_done/hide")
+@router.post("/api/printer/{pid}/job_done/hide")
 def printer_job_hide(pid: str):
     """The × on a finished or failed print in the printer card: hidden until the next print starts."""
     with _job_done_lock:
@@ -5458,27 +5441,27 @@ def printer_job_hide(pid: str):
     return {"ok": True}
 
 
-@app.get("/api/printer")
+@router.get("/api/printer")
 def printer_status():
     """Printer cards: one entry per configured printer (details only while connected)."""
     return {"printers": [_printer_card(pid, t) for pid, t in list(_printers.items())]}
 
 
-@app.get("/api/bambu/raw")
+@router.get("/api/bambu/raw")
 def bambu_raw(printer: str = ""):
     """A printer's full state as reported (for debugging)."""
     t = _printers.get(_pid(printer))
     return t.snapshot() if t else {}
 
 
-@app.get("/api/layout")
+@router.get("/api/layout")
 def layout_get():
     st = settings.load()
     return {"cabinets": st["cabinets"], "reserves": st.get("reserves") or []}
 
 
-@app.post("/api/slot_letters")
-def slot_letters_set(payload: dict = Body(...)):
+@router.post("/api/slot_letters")
+def slot_letters_set(payload: dict = Body()):
     """Switch the letters of the slot codes (a set like Ü/H/V, RE/B/F, RE/T/D or single letters): every slot is renamed, the spools and the history
     move along. A backup is made first. Printed labels show the old codes afterwards."""
     if "letters" in payload:        # each letter picked on its own
@@ -5511,8 +5494,8 @@ def slot_letters_set(payload: dict = Body(...)):
     return {**res, "backup": pre.name, "slot_letters": new}
 
 
-@app.post("/api/layout")
-def layout_apply(payload: dict = Body(...)):
+@router.post("/api/layout")
+def layout_apply(payload: dict = Body()):
     settings.fix_slot_letters()     # from the first saved storage on, the letters stay (printed labels)
     # keys in use until now: a storage or reserve added while another is removed must not take over its key
     st = settings.load()
@@ -5584,14 +5567,14 @@ def _layout_check(conn, cabs: list, resv: list) -> dict:
     return {"ok": True, "check": True, "renamed": sorted(res["map"].items()), "removed": res["removed"], "kept": kept, "dups": dups, "mats": mats}
 
 
-@app.get("/api/insights")
+@router.get("/api/insights")
 def get_insights():
     with db.session() as conn:
         return insights.all_insights(conn)
 
 
-@app.post("/api/shoplist")
-def shoplist_toggle(payload: dict = Body(...)):
+@router.post("/api/shoplist")
+def shoplist_toggle(payload: dict = Body()):
     """Put a color on the shopping list by hand or take it off again."""
     try:
         pid = int(payload.get("product_id"))
@@ -5615,8 +5598,8 @@ def shoplist_toggle(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/orders")
-def order_record(payload: dict = Body(...)):
+@router.post("/api/orders")
+def order_record(payload: dict = Body()):
     """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits).
     "invoice": token of a shop invoice read with /api/invoice/read?order=draft: kept with the order."""
     from . import invoice
@@ -5644,8 +5627,8 @@ def order_record(payload: dict = Body(...)):
     return {**res, "order": order}
 
 
-@app.post("/api/parcels")
-def parcel_set(payload: dict = Body(...)):
+@router.post("/api/parcels")
+def parcel_set(payload: dict = Body()):
     """#71: a parcel of an order: {"order": order id, "ids": product ids in it, "carrier", "tracking", "id": parcel to change}."""
     try:
         counts = payload.get("counts") if isinstance(payload.get("counts"), dict) else None
@@ -5660,15 +5643,15 @@ def parcel_set(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/shoplist/order")
-def shoplist_order(payload: dict = Body(...)):
+@router.post("/api/shoplist/order")
+def shoplist_order(payload: dict = Body()):
     """#68: the order of the shopping list (dragged in "Record an order")."""
     insights.reorder(payload.get("ids") or [])
     with db.session() as conn:
         return insights.all_insights(conn)
 
 
-@app.post("/api/orders/{oid}/again")
+@router.post("/api/orders/{oid}/again")
 def order_again(oid: str):
     """#78: put a recorded order back on the shopping list."""
     with db.session() as conn:
@@ -5681,7 +5664,7 @@ def order_again(oid: str):
     return {**res, "added": n}
 
 
-@app.get("/api/orders/shop/spools")
+@router.get("/api/orders/shop/spools")
 def order_shop_spools(order: str = ""):
     """Spools that can go to a purchase from another shop: every one that belongs to no order (also empty ones); with
     order, those of that purchase too (mine: true)."""
@@ -5699,7 +5682,7 @@ def order_shop_spools(order: str = ""):
                         "empty": r["status"] == "empty", "slot": r["slot_id"] or "", "mine": bool(order) and r["order_id"] == order} for r in rows]}
 
 
-@app.post("/api/orders/shop/read")
+@router.post("/api/orders/shop/read")
 async def order_shop_read(request: Request):
     """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop"."""
     from . import invoice
@@ -5716,8 +5699,8 @@ async def order_shop_read(request: Request):
     return {**await run_in_threadpool(invoice.guess, text), **known}
 
 
-@app.post("/api/orders/shop")
-def order_shop(payload: dict = Body(...)):
+@router.post("/api/orders/shop")
+def order_shop(payload: dict = Body()):
     """A purchase from another shop for spools that are here: {shop, date, shipping, lines}."""
     try:
         with db.session(write=True) as conn:
@@ -5732,14 +5715,14 @@ def order_shop(payload: dict = Body(...)):
     return o
 
 
-@app.get("/api/suppliers")
+@router.get("/api/suppliers")
 def suppliers_get():
     """The suppliers (Bambu Lab first) with their purchases."""
     return {"suppliers": insights.suppliers_view()}
 
 
-@app.post("/api/suppliers")
-def supplier_save(payload: dict = Body(...)):
+@router.post("/api/suppliers")
+def supplier_save(payload: dict = Body()):
     """A supplier: {id?, name, url, carrier, shipping, note, hidden}."""
     try:
         s = insights.save_supplier(payload)
@@ -5749,7 +5732,7 @@ def supplier_save(payload: dict = Body(...)):
     return s
 
 
-@app.delete("/api/suppliers/{sid}")
+@router.delete("/api/suppliers/{sid}")
 def supplier_delete(sid: str):
     try:
         insights.delete_supplier(sid)
@@ -5759,8 +5742,8 @@ def supplier_delete(sid: str):
     return {"ok": True}
 
 
-@app.post("/api/orders/other")
-def order_other(payload: dict = Body(...)):
+@router.post("/api/orders/other")
+def order_other(payload: dict = Body()):
     """#171: record an order without filament (for the credits and the spending)."""
     try:
         o = insights.record_other(payload.get("name"), str(payload.get("date") or ""), payload.get("amount"), payload.get("shipping"),
@@ -5771,8 +5754,8 @@ def order_other(payload: dict = Body(...)):
     return o
 
 
-@app.post("/api/orders/{oid}/parcel")
-def order_parcel(oid: str, payload: dict = Body(default={})):
+@router.post("/api/orders/{oid}/parcel")
+def order_parcel(oid: str, payload: dict = Body({})):
     """A parcel of an order without filament: {"items": {place in its goods: how many}, "carrier", "tracking",
     "id": parcel to change}; no items removes it."""
     try:
@@ -5784,8 +5767,8 @@ def order_parcel(oid: str, payload: dict = Body(default={})):
     return {"ok": True}
 
 
-@app.post("/api/orders/{oid}/arrived")
-def order_arrived(oid: str, payload: dict = Body(default={})):
+@router.post("/api/orders/{oid}/arrived")
+def order_arrived(oid: str, payload: dict = Body({})):
     try:
         insights.order_arrived(oid[:20], str(payload.get("day") or "")[:10])
     except ValueError as e:
@@ -5794,7 +5777,7 @@ def order_arrived(oid: str, payload: dict = Body(default={})):
     return {"ok": True}
 
 
-@app.get("/api/orders/{oid}/lines")
+@router.get("/api/orders/{oid}/lines")
 def order_lines(oid: str):
     """The colors of a recorded order for "Edit order", with how many of each have arrived."""
     with db.session() as conn:
@@ -5804,8 +5787,8 @@ def order_lines(oid: str):
             raise logic.InventoryError(str(e))
 
 
-@app.patch("/api/orders/{oid}")
-def order_edit(oid: str, payload: dict = Body(...)):
+@router.patch("/api/orders/{oid}")
+def order_edit(oid: str, payload: dict = Body()):
     """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned",
     "gift": store credit or gift card redeemed (money), "items": the colors [{id, qty, total, refill}] as the dialog lists them}."""
     totals = payload.get("totals")
@@ -5821,7 +5804,7 @@ def order_edit(oid: str, payload: dict = Body(...)):
     return res
 
 
-@app.delete("/api/orders/{oid}")
+@router.delete("/api/orders/{oid}")
 def order_delete(oid: str, keep: bool = False):
     """Remove a recorded order; keep: what is still on the way goes back on the shopping list as not ordered."""
     with db.session() as conn:
@@ -5835,7 +5818,7 @@ def order_delete(oid: str, keep: bool = False):
     return {"ok": True, "open": n}
 
 
-@app.post("/api/invoice/read")
+@router.post("/api/invoice/read")
 async def invoice_read(request: Request, order: str = ""):
     """A shop invoice (PDF) for an order: what it would change. order: the recorded order to add it to (empty: the one
     with its shop order number, else a new past order). Returns the plan and a token for /api/invoice/apply.
@@ -5865,8 +5848,8 @@ def _invoice_known(data: bytes, order: str = "") -> Optional[dict]:
     return next((k for k in (insights.invoice_of(i, True) for i in ids) if k), None)
 
 
-@app.post("/api/invoice/apply")
-def invoice_apply(payload: dict = Body(...)):
+@router.post("/api/invoice/apply")
+def invoice_apply(payload: dict = Body()):
     """Apply a read invoice: {"token", "order": order to add it to (empty as above), "spools": spool ids of a new order}."""
     from . import invoice
     data = invoice.staged(str(payload.get("token") or ""))
@@ -5886,7 +5869,7 @@ def invoice_apply(payload: dict = Body(...)):
     return res
 
 
-@app.delete("/api/orders/{oid}/invoice")
+@router.delete("/api/orders/{oid}/invoice")
 def order_invoice_remove(oid: str):
     """Take the invoice off an order (PDF and shop order number); prices, shipping and credits stay."""
     from . import invoice
@@ -5899,7 +5882,7 @@ def order_invoice_remove(oid: str):
     return {"ok": True}
 
 
-@app.post("/api/orders/{oid}/invoice")
+@router.post("/api/orders/{oid}/invoice")
 async def order_invoice_unread(oid: str, request: Request):
     """Attach a PDF PixxelSpool cannot read (body: the PDF) to an order anyway; the order shows it as an unread invoice."""
     from . import invoice
@@ -5915,7 +5898,7 @@ async def order_invoice_unread(oid: str, request: Request):
     return {"ok": True, "invoice": meta}
 
 
-@app.get("/api/orders/{oid}/goods")
+@router.get("/api/orders/{oid}/goods")
 def order_goods_lines(oid: str):
     """What an order without filament brought, line by line (count, price when its invoice says it)."""
     try:
@@ -5925,7 +5908,7 @@ def order_goods_lines(oid: str):
         raise logic.InventoryError(str(e))
 
 
-@app.get("/api/orders/{oid}/invoice")
+@router.get("/api/orders/{oid}/invoice")
 def order_invoice(oid: str):
     """The invoice (PDF) kept with an order."""
     from . import invoice
@@ -5937,14 +5920,14 @@ def order_invoice(oid: str):
     return FileResponse(f, media_type="application/pdf", filename=f"invoice-{name}.pdf", content_disposition_type="inline")
 
 
-@app.get("/api/spending")
+@router.get("/api/spending")
 def spending_get(frm: str = Query("", alias="from"), to: str = ""):
     """#77: spending per month and line, credits saved (#86: in a time range)."""
     with db.session() as conn:
         return insights.spending(conn, frm, to)
 
 
-@app.get("/api/orders")
+@router.get("/api/orders")
 def orders_get():
     if insights.book_credits():
         broadcast({"type": "changed"})
@@ -5958,7 +5941,7 @@ def orders_get():
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
 
 
-@app.get("/api/parts")
+@router.get("/api/parts")
 def parts_get():
     with db.session() as conn:
         orders = [{"id": o["id"], "date": o.get("date"), "shop": o.get("shop") or "", "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in insights.goods_of(o)]}
@@ -5967,8 +5950,8 @@ def parts_get():
         return {"parts": insights.parts_view(conn), "orders": sorted(orders, key=lambda o: str(o["date"]), reverse=True), "kinds": insights.PART_KINDS}
 
 
-@app.post("/api/parts")
-def part_save(payload: dict = Body(...)):
+@router.post("/api/parts")
+def part_save(payload: dict = Body()):
     try:
         if payload.get("from_order"):
             n = insights.parts_from_order(str(payload["from_order"]), payload["pick"] if isinstance(payload.get("pick"), list) else None)
@@ -5986,7 +5969,7 @@ def part_save(payload: dict = Body(...)):
     return r
 
 
-@app.delete("/api/parts/{pid}")
+@router.delete("/api/parts/{pid}")
 def part_delete(pid: str):
     try:
         insights.delete_part(pid)
@@ -5996,8 +5979,8 @@ def part_delete(pid: str):
     return {"ok": True}
 
 
-@app.post("/api/claims")
-def claim_save(payload: dict = Body(...)):
+@router.post("/api/claims")
+def claim_save(payload: dict = Body()):
     """A complaint about an order: new (without id) or changed."""
     try:
         c = insights.save_claim(payload)
@@ -6007,7 +5990,7 @@ def claim_save(payload: dict = Body(...)):
     return c
 
 
-@app.delete("/api/claims/{cid}")
+@router.delete("/api/claims/{cid}")
 def claim_delete(cid: str):
     try:
         insights.delete_claim(cid)
@@ -6017,8 +6000,8 @@ def claim_delete(cid: str):
     return {"ok": True}
 
 
-@app.post("/api/credits/history")
-def credits_history(payload: dict = Body(...)):
+@router.post("/api/credits/history")
+def credits_history(payload: dict = Body()):
     """The credit history copied from the credits page of the Bambu Lab shop: credits per order, rewards, coupons."""
     try:
         res = insights.apply_credit_history(str(payload.get("text") or "")[:200000])
@@ -6028,8 +6011,8 @@ def credits_history(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/credits")
-def credits_reconcile(payload: dict = Body(...)):
+@router.post("/api/credits")
+def credits_reconcile(payload: dict = Body()):
     """Compare the credits with Bambu Lab's page: available, pending and redeemed as shown there."""
     try:
         with db.session() as conn:
@@ -6040,8 +6023,8 @@ def credits_reconcile(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/minstock")
-def min_stock(payload: dict = Body(...)):
+@router.post("/api/minstock")
+def min_stock(payload: dict = Body()):
     """Set the minimum stock of a color: {"product_id": id, "n": spools (0 = none)}."""
     try:
         pid, n = int(payload.get("product_id")), int(payload.get("n") or 0)
@@ -6057,8 +6040,8 @@ def min_stock(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/spools/{spool_id}/container")
-def spool_container(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/container")
+def spool_container(spool_id: int, payload: dict = Body()):
     """B: the can, box or vacuum bag a spool lies in ("" = open). Its storage slot stays."""
     cid = str(payload.get("container") or "")
     if cid and cid not in {c["id"] for c in settings.load().get("containers") or []}:
@@ -6073,8 +6056,8 @@ def spool_container(spool_id: int, payload: dict = Body(...)):
     return sp
 
 
-@app.post("/api/spools/{spool_id}/dryer")
-def spool_dryer(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/dryer")
+def spool_dryer(spool_id: int, payload: dict = Body()):
     """F: the spool goes into the filament dryer for so many hours (0 = taken out early). No device is controlled:
     PixxelSpool only keeps the time and marks the spool as dried when it is over."""
     try:
@@ -6094,7 +6077,7 @@ def spool_dryer(spool_id: int, payload: dict = Body(...)):
     return sp
 
 
-@app.post("/api/containers/{cid}/checked")
+@router.post("/api/containers/{cid}/checked")
 def container_checked(cid: str):
     """E: the desiccant of these cans or boxes was checked or renewed today."""
     from datetime import date
@@ -6107,7 +6090,7 @@ def container_checked(cid: str):
     return {"ok": True}
 
 
-@app.post("/api/spools/{spool_id}/dried")
+@router.post("/api/spools/{spool_id}/dried")
 def dried(spool_id: int):
     with db.session() as conn:
         if not conn.execute("UPDATE spools SET dried_at = date('now','localtime') WHERE id = ?", (spool_id,)).rowcount:
@@ -6118,8 +6101,8 @@ def dried(spool_id: int):
     return sp
 
 
-@app.post("/api/ams/adopt")
-def ams_adopt(payload: dict = Body(...)):
+@router.post("/api/ams/adopt")
+def ams_adopt(payload: dict = Body()):
     trays = _ams_view()
     tray = next((t for t in trays if t.get("entity") == payload.get("entity")
                  and (not payload.get("printer") or t["printer"] == payload["printer"])), None)
@@ -6133,8 +6116,8 @@ def ams_adopt(payload: dict = Body(...)):
     return sp
 
 
-@app.post("/api/ams/skip")
-def ams_skip(payload: dict = Body(...)):
+@router.post("/api/ams/skip")
+def ams_skip(payload: dict = Body()):
     """DRU-9: "Not now" in the dialog "New spool detected": the server remembers it for this Bambu tag, so no device
     asks again (also after a restart). Adding the spool by hand or scanning it still works."""
     uuid = str(payload.get("tray_uuid") or "").strip()
@@ -6145,7 +6128,7 @@ def ams_skip(payload: dict = Body(...)):
     return {"ok": True}
 
 
-@app.get("/api/ams/assign")
+@router.get("/api/ams/assign")
 def ams_assign_list(entity: str, printer: str = ""):
     """Spools from storage to choose from for an AMS slot without a Bambu tag."""
     tray = next((t for t in _ams_view() if t.get("entity") == entity and (not printer or t["printer"] == printer)), None)
@@ -6158,8 +6141,8 @@ def ams_assign_list(entity: str, printer: str = ""):
         return {"tray": tray, "printing": bool(printing), "spools": logic.assign_candidates(conn, tray, refill=bool(printing))}
 
 
-@app.post("/api/ams/assign")
-def ams_assign(payload: dict = Body(...)):
+@router.post("/api/ams/assign")
+def ams_assign(payload: dict = Body()):
     tray = next((t for t in _ams_view() if t.get("entity") == payload.get("entity")
                  and (not payload.get("printer") or t["printer"] == payload["printer"])), None)
     if tray is None:
@@ -6171,7 +6154,7 @@ def ams_assign(payload: dict = Body(...)):
     return sp
 
 
-@app.post("/api/spools/{spool_id}/unassign")
+@router.post("/api/spools/{spool_id}/unassign")
 def ams_unassign(spool_id: int):
     with db.session() as conn:
         sp = logic.unassign_ams(conn, spool_id)
@@ -6179,7 +6162,7 @@ def ams_unassign(spool_id: int):
     return {"spool": sp}
 
 
-@app.get("/api/ams/candidates")
+@router.get("/api/ams/candidates")
 def ams_candidates(entity: str, printer: str = ""):
     """Colors to choose from when an AMS spool's color is not in the catalog."""
     tray = next((t for t in _ams_view() if t.get("entity") == entity and (not printer or t["printer"] == printer)), None)
@@ -6189,8 +6172,8 @@ def ams_candidates(entity: str, printer: str = ""):
         return {"tray": tray, "candidates": logic.ams_candidates(conn, tray)}
 
 
-@app.post("/api/spools/{spool_id}/swapwith")
-def swap_with(spool_id: int, body: dict):
+@router.post("/api/spools/{spool_id}/swapwith")
+def swap_with(spool_id: int, body: dict = Body()):
     other = body.get("other")
     if not isinstance(other, int) or isinstance(other, bool):       # a spool id, not true or 1.7
         raise logic.InventoryError("Invalid request")
@@ -6203,7 +6186,7 @@ def swap_with(spool_id: int, body: dict):
     return res
 
 
-@app.post("/api/spools/{spool_id}/swap")
+@router.post("/api/spools/{spool_id}/swap")
 def swap(spool_id: int):
     with db.session(write=True) as conn:
         res = logic.swap_with_cabinet(conn, spool_id)
@@ -6211,7 +6194,7 @@ def swap(spool_id: int):
     return res
 
 
-@app.post("/api/spools/{spool_id}/reserve")
+@router.post("/api/spools/{spool_id}/reserve")
 def reserve(spool_id: int):
     with db.session(write=True) as conn:
         res = logic.to_reserve(conn, spool_id)
@@ -6219,7 +6202,7 @@ def reserve(spool_id: int):
     return res
 
 
-@app.post("/api/spools/{spool_id}/live")
+@router.post("/api/spools/{spool_id}/live")
 def live(spool_id: int):
     with db.session(write=True) as conn:
         res = logic.to_live(conn, spool_id)
@@ -6227,8 +6210,8 @@ def live(spool_id: int):
     return res
 
 
-@app.post("/api/spools/{spool_id}/linktag")
-def link_tag(spool_id: int, payload: dict = Body(default={})):
+@router.post("/api/spools/{spool_id}/linktag")
+def link_tag(spool_id: int, payload: dict = Body({})):
     """With "tag": link this sticker. Without: the next sticker placed within 90 s belongs to the spool."""
     import time as _t
     with db.session() as conn:
@@ -6243,14 +6226,14 @@ def link_tag(spool_id: int, payload: dict = Body(default={})):
     return {"waiting": True, "seconds": 90}
 
 
-@app.post("/api/linktag/cancel")
+@router.post("/api/linktag/cancel")
 def link_tag_cancel():
     _link_next.update(spool_id=None, until=0.0)
     return {"ok": True}
 
 
-@app.post("/api/spools/{spool_id}/notmine")
-def not_mine(spool_id: int, payload: dict = Body(...)):
+@router.post("/api/spools/{spool_id}/notmine")
+def not_mine(spool_id: int, payload: dict = Body()):
     """EIN-10: a scan linked the tag to this unscanned spool, but it is a new one: unlinked again, the scanned spool
     is stored as new ({"tag"}: the tag of the scan). Returns the new spool."""
     try:
@@ -6263,7 +6246,7 @@ def not_mine(spool_id: int, payload: dict = Body(...)):
     return sp
 
 
-@app.post("/api/spools/{spool_id}/unlinktag")
+@router.post("/api/spools/{spool_id}/unlinktag")
 def unlink_tag(spool_id: int):
     with db.session() as conn:
         sp = logic.unlink_plain(conn, spool_id)
@@ -6271,8 +6254,8 @@ def unlink_tag(spool_id: int):
     return {"spool": sp}
 
 
-@app.post("/api/spools/bulk")
-def spools_bulk(payload: dict = Body(...)):
+@router.post("/api/spools/bulk")
+def spools_bulk(payload: dict = Body()):
     ids = payload.get("ids") or []
     if not isinstance(ids, list) or not ids:
         raise logic.InventoryError("No spools selected")
@@ -6291,8 +6274,8 @@ def spools_bulk(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/spools/moves")
-def spools_moves(payload: dict = Body(...)):
+@router.post("/api/spools/moves")
+def spools_moves(payload: dict = Body()):
     """Several moves in one go and in this order, e.g. "All done" after tidying up: {"moves": [{"id", "slot_id"}]}
     ({"id", "reserve": true}: into the reserve; {"id", "hold": true}: held in the hand, no slot until its next move;
     "manual": true with a slot: put there on purpose, "back": true: it lay there before, as for one move). All or none: when one cannot be made, the others are undone as well. One backup before, one refresh after.
@@ -6324,8 +6307,8 @@ _bulk_undo: Optional[dict] = None
 UNDO_SECONDS = 600
 
 
-@app.post("/api/spools/bulk/undo")
-def spools_bulk_undo(payload: dict = Body(...)):
+@router.post("/api/spools/bulk/undo")
+def spools_bulk_undo(payload: dict = Body()):
     global _bulk_undo
     u = _bulk_undo
     if not u or payload.get("token") != u["token"] or time.time() - u["ts"] > UNDO_SECONDS:
@@ -6337,11 +6320,14 @@ def spools_bulk_undo(payload: dict = Body(...)):
     return res
 
 
-@app.post("/api/spools/manual")
-def add_manual(payload: dict = Body(...)):
+@router.post("/api/spools/manual")
+def add_manual(payload: dict = Body()):
     with db.session(write=True) as conn:
         fo = payload.get("from_order")
         sp = logic.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")),
                               fo if isinstance(fo, bool) else None, _order_arg(payload))
     broadcast({"type": "changed"})
     return sp
+
+
+app.include(router)

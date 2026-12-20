@@ -279,7 +279,7 @@ def news_keys() -> set:
 
 
 def thirdparty_keys() -> set:
-    """Group titles and purposes of the list "Software and data used"; a list is a text with its parts, ["Needed by {0}", "FastAPI"]."""
+    """Group titles and purposes of the list "Software and data used"; a list is a text with its parts, ["Needed by {0}", "Starlette"]."""
     groups = json.loads((ROOT / "static" / "thirdparty.json").read_text(encoding="utf-8"))["groups"]
     items = [x for g in groups for x in g["items"]]
     return ({g["title"] for g in groups} | {x["for"] if isinstance(x["for"], str) else x["for"][0] for x in items}

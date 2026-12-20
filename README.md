@@ -359,7 +359,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 FILAMENT_MOCK=1 .venv/bin/python run.py      # without reader and printer, http://localhost:8000
 ```
 
-FastAPI backend in `filament_tool/`, plain HTML/JS/CSS in `filament_tool/static/` (no build step), translations in
+Starlette backend in `filament_tool/`, plain HTML/JS/CSS in `filament_tool/static/` (no build step), translations in
 `filament_tool/locales/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Want to change or add something?** PixxelSpool is still changing fast. It's best to

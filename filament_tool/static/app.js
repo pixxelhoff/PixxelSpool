@@ -14890,7 +14890,7 @@ let usedQ = "";
 // Options › About: the software, data and findings PixxelSpool uses (static/thirdparty.json, checked by tools/thirdparty.py)
 async function loadSoft() {
   const box = $("#softbox"); if (box.querySelector("details")) return;
-  const text = (t) => Array.isArray(t) ? L(...t) : L(t);      // ["Needed by {0}", "FastAPI"]
+  const text = (t) => Array.isArray(t) ? L(...t) : L(t);      // ["Needed by {0}", "Starlette"]
   try {
     const r = await fetch("static/thirdparty.json"); if (!r.ok) throw new Error();
     box.innerHTML = `<div class="optcard">${(await r.json()).groups.map((g, i) => `<details class="ordrow"${i ? "" : " open"}><summary><span><b>${esc(L(g.title))}</b></span><span class="sub">${g.items.length}</span>${CHEV}</summary>
