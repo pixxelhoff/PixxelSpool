@@ -39,13 +39,41 @@ Film.pill = (root, html, cls = "") => node(root, `<div class="pf-pill ${cls}">${
 Film.who = (sp, sub) => `<div class="pf-who"><i style="background:${sp[0]}"></i><div><b>${esc(sp[1])}</b><span>${esc(sub || `${sp[3]} · ${sp[2]}`)}</span></div></div>`;
 const LOGO = `<img src="static/logo.svg?v=5" alt="">`, WORD = `Pi<em>xx</em>elSpool`;
 Film.phone = (root, html = "") => node(root, `<div class="pf-phone"><div class="scr">${html}</div></div>`);
-Film.brand = `<div class="pf-brand">${LOGO}<b>${WORD}</b></div>`;
+// the lock screen of a phone with a message, and PixxelSpool's shopping list as it is on a phone; both 390 wide and shrunk to the screen
+Film.lock = (head, text) => { let now = "", day = ""; try { now = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" }).format(0, "second"); day = new Date(2026, 11, 20).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" }); } catch {}
+  return `<div class="ph-lock"><p class="day">${esc(day)}</p><p class="clock">9:41</p><div class="pf-msg">${LOGO}<div><p><b>${esc(head)}</b><em>${esc(now)}</em></p><span>${esc(text)}</span></div></div><u><svg viewBox="0 0 24 24"><path d="M8.5 3h7v3l-1.6 3v11a1 1 0 0 1-1 1h-1.8a1 1 0 0 1-1-1V9L8.5 6z"/></svg></u><u class="r"><svg viewBox="0 0 24 24"><path d="M4 8h3.4L9 5.6h6L16.600 8H20a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 8z"/><circle cx="12" cy="13.300" r="3.600"/></svg></u><i></i></div>`; };
+const tabIc = (v) => document.querySelector(`#nav [data-view="${v}"] svg`)?.innerHTML || "";
+Film.shopPhone = (list) => `<div class="ph-app"><div class="hd">${LOGO}<b>${WORD}</b><i>${icon("search")}</i><i>${Film.ic.bell}</i></div><div class="sg"><p><span>${esc(L("Orders"))}</span><span class="on">${esc(L("Shopping list"))} <em>${list.length}</em></span></p><i>${icon("info")}</i></div>
+  <div class="cd"><h6>${esc(L("Shopping list"))} <span>${esc(Lp(list.length, "{0} spool", "{0} spools"))}</span></h6><span class="bt">${esc(L("Share list"))}</span><h5>${esc(L("Noted by you"))}</h5>${list.map((sp) => `<div class="it"><div>${Film.dot(sp[0])}<p>${esc(sp[3])} ${esc(sp[1])} <small>${sp[2]}</small></p><span class="bt">${esc(L("Refill"))}</span><span class="bt">${esc(L("Shop"))}</span></div><div><span class="st">${esc(L("Noted"))}<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span><i>×</i><b>1</b><i>+</i></div></div>`).join("")}</div>
+  <div class="tb"><p>${[["storage", L("Storage")], ["printerview", L("Printer")], ["print", L("Jobs")], ["shop", L("Shopping")]].map(([v, n]) => `<span class="${v === "shop" ? "on" : ""}"><svg viewBox="0 0 24 24">${tabIc(v)}</svg>${esc(n)}</span>`).join("")}</p><i>···</i></div></div>`;
 Film.logo = LOGO; Film.word = WORD;
-// the NFC reader from the front; on(k) lights it, ring(t, start) sends waves
-Film.reader = (root) => {
-  const w = [0, 1, 2].map(() => node(root, `<div class="pf-wave"></div>`)), n = node(root, `<div class="pf-reader"><i></i></div>`);
-  return { n, set(p, lit = 0, t = 0) { n.set(p); n.css("i", "opacity", (0.25 + .75 * lit).toFixed(2)); w.forEach((e, k) => { const q = (t * .9 + k / 3) % 1; e.set({ x: p.x, y: p.y - (14 + q * 62) * (p.s || 1), s: (.75 + q * .55) * (p.s || 1), o: lit * (1 - q) * Math.min(1, q * 5) * .9 * (p.o ?? 1) }); }); } };
+// the wireless NFC reader in its printed case, to scale (90 × 51 × 29 mm, gehaeuse/case.py): the lid with the ring over the antenna and the button, the side with
+// the holes of the buzzer. u turns it around its long side: 0 shows the side, 1 the lid. It is held to the spool, ring first. home: lying on the bench; to(): at the edge of a spool
+const RS = .44;
+Film.reader = (root, floor, x0, bench) => {
+  const spot = Film.ground(floor, 78, 12), home = { x: x0, y: bench - 20.5 * RS, r: 0, u: 0 };
+  const w = [0, 1, 2].map(() => node(root, `<div class="pf-wave"></div>`)), n = node(root, `<div class="pf-reader"><svg class="f-lid" width="126" height="72" viewBox="0 0 126 72"><rect class="c" x=".5" y=".5" width="125" height="71" rx="5.6"/><circle class="r0" cx="93" cy="36" r="16.4"/><circle class="r1" cx="93" cy="36" r="16.4"/><path class="k" d="M13 63V45M13 64h13M26 63V45"/><circle class="d" cx="19.5" cy="57" r="2"/></svg>
+    <svg class="f-case" width="126" height="41" viewBox="0 0 126 41"><rect class="c" x=".5" y=".5" width="125" height="40" rx="3"/><path class="k" d="M1 3.2h124"/><path class="h" d="M1.5 1.6h123"/>${[0, 1, 2].flatMap((a) => [0, 1, 2].map((b) => `<rect class="o" x="${49.5 + a * 4.5}" y="${22 + b * 4.5}" width="2.3" height="2.3"/>`)).join("")}</svg></div>`), lid = n.$(".f-lid"), side = n.$(".f-case");
+  return { n, home, to: (edge, y) => ({ x: edge + 20.5 * RS, y: y + 30 * RS, r: -90, u: 0 }),
+    // where it is at the time t, from keys [time, pose]
+    way(t, keys) { let k = 0; while (k < keys.length - 1 && t >= keys[k + 1][0]) k++; const [a, A] = keys[k], B = keys[k + 1]; if (!B || t <= a) return A; const q = Film.part(t, a, B[0]), m = (c) => Film.mix(A[c], B[1][c], q); return { x: m("x"), y: m("y"), r: m("r"), u: m("u") }; },
+    set(p, lit = 0, t = 0) {
+      const s = RS * (p.s || 1), a = Math.sin(p.u * Math.PI / 2), b = Math.cos(p.u * Math.PI / 2), h = 72 * a + 41 * b, r = p.r * Math.PI / 180, dx = Math.sin(r), dy = -Math.cos(r), ax = p.x + 30 * s * Math.cos(r) + dx * h / 2 * s, ay = p.y + 30 * s * Math.sin(r) + dy * h / 2 * s;
+      n.set({ ...p, s }); lid.style.transform = `translateY(${(36 - h / 2).toFixed(2)}px) scaleY(${Math.max(.001, a).toFixed(3)})`; side.style.transform = `translateY(${(36 - h / 2 + 72 * a).toFixed(2)}px) scaleY(${Math.max(.001, b).toFixed(3)})`; n.css(".r1", "opacity", (.55 + .45 * lit).toFixed(2));
+      spot.set({ x: p.x, y: bench + 2, o: Math.max(0, 1 - (home.y - p.y) / 26) });
+      w.forEach((e, k) => { const q = (t * .9 + k / 3) % 1, d = 2 + q * 40; e.set({ x: ax + dx * d, y: ay + dy * d, r: p.r, s: .2 + q * .24, o: lit * (1 - q) * Math.min(1, q * 5) }); }); } };
 };
+// the PixxelScale neo on its table stand, from the side and to scale (1 unit = 1 mm): the grey housing with the pink cover, the axle the spool hangs on. axle: the middle of a spool on it
+Film.neo = (root, x, bench, k = .51) => {
+  node(root, `<svg class="pf-neo" width="134" height="210" viewBox="0 0 134 210"><defs><linearGradient id="pf-neoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d6a73"/><stop offset=".25" stop-color="#a5a2ab"/><stop offset=".6" stop-color="#84818a"/><stop offset="1" stop-color="#5a5760"/></linearGradient><linearGradient id="pf-neoP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3124f"/><stop offset=".26" stop-color="#ff4f92"/><stop offset=".55" stop-color="#ec2372"/><stop offset="1" stop-color="#a50e47"/></linearGradient></defs>
+    <path d="M9 92H35V140C35 176 52 197 92 203H9z" fill="#7b7881"/><path d="M9 92h5v111H9z" fill="#000" fill-opacity=".18"/><path d="M35 140C35 176 52 197 92 203" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/><rect x="2" y="201" width="131" height="9" rx="3" fill="url(#pf-neoG)"/><path d="M60 201.2h44" stroke="#ff4f92" stroke-width="2"/>
+    <rect x="6" y="3" width="26" height="124" rx="5" fill="url(#pf-neoG)"/>${[0, 1, 2].flatMap((a) => [0, 1, 2].map((b) => `<rect x="${13 + a * 4.4}" y="${62 + b * 4.4}" width="2.4" height="2.4" fill="#2b2930"/>`)).join("")}<rect x="13" y="88" width="11" height="8" rx="2.5" fill="#2b2930"/><rect x="31" y="3" width="8" height="124" rx="2.5" fill="url(#pf-neoP)"/><rect x="39" y="41" width="5" height="48" fill="url(#pf-neoP)"/><rect x="42" y="43" width="84" height="44" rx="3" fill="url(#pf-neoP)"/><path d="M122 45v40" stroke="#000" stroke-opacity=".22"/></svg>`).set({ x, y: bench - 105 * k, s: k });
+  return { axle: { x: x + (80 - 67) * k, y: bench - 145 * k } };
+};
+// a new spool in its cardboard box, edge on as the spools
+Film.carton = (root, sp) => node(root, `<div class="pf-carton"><i></i><div>${Film.dot(sp[0])}<span>${sp[2]}</span></div></div>`);
+// the NFC sticker for other brands, 25 mm
+Film.sticker = (root) => node(root, `<div class="pf-nfc"><svg viewBox="0 0 60 60"><path d="M30 8a22 22 0 1 0 22 22M30 16a14 14 0 1 0 14 14"/></svg></div>`);
 // an AMS from the front: four spools side by side behind the cover. What stands in it is put on the stage between back() and glass().
 Film.ams = (root) => {
   const back = node(root, `<div class="pf-ams back"></div>`); let glass;

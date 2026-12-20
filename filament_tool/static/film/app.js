@@ -25,7 +25,5 @@ Film.app = (root, x, y, { colors = [], title = "", rows = 4, next = "" } = {}) =
     side(list) { let s = 0; panels.forEach((e, k) => { const o = list[k] || 0; s = Math.max(s, o); vis(e, Math.max(0, 2 * o - 1), (1 - o) * -26); }); vis(idl, Math.max(0, 1 - 2 * s)); }, tab(k, o) { const on = o > .5 ? k : 0; vis(pages[0], Math.max(0, 1 - 2 * o)); if (pages[1]) vis(pages[1], Math.max(0, 2 * o - 1)); if (on !== was) { was = on; nav.forEach((e, i) => e.classList.toggle("on", i === on)); } },
     today(s) { const c = n.$(".f-tip"); if (c.dataset.s !== s) { c.dataset.s = s; c.innerHTML = s; } n.$(".f-today").style.opacity = s ? 1 : 0; } };
 };
-// the narrow one, as on a phone or a small tablet
-Film.small = (grid, SP, cols) => `${Film.brand}<section class="fa-rd">${Film.ic.reader}<span>${esc(L("Place a spool on the reader"))}</span></section><div class="f-g" style="grid-template-columns:repeat(${cols},1fr)">${grid.map((i) => `<i style="background:${SP[i][0]}"></i>`).join("")}</div>`;
 Film.tablet = (root, x, y) => { const b = 17, n = node(root, `<div class="pf-tablet" style="width:${W + 2 * b}px;height:${H + 2 * b}px"></div>`).set({ x: x + W / 2, y: y + H / 2 }); return n; };
 })();
