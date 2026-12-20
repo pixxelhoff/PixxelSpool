@@ -703,6 +703,7 @@
  "Every spool scanned now goes to the reserve first. Afterwards PixxelSpool sorts them in together with your storage.": "Chaque bobine scannée va maintenant d'abord dans la réserve. Ensuite, PixxelSpool les range avec ton stockage.",
  "Every storage unit needs its own name": "Chaque unité de stockage a besoin de son propre nom",
  "Everything": "Tout",
+ "Mixed": "Mélangé",
  "Everything done?": "Tout est fait ?",
  "Everything else is up to you": "Le reste, c'est à toi de voir",
  "Everything is already in order.": "Tout est déjà en ordre.",
