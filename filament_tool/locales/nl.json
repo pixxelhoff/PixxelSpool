@@ -2419,6 +2419,7 @@
  "The printer is still printing": "De printer is nog aan het printen",
  "The printer loads the filament.": "De printer laadt het filament.",
  "The printer no longer connects to Bambu Cloud. Bambu Lab's authorization check is off: every program in your home network that knows the printer's access code can control it.": "De printer maakt geen verbinding meer met Bambu Cloud. De autorisatiecontrole van Bambu Lab staat uit: elk programma in je thuisnetwerk dat de toegangscode van de printer kent, kan hem bedienen.",
+ "A message is still open on the printer. Confirm it on the printer's screen, or switch the printer off and on again. Then try once more.": "Op de printer staat nog een melding open. Bevestig die op het scherm van de printer of zet de printer uit en weer aan. Probeer het daarna opnieuw.",
  "The printer refused the command": "De printer heeft het commando geweigerd",
  "The printer shows a risk notice you have to accept. Bambu Lab means this mode for advanced users who take care of the printer's security themselves.": "De printer toont een risicomelding die je moet accepteren. Bambu Lab bedoelt deze modus voor gevorderde gebruikers die zelf voor de beveiliging van de printer zorgen.",
  "The printer unloads the filament.": "De printer ontlaadt het filament.",

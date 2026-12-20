@@ -2419,6 +2419,7 @@
  "The printer is still printing": "L'imprimante imprime encore",
  "The printer loads the filament.": "L'imprimante charge le filament.",
  "The printer no longer connects to Bambu Cloud. Bambu Lab's authorization check is off: every program in your home network that knows the printer's access code can control it.": "L'imprimante ne se connecte plus au Bambu Cloud. La vérification d'autorisation de Bambu Lab est désactivée : tout programme de ton réseau domestique qui connaît le code d'accès de l'imprimante peut la piloter.",
+ "A message is still open on the printer. Confirm it on the printer's screen, or switch the printer off and on again. Then try once more.": "Un message est encore ouvert sur l'imprimante. Confirme-le sur l'écran de l'imprimante ou éteins-la puis rallume-la. Réessaie ensuite.",
  "The printer refused the command": "L'imprimante a refusé la commande",
  "The printer shows a risk notice you have to accept. Bambu Lab means this mode for advanced users who take care of the printer's security themselves.": "L'imprimante affiche un avertissement de risque que tu dois accepter. Bambu Lab destine ce mode aux utilisateurs avancés qui gèrent eux-mêmes la sécurité de l'imprimante.",
  "The printer unloads the filament.": "L'imprimante décharge le filament.",

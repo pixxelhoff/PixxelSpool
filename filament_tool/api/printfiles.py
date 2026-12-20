@@ -313,9 +313,7 @@ def archive_print(sha: str, payload: dict = Body()):
             broadcast({"type": "queue"})
     if not r["ok"]:
         logging.getLogger("bambu").warning("Printer refused to print %s: %s", remote, r["reason"])
-        if r.get("locked"):
-            raise logic.InventoryError("The printer allows this only in LAN-only mode with developer mode")
-        raise logic.InventoryError("The printer refused the command")
+        raise t.refusal(r)
     archive.touch(sha)
     if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
         # S9: only when it is this entry's file and plate (model and nozzle were checked above)

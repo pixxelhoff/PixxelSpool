@@ -155,8 +155,7 @@ def printer_reread(payload: dict = Body()):
         raise logic.InventoryError(str(e))
     if not r["ok"]:
         logging.getLogger("bambu").info("Printer refused to read %s again: %s", ent, r["reason"])
-        raise logic.InventoryError("The printer allows this only in LAN-only mode with developer mode" if r.get("locked")
-                                   else "The printer refused the command")
+        raise t.refusal(r)
     return {"ok": True}
 
 
@@ -285,8 +284,7 @@ def printer_ctl(payload: dict = Body()):
 def _ctl_answer(r: dict) -> dict:
     if not r["ok"]:
         logging.getLogger("bambu").info("Printer refused a command: %s", r["reason"])
-        raise logic.InventoryError("The printer allows this only in LAN-only mode with developer mode" if r.get("locked")
-                                   else "The printer refused the command")
+        raise t.refusal(r)
     return {"ok": True}
 
 

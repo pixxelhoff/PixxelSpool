@@ -1504,6 +1504,17 @@ class BambuThread(threading.Thread):
         return self.request({"print": {"command": "back_to_center"}} if _fun_bit(p, 32) else
                             {"print": {"command": "gcode_line", "param": "G28 \n"}}, MOVE_WAIT)
 
+    @staticmethod
+    def refusal(r: dict) -> Exception:
+        """What to tell the user about a refused command. "ERROR STATE": a message is still open on the printer (also one
+        that shows no print error, e.g. after loading the external spool), it takes nothing until that is dealt with."""
+        from . import logic
+        if r.get("locked"):
+            return logic.InventoryError("The printer allows this only in LAN-only mode with developer mode")
+        if "ERROR STATE" in str(r.get("reason") or "").upper():
+            return logic.InventoryError("A message is still open on the printer. Confirm it on the printer's screen, or switch the printer off and on again. Then try once more.")
+        return logic.InventoryError("The printer refused the command")
+
     def request(self, payload: dict, wait: float = 4) -> dict:
         """Send a control command and wait for the printer's answer to it (matched by sequence_id): {"ok", "reason",
         "locked"}. No answer within `wait` seconds counts as ok (not every command is answered). The ground for all
