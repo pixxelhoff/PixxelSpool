@@ -4201,7 +4201,7 @@
  "And the boxes are the third one: <b>2 boxes, each with room for 4 spools.</b>": "Y las cajas son el tercero: <b>2 cajas con sitio para 4 bobinas cada una.</b>",
  "Cabinet, rod and boxes now stand <b>side by side in your list.</b>": "Armario, barra y cajas están ahora <b>juntos en tu lista.</b>",
  "Empty weight": "Peso vacío",
- "Already used? Hang the spool on the <b>PixxelScale neo</b>: it weighs it, and PixxelSpool enters <b>what is left.</b>": "¿Ya está empezada? Cuelga la bobina en la <b>PixxelScale neo</b>: la pesa y PixxelSpool anota <b>lo que queda.</b>",
+ "Already used? The <b>PixxelScale neo</b> recognizes the spool <b>and measures its weight.</b> PixxelSpool enters what is left.": "¿Ya está empezada? La <b>PixxelScale neo</b> reconoce la bobina <b>y mide su peso.</b> PixxelSpool anota lo que queda.",
  "Where it runs": "Dónde funciona",
  "For PixxelSpool each of these places is <b>a storage of its own</b>. You add as many as you have.": "Para PixxelSpool cada uno de estos lugares es <b>un almacén propio</b>. Añades tantos como tengas.",
  "For each storage you say <b>what goes in</b>, for example PLA in the cabinet and PETG in the dry boxes.": "En cada almacén indicas <b>qué va dentro</b>: por ejemplo, PLA en el armario y PETG en las cajas secas.",

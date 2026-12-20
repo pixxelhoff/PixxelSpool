@@ -15,15 +15,17 @@ Film.bar = (w = 0, cls = "") => `<u class="${cls}"><i style="width:${w}%"></i></
 // the panel of a spool, as it opens when the reader sees it
 Film.panel = (sp, chip, facts, btn) => `<div class="fa-sp"><i style="background:${sp[0]}"></i><div><b>${esc(sp[3])}<br>${esc(sp[1])}</b><span>${esc(sp[2])}</span></div></div>${chip ? `<em class="f-chip">${esc(chip)}</em>` : ""}${btn ? `<div class="f-btn">${esc(btn)}</div>` : ""}<div class="f-two">${facts}</div>`;
 const W = 760, H = 500;
-Film.app = (root, x, y, { colors = [], title = "", rows = 4, next = "" } = {}) => {
-  const n = node(root, `<div class="fa" style="width:${W}px;height:${H}px">${head(0)}<aside><div class="f-a f-idle">${idle(colors)}</div></aside><main><div class="f-m f-sto"><p class="f-today"><b>${esc(L("Today"))}</b><span class="f-tip"></span></p><h4>${esc(title)}</h4>${Array.from({ length: rows }, (_, l) => `<i class="f-rn" style="top:${176 + l * 78}px">${l + 1}</i>`).join("")}<h4 class="f-nx">${esc(next)}</h4></div></main></div>`).set({ x: x + W / 2, y: y + H / 2 });
+Film.app = (root, x, y, { colors = [], title = "", rows = 4, next = "", k = 1 } = {}) => {
+  const n = node(root, `<div class="fa" style="width:${W}px;height:${H}px">${head(0)}<aside><div class="f-a f-idle">${idle(colors)}</div></aside><main><div class="f-m f-sto"><p class="f-today"><b>${esc(L("Today"))}</b><span class="f-tip"></span></p><h4>${esc(title)}</h4>${Array.from({ length: rows }, (_, l) => `<i class="f-rn" style="top:${176 + l * 78}px">${l + 1}</i>`).join("")}<h4 class="f-nx">${esc(next)}</h4></div></main></div>`).set({ x: x + W * k / 2, y: y + H * k / 2, s: k });
   const aside = n.$("aside"), main = n.$("main"), panels = [], pages = [n.$(".f-m.f-sto")], nav = [...n.e.querySelectorAll("nav span")], idl = n.$(".f-a.f-idle"); let was = -1;
   const vis = (e, o, dx = 0) => { const a = o.toFixed(2); if (e.dataset.o !== a) { e.dataset.o = a; e.style.opacity = a; e.style.visibility = o > 0 ? "" : "hidden"; } e.style.transform = dx ? `translateX(${dx.toFixed(1)}px)` : ""; };
-  return { n, x, y, w: W, h: H, at: (l, p) => ({ x: x + 311 + p * 51, y: y + 176 + l * 78 }),
+  return { n, x, y, mid: { x: x + W * k / 2, y: y + H * k / 2 }, at: (l, p) => ({ x: x + (311 + p * 51) * k, y: y + (176 + l * 78) * k, s: k }),
     // one more content for the left side or the right one; the usual one steps aside before it comes
     panel(html, cls = "") { const e = document.createElement("div"); e.className = "f-a " + cls; e.innerHTML = html; aside.append(e); panels.push(e); return e; }, page(html, cls = "") { const e = document.createElement("div"); e.className = "f-m " + cls; e.innerHTML = html; main.append(e); pages.push(e); return e; },
     side(list) { let s = 0; panels.forEach((e, k) => { const o = list[k] || 0; s = Math.max(s, o); vis(e, Math.max(0, 2 * o - 1), (1 - o) * -26); }); vis(idl, Math.max(0, 1 - 2 * s)); }, tab(k, o) { const on = o > .5 ? k : 0; vis(pages[0], Math.max(0, 1 - 2 * o)); if (pages[1]) vis(pages[1], Math.max(0, 2 * o - 1)); if (on !== was) { was = on; nav.forEach((e, i) => e.classList.toggle("on", i === on)); } },
     today(s) { const c = n.$(".f-tip"); if (c.dataset.s !== s) { c.dataset.s = s; c.innerHTML = s; } n.$(".f-today").style.opacity = s ? 1 : 0; } };
 };
-Film.tablet = (root, x, y) => { const b = 17, n = node(root, `<div class="pf-tablet" style="width:${W + 2 * b}px;height:${H + 2 * b}px"></div>`).set({ x: x + W / 2, y: y + H / 2 }); return n; };
+// the monitor it stands on, and a part of it enlarged in front of the camera
+Film.monitor = (root, x, y, k) => { const b = 9, n = node(root, `<div class="pf-monitor" style="width:${W + 2 * b}px;height:${H + 2 * b}px"></div>`).set({ x: x + W * k / 2, y: y + H * k / 2, s: k }); return n; };
+Film.zoomed = (root, html) => node(root, `<div class="fa f-pop">${html}</div>`);
 })();

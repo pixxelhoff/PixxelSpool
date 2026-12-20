@@ -4201,7 +4201,7 @@
  "And the boxes are the third one: <b>2 boxes, each with room for 4 spools.</b>": "En de dozen zijn de derde: <b>2 dozen, elk met plek voor 4 spoelen.</b>",
  "Cabinet, rod and boxes now stand <b>side by side in your list.</b>": "Kast, stang en dozen staan nu <b>naast elkaar in je lijst.</b>",
  "Empty weight": "Leeg gewicht",
- "Already used? Hang the spool on the <b>PixxelScale neo</b>: it weighs it, and PixxelSpool enters <b>what is left.</b>": "Al aangebroken? Hang de spoel aan de <b>PixxelScale neo</b>: die weegt hem, en PixxelSpool vult in <b>wat er nog op zit.</b>",
+ "Already used? The <b>PixxelScale neo</b> recognizes the spool <b>and measures its weight.</b> PixxelSpool enters what is left.": "Al aangebroken? De <b>PixxelScale neo</b> herkent de spoel <b>en meet het gewicht.</b> PixxelSpool vult in wat er nog op zit.",
  "Where it runs": "Waar het draait",
  "For PixxelSpool each of these places is <b>a storage of its own</b>. You add as many as you have.": "Voor PixxelSpool is elk van deze plekken <b>een opslag op zich</b>. Je voegt er zoveel toe als je hebt.",
  "For each storage you say <b>what goes in</b>, for example PLA in the cabinet and PETG in the dry boxes.": "Per opslag geef je aan <b>wat erin gaat</b>, bijvoorbeeld PLA in de kast en PETG in de droogboxen.",
