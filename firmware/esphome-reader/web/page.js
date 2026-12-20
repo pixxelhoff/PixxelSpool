@@ -189,12 +189,20 @@ function drawInside(f) {
   w += ln(2, [[385, 471], [338, 471], [338, 570], [571, 570], [571, 1030], [741, 1030], [741, 978]]) + ln(1, [[385, 443], [323, 443], [323, 585], [556, 585], [556, 1045], [880, 1045], [880, 1240], [908, 1240], [908, 1258]])
     + ln(3, [[385, 415], [308, 415], [308, 600], [541, 600], [541, 1060], [769, 1060], [769, 978]]) + ln(4, [[385, 387], [293, 387], [293, 615], [526, 615], [526, 1076], [853, 1076], [853, 978]]);
   w += ln("g", [[188, 871], [490, 871], [490, 1229], [546, 1229], [546, 1258]]) + ln(5, [[188, 856], [505, 856], [505, 1214], [685, 1214], [685, 1258]]);
-  w += tile(480, 722, 101, 42, "#3fb0bd", 3) + tile(1058, 1096, 128, 42, "#3fb0bd", 3) + tile(407, 815, 72, 97, "#3fb0bd", 3);      // cable loops
+  w += tile(1058, 1096, 128, 42, "#3fb0bd", 3) + tile(358, 799, 60, 106, "#3fb0bd", 3);      // cable loops
   // the NFC module sits in the cover, so it lies over everything
   b = `<g>${b}</g>${w}${tile(472, 209, 470, 440, "var(--nfc)", 8, ' fill-opacity=".62" stroke="var(--nfc)" stroke-width="2"')}` + [387, 415, 443, 471].map((y) => tile(373, y - 12, 152, 24, "#111", 2)).join("") + tile(836, 556, 95, 88, "#3fb0bd", 3);      // loop for the wires of the load cell, next to the NFC module
   b += name(735, 322, T("nfcIn")) + name(735, 386, T("nfcIn2")) + name(1147, 800, "HX711") + name(707, 1128, "ESP32") + `<text x="230" y="205" text-anchor="middle" style="font-size:11px;fill:#222">kg</text>`
     + name(62, 655, T("buzzer"), "pin", "start");
   s.setAttribute("aria-label", T("inCap")); s.innerHTML = b;
+}
+
+// the rim from the front and below: notch in the cover above the open lock, then above the closed one
+function drawLocks(f) {
+  const s = $("#locks"); if (!f.scale) { s.innerHTML = ""; return; }
+  const lock = (x, open) => `<g transform="translate(${x} 86)" fill="none" stroke="#fff" stroke-width="3.4"><path d="${open ? "M-6 0v-11a6 6 0 0 1 11-3" : "M-6 0v-7a6 6 0 0 1 12 0v7"}"/><rect x="-10" y="0" width="20" height="14" rx="2" fill="#fff" stroke="none"/></g>`;
+  const one = (x, t, more = "") => `<span><svg viewBox="0 0 200 124" role="img" aria-label="${T("sLkA")}"><path d="M0 50h200v74H0z" fill="var(--pcb2)"/><path d="M${x - 22} 50l20-27h4l20 27z" fill="var(--pcbline)"/><path d="M0 12h200v42H${x + 24}L${x + 3} 26h-6L${x - 24} 54H0z" fill="#f5547c"/>${lock(76, false)}${lock(128, true)}${more}</svg><small>${t}</small></span>`;
+  s.innerHTML = one(128, T("sLk1")) + one(76, T("sLk2"), `<path d="M140 35h-30m8-7l-8 7 8 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`);
 }
 
 // the switch block of the PN532: ON is on the right, 1 on top is ON, 2 is off
@@ -261,7 +269,7 @@ function draw() {
   $$("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => { const on = String(C[g.dataset.q]) === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }));
   $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
   $$("[data-way]").forEach((b) => { const w = b.dataset.way, on = C.way === w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = joints(facts(on ? C : { ...C, way: w, board: BOARD[w] })); });
-  drawDip(); drawWire(f); drawCell(f); drawInside(f); drawBtn(f); drawBattery(f); drawMeasure(f);
+  drawDip(); drawWire(f); drawCell(f); drawInside(f); drawLocks(f); drawBtn(f); drawBattery(f); drawMeasure(f);
 }
 $$("[data-lang]").forEach((b) => (b.onclick = () => { store.set("readerLang2", b.dataset.lang); setLang(b.dataset.lang); }));
 const save = () => { store.set("readerCfg3", JSON.stringify(C)); draw(); };

@@ -75,6 +75,7 @@
   .shop { display:table; margin-top:7px; font-size:.89rem; font-weight:600; } .shop::after { content:" ↗"; }
   /* wiring */
   .wiregrid { display:grid; grid-template-columns:minmax(0, 1.08fr) minmax(0, 1fr); gap:26px; align-items:start; margin-top:16px; }
+  .locks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 4px; } .locks > span { display:block; } .locks svg { display:block; width:100%; height:auto; border-radius:12px; background:var(--stage); border:1px solid var(--line); } .locks small { display:block; font-size:.85rem; color:var(--quiet); margin-top:5px; line-height:1.35; }
   .stage { background:var(--stage); border:1px solid var(--line); border-radius:20px; padding:10px; position:sticky; top:72px; }
   .stage svg { display:block; width:100%; height:auto; }
   .stage text { font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill:var(--ink); }
@@ -173,7 +174,7 @@
     <div class="parts">
       <div class="part"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="14"/><circle cx="19" cy="19" r="5"/><path d="M19 5v4M19 29v4"/></svg><div><b data-t="sP1">The scale</b><span class="sub" data-t="sP1s">Housing, front cover, axle, two clips and a pin. Keep the walls and infill set in the print profile.</span></div></div>
       <div class="part"><svg viewBox="0 0 38 38"><path d="M7 8v26h25M7 26l8 8M7 16h7M29 16h4M33 13v6"/><rect x="14" y="4" width="4" height="24" rx="2"/><rect x="25" y="4" width="4" height="24" rx="2"/><path d="M18 8h7M18 24h7"/></svg><div><b data-t="sP2">A holder</b><span class="sub" data-t="sP2s">As a stand for the table (spools up to 240 mm) or for the wall. The holder for the H2 series is still to come, more Bambu Lab printers follow bit by bit.</span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="4" width="5" height="24" rx="2"/><rect x="28" y="4" width="5" height="24" rx="2"/><path d="M10 9h18M10 13.5h18M10 18h18M10 22.5h18M14 22.5c0 8 6 11.5 18 11.5"/></svg><div><b>PETG</b><span class="sub" data-t="sP3s">Holds better between the layers than PLA. The front cover and axle also work in PLA.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="4" width="5" height="24" rx="2"/><rect x="28" y="4" width="5" height="24" rx="2"/><path d="M10 9h18M10 13.5h18M10 18h18M10 22.5h18M14 22.5c0 8 6 11.5 18 11.5"/></svg><div><b>PETG + PLA</b><span class="sub" data-t="sP3s">PETG for the housing, the pin and the holder, PLA for the front cover, axle and clips. That is how the fit was tested. Damp PETG leaves a lot of strings, so dry it first.</span></div></div>
     </div>
     <div class="install noprint"><a class="primary" id="printLink" href="https://makerworld.com/en/models/3860877" target="_blank" rel="noopener" data-t="sPl">Print files on MakerWorld</a><button type="button" class="plain printIt" data-t="printIt">Print parts and wiring</button></div>
   </section>
@@ -279,9 +280,11 @@
     <div class="wiregrid"><div class="stage"><svg id="inside" viewBox="0 0 460 400" role="img"></svg><p class="sub" style="margin:8px 6px 2px" data-t="inCap">The housing from the front, without its cover. The wires have the same colours as in step 3, turquoise are the cable loops.</p></div><div><ol class="steps" style="margin-top:0">
       <li data-t="sA1">Clip the HX711 into the housing and push the buzzer into its ring.</li>
       <li data-t="sA2">Put the load cell into the tower. Its arrow points down, and its wires come out on the side of the HX711. Press the four wires one by one into the open cable loop above.</li>
-      <li data-t="sA3">Thread the jumper wires through the two closed cable loops first and press the buzzer wires into the small open one. Plug them onto the ESP32 while you can still read its pin numbers, and only then clip it in. The USB port faces the opening.</li>
+      <li data-t="sA3">Thread the jumper wires of the HX711 through the closed cable loop first and press the buzzer wires into the small open one. Plug them onto the ESP32 while you can still read its pin numbers, and only then clip it in. The USB port faces the opening.</li>
       <li data-t="sA4">Clip the NFC module into the cover, with its parts to the inside. Seen from the front, the plugs are on the left.</li>
-      <li data-t="sA5">It says ESP32 on the inside of the cover: that side goes in front of the ESP32. Slide the cover over the load cell and turn it clockwise until the notches line up. Push a clip into the tower from above until it sits flush. Then slide the axle onto the cell, its long slot facing up, until the holes line up, and push in the second clip.</li>
+      <li><span data-t="sA5">Put the cover over the load cell, with the notch in its rim above the open lock at the bottom of the housing. Turn it clockwise until the notch is above the closed lock.</span>
+        <span class="locks" id="locks"></span></li>
+      <li data-t="sA5b">Push the short clip into the tower from above until it sits flush. Then slide the axle onto the cell, its long slot facing up, until the holes line up, and push in the long clip.</li>
       <li data-t="sA6">Check the gap all around: the axle must not touch the housing or a wire anywhere, otherwise the weight is wrong.</li>
       <li data-t="sA7">Slide the scale onto the holder from above. On the wall holder and the stand, push the pin in from below so it can't lift off. Press the xx into the foot of the stand.</li>
     </ol></div></div>
