@@ -75,7 +75,8 @@ def wreader_find_pair(request: Request, payload: dict = Body()):
 def wreader_rename(rid: str, payload: dict = Body()):
     """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
     {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own),
-    {"step": 1|5|10} how finely it shows and enters the weight."""
+    {"step": 1|5|10} how finely it shows and enters the weight, {"auto": bool, "popup": bool, "ask_g": 10|15|25|50} how it
+    enters it (scales.set_weighing)."""
     try:
         if "name" in payload:
             wireless_reader.rename(rid, str(payload.get("name") or ""))
@@ -91,6 +92,12 @@ def wreader_rename(rid: str, payload: dict = Body()):
                 scales.set_step(rid, int(payload["step"]))
             except (TypeError, ValueError):
                 return JSONResponse({"error": "Unknown accuracy"}, status_code=400)
+        if any(k in payload for k in ("auto", "popup", "ask_g")):
+            try:
+                flag = lambda k: bool(payload[k]) if k in payload else None
+                scales.set_weighing(rid, flag("auto"), flag("popup"), int(payload["ask_g"]) if "ask_g" in payload else None)
+            except (TypeError, ValueError):
+                return JSONResponse({"error": "Unknown limit"}, status_code=400)
         if "sleep_min" in payload:
             try:
                 wireless_reader.set_sleep(rid, int(payload["sleep_min"]))
@@ -98,6 +105,28 @@ def wreader_rename(rid: str, payload: dict = Body()):
                 return JSONResponse({"error": "Unknown sleep time"}, status_code=400)
     except KeyError:
         return JSONResponse({"error": "Reader not found"}, status_code=404)
+    return wireless_reader.listing()
+
+
+@router.post("/api/wreader/{rid}/weight/{what}")
+def wreader_weight(rid: str, what: str):
+    """PixxelScale: the weight that waits is taken (take) or not (keep, the books stay), or the one just taken is
+    undone (undo)."""
+    try:
+        if what == "take":
+            out = scales.take(rid)
+            if out.get("weigh"):
+                return JSONResponse({"error": "The weight was not taken", "weigh": out["weigh"]}, status_code=409)
+        elif what == "keep":
+            scales.keep_books(rid)
+        elif what == "undo":
+            scales.undo(rid)
+        else:
+            return JSONResponse({"error": "Not found"}, status_code=404)
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
     return wireless_reader.listing()
 
 

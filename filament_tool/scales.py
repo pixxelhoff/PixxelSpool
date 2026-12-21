@@ -11,6 +11,9 @@ put away again) or is the external spool holder of a printer ("at" in its entry)
 - at the holder of a printer the filament pulls on the spool as long as it is loaded (up to 25 g, depending on how
   steeply it runs off): then the scale is no weight. The books take its weight when it is hung on before loading, and
   once more a minute after the filament was unloaded
+- per scale (Wladi, 19.12.): "auto" off = the weight is only shown and waits for "Take it"; heavier than in the books by
+  "ask_g" or more = PixxelSpool asks first (a spool only gets lighter: it rubs, an end cap is missing, something hangs on
+  it). "popup": the pages show a window when a spool was weighed, else a short note. A weight taken can be undone
 - a spool without a tag, assigned by hand to the holder the scale stands at, gets the weight as well
 - orders from the setup window (zero, calibrate) and the live weight for it
 """
@@ -35,9 +38,13 @@ STEPS = (1, 5, 10)      # per scale (reader["step"]): what is left is shown and 
 STEP_G = 5              # the default: the same spool hung up again is a few grams off, finer it only looks
 ORDER_S = 60            # an order the scale did not carry out by then has failed
 WATCH_S = 20            # a window shows the live weight: the scale says hello every second (renewed while it is open)
+ASKS = (10, 15, 25, 50) # per scale (reader["ask_g"]): this much heavier than in the books, PixxelSpool asks before it takes it
+ASK_G = 15              # the default: the scale is good to a gram or two, the books after a print to a few grams
+UNDO_S = 15 * 60        # a weight taken can be undone this long (as long as nothing else changed the spool)
 
 _lock = threading.RLock()
-_st: dict = {}          # scale id -> {"empty_since", "printed_at", "order", "watch_until", "why", "told"} (not saved)
+_st: dict = {}          # scale id -> {"empty_since", "printed_at", "order", "watch_until", "why", "told", "unloaded_at",
+                        #   "pending" (a weight not taken yet), "kept" (one the user did not want), "undo"} (not saved)
 _last: dict = {}        # spool id -> when a scale last wrote a history entry for it
 # set by api/readers.py
 broadcast: Callable[[dict], None] = lambda msg: None
@@ -91,10 +98,29 @@ def _seat_spool(conn, at: dict, sid: int) -> bool:
 
 # ---------------------------------------------------------------- weight -> rest
 
-def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = None) -> dict:
+def auto(r: dict) -> bool:
+    return r.get("auto") is not False
+
+
+def ask_g(r: dict) -> int:
+    return r["ask_g"] if r.get("ask_g") in ASKS else ASK_G
+
+
+def _spool_brief(sp: dict) -> dict:
+    return {k: sp.get(k) for k in ("id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "is_refill", "slot_id", "ams_slot")}
+
+
+_UNDO_COLS = ("remain_pct", "weighed", "weighed_off", "measured_g", "measured_at", "opened_at", "ran_out", "ran_g", "updated_at")
+
+
+def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = None, force: bool = False, show: bool = False) -> dict:
     """The weight of a scale as the rest of this spool, as if weighed by hand. {"rest_g", "pct", "place"} or
-    {"weigh": why not}. at: it was just hung on this holder (the pages say so)."""
+    {"weigh": why not}. at: it was just hung on this holder (the pages say so). Not taken while "auto" is off for this
+    scale ("manual") or when it is clearly heavier than in the books ("heavier"): it waits in "pending" for take().
+    force: the user said to take it. show: it was just hung up, the pages say so even if it was weighed a moment ago."""
+    show = show or bool(at)
     quiet = quiet or time.time() - _last.get(sid, 0) < QUIET_S
+    st = _state(r["id"])
     try:
         with db.session(write=True) as conn:
             sp = logic.get_spool(conn, sid)
@@ -102,22 +128,111 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
                 return {"weigh": "empty"}
             if _too_heavy(sp, grams):
                 return {"weigh": "too heavy"}
-            tare = brands.tare_g(sp)
+            tare, net = brands.tare_g(sp), brands.net_g(sp)
             if grams >= tare:
                 grams = tare + step_g(r) * round((grams - tare) / step_g(r))
-            w = brands.weigh(conn, sid, int(round(grams)), quiet=quiet)
+            grams = int(round(grams))
+            if grams < tare:
+                return {"weigh": "too light"}
+            rest, before = grams - tare, None if sp["remain_pct"] is None else int(round(net * float(sp["remain_pct"]) / 100))
+            kept = st.get("kept")
+            if not force and kept and kept["spool"] == sid and abs(kept["g"] - grams) < max(5, step_g(r)):
+                return {"weigh": "kept"}       # the user said no to this weight (or undid it): not again until it changes
+            why = None if force else "manual" if not auto(r) else "heavier" if before is not None and rest - before >= ask_g(r) else None
+            if why:
+                new = st.get("pending") is None or st["pending"]["spool"] != sid or st["pending"]["why"] != why
+                st["pending"] = {"spool": sid, "g": grams, "rest_g": rest, "pct": max(0, min(100, round(rest * 100 / net))), "before_g": before, "why": why}
+                if new and (show or not quiet):
+                    broadcast({"type": "weighed", "scale": r["id"], "state": why, "spool": _spool_brief(sp), "rest_g": rest,
+                               "pct": st["pending"]["pct"], "before_g": before, "by": r["name"], "at": at, "popup": r.get("popup") is not False})
+                return {"weigh": why}
+            old = None if quiet and not show else dict(conn.execute(f"SELECT {', '.join(_UNDO_COLS)} FROM spools WHERE id = ?", (sid,)).fetchone())
+            last = lambda: [conn.execute(f"SELECT COALESCE(MAX(id), 0) FROM {t}").fetchone()[0] for t in ("usage", "events")]
+            was = last() if old else None
+            w = brands.weigh(conn, sid, grams, quiet=quiet)
+            if old:
+                st["undo"] = {"spool": sid, "cols": old, "after": was, "upto": last(), "until": time.time() + UNDO_S, "rest_g": w["rest_g"]}
     except logic.InventoryError as e:       # lighter than its empty spool: that weight is wrong
         if not quiet:
             log.info("Scale %s: weight not taken (%s)", r["name"], e)
         return {"weigh": "too light"}
+    st.pop("pending", None)
     sp = w["spool"]
     if not quiet:
         _last[sid] = time.time()
-    if at or not quiet:
-        broadcast({"type": "weighed", "spool": {k: sp.get(k) for k in ("id", "line", "brand", "color_name", "name_en", "name_de")},
-                   "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"], "at": at})
+    if show or not quiet:
+        broadcast({"type": "weighed", "scale": r["id"], "state": "taken", "spool": _spool_brief(sp), "rest_g": w["rest_g"], "pct": w["pct"],
+                   "before_g": before, "by": r["name"], "at": at, "popup": r.get("popup") is not False, "undo": bool(old)})
     broadcast({"type": "changed"})
     return {"rest_g": w["rest_g"], "pct": w["pct"], "place": sp.get("slot_id") or sp.get("ams_slot") or ""}
+
+
+def take(rid: str) -> dict:
+    """The user takes the weight that waits (auto off, or heavier than in the books)."""
+    with _lock:
+        r, st = _scale(rid), _state(rid)
+        p = st.get("pending")
+        if not p:
+            raise ValueError("There is no weight waiting")
+        st.pop("kept", None)
+        out = weigh(r, p["spool"], p["g"], quiet=False, force=True)
+        st["why"] = out.get("weigh")
+    wireless_reader.changed()
+    return out
+
+
+def keep_books(rid: str) -> None:
+    """The user keeps what the books say: this weight is not asked again (until the spool hangs differently)."""
+    with _lock:
+        st = _state(rid)
+        p = st.pop("pending", None)
+        if p:
+            st["kept"] = {"spool": p["spool"], "g": p["g"]}
+        if st.get("why") in ("manual", "heavier"):
+            st.pop("why")
+    wireless_reader.changed()
+
+
+def undo(rid: str) -> dict:
+    """The weight just taken goes back out of the books: the spool is as before, its history entry is gone."""
+    with _lock:
+        r, st = _scale(rid), _state(rid)
+        u = st.get("undo")
+        if not u or time.time() > u["until"]:
+            raise ValueError("This weight can no longer be undone")
+        with db.session(write=True) as conn:
+            sp = logic.get_spool(conn, u["spool"])
+            if sp["remain_pct"] is None or abs(brands.net_g(sp) * float(sp["remain_pct"]) / 100 - u["rest_g"]) > 2:
+                raise ValueError("The spool has changed since, nothing was undone")
+            cols = u["cols"]
+            conn.execute(f"UPDATE spools SET {', '.join(k + ' = ?' for k in cols)} WHERE id = ?", (*cols.values(), u["spool"]))
+            # its history entries, also "opened" (a trigger writes it when a spool gets its first weight below 98 %)
+            for t, extra in (("usage", ""), ("events", " AND action IN ('weighed', 'opened')")):
+                i = ("usage", "events").index(t)
+                conn.execute(f"DELETE FROM {t} WHERE spool_id = ? AND id > ? AND id <= ?{extra}", (u["spool"], u["after"][i], u["upto"][i]))
+        st.pop("undo")
+        st["kept"] = {"spool": u["spool"], "g": int(round(u["rest_g"] + brands.tare_g(sp)))}
+        _last.pop(u["spool"], None)
+        log.info("Scale %s: weight undone", r["name"])
+    broadcast({"type": "changed"})
+    wireless_reader.changed()
+    return {"ok": True}
+
+
+def set_weighing(rid: str, auto_on=None, popup=None, ask=None) -> None:
+    """Per scale: take the weight by itself, show a window when weighed, ask from this much heavier on."""
+    if ask is not None and ask not in ASKS:
+        raise ValueError("Unknown limit")
+    with _lock:
+        r = _scale(rid)
+        ch = {k: v for k, v in (("auto", auto_on), ("popup", popup), ("ask_g", ask)) if v is not None}
+        wireless_reader.keep(r, **ch)
+        st = _state(rid)
+        if auto_on is True and st.get("pending", {}).get("why") == "manual":
+            st.pop("pending")
+            if st.get("why") == "manual":
+                st.pop("why")
+    wireless_reader.changed()
 
 
 def _too_heavy(sp: dict, grams: float) -> bool:
@@ -152,7 +267,7 @@ def valid(grams) -> bool:
     return isinstance(grams, (int, float)) and not isinstance(grams, bool) and grams == grams and 0 <= grams <= 20000
 
 
-def _hang(r: dict, sid: int, grams, quiet: bool = False) -> dict:
+def _hang(r: dict, sid: int, grams, quiet: bool = False, show: bool = True) -> dict:
     at, st, news = r.get("at"), _state(r["id"]), False
     if at:
         try:
@@ -167,7 +282,7 @@ def _hang(r: dict, sid: int, grams, quiet: bool = False) -> dict:
     if at and loaded(at) is True:       # hung on with the filament loaded (or found so): its weight comes once it is unloaded
         st["why"], st["unloaded_at"] = "loaded", None
         return {"weigh": "loaded"}
-    out = weigh(r, sid, grams, quiet, at if news else None)
+    out = weigh(r, sid, grams, quiet, at if news else None, show=show and not quiet)
     st["why"] = out.get("weigh")
     return out
 
@@ -185,8 +300,9 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
         at, on = r.get("at"), r.get("on") or {}
         if at and sid and on.get("uid") == uid and on.get("spool") == sid and _pulled(at):
             return {"weigh": "loaded"}          # read again while the filament is loaded: its pull is no weight, a print is counted off at its end
+        fresh = on.get("uid") != uid or on.get("spool") != sid      # else its tag was only read again while it hangs there
         wireless_reader.keep(r, on={"uid": uid, "tray": tray, "spool": sid, "g": int(round(grams))})
-        out = _hang(r, sid, grams) if sid else {"weigh": "no spool"}      # a new one: as soon as it is stored (heard)
+        out = _hang(r, sid, grams, show=fresh) if sid else {"weigh": "no spool"}      # a new one: as soon as it is stored (heard)
     wireless_reader.changed()
     return out
 
@@ -305,8 +421,8 @@ def _taken_off(r: dict) -> None:
             if _seated(conn, at) == on["spool"]:
                 amsmatch.taken_out(conn, on["spool"])
         broadcast({"type": "changed"})
-    _state(r["id"]).pop("why", None)
-    _state(r["id"]).pop("unloaded_at", None)
+    for k in ("why", "unloaded_at", "pending", "kept"):
+        _state(r["id"]).pop(k, None)
     wireless_reader.keep(r, on=None)
 
 
@@ -404,7 +520,7 @@ def place(rid: str, at: Optional[dict]) -> None:
 
 
 def _shown(r: dict) -> tuple:
-    return (str(r.get("on")), _state(r["id"]).get("why"), r.get("zero_off"))
+    return (str(r.get("on")), _state(r["id"]).get("why"), r.get("zero_off"), str(_state(r["id"]).get("pending")))
 
 
 # ---------------------------------------------------------------- for the pages
@@ -412,7 +528,11 @@ def _shown(r: dict) -> tuple:
 def about(r: dict) -> dict:
     """What the list of readers shows about a scale: where it stands, what hangs on it."""
     on = r.get("on") or {}
-    out = {"at": r.get("at"), "spool": on.get("spool"), "spool_new": bool(on and not on.get("spool")), "why": _state(r["id"]).get("why"),
+    st = _state(r["id"])
+    pend = st.get("pending") if st.get("pending") and st["pending"]["spool"] == on.get("spool") else None
+    out = {"at": r.get("at"), "spool": on.get("spool"), "spool_new": bool(on and not on.get("spool")), "why": st.get("why"),
+           "auto": auto(r), "popup": r.get("popup") is not False, "ask_g": ask_g(r), "asks": list(ASKS),
+           "pending": {k: pend[k] for k in ("rest_g", "pct", "before_g", "why")} if pend else None,
            "step": step_g(r), "rest_g": None, "spool_name": "", "hex": None, **({"zero_off": True, "calibrated": False} if r.get("zero_off") else {})}
     if on.get("spool"):
         with db.session() as conn:

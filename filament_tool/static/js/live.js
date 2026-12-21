@@ -57,10 +57,7 @@ function connectLive() {
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "toast") { beep(false); toast(tr(msg.text)); }
     // PixxelScale: a known spool was weighed on a scale with a reader
-    if (msg.type === "weighed") {
-      const sp = msg.spool, name = `${sp.line} ${cname(sp)}`;
-      toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct));
-    }
+    if (msg.type === "weighed") scaleWeighed(msg);
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
     if (msg.type === "autoassign") {
       toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + traySlot(msg.slot, msg.printer)),   // DRU-5

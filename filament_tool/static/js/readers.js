@@ -56,7 +56,7 @@ const scaleState = (c) => !c.online ? { className: "bad", textContent: L("discon
   : { className: "ok", textContent: L("ready") };
 // what the rows at the external holder are made of; only the weight itself is written into them in place
 let scaleWas = "";
-const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c.spool, c.spool_new, c.online, c.cell, c.calibrated, c.at, c.why, c.step]));
+const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c.spool, c.spool_new, c.online, c.cell, c.calibrated, c.at, c.why, c.step, c.pending, c.auto]));
 const scaleNums = () => document.querySelectorAll("[data-scalerest]").forEach((el) => { const c = scaleOf(el.dataset.scalerest), g = c && scaleRest(c); if (g != null) el.textContent = scaleKg(c, g); });
 // where it stands: "External spool holder · H2C" or on its own
 const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.length > 1 ? overview.printers.find((p) => p.id === c.at.printer)?.name : "", traySlot(c.at.slot, c.at.printer)].filter(Boolean).join(" · ");
@@ -73,6 +73,8 @@ function scaleRow(r, when, fw) {
       ${r.why === "too light" ? `<span class="sub wrfw bad">${esc(L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again."))}</span>` : ""}
       ${r.why === "too heavy" ? `<span class="sub wrfw bad">${esc(L("Heavier than a full spool: zero the scale again, or check the weights of this filament."))}</span>` : ""}
       ${r.why === "empty" ? `<span class="sub wrfw">${esc(L("This spool is marked as empty, its weight was not taken."))}</span>` : ""}
+      ${r.pending ? `<span class="sub wrfw${r.pending.why === "heavier" ? " bad" : ""}">${esc(r.pending.why === "heavier" ? L("Heavier than in your stock: {0} instead of {1}. A spool only gets lighter.", gkg(r.pending.rest_g), gkg(r.pending.before_g)) : L("Not in your stock yet: {0} left on the scale.", gkg(r.pending.rest_g)))}</span>
+        <span class="scalepend"><button type="button" class="small" data-scalewt="keep">${L(r.pending.why === "heavier" ? "Keep the stock" : "Don't take it")}</button><button type="button" class="small primary" data-scalewt="take">${L(r.pending.why === "heavier" ? "Take the weight" : "Take it")}</button></span>` : ""}
       ${r.why === "loaded" ? `<span class="sub wrfw">${esc(L("Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading."))}</span>` : ""}
       ${r.nfc_missing || r.nfc_shaky ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}</span>` : ""}
       ${fw}${r.online && r.calibrated === false && r.cell === "ok" ? `<button type="button" class="primary small scalego" data-scaleset="">${L("Set up the scale")}</button>` : ""}</div>
@@ -80,6 +82,7 @@ function scaleRow(r, when, fw) {
       <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-scaleset="place">${icon("home")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
         <button type="button" role="menuitem" data-scaleset="zero">${icon("sliders")}<span>${L("Zero and calibrate")}</span></button>
+        <button type="button" role="menuitem" data-scalewg>${icon("pixxelscale")}<span>${L("Weighing")}</span><small>${esc(L(r.auto === false ? "Take the weight yourself" : "Takes the weight automatically"))}</small></button>
         <button type="button" role="menuitem" data-scaleprec>${icon("scale")}<span>${L("Accuracy")}</span><small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
         ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the scale’s page")}</span></a>` : ""}
         <button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button></div></span></li>`;
@@ -111,6 +114,65 @@ function scalePrecision(id) {
     try { await api(`api/wreader/${id}`, { method: "PATCH", body: { step: +b.dataset.step } }); } catch (x) { return toast(tr(x.message)); }
     w.querySelectorAll("[data-step]").forEach((x) => x.setAttribute("aria-checked", x === b));
     if (d) { d.step = +b.dataset.step; draw(); }
+  };
+}
+// the weight that waits is taken or not, or the one just taken is undone (scales.take, keep_books, undo)
+async function scaleWeight(id, what) {
+  try { await api(`api/wreader/${id}/weight/${what}`, { method: "POST" }); } catch (e) { toast(tr(e.message)); return false; }
+  if (what === "undo") toast(L("Weight undone."));
+  await refresh();
+  return true;
+}
+// a spool was weighed (live.js, "weighed"): taken, waiting (auto off) or heavier than in the books (Wladi, 19./20.12.)
+const wgSigned = (g) => `${g > 0 ? "+" : g < 0 ? "−" : "±"}${gkg(Math.abs(g))}`;
+function scaleWeighed(msg) {
+  const sp = msg.spool, c = scaleOf(msg.scale) || { name: msg.by, at: msg.at }, heavy = msg.state === "heavier", taken = msg.state === "taken";
+  if (msg.popup === false) {
+    const name = `${sp.line} ${cname(sp)}`;
+    if (taken) return toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct),
+      msg.undo ? { label: L("Undo"), run: () => scaleWeight(msg.scale, "undo") } : undefined);
+    return toast(L(heavy ? "{0}: {1} on the scale, heavier than in your stock." : "{0}: {1} on the scale, not in your stock yet.", name, gkg(msg.rest_g)), { label: L("Take it"), run: () => scaleWeight(msg.scale, "take") }, 30000);
+  }
+  document.querySelectorAll(".scalewg").forEach((x) => x.closest(".dlgwrap")?.remove());
+  const diff = msg.before_g == null ? null : msg.rest_g - msg.before_g, slot = sp.slot_id || "";
+  const tiles = (heavy ? kTile(L("Scale"), gkg(msg.rest_g), "wgbig wgup", L("Remaining")) : kTile(L("Remaining"), gkg(msg.rest_g), "wgbig", `${msg.pct} %`))
+    + (msg.before_g == null ? "" : kTile(L(taken ? "Before" : "In your stock"), gkg(msg.before_g), "", taken ? L("in your stock") : L("Remaining")))
+    + (diff == null ? "" : kTile(L("Difference"), wgSigned(diff), diff > 0 ? "wgup" : diff < 0 ? "wgdown" : "", diff < 0 ? L("used") : diff > 0 ? L("more") : ""));
+  const note = taken ? `<div class="wgst ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg><div><b>${esc(L("Taken into your stock"))}</b></div></div>${msg.undo ? `<div class="wgbar"><i></i></div>` : ""}`
+    : heavy ? `<div class="wgst warn">${icon("alert")}<div><b>${esc(L("A spool only gets lighter"))}</b><p class="sub">${esc(L("Does the spool rub, is an end cap missing or does something hang on it? If all is fine, take the weight."))}</p></div></div>`
+    : `<div class="wgst">${icon("info")}<div><b>${esc(L("Not in your stock yet"))}</b><p class="sub">${esc(L("With this scale you take the weight yourself."))}</p></div></div>`;
+  const acts = taken ? `${msg.undo ? `<button data-wg="undo">${L("Undo")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`
+    : heavy ? `<button data-wg="take">${L("Take the weight")}</button><span class="grow"></span><button class="primary" data-wg="keep">${L("Keep the stock")}</button>`
+    : `<button data-wg="keep">${L("Don't take it")}</button><span class="grow"></span><button class="primary" data-wg="take">${L("Take it")}</button>`;
+  const sh = ordSheet(L(heavy ? "Heavier than expected" : "Spool weighed"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name || "PixxelScale")}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
+      <div class="wgsp">${sw(sp)}<div><b>${esc(sp.line)}</b><span class="sub">${esc([cname(sp), slot ? `${T("amsHome")} ${slot}` : ""].filter(Boolean).join(" · "))}</span></div></div>
+      <div class="kpis ordkpis wgk">${tiles}</div>${note}`, acts, "scaledlg scalewg");
+  const w = sh.wrap;
+  w.querySelector(".wgbar i")?.addEventListener("animationend", () => sh.close(null));      // taken: it closes by itself (paused while pointed at)
+  w.onclick = async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    const b = e.target.closest("[data-wg]"); if (!b) return;
+    b.disabled = true;
+    if (await scaleWeight(msg.scale, b.dataset.wg)) sh.close(null); else b.disabled = false;
+  };
+}
+// per scale: take the weight by itself, the window when weighed, from how much heavier it asks; saved at once
+function scaleWeighing(id) {
+  const c = scaleOf(id); if (!c) return;
+  const row = (k, t, s, on) => `<label class="optrow"><span>${esc(t)}<small>${esc(s)}</small></span><span class="tgl"><input type="checkbox" role="switch" data-wgset="${k}"${on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label>`;
+  const sh = ordSheet(L("Weighing"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name)}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
+      <div class="optcard wgopt">${row("auto", L("Take the weight automatically"), L("Off: the scale only shows the weight. It goes into your stock with “Take it”."), c.auto !== false)}
+      ${row("popup", L("Show a window when weighed"), L("Off: only a short note at the bottom."), c.popup !== false)}
+      <label class="optrow"><span>${esc(L("Ask from"))}<small>${esc(L("This much heavier than in your stock before PixxelSpool asks."))}</small></span><select data-wgset="ask_g" aria-label="${esc(L("Ask from"))}">${(c.asks || [10, 15, 25, 50]).map((n) => `<option value="${n}"${n === (c.ask_g || 15) ? " selected" : ""}>+${esc(gkg(n))}</option>`).join("")}</select></label></div>`,
+    `<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg scalewgset");
+  const w = sh.wrap;
+  sh.then(() => drawWreaders());
+  w.onclick = (e) => { if (e.target === w || e.target.closest("[data-ox]")) sh.close(null); };
+  w.onchange = async (e) => {
+    const x = e.target.closest("[data-wgset]"); if (!x) return;
+    const k = x.dataset.wgset, v = k === "ask_g" ? +x.value : x.checked;
+    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { [k]: v } }); } catch (err) { toast(tr(err.message)); if (k !== "ask_g") x.checked = !v; return; }
+    await refresh();
   };
 }
 // the window to set it up: where it stands, zero, calibrate. at: open at this step ("place", "zero"), empty = from the start
@@ -251,6 +313,8 @@ async function drawWreaders() {
   if (!listChanged) return;
   $("#wrList").querySelectorAll("[data-scaleset]").forEach((btn) => btn.onclick = () => setupScale(btn.closest("li").dataset.wr, btn.dataset.scaleset));
   $("#wrList").querySelectorAll("[data-scaleprec]").forEach((btn) => btn.onclick = () => scalePrecision(btn.closest("li").dataset.wr));
+  $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));
+  $("#wrList").querySelectorAll("[data-scalewt]").forEach((btn) => btn.onclick = () => scaleWeight(btn.closest("li").dataset.wr, btn.dataset.scalewt));
   $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));
   $("#wrList").querySelectorAll("[data-wrsleep]").forEach((sel) => sel.onchange = async () => {
     try { await api(`api/wreader/${sel.closest("li").dataset.wr}`, { method: "PATCH", body: { sleep_min: +sel.value } }); } catch (e) { toast(e.message); }
