@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import http.client
+import itertools
 import json
 import logging
 import re
@@ -27,6 +28,7 @@ PHONE = re.compile(r"mobile_app_[a-z0-9_]{1,200}")
 ORIGIN = re.compile(r"https?://(?!localhost\b|127\.|\[::1\])[^\s/?#@]{1,250}")
 PICTURES = "pixxelspool"     # folder in Home Assistant's media folder for the camera pictures of the messages
 SHORT = re.compile(r"[A-Za-z0-9:@._%#-]{1,52}")     # with "pixxelspool-" at most 64 bytes, see _tag
+_shot = itertools.count(int(time.time()))      # number of the next picture, see _picture
 RETRY = (30, 120)       # seconds: Home Assistant restarts now and then, a message should not get lost by that
 # texts that are commands for the companion app when a message consists of them (a print can have any name)
 COMMAND = re.compile(r"(command_|clear_notification|remove_channel|delete_alert|clear_badge|request_location_update|update_\w+$|TTS$)", re.I)
@@ -174,8 +176,8 @@ def message(title: str, body: str, url: str, tag: str, high: bool, origin: str =
 
 
 def _picture(pid: str) -> str:
-    """A printer's camera picture now, put into Home Assistant's media folder (media/pixxelspool/<printer>.jpg: one per
-    printer, the next one replaces it; the phone has its copy). Returns the address the companion app loads it from
+    """A printer's camera picture now, put into Home Assistant's media folder (media/pixxelspool/<printer>-<0 to 9>.jpg: ten
+    per printer take turns, as phones keep pictures; no "?" behind the name, the iPhone app up to 2026.12 breaks it). Returns the address the companion app loads it from
     (with Home Assistant's sign-in), "" without a camera picture or when Home Assistant does not take it: uploading
     needs an administrator, which a token of another user is not."""
     from . import push
@@ -186,7 +188,7 @@ def _picture(pid: str) -> str:
         jpg = None
     if not jpg:
         return ""
-    name = (re.sub(r"[^a-z0-9_-]", "", pid.lower())[:40] or "printer") + ".jpg"
+    name = f"{re.sub(r'[^a-z0-9_-]', '', pid.lower())[:40] or 'printer'}-{next(_shot) % 10}.jpg"
     b = "pixxelspool" + secrets.token_hex(12)
     raw = (f'--{b}\r\nContent-Disposition: form-data; name="media_content_id"\r\n\r\nmedia-source://media_source/local/{PICTURES}\r\n'
            f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: image/jpeg\r\n\r\n').encode() \
@@ -196,7 +198,7 @@ def _picture(pid: str) -> str:
     except (Off, ValueError) as e:
         log.info("Push picture not taken by Home Assistant: %s", e)
         return ""
-    return f"/media/local/{PICTURES}/{name}?v={int(time.time())}"      # a new address each time: phones keep pictures
+    return f"/media/local/{PICTURES}/{name}"
 
 
 def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str = "normal", only: str = "",
