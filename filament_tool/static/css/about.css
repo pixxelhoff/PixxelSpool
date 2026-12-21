@@ -7,7 +7,7 @@
 #updatebox .uprow + p.sub { margin-top: 2px; }
 
 /* what's new after an update */
-.dlg .whatsnew { max-height: min(55vh, 460px); font-size: 14px; margin: 4px 0 8px; }
+.dlg .whatsnew { font-size: 14px; margin: 4px 0 8px; }
 
 /* list view: filters and extra columns on wide screens */
 #storage { min-width: 0; }   /* grid item: let the scrolling sort bar shrink instead of widening the page */

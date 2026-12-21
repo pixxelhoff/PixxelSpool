@@ -84,7 +84,10 @@
 .newsthx p { flex: 1 1 260px; margin: 0; font-size: 14.5px; line-height: 1.45; } .newsthx > div { display: flex; flex-wrap: wrap; gap: 8px; } .newsthx .btn { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .newsthx .btn .icon { width: 17px; height: 17px; }
 .newsall > summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14.5px; font-weight: 600; cursor: pointer; list-style: none; } .newsall > summary::-webkit-details-marker { display: none; }
-.newsall > summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; } .newsall[open] > summary::after { transform: rotate(45deg); } .newsall .upnotesbody { padding: 4px 4px 0; }
+.newsall > summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; } .newsall[open] > summary::after { transform: rotate(45deg); } 
+/* the long list scrolls with the window, its button stays in sight */
+.newsdlg .whatsnew { max-height: none; overflow: visible; } .newsall .upnotesbody { padding: 4px 12px 8px; }
+.dlg.askdlg.newsdlg:not(.one) { padding-bottom: 0; } .newsdlg:not(.one) > .actions { position: sticky; bottom: 0; z-index: 4; margin: 8px -20px 0; padding: 12px 20px 14px; background: var(--card); }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }
 @media (max-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento .bn:last-child { grid-column: auto; } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn-hero { grid-row: auto; min-height: 270px; } .bento .bn-tall { grid-row: span 2; } }

@@ -126,6 +126,5 @@
 .upnotesbody li.fold summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; }
 .upnotesbody li.fold details[open] > summary::after { transform: rotate(45deg); }
 .upnotesbody li.fold details[open] { padding-bottom: 8px; }
-.whatsnew.upnotesbody { max-height: min(60dvh, 560px); }
 #upreturn button { white-space: nowrap; }
 .drywhy { display: block; margin-top: 1px; }
