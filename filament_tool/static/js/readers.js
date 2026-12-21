@@ -123,7 +123,7 @@ async function scaleWeight(id, what) {
   await refresh();
   return true;
 }
-// a spool was weighed (live.js, "weighed"): taken, waiting (auto off) or heavier than in the books (Wladi, 19./20.12.)
+// a spool was weighed (live.js, "weighed"): taken, waiting (auto off) or heavier than in the books
 const wgSigned = (g) => `${g > 0 ? "+" : g < 0 ? "−" : "±"}${gkg(Math.abs(g))}`;
 function scaleWeighed(msg) {
   const sp = msg.spool, c = scaleOf(msg.scale) || { name: msg.by, at: msg.at }, heavy = msg.state === "heavier", taken = msg.state === "taken";

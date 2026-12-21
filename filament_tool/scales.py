@@ -11,7 +11,7 @@ put away again) or is the external spool holder of a printer ("at" in its entry)
 - at the holder of a printer the filament pulls on the spool as long as it is loaded (up to 25 g, depending on how
   steeply it runs off): then the scale is no weight. The books take its weight when it is hung on before loading, and
   once more a minute after the filament was unloaded
-- per scale (Wladi, 19.12.): "auto" off = the weight is only shown and waits for "Take it"; heavier than in the books by
+- per scale: "auto" off = the weight is only shown and waits for "Take it"; heavier than in the books by
   "ask_g" or more = PixxelSpool asks first (a spool only gets lighter: it rubs, an end cap is missing, something hangs on
   it). "popup": the pages show a window when a spool was weighed, else a short note. A weight taken can be undone
 - a spool without a tag, assigned by hand to the holder the scale stands at, gets the weight as well
@@ -391,8 +391,8 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             on = {"uid": "", "tray": "", "spool": sid, "g": g}
             _hang(r, sid, g)
     # at the holder of a printer only the weight it was hung on with counts: once the printer loads the filament it pulls
-    # on the spool, the scale shows that pull and not what is left. From then on the prints are counted off (Wladi, 20.12.),
-    # until the filament is unloaded again: a minute later the scale corrects the books once (Wladi, 21.12.)
+    # on the spool, the scale shows that pull and not what is left. From then on the prints are counted off,
+    # until the filament is unloaded again: a minute later the scale corrects the books once
     elif on and on["spool"] and idle and not pulled and (not at or (unl := st.get("unloaded_at")) and now - unl >= SETTLE_S) \
             and (off := _off_by(on["spool"], g, step_g(r))) is not None:
         if at:
