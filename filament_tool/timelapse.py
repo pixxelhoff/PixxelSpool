@@ -52,6 +52,10 @@ class LapseError(Exception):
     pass
 
 
+class _Stopped(LapseError):
+    """Nobody wants to see it any more (stop())."""
+
+
 # ---------------------------------------------------------------- the printer
 
 def _time(name: str) -> Optional[str]:
@@ -151,8 +155,10 @@ def _get(cfg: dict, path: str, target: Path, size: int, step=None) -> None:
     f = bambu._ftp(cfg)
     try:
         _pull(f, path, target, size, step)
-    finally:
-        _bye(f)
+    except Exception:
+        f.close()       # in the middle of a file the printer has no goodbye to give
+        raise
+    _bye(f)
 
 
 # ---------------------------------------------------------------- lists
@@ -345,7 +351,17 @@ def load(i: str, pid: str, v: dict, cfg: Optional[dict]) -> dict:
             _jobs[i] = {"state": "load", "done": 0, "size": v["size"]}
             _urgent[pid] = _urgent.get(pid, 0) + 1
             _work.submit(_fetch, i, pid, v, cfg)
+        else:
+            _jobs[i].pop("stop", None)      # wanted again before it had stopped
         return dict(_jobs[i])
+
+
+def stop(i: str) -> dict:
+    """Give up fetching a video (its window was closed); what is there of it so far goes."""
+    with _lock:
+        if _jobs.get(i, {}).get("state") in ("load", "convert"):
+            _jobs[i]["stop"] = True
+    return {"state": "none"}
 
 
 def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
@@ -353,9 +369,12 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
 
     def say(**k) -> None:
         with _lock:
+            if _jobs[i].get("stop") and k.get("state") != "error":
+                raise _Stopped
             _jobs[i].update(k)
     try:
         with _turn(pid):
+            say()
             _get(cfg, f"{_dir(v)}/{v['name']}", raw, v["size"], lambda n: say(done=n))
         with _lock:
             _urgent[pid] -= 1
@@ -384,6 +403,9 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
         with _lock:
             _jobs.pop(i, None)
         on_change()
+    except _Stopped:
+        with _lock:
+            _jobs.pop(i, None)
     except Exception as e:
         text = str(e) if isinstance(e, LapseError) else "The video could not be fetched from the printer."
         log.info("Timelapse of %s: %s %s", bambu.name_of(pid), type(e).__name__, e)

@@ -4325,7 +4325,6 @@
  "The printer calibrates.": "L'imprimante se calibre.",
  "Print recording": "Enregistrement de l'impression",
  "The camera records every print to the SD card": "La caméra enregistre chaque impression sur la carte SD",
- "Recording": "Enregistrement",
  "Videos": "Vidéos",
  "Part {0} of {1}": "Partie {0} sur {1}",
  "{0} part": "{0} partie",
@@ -4537,5 +4536,10 @@
  "The whole print on video, not only a short timelapse.": "Toute l’impression en vidéo, pas seulement un court timelapse.",
  "The camera of the X1 and H2 series films along, onto the SD card or USB stick in the printer.": "La caméra des séries X1 et H2 filme tout, sur la carte SD ou la clé USB de l’imprimante.",
  "Did a print fail? Open it under Jobs › Prints and watch what went wrong.": "Une impression a échoué ? Ouvre-la sous Tâches › Impressions et regarde ce qui s’est passé.",
- "Switch it on in the window “Control”: “Print recording”.": "Active-le dans la fenêtre « Contrôle », sous « Enregistrement de l’impression »."
+ "Switch it on in the window “Control”: “Print recording”.": "Active-le dans la fenêtre « Contrôle », sous « Enregistrement de l’impression ».",
+ "Recordings": "Enregistrements",
+ "The whole print, filmed by the printer. These files are large.": "Toute l’impression, filmée par l’imprimante. Ces fichiers sont volumineux.",
+ "The recording is still on the printer.": "L’enregistrement est encore sur l’imprimante.",
+ "The video is still on the printer.": "La vidéo est encore sur l’imprimante.",
+ "Load ({0})": "Charger ({0})"
 }

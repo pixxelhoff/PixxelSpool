@@ -114,6 +114,12 @@ def timelapse_remove(vid: str):
     return {"ok": True}
 
 
+@router.post("/api/timelapse/{vid}/stop")
+def timelapse_stop(vid: str):
+    """Its window was closed while it was being fetched: give up."""
+    return timelapse.stop(vid)
+
+
 @router.post("/api/timelapse/{vid}")
 def timelapse_load(vid: str):
     """Fetch a video from its printer (the page then asks for its state until it is ready)."""

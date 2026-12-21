@@ -91,7 +91,7 @@ NEWS = [
           "more": ["You see at once what is left and how much was used.",
                    "If a spool is clearly heavier than in your stock, PixxelSpool asks first.",
                    "The final version of the PixxelScale neo is on MakerWorld."]},
-         {"icon": "film", "title": "Print recordings", "go": "view:timelapses", "needs": ["printer"],
+         {"icon": "film", "title": "Print recordings", "go": "view:recordings", "needs": ["printer"],
           "text": "The whole print on video, not only a short timelapse.",
           "more": ["The camera of the X1 and H2 series films along, onto the SD card or USB stick in the printer.",
                    "Did a print fail? Open it under Jobs › Prints and watch what went wrong.",
