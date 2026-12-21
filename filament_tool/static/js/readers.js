@@ -73,6 +73,7 @@ function scaleRow(r, when, fw) {
       ${r.why === "too light" ? `<span class="sub wrfw bad">${esc(L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again."))}</span>` : ""}
       ${r.why === "too heavy" ? `<span class="sub wrfw bad">${esc(L("Heavier than a full spool: zero the scale again, or check the weights of this filament."))}</span>` : ""}
       ${r.why === "empty" ? `<span class="sub wrfw">${esc(L("This spool is marked as empty, its weight was not taken."))}</span>` : ""}
+      ${r.why === "loaded" ? `<span class="sub wrfw">${esc(L("Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading."))}</span>` : ""}
       ${r.nfc_missing || r.nfc_shaky ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}</span>` : ""}
       ${fw}${r.online && r.calibrated === false && r.cell === "ok" ? `<button type="button" class="primary small scalego" data-scaleset="">${L("Set up the scale")}</button>` : ""}</div>
       ${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : ""}

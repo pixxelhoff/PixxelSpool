@@ -8,6 +8,9 @@ put away again) or is the external spool holder of a printer ("at" in its entry)
 - with every hello (heard): taken off -> no longer at the holder, to put back; while it hangs there the rest in the
   books follows the scale, but never during a print: a print is counted off at its end, so the scale only corrects what
   is left a minute later
+- at the holder of a printer the filament pulls on the spool as long as it is loaded (up to 25 g, depending on how
+  steeply it runs off): then the scale is no weight. The books take its weight when it is hung on before loading, and
+  once more a minute after the filament was unloaded
 - a spool without a tag, assigned by hand to the holder the scale stands at, gets the weight as well
 - orders from the setup window (zero, calibrate) and the live weight for it
 """
@@ -39,12 +42,18 @@ _last: dict = {}        # spool id -> when a scale last wrote a history entry fo
 # set by api/readers.py
 broadcast: Callable[[dict], None] = lambda msg: None
 printing: Callable[[str], bool] = lambda pid: False                 # a print runs on this printer
+loaded: Callable[[dict], Optional[bool]] = lambda at: None          # the filament of this holder sits in a nozzle (None: not known)
 on_assigned: Callable[[dict], None] = lambda tray: None             # tell the printer what hangs there
 on_hung: Callable[[int], None] = lambda spool_id: None              # a scan on the scale is not one for the AMS
 
 
 def _state(rid: str) -> dict:
     return _st.setdefault(rid, {})
+
+
+def _pulled(at: Optional[dict]) -> bool:
+    """The printer pulls on the spool at this holder: it prints, or the filament is loaded."""
+    return bool(at) and (printing(at["printer"]) or loaded(at) is True)
 
 
 def _seat(at: Optional[dict]) -> Optional[dict]:
@@ -155,6 +164,9 @@ def _hang(r: dict, sid: int, grams, quiet: bool = False) -> dict:
         except logic.InventoryError as e:
             log.info("Scale %s: spool not assigned (%s)", r["name"], e)
     on_hung(sid)
+    if at and loaded(at) is True:       # hung on with the filament loaded (or found so): its weight comes once it is unloaded
+        st["why"], st["unloaded_at"] = "loaded", None
+        return {"weigh": "loaded"}
     out = weigh(r, sid, grams, quiet, at if news else None)
     st["why"] = out.get("weigh")
     return out
@@ -171,8 +183,8 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
         sid = _by_tag(tray)
         _state(r["id"]).pop("empty_since", None)
         at, on = r.get("at"), r.get("on") or {}
-        if at and sid and on.get("uid") == uid and on.get("spool") == sid and printing(at["printer"]):
-            return {"weigh": "printing"}        # read again while it prints: the pull of the printer is no weight, and the print is counted off at its end
+        if at and sid and on.get("uid") == uid and on.get("spool") == sid and _pulled(at):
+            return {"weigh": "loaded"}          # read again while the filament is loaded: its pull is no weight, a print is counted off at its end
         wireless_reader.keep(r, on={"uid": uid, "tray": tray, "spool": sid, "g": int(round(grams))})
         out = _hang(r, sid, grams) if sid else {"weigh": "no spool"}      # a new one: as soon as it is stored (heard)
     wireless_reader.changed()
@@ -215,6 +227,17 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     now, at, on = time.time(), r.get("at"), r.get("on")
     if at and printing(at["printer"]):
         st["printed_at"] = now
+    pulled, ld = _pulled(at), loaded(at) if at else None
+    # unloaded_at: None while the filament is loaded, then when it was unloaded, until the scale has corrected the books.
+    # Only where the printer says what is loaded: elsewhere the filament may still be loaded after a print
+    if ld is True:
+        st["unloaded_at"] = None
+        if on and on.get("spool") and st.get("why") in (None, "loaded"):
+            st["why"] = "loaded"
+    elif ld is False and st.get("unloaded_at", 0) is None:
+        st["unloaded_at"] = now
+        if st.get("why") == "loaded":
+            st.pop("why")
     if p.get("on") is not True:
         # the printer pulling the filament lifts the spool for moments: empty only counts with a steady, light weight
         g = p.get("grams")
@@ -236,7 +259,8 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             wireless_reader.keep(r, on={"uid": uid, "tray": "", "spool": sid, "g": int(round(g))})
             _hang(r, sid, g)
         return
-    if on and not uid and (g - on["g"] >= OTHER_G or on["g"] - g >= OTHER_G and idle):
+    if on and not uid and not pulled and "unloaded_at" not in st and (g - on["g"] >= OTHER_G or on["g"] - g >= OTHER_G and idle):
+        # loading and unloading change the weight by up to 25 g at once: that is no other spool
         _taken_off(r)       # swapped without its tag being read: which one hangs there now is not known
         on = r.get("on")
     if on and on["spool"] is None and on["tray"]:      # a new spool: stored meanwhile
@@ -251,14 +275,20 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             on = {"uid": "", "tray": "", "spool": sid, "g": g}
             _hang(r, sid, g)
     # at the holder of a printer only the weight it was hung on with counts: once the printer loads the filament it pulls
-    # on the spool, the scale shows that pull and not what is left. From then on the prints are counted off (Wladi, 20.12.)
-    elif on and on["spool"] and idle and not at and (off := _off_by(on["spool"], g, step_g(r))) is not None:
+    # on the spool, the scale shows that pull and not what is left. From then on the prints are counted off (Wladi, 20.12.),
+    # until the filament is unloaded again: a minute later the scale corrects the books once (Wladi, 21.12.)
+    elif on and on["spool"] and idle and not pulled and (not at or (unl := st.get("unloaded_at")) and now - unl >= SETTLE_S) \
+            and (off := _off_by(on["spool"], g, step_g(r))) is not None:
+        if at:
+            st.pop("unloaded_at", None)
         if not off:
             st.pop("why", None)
         elif at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
             on = None
         else:
             st["why"] = weigh(r, on["spool"], g, quiet=True).get("weigh")
+            if at:
+                log.info("Scale %s: weight taken after the filament was unloaded", r["name"])
     if on != r.get("on") or on and abs(on["g"] - g) >= 3:
         wireless_reader.keep(r, on={**on, "g": int(round(g))} if on else None)
 
@@ -276,6 +306,7 @@ def _taken_off(r: dict) -> None:
                 amsmatch.taken_out(conn, on["spool"])
         broadcast({"type": "changed"})
     _state(r["id"]).pop("why", None)
+    _state(r["id"]).pop("unloaded_at", None)
     wireless_reader.keep(r, on=None)
 
 

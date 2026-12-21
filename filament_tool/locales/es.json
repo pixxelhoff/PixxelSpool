@@ -3974,6 +3974,7 @@
  "The connection broke off during the upload": "La conexión se interrumpió durante la subida",
  "Heavier than a full spool: zero the scale again, or check the weights of this filament.": "Más pesada que una bobina llena: vuelve a poner la báscula a cero o comprueba los pesos de este filamento.",
  "This spool is marked as empty, its weight was not taken.": "Esta bobina está marcada como vacía, su peso no se ha guardado.",
+ "Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading.": "Filamento cargado: la impresora tira de la bobina, por eso la báscula marca algo menos. Tu inventario descuenta las impresiones y vuelve a tomar el peso un minuto después de descargar.",
  "That did not work. Please try again.": "No ha funcionado. Inténtalo de nuevo.",
  "Printer message {0} ({2}): {1}": "Mensaje de la impresora {0} ({2}): {1}",
  "Printer message {0}: {1}": "Mensaje de la impresora {0}: {1}",

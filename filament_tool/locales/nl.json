@@ -3974,6 +3974,7 @@
  "The connection broke off during the upload": "De verbinding is verbroken tijdens het uploaden",
  "Heavier than a full spool: zero the scale again, or check the weights of this filament.": "Zwaarder dan een volle spoel: zet de weegschaal opnieuw op nul of controleer de gewichten van dit filament.",
  "This spool is marked as empty, its weight was not taken.": "Deze spoel is als leeg gemarkeerd, het gewicht is niet overgenomen.",
+ "Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading.": "Filament geladen: de printer trekt aan de spoel, daarom toont de weegschaal iets minder. Je voorraad trekt de prints af en neemt het gewicht een minuut na het uitladen weer over.",
  "That did not work. Please try again.": "Dat is niet gelukt. Probeer het opnieuw.",
  "Printer message {0} ({2}): {1}": "Printermelding {0} ({2}): {1}",
  "Printer message {0}: {1}": "Printermelding {0}: {1}",

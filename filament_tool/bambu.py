@@ -387,6 +387,21 @@ def _loaded(p: dict) -> set:
     return out
 
 
+def ext_loaded(p: dict) -> set:
+    """Names of the external holders whose filament sits in a nozzle now, printing or not. H2 series: per extruder
+    "snow", units 254 and 255 are the holders (seen on an H2C: 65280 = External spool 2 loaded, 65279 nothing);
+    others: ams.tray_now 254 (255 none)."""
+    ext = (((p.get("device") or {}).get("extruder") or {}).get("info")) or []
+    if not ext:
+        return {_ext_name(254)} if str((p.get("ams") or {}).get("tray_now") or "") == "254" else set()
+    out = set()
+    for e in ext:
+        s = int(_f(e.get("snow"), 0xFFFF) or 0)
+        if s >> 8 in (254, 255) and s & 0xFF != 0xFF:
+            out.add(_ext_name(s >> 8))
+    return out
+
+
 def _drying(unit: dict):
     """The AMS dries right now (AMS 2 Pro, AMS HT): {"min": minutes left, "temp": °C, "filament": what for}, else None.
     Seen on an H2C: dry_time counts down in minutes, dry_setting holds what was set on the printer."""
@@ -518,8 +533,10 @@ def ha_trays(state: dict, model: str = "") -> list:
                 d["remain"] = -1        # an AMS lite says 100 % whatever is left: not known
         return d
 
+    pulled = ext_loaded(p)
     for i, ext in enumerate(_ext_trays(p)):
         out.append(one(ext, _ext_name(ext.get("id"), i), str(ext.get("id", 254 + i))))
+        out[-1]["loaded"] = out[-1]["name"] in pulled       # a PixxelScale there: the printer pulls on the spool
     for unit in _units(ams):
         uid = int(_f(unit.get("id"), 0))
         for t in unit.get("tray") or []:
@@ -1841,7 +1858,7 @@ class BambuThread(threading.Thread):
             pwr = [_own_power(u) for u in _units(a)]
             # drying: on/off and the time left in steps of 5 minutes (not every minute: each change redraws the slots)
             pwr += [(d["min"] + 4) // 5 if (d := _drying(u)) else 0 for u in _units(a)]
-            pwr += sorted(_loaded(pr))       # the slot whose filament sits in a nozzle (load/unload)
+            pwr += sorted(_loaded(pr)) + sorted(ext_loaded(pr))       # the slot whose filament sits in a nozzle (load/unload)
         if bits != self._bits:
             log.debug("AMS bits (exist, read done, reading, bambu): %s", bits)
         if bits != self._bits and self._bits is not None and self._mqtt is not None:

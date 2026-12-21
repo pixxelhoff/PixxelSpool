@@ -3974,6 +3974,7 @@
  "The connection broke off during the upload": "Die Verbindung ist beim Hochladen abgebrochen",
  "Heavier than a full spool: zero the scale again, or check the weights of this filament.": "Schwerer als eine volle Rolle: Tariere die Waage neu oder prüfe die Gewichte dieses Filaments.",
  "This spool is marked as empty, its weight was not taken.": "Diese Rolle ist als leer markiert, ihr Gewicht wurde nicht übernommen.",
+ "Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading.": "Filament geladen: Der Drucker zieht an der Rolle, deshalb zeigt die Waage etwas weniger. Dein Bestand zieht die Drucke ab und übernimmt das Gewicht eine Minute nach dem Entladen wieder.",
  "That did not work. Please try again.": "Das hat nicht geklappt. Bitte versuch es noch mal.",
  "Printer message {0} ({2}): {1}": "Druckermeldung {0} ({2}): {1}",
  "Printer message {0}: {1}": "Druckermeldung {0}: {1}",

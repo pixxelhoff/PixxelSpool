@@ -194,6 +194,13 @@ def _is_printing(pid: str) -> bool:
     return machines.direct(pid) and ((printers[pid].state.get("job") or {}).get("state") or "") in machines.ACTIVE_JOB
 
 
+def _is_loaded(at: dict):
+    """The filament of this external holder sits in a nozzle (None: the printer does not say, or is not connected)."""
+    t = printers.get(at["printer"])
+    tray = next((x for x in (t.state.get("trays") or []) if x.get("name") == at["slot"]), None) if t and machines.direct(at["printer"]) else None
+    return tray.get("loaded") if tray else None
+
+
 def _scale_hung(spool_id: int) -> None:
     if machines.recent_plain["spool_id"] == spool_id:       # scanned to be weighed, not to go into an AMS slot
         machines.recent_plain.update(spool_id=None)
@@ -201,6 +208,7 @@ def _scale_hung(spool_id: int) -> None:
 
 scales.broadcast = lambda msg: broadcast(msg)
 scales.printing = _is_printing
+scales.loaded = _is_loaded
 scales.on_assigned = lambda tray: next((control.send_slot(t) for t in ams.view(tray["printer"]) if t.get("name") == tray["name"]), None)
 scales.on_hung = _scale_hung
 
