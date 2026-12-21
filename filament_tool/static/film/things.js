@@ -97,4 +97,27 @@ Film.check = `<svg class="pf-check" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9
 // the letter of the cabinet in the addresses of its slots, as the texts have it (C‑2‑3, in German S‑2‑3)
 Film.letter = () => (L("Now every slot has an address. <b>C‑2‑3</b> means: cabinet, level 2, slot 3.").match(/<b>(.)/) || [0, "C"])[1];
 Film.sw = `<span class="pf-sw"><i></i></span>`;
+// the window of the workshop: the sun and a few clouds by day; in the dark look the moon and stars, and now and then one falls
+Film.window = (root) => {
+  const star = (x, y, r) => `<path class="st" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z"/>`, dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  const cloud = `<path d="M14 34a13 13 0 0 1 3-25.6A19 19 0 0 1 53 12a12 12 0 0 1 9 22z"/>`;
+  const n = node(root, `<div class="ws-window"><i></i><svg class="ws-sky" viewBox="0 0 316 306" aria-hidden="true">
+    <g class="day"><g fill="#ffd65c">${[[62, .13], [46, .2], [34, .3]].map(([r, o]) => `<circle cx="236" cy="78" r="${r}" opacity="${o}"/>`).join("")}</g>
+      <g class="rays" stroke="#ffc638" stroke-width="5" stroke-linecap="round">${[...Array(10)].map((_, k) => `<path d="M236 41v-9" transform="rotate(${k * 36} 236 78)"/>`).join("")}</g><circle cx="236" cy="78" r="25" fill="#ffcf45"/>
+      <g fill="#fff"><g class="c1"><g opacity=".95">${cloud}</g></g><g class="c2"><g opacity=".8">${cloud}</g></g></g></g>
+    <g class="night"><g fill="#fff">${[[30, 38, 1.5], [70, 88, 1.2], [118, 30, 1.7], [136, 112, 1.3], [24, 134, 1.3], [92, 158, 1.5], [182, 34, 1.4], [196, 142, 1.6], [288, 128, 1.4], [296, 32, 1.6], [250, 170, 1.2], [58, 190, 1.1]].map((p) => dot(...p)).join("")}${[[50, 62, 7], [108, 78, 5.5], [128, 176, 5], [186, 92, 5.5], [284, 172, 6]].map((p) => star(...p)).join("")}</g>
+      <g fill="#ffeebc"><circle cx="238" cy="78" r="58" opacity=".07"/><circle cx="238" cy="78" r="42" opacity=".1"/></g><path fill="#ffeebc" d="M249 51A29 29 0 1 0 266 91A23.5 23.5 0 0 1 249 51z"/>
+      <path class="fall" d="M0 0L-46 -21" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g></svg><u></u><b></b><s></s></div>`);
+  const q = (c) => n.e.querySelector(c), rays = q(".rays"), c1 = q(".c1"), c2 = q(".c2"), fall = q(".fall"), st = [...n.e.querySelectorAll(".st")], drift = (t, v, from) => (from + t * v) % 400 - 72;
+  n.sky = (t) => {
+    if (root.closest(".pf")?.classList.contains("dark")) {
+      st.forEach((e, k) => (e.style.opacity = (.62 + .38 * Math.sin(t * (1.1 + k * .23) + k * 1.9)).toFixed(2)));
+      const u = (t + 3) % 13 / .9; fall.style.opacity = u < 1 ? Math.sin(u * Math.PI).toFixed(2) : 0; if (u < 1) fall.setAttribute("transform", `translate(${(60 + u * 120).toFixed(1)} ${(30 + u * 55).toFixed(1)})`);
+    } else {
+      rays.setAttribute("transform", `rotate(${(t * 5 % 360).toFixed(1)} 236 78)`);
+      c1.setAttribute("transform", `translate(${drift(t, 4, 120).toFixed(1)} 118)`); c2.setAttribute("transform", `translate(${drift(t, 2.6, 330).toFixed(1)} 30) scale(.74)`);
+    }
+  };
+  return n;
+};
 })();

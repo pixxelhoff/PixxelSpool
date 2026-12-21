@@ -8,7 +8,8 @@ Film.storage = () => {
   const build = (root) => {
     // ---- the room: everything stands where it stands, only the camera moves
     const far = Film.group(root), cam = Film.group(root), g = cam.e, layer = () => { const e = document.createElement("div"); e.className = "pf-layer"; g.append(e); return e; };
-    node(far.e, `<div class="ws-window"><i></i><b></b><u></u><s></s></div>`).set({ x: 556, y: 322, s: .78 }); node(far.e, `<div class="ws-frame">${Film.logo}</div>`).set({ x: 1480, y: 345, s: .72 });
+    const win = Film.window(g).set({ x: 603, y: 322, s: .76 });      // on the wall like the cabinet: further back it slid behind it
+    node(far.e, `<div class="ws-frame">${Film.logo}</div>`).set({ x: 1480, y: 345, s: .72 });
     node(g, `<div class="ws-bench"><i></i><b></b><b></b></div>`).set({ x: 1300, y: BENCH + 200 });
     Film.ground(g, 430, 26).set({ x: 246, y: BENCH + 3 }); const cab = layer(), S = Film.shelf(cab, { x: 60, y: 134, cols: 6, rows: 4, pitch: 56, lh: 124, sh: SH, pad: 6 }); S.n.set(S.mid); const sp = {};
     LIST.forEach((r, l) => r.forEach((i, p) => { if (i >= 0) sp[`${l}${p}`] = spool(cab, SP[i][0]).fill(1 - ((l * 6 + p) * 37 % 60) / 100).set(S.at(l, p)); })); const kit = node(cab, `<div class="pf-kit"><i></i></div>`), KIT = { x: S.at(3, 4).x, y: 594, s: 1.15 };
@@ -44,7 +45,7 @@ Film.storage = () => {
     const ALL = [640, 345, .66], DESK = [640, 466, .62], CAB = [452, 385, .94], ROD = [1201, 352, .94], BOX = [1201, 470, .94], PUT = [1120, 452, 1.14], RES1 = [1405, 472, 1.26], TOP = [300, 270, 1.3], shot = (t, s, back) => [t, ...s, back];
     const SHOTS = [[0, 200, 290, 1.55], [2.2, 246, 296, 1.02], [2.5, 246, 296, 1.02], shot(4, [990, 235, 1.35], .12), shot(4.9, [990, 240, 1.35]), shot(5.9, [995, 530, 1.35]), shot(6.9, [995, 530, 1.35]), shot(8.2, ALL), shot(13.4, ALL), shot(15.2, CAB), shot(44.3, CAB), shot(45.8, DESK), shot(47.8, DESK), shot(49.4, ROD), shot(53.8, ROD), shot(55, BOX), shot(62.3, BOX), shot(64, DESK), shot(77.2, DESK), shot(78.8, PUT), shot(87.6, PUT), shot(89.4, RES1), shot(96, RES1), shot(97.8, TOP, .42), shot(100.2, TOP), shot(101.9, RES1, .42), shot(102.6, RES1), shot(104.9, TOP, .42), shot(105.5, TOP), shot(106.7, CAB), shot(113, CAB), shot(115.2, ALL)];
     return (t) => {
-      const V = Film.shots(t, SHOTS), z = V[2], lx = V[0] + 4 * Math.sin(t * .37) / z, ly = V[1] + 3 * Math.sin(t * .29) / z; cam.look(lx, ly, z); far.look(400 + (lx - 400) * .94, 260 + (ly - 260) * .94, z); const big = 1 / z;
+      const V = Film.shots(t, SHOTS), z = V[2], lx = V[0] + 4 * Math.sin(t * .37) / z, ly = V[1] + 3 * Math.sin(t * .29) / z; cam.look(lx, ly, z); far.look(400 + (lx - 400) * .94, 260 + (ly - 260) * .94, z); const big = 1 / z; win.sky(t);
 
       // 1 ---- three places at home: each one gets its name, then its number
       TAG.forEach((q, i) => { const a = [.9, 3.7, 5.7][i], b = 8.6 + i * .8, o = part(t, a, a + .3) * (1 - part(t, 13.2, 13.6)), m = part(t, b, b + .4); q.n.set({ x: q.at[0], y: q.at[1] + (i === 1 && t < 8 ? 12 : 0) - hop(t, b), s: big * .95 * Math.max(.01, pop(t, a, .5)), o });

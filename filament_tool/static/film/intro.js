@@ -44,7 +44,7 @@ Film.intro = () => {
       BX = [296, 196, 96], by = BENCH - 54, scan = (k) => R.to(BX[k] + 23, by), near = (k) => ({ ...scan(k), x: scan(k).x + 16 }),
       HAND = [[20.2, lies], [21.2, shown], [21.9, shown], [22.6, held], [24.3, held], [25.6, lies], [40.1, lies], [41.1, held], [42, held], [42.8, lies], [93.6, lies], ...[0, 1, 2].flatMap((k) => [94.6, 94.9, 95.4, 95.7].map((a, i) => [a + k * 1.9, i % 3 ? scan(k) : near(k)])), [101, lies]], bay = A.bay(W.ams, 2), over = { ...bay, y: bay.y - 140 }, ownAt = { ...S.at(...OWN) };
     return (now) => {
-      const V0 = Film.shots(now, SHOTS), n = Math.min(PAUSE, Math.max(0, now - WEIGH)), t = now - n; W.look(V0[0] + 5 * Math.sin(now * .37) / V0[2], V0[1] + 3.5 * Math.sin(now * .29) / V0[2], V0[2] * (1 + .006 * Math.sin(now * .23)));
+      const V0 = Film.shots(now, SHOTS), n = Math.min(PAUSE, Math.max(0, now - WEIGH)), t = now - n; W.sky(now); W.look(V0[0] + 5 * Math.sin(now * .37) / V0[2], V0[1] + 3.5 * Math.sin(now * .29) / V0[2], V0[2] * (1 + .006 * Math.sin(now * .23)));
 
       // 1 ---- which color is where? Shelf and screen side by side: a spool moves a little, and at the same moment it appears in the app; then the camera goes to the screen
       asks.forEach((q, k) => { const o = part(t, 3 + k * .55, 3.4 + k * .55, ease.back) * (1 - part(t, 6.6, 7)); q.n.set({ x: q.x, y: q.y, s: Math.max(.01, o), o }); });
