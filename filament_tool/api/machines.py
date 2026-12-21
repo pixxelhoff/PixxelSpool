@@ -17,7 +17,7 @@ from .. import (amsmatch, bambu, db, habuttons, hms, jobnames, kvalues, live, lo
                 spareparts, stats, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
-from . import ams, control, printfiles, virtualprinter
+from . import ams, control, printfiles, signin, virtualprinter
 
 router = Router()
 

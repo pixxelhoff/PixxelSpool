@@ -7,6 +7,7 @@ the token entered for the sensors. Only actions of that one form are called, not
 """
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import logging
@@ -25,6 +26,7 @@ log = logging.getLogger(__name__)
 PHONE = re.compile(r"mobile_app_[a-z0-9_]{1,200}")
 ORIGIN = re.compile(r"https?://(?!localhost\b|127\.|\[::1\])[^\s/?#@]{1,250}")
 PICTURES = "pixxelspool"     # folder in Home Assistant's media folder for the camera pictures of the messages
+SHORT = re.compile(r"[A-Za-z0-9:@._%#-]{1,52}")     # with "pixxelspool-" at most 64 bytes, see _tag
 RETRY = (30, 120)       # seconds: Home Assistant restarts now and then, a message should not get lost by that
 # texts that are commands for the companion app when a message consists of them (a print can have any name)
 COMMAND = re.compile(r"(command_|clear_notification|remove_channel|delete_alert|clear_badge|request_location_update|update_\w+$|TTS$)", re.I)
@@ -148,6 +150,13 @@ def _target(origin: str, url: str) -> str:
     return origin + url if origin else ""
 
 
+def _tag(key: str) -> str:
+    """The name of a message; a new one with the same name replaces it. Apple takes 64 bytes at most and plain
+    characters only, and drops the whole message otherwise, while Home Assistant still answers 200. Keys with the name
+    of a file in them (a print started at the printer) are longer: they become a hash."""
+    return "pixxelspool-" + (key if SHORT.fullmatch(key) else hashlib.sha256(key.encode()).hexdigest()[:32])
+
+
 def message(title: str, body: str, url: str, tag: str, high: bool, origin: str = "") -> dict:
     if not body:
         title, body = "PixxelSpool", title
@@ -155,7 +164,7 @@ def message(title: str, body: str, url: str, tag: str, high: bool, origin: str =
         body = f"“{body.strip()}”"
     data = {"group": "PixxelSpool", "channel": "PixxelSpool"}
     if tag:
-        data["tag"] = "pixxelspool-" + tag
+        data["tag"] = _tag(tag)
     to = _target(origin, url)
     if to:
         data.update(url=to, clickAction=to)         # iPhone, Android
