@@ -180,7 +180,7 @@ next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "si
 
 
 # versions that open no window after the update, for those who had at least the version behind them (small fixes)
-QUIET = {"1.4.1-beta.2": "1.4.1-beta.1"}
+QUIET = {"1.4.1-beta.2": "1.4.1-beta.1", "1.4.1-beta.3": "1.4.1-beta.1"}
 
 
 def quiet(version: str, since: str, ver) -> bool:

@@ -8,6 +8,11 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.4.1-beta.3] – 2026-12-21
+
+### Fixed
+- **Push through Home Assistant:** the camera picture shows on the iPhone.
+
 ## [1.4.1-beta.2] – 2026-12-21
 
 ### Fixed

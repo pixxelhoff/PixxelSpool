@@ -8,6 +8,11 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.4.1-beta.3] – 2026-12-21
+
+### Behoben
+- **Push über Home Assistant:** Das Kamerabild wird auf dem iPhone angezeigt.
+
 ## [1.4.1-beta.2] – 2026-12-21
 
 ### Behoben

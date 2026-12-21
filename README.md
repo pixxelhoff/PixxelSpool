@@ -32,7 +32,7 @@ any browser and needs no account and no cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 is a beta version** (1.4.1-beta.2). New: print options and calibration, skipping objects, print recordings,
+> **PixxelSpool 1.4 is a beta version** (1.4.1-beta.3). New: print options and calibration, skipping objects, print recordings,
 > a pixel clock with AWTRIX NG, the PixxelScale neo scale and cards for Home Assistant. It is in daily use, but keep a backup and please
 > [report what you find](../../issues/new/choose). Everything that changed is in the [changelog](CHANGELOG.md).
 

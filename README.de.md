@@ -32,7 +32,7 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.1-beta.2). Neu: Druckoptionen und Kalibrierung, Objekte überspringen, Druckaufnahmen,
+> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.1-beta.3). Neu: Druckoptionen und Kalibrierung, Objekte überspringen, Druckaufnahmen,
 > eine Pixeluhr mit AWTRIX NG, die Waage PixxelScale neo und Karten für Home Assistant. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
 > [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
 
