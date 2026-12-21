@@ -67,6 +67,18 @@
   .scalelive { padding: 10px 16px; } .scaledlg .scalepic { display: none; } .scalenow { display: flex; align-items: center; gap: 12px; min-height: 34px; } .scalenow b { font-size: 26px; } .scalenow .sub { margin: 0; }
   .wrlist li.scalerow { flex-wrap: wrap; } .scalerow .scalebig { order: 5; width: 100%; flex-direction: row; align-items: baseline; gap: 6px; padding-left: 52px; } .scalerow > .grow { min-width: 60%; }
 }
+/* Pixel clock: the window with what it shows */
+.dlg.orderdlg.ordnew.clockdlg { width: min(860px, 100%); }
+.clockface { margin: 14px 0 6px; padding: clamp(12px, 2.4vw, 20px); border-radius: 20px; background: #0c0c0e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); } .clockface canvas { display: block; width: min(100%, 620px); height: auto; margin: 0 auto; }
+.clockcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; align-items: start; } .clockcols h4 { margin: 14px 0 2px; font-size: 16px; } .clockcols > section > .sub { margin: 0 0 8px; }
+.clockline { display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 5px; margin: 0 -6px 2px -5px; border-radius: 14px; } .clockline.on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.clockpick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; min-height: 44px; text-align: left; white-space: normal; background: none; border: 0; box-shadow: none; color: var(--ink); } .clockpick:hover { background: none; color: var(--accent-ink); }
+.clockpick canvas { flex: none; width: 96px; height: auto; padding: 5px 6px; box-sizing: content-box; border-radius: 9px; background: #0c0c0e; transition: opacity .2s; } .clockline.off .clockpick { opacity: .5; }
+.clockpick > span { min-width: 0; } .clockpick b { display: block; font-weight: 600; line-height: 1.25; } .clockpick small { display: block; color: var(--quiet); font-weight: 400; line-height: 1.3; }
+.clockdlg select { width: 146px; text-align: left; text-overflow: ellipsis; } .clockdlg .ordline select { flex: none; width: auto; max-width: 180px; } .clockadj { flex: none; white-space: nowrap; } .clockadj input { width: 64px; text-align: right; }
+#readertool.one .wrlist > li.clockrow > .grow { flex: 1 1 60%; } #readertool.one .clockimg { width: 128px; height: auto; padding: 14px 12px; box-sizing: content-box; border-radius: 14px; background: #0c0c0e; }
+@media (max-width: 960px) { .clockcols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .clockpick { flex-direction: column; align-items: flex-start; gap: 5px; } .clockline { padding-block: 8px; } .clockdlg .clockadjrow { flex-wrap: wrap; row-gap: 6px; } .clockdlg .clockadjrow > span:first-child { flex: 1 1 100%; } }
 .wrlist li .sub > .rtag:first-child { margin-left: 0; }
 /* a ring card in a narrow column: a smaller ring, so name and amount fit beside it */
 .ovcard { container-type: inline-size; }
@@ -115,3 +127,44 @@ input::-webkit-date-and-time-value { text-align: left; }
 .scalepend { display: flex; gap: 8px; margin-top: 6px; }
 @media (max-width: 480px) { .ordnew .ordkpis.wgk { grid-template-columns: 1fr 1fr; } .ordnew .ordkpis.wgk .kpi.kpi.wgbig { grid-column: 1 / -1 !important; } }
 @media (max-width: 480px) { .dlg.scalewg > .actions { flex-direction: column-reverse; align-items: stretch; } .dlg.scalewg > .actions > .grow { display: none; } .dlg.scalewg > .actions > button { width: 100%; margin: 0; justify-content: center; text-align: center; } }
+/* #clock: notices go from one side to the other, dragged by the line or with its arrow */
+.clockmov { cursor: grab; } .clockmov .qgrip { flex: none; width: 10px; height: 16px; color: var(--quiet); } .clockmov .qgrip svg { width: 10px; height: 16px; fill: currentColor; }
+.clockmov.dragging { opacity: .4; } .clockmv { flex: none; min-width: 32px; }
+.clockcols:not(.clockset) > section { border-radius: 16px; transition: box-shadow .15s, background .15s; } .clockcols > section.clockover { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+@media (max-width: 959px) { .clockmv { transform: rotate(90deg); } }
+.clockdlg .clockmov select { width: 92px; } .clockmov { gap: 6px; } .clockmov .clockpick { margin-right: 4px; }
+/* #clock: what a finished print tells after "done" */
+.clockchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 8px 120px; } .clockchips > .sub { margin-right: 2px; }
+.clockchip { position: relative; display: inline-flex; cursor: pointer; } .clockchip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.clockchip span { padding: 4px 11px; border-radius: 999px; font-size: 13px; border: 1px solid var(--line); color: var(--quiet); background: var(--card, transparent); transition: background .15s, color .15s, border-color .15s; }
+.clockchip input:checked + span { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
+.clockchip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) { .clockchips { margin-left: 0; } }
+/* #clock: what the three status lights mean */
+.clocklegend { list-style: none; margin: -4px 0 8px; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--quiet); }
+.clocklegend li { display: flex; align-items: center; gap: 8px; } .clocklegend i { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.clocklegend i.blink { animation: clockblink 1.4s steps(1) infinite; } @keyframes clockblink { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .clocklegend i.blink { animation: none; } }
+.clockline .linfo { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; font: italic 700 13px/1 Georgia, serif; }
+.clockexplain { margin: -2px 0 8px; font-size: 13px; }
+.clockline .linfo { border: 1px solid var(--line); } .clocknote { margin: 14px 0 0; font-size: 12px; line-height: 1.45; }
+/* #clock: tidier window: chips right under their line, sub-headings in a section, the legend with its test */
+.clockdlg .clockchips { margin: -4px 0 10px 120px; } .clockdlg .clockset h4 + .ordline, .clockdlg .clockset section > h4:not(:first-child) { margin-top: 14px; }
+.clocklights { display: flex; align-items: flex-start; gap: 12px; } .clocklights .clocklegend { flex: 1; margin-top: 0; }
+@media (max-width: 700px) { .clockdlg .clockchips { margin-left: 0; } }
+.clockdlg .clocknote { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* #clock: a sound per message (off: crossed out, hidden while all sounds are off), places of moisture under its line */
+.clockline .clocksnd { flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; display: grid; place-items: center; }
+.clocksnd svg { width: 17px; height: 17px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .clocksnd svg .w, .clocksnd svg .x { fill: none; }
+.clocksnd svg .x, .clocksnd.muted svg .w { display: none; } .clocksnd.muted svg .x { display: inline; } .clocksnd.muted { opacity: .55; }
+.nosound .clocksnd { display: none; }
+.clockline { flex-wrap: wrap; } .clockdlg .clockline > .clockchips { flex: 1 1 100%; margin: 4px 0 2px 120px; }
+@media (max-width: 700px) { .clockdlg .clockline > .clockchips { margin-left: 0; } }
+.clockdlg .clockline select, .clockdlg .clockmov select { width: 82px; flex: none; } .clockline .clockpick { flex: 1 1 0; min-width: 0; }
+.clockdlg .clocksrcrow, .clockdlg .clockownrow { flex-wrap: wrap; row-gap: 6px; } .clockdlg .clocksrcrow > span:first-child, .clockdlg .clockownrow > span:first-child { flex: 1 1 100%; }
+.clockdlg .clockline > .clockmiss { flex: 1 1 100%; margin: -2px 0 4px 120px; } @media (max-width: 700px) { .clockdlg .clockline > .clockmiss { margin-left: 0; } }
+.clockdlg .clockownrow { padding: 2px 0 6px; } .clockdlg .clockownrow .clocktemp { margin: 0 0 6px; } .clockdlg .clockfrom b { font-weight: 600; }
+.clockdlg .clocknote { color: var(--quiet); font-size: 11.5px; line-height: 1.5; } .clockdlg .clocknote a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+/* the TC002: square pixels without gaps, the picture to the edge */
+.clockface.wide { padding: 0; border-radius: 4px; overflow: hidden; box-shadow: none; } .clockface.wide canvas { width: 100%; }
+.clockpick canvas.wide, #readertool.one .clockimg.wide { padding: 0; border-radius: 2px; }

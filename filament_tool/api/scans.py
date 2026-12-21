@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse
 
-from .. import db, live, logic, scanning, settings, tidying
+from .. import clocks, db, live, logic, scanning, settings, tidying
 from ..live import MOCK, broadcast
 from ..web import Body, Router
 from . import audit, machines
@@ -60,7 +60,7 @@ testing = {"until": 0.0}
 link_next = {"spool_id": None, "until": 0.0}   # "retrofit tag": the next sticker placed belongs to this spool
 
 
-def _plain_scan(tag: dict) -> None:
+def _plain_scan(tag: dict, source: str) -> None:
     """Retrofitted tag (NTAG sticker): show the linked spool, or offer to link it."""
     global last_scan
     if batch["active"]:
@@ -80,41 +80,49 @@ def _plain_scan(tag: dict) -> None:
     if result["kind"] in ("known", "linked") and result.get("spool"):
         machines.recent_plain.update(spool_id=result["spool"]["id"], at=time.time())
     broadcast({"type": "scan", "result": result})
+    clocks.scanned(source, result)
     if result["kind"] == "linked":
         broadcast({"type": "changed"})
 
 
-def on_tag(tag: dict) -> None:
+def on_tag(tag: dict, source: str = "usb") -> None:
+    """source: the id of a wireless reader (for the clocks that show what it reads)."""
     global last_scan
     if time.time() < testing["until"] or not settings.load().get("setup_done"):
         # read test (options / setup): only show the result, do not touch the stock
         broadcast({"type": "testscan", "tag": tag})
+        clocks.scanned(source, {"kind": "test"})
         return
     if audit.walk["active"] and not (tag.get("plain") and time.time() < link_next["until"]):   # a sticker being linked goes on
         audit.scan(tag)
+        clocks.scanned(source, audit.walk["last"])
         return
     if tag.get("plain"):
-        _plain_scan(tag)
+        _plain_scan(tag, source)
         return
     if batch["active"]:
         with batch_lock:       # while the list is being stored, a scan waits and then counts as a scan of its own
             if batch["active"]:
                 if any(t["tray_uid"] == tag["tray_uid"] for t in batch["tags"]):
                     broadcast({"type": "batch", "dup": True, **_batch_state()})
+                    clocks.scanned(source, {"kind": "test"})
                     return
                 with db.session() as conn:
                     preview = scanning.batch_preview(conn, tag, batch["tags"])
                 batch_set(tags=batch["tags"] + [tag], items=batch["items"] + [preview])
+                clocks.scanned(source, preview)
                 return
     with db.session(write=True) as conn:
         result = scanning.handle_scan(conn, tag, ask_order=True)
     last_scan = result
     broadcast({"type": "scan", "result": result})
+    clocks.scanned(source, result)
 
 
 def on_status(status: str, detail: str) -> None:
     if status == "read_error":  # short glitch while placing a spool, the reader stays ready
         broadcast({"type": "readerror", "detail": detail})
+        clocks.scanned("usb", None)
         return
     live.reader_state.update(status=status, detail=detail, kind=live.reader.kind if live.reader else None)
     broadcast({"type": "reader", **live.reader_state})

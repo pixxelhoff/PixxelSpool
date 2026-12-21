@@ -36,13 +36,14 @@ function drawDevs() {
     return card("prn:" + p.id, printerPic(p), p.name, [p.model && p.model !== p.name ? p.model : "", ctl && live?.connected && !live.locked ? L("Can be controlled") : "", (SET().plugs || {})[p.id] ? L("Plug") : ""].filter(Boolean).join(" · ") || L("Printer"),
       !p.on ? L("switched off") : s.status === "connected" ? L("connected") : s.status === "error" ? L("Error") : L("disconnected"), !p.on ? "" : s.status === "connected" ? "ok" : "bad"); });
   const wl = wr.map((x) => { if (x.kind === "scale") { const s = scaleState(x); return card("wr:" + x.id, icon("pixxelscale"), x.name, L("Scale and reader"), s.textContent, s.className); }
+    if (x.kind === "clock") { const s = clockState(x); return card("wr:" + x.id, icon("pixelclock"), x.name, L("Display"), s.textContent, s.className); }
     return card("wr:" + x.id, icon("nfc"), x.name, [L("Wireless reader"), x.battery != null ? L("Battery {0} %", x.battery) : ""].filter(Boolean).join(" · "),
       x.online ? (x.nfc_missing ? L("NFC module not found") : x.nfc_shaky ? L("Loose contact") : L("online")) : x.asleep ? L("asleep") : L("disconnected"), x.online ? (x.nfc_missing ? "bad" : x.nfc_shaky ? "warn" : "ok") : x.asleep ? "" : "bad"); });
   // a reader on a cable: also without one as long as there is no other, "Options › NFC reader" is where the first one starts
-  const ready = r.status === "ready", cable = ready || !wr.length ? [card("reader", icon("nfc"), L("NFC reader"), ready ? (r.kind === "pn532" ? "PN532" : L("USB reader")) : L("On a cable or wireless"), ready ? L("ready") : L("not set up"), ready ? "ok" : "")] : [];
+  const ready = r.status === "ready", cable = ready || !wr.some((x) => x.kind !== "clock") ? [card("reader", icon("nfc"), L("NFC reader"), ready ? (r.kind === "pn532" ? "PN532" : L("USB reader")) : L("On a cable or wireless"), ready ? L("ready") : L("not set up"), ready ? "ok" : "")] : [];
   const on = ha.status === "connected", err = ha.status === "error", used = on || err || haPaired;
   const hac = card("ha", icon("home"), "Home Assistant", [on ? L("Sensors and plugs") : "", haPaired ? L("Integration") : ""].filter(Boolean).join(" · ") || L("Climate, plugs, dashboards"), err ? L("Error") : used ? L("connected") : L("not set up"), err ? "bad" : used ? "ok" : "");
-  setHtml(g, prn.join("") + cable.join("") + wl.join("") + hac + `<button type="button" class="devcard devnew" data-dev="new"><span class="devpic">${icon("plus")}</span><span class="devtx"><b>${esc(L("Add a device"))}</b><small>${esc(L("Printer, reader or scale"))}</small></span></button>`);
+  setHtml(g, prn.join("") + cable.join("") + wl.join("") + hac + `<button type="button" class="devcard devnew" data-dev="new"><span class="devpic">${icon("plus")}</span><span class="devtx"><b>${esc(L("Add a device"))}</b><small>${esc(L("Printer, reader, scale or clock"))}</small></span></button>`);
   $("#vpopts").classList.toggle("hostoff", !ps.length);      // no printer yet: nothing to stand in for
 }
 $("#devgrid").addEventListener("click", (e) => { const k = e.target.closest("[data-dev]")?.dataset.dev; if (k) openDev(k); });
@@ -57,11 +58,13 @@ function openDev(k) {
 }
 async function addDev() {
   const opts = [["printer", "printer", L("Printer"), L("Bambu Lab, in your home network")], ["wreaders", "pixxelscale", L("Wireless reader or PixxelScale"), L("Pair a device or build one")],
+    ["ngclock", "pixelclock", L("Pixel clock with AWTRIX NG"), L("TC001 or TC002: scans, scale and prints between its own apps")],
     ["readertool", "nfc", hostKind() === "haapp" ? L("USB reader on the server") : L("Reader on a cable"), L("Found by itself once it is plugged in")]];
   const sh = ordSheet(L("Add a device"), "", `<div class="scaleat devadd">${opts.map(([k, i, t, s]) => `<button type="button" data-add="${k}"><span class="sapic">${icon(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join("")}</div>`, "", "devadddlg");
   sh.wrap.onclick = (e) => {
     const b = e.target.closest("[data-add]"); if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null); if (!b) return;
     sh.close(null); const k = b.dataset.add;
+    if (k === "ngclock") return addNgClock();
     if (k !== "printer") return openOpt(k === "readertool" && hostKind() === "haapp" ? "srvreader" : k);
     openWin($("#bambutool"), undefined, L("Add printer")); devOnly("prn:"); $("#bbAdd").click();
   };

@@ -32,6 +32,7 @@ const ICONS = {
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   power: '<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>',
   pixxelscale: '<circle cx="12" cy="9.2" r="7.2"/><circle cx="12" cy="9.2" r="2.3"/><path d="M10.3 16.3v2.5m3.4-2.5v2.5m-3.4-.2c-2.7.2-4.8.8-4.8 1.5 0 .9 2.9 1.6 6.5 1.6s6.5-.7 6.5-1.6c0-.7-2.1-1.3-4.8-1.5"/>',
+  pixelclock: '<rect x="2.5" y="6" width="19" height="10.5" rx="2.6"/><path d="M6.5 20h11M6.6 9.5v3.6M10 9.5v3.6M14 9.5v3.6M17.4 9.5v3.6M12 10.3h.01M12 12.5h.01"/>',
   scale: '<path d="M12 4v16M5 20h14M4 8h16"/><path d="m4 8-2 6a3 3 0 0 0 4 0zM20 8l-2 6a3 3 0 0 0 4 0z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
   code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',

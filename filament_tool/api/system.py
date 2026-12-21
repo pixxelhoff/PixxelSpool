@@ -13,7 +13,7 @@ from datetime import date
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
-from .. import (archive, auth, bambu, brands, db, host, live, logic, logs, news, notices, queries, remote, settings, shelves,
+from .. import (archive, auth, bambu, brands, clocks, db, host, live, logic, logs, news, notices, queries, remote, settings, shelves,
                 stats, updater, wireless_reader)
 from ..live import MOCK, broadcast, printers
 from ..web import Body, Router
@@ -36,6 +36,7 @@ def overview():
     data["reader"] = live.reader_state
     data["wreaders"] = wireless_reader.summary()
     data["ha"] = {k: v for k, v in (live.ha.state if live.ha else {}).items() if k not in ("sensors", "switches", "meters", "energy")}
+    data["ha"]["room"] = clocks.room(data["ha"].get("room"))
     data["printers"] = [{"id": pid, "name": bambu.name_of(pid), "status": t.state.get("status"), "detail": t.state.get("detail")}
                         for pid, t in printers.items()]
     # summary for the status menu: connected if any printer is
@@ -104,7 +105,7 @@ def _news_facts(since: str = "", got: str = "") -> dict:
     st = settings.load()
     prs = bambu.printers()
     has = {"printer": prs, "ha": live.ha is not None and live.ha.state.get("status") == "connected", "orders": st.get("orders"),
-           "reader": live.reader_state.get("kind") or wireless_reader.listing()["readers"], "control": st.get("lan_control")}
+           "reader": live.reader_state.get("kind") or [r for r in wireless_reader.entries() if r.get("kind") != "clock"], "control": st.get("lan_control")}
     return {"version": __version__, "since": since, "first_version": st["first_version"], "prev_version": st["prev_version"],
             "setup_done": bool(st["setup_done"]), "today": date.today(), "seen": st["news_seen"], "device_seen": got[:2000].split(","),
             "host": host.KIND, "models": [bambu.model_name(p.get("serial") or "") for p in prs], "facts": {k for k, v in has.items() if v}}

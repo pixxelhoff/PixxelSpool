@@ -473,6 +473,10 @@ class PN532Serial(PN532I2C):
         return body[2:]
 
 
+QUIET_S = 600       # a USB serial port that is no PN532 is left alone this long, or until it is plugged in again
+_quiet: dict = {}   # port -> when it did not answer as a PN532 (a clock being flashed must not get its wake-up bytes)
+
+
 class PN532SerialBackend(PN532Backend):
     """PN532 on a USB serial port. Finds the port by itself unless one is configured (pn532_port)."""
     kind = "usb"
@@ -484,7 +488,11 @@ class PN532SerialBackend(PN532Backend):
 
     def probe(self) -> str:
         if self.dev is None:
-            ports = serial_ports(self.port_cfg)
+            ports, now = serial_ports(self.port_cfg), time.monotonic()
+            for p in [p for p in _quiet if p not in ports or now - _quiet[p] > QUIET_S]:      # gone, or long enough
+                _quiet.pop(p)
+            if not self.port_cfg:           # the port chosen in the options is always tried
+                ports = [p for p in ports if p not in _quiet]
             if not ports:
                 raise NoReader("No PN532 board found on USB")
             errors = []
@@ -499,6 +507,7 @@ class PN532SerialBackend(PN532Backend):
                     fw = dev.firmware()
                 except Exception as e:       # PN532Error, OSError, termios errors while the port is still settling
                     dev.close()
+                    _quiet[port] = time.monotonic()
                     errors.append(f"{port}: PN532 not responding ({e})")
                     continue
                 self.dev = dev

@@ -64,7 +64,7 @@ def sidebar_signed_in(request: Request) -> bool:
 
 
 # calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
-_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan", "/api/wreader/weight")
+_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan", "/api/wreader/weight", "/api/wreader/clock")
 HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, before it has its key (halink.py)
 # what the paired integration may reach with its key (pixxelspool-hacs api.py), nothing more: a leaked key must not be a
 # full login (backups with the printers' access codes, settings, factory reset, new pairing codes)
@@ -79,7 +79,7 @@ async def log_calls(request: Request, call_next):
         return await call_next(request)
     t0 = time.monotonic()
     resp = await call_next(request)
-    if request.method != "GET" or resp.status_code >= 400:
+    if (request.method != "GET" or resp.status_code >= 400) and not (resp.status_code == 200 and request.url.path == "/api/wreader/clock"):     # asked all the time
         api_log.debug("%s %s -> %d (%d ms)", request.method, request.url.path, resp.status_code, (time.monotonic() - t0) * 1000)
     return resp
 

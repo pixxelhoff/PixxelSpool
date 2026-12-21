@@ -55,6 +55,7 @@
   "js/push.js",
   "js/updates.js",
   "js/devices.js",
+  "js/clock.js",
   "js/readers.js",
   "js/advanced.js",
   "js/wizard.js",

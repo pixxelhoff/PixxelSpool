@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>PixxelSpool auf der TC002 (52 x 16), Simulation</title>
+<style>
+body{margin:0;padding:28px;background:#f4f4f2;font:14px/1.45 -apple-system,system-ui,sans-serif;color:#1d1d1f}
+h1{font-size:22px;margin:0 0 4px} p.lead{margin:0 0 22px;color:#666;max-width:900px}
+.row{display:grid;grid-template-columns:180px 1fr 1fr 1fr;gap:18px;align-items:center;padding:14px 0;border-top:1px solid #e2e2de}
+.row b{display:block} .row small{color:#777}
+.head{border-top:0;padding-top:0;font-weight:600;color:#555}
+canvas{width:100%;max-width:520px;border-radius:14px;background:#0c0c0e;display:block}
+@media(max-width:900px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<h1>PixxelSpool auf der TC002</h1>
+<p class="lead">Simulation am PC, 52 x 16 Pixel. Links: so etwa zeigt AWTRIX NG die heutigen Meldungen (für 32 x 8 gebaut, die NG verdoppelt Symbole und Schrift). Rechts: ein Vorschlag, wie PixxelSpool die größere Anzeige nutzen könnte: zwei Zeilen, größere Symbole. Schrift und Farben aus der pixel clock, die Schrift der NG ist hier nur angenähert.</p>
+<div class="row head"><span></span><span>Heute, von der NG verdoppelt</span><span>Vorschlag für 52 x 16</span><span>Rolle angeschnitten, mehr Platz</span></div>
+<div id="list"></div>
+<script>
+const F = {"big": {"0": ".##.|#..#|#..#|#..#|#..#|#..#|.##.", "1": "..#.|.##.|..#.|..#.|..#.|..#.|.###", "2": ".##.|#..#|...#|..#.|.#..|#...|####", "3": ".##.|#..#|...#|.##.|...#|#..#|.##.", "4": "#..#|#..#|#..#|####|...#|...#|...#", "5": "####|#...|###.|...#|...#|#..#|.##.", "6": ".##.|#...|#...|###.|#..#|#..#|.##.", "7": "####|...#|...#|..#.|..#.|.#..|.#..", "8": ".##.|#..#|#..#|.##.|#..#|#..#|.##.", "9": ".##.|#..#|#..#|.###|...#|...#|.##.", "A": ".##.|#..#|#..#|####|#..#|#..#|#..#", "B": "###.|#..#|#..#|###.|#..#|#..#|###.", "C": ".##.|#..#|#...|#...|#...|#..#|.##.", "D": "###.|#..#|#..#|#..#|#..#|#..#|###.", "E": "####|#...|#...|###.|#...|#...|####", "F": "####|#...|#...|###.|#...|#...|#...", "G": ".##.|#..#|#...|#.##|#..#|#..#|.###", "H": "#..#|#..#|#..#|####|#..#|#..#|#..#", "I": "###|.#.|.#.|.#.|.#.|.#.|###", "J": "..##|...#|...#|...#|...#|#..#|.##.", "K": "#..#|#..#|#.#.|##..|#.#.|#..#|#..#", "L": "#...|#...|#...|#...|#...|#...|####", "M": "#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#", "N": "#..#|##.#|##.#|#.##|#.##|#..#|#..#", "O": ".##.|#..#|#..#|#..#|#..#|#..#|.##.", "P": "###.|#..#|#..#|###.|#...|#...|#...", "Q": ".##.|#..#|#..#|#..#|#..#|#.#.|.#.#", "R": "###.|#..#|#..#|###.|#.#.|#..#|#..#", "S": ".###|#...|#...|.##.|...#|...#|###.", "T": "###|.#.|.#.|.#.|.#.|.#.|.#.", "U": "#..#|#..#|#..#|#..#|#..#|#..#|.##.", "V": "#...#|#...#|#...#|#...#|.#.#.|.#.#.|..#..", "W": "#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#", "X": "#..#|#..#|.##.|.##.|.##.|#..#|#..#", "Y": "#...#|#...#|.#.#.|..#..|..#..|..#..|..#..", "Z": "####|...#|..#.|..#.|.#..|#...|####", "Ä": "#..#|....|.##.|#..#|####|#..#|#..#", "Ö": "#..#|....|.##.|#..#|#..#|#..#|.##.", "Ü": "#..#|....|#..#|#..#|#..#|#..#|.##.", "-": "..|..|..|##|..|..|..", ":": ".|.|#|.|#|.|.", ".": ".|.|.|.|.|.|#", "%": "##...|##..#|...#.|..#..|.#...|#..##|...##", "?": ".##.|#..#|...#|..#.|.#..|....|.#..", "!": "#|#|#|#|#|.|#", " ": "..|..|..|..|..|..|..", ",": "..|..|..|..|..|.#|#.", "°": "##|##|..|..|..|..|..", "+": "...|...|.#.|###|.#.|...|...", "€": "..###|.#...|####.|.#...|####.|.#...|..###", "$": ".#.|###|#..|###|..#|###|.#.", "£": "..##|.#..|.#..|###.|.#..|.#..|####"}, "small": {"0": "###|#.#|#.#|#.#|###", "1": ".#.|##.|.#.|.#.|###", "2": "###|..#|###|#..|###", "3": "###|..#|.##|..#|###", "4": "#.#|#.#|###|..#|..#", "5": "###|#..|###|..#|###", "6": "###|#..|###|#.#|###", "7": "###|..#|.#.|.#.|.#.", "8": "###|#.#|###|#.#|###", "9": "###|#.#|###|..#|###", "A": ".#.|#.#|###|#.#|#.#", "B": "##.|#.#|##.|#.#|##.", "C": ".##|#..|#..|#..|.##", "D": "##.|#.#|#.#|#.#|##.", "E": "###|#..|##.|#..|###", "F": "###|#..|##.|#..|#..", "G": ".##|#..|#.#|#.#|.##", "H": "#.#|#.#|###|#.#|#.#", "I": "#|#|#|#|#", "J": "..#|..#|..#|#.#|.#.", "K": "#.#|#.#|##.|#.#|#.#", "L": "#..|#..|#..|#..|###", "M": "#...#|##.##|#.#.#|#...#|#...#", "N": "#..#|##.#|#.##|#..#|#..#", "O": ".#.|#.#|#.#|#.#|.#.", "P": "##.|#.#|##.|#..|#..", "Q": ".#.|#.#|#.#|.#.|..#", "R": "##.|#.#|##.|#.#|#.#", "S": ".##|#..|.#.|..#|##.", "T": "###|.#.|.#.|.#.|.#.", "U": "#.#|#.#|#.#|#.#|###", "V": "#.#|#.#|#.#|#.#|.#.", "W": "#...#|#...#|#.#.#|##.##|#...#", "X": "#.#|#.#|.#.|#.#|#.#", "Y": "#.#|#.#|.#.|.#.|.#.", "Z": "###|..#|.#.|#..|###", "Ä": "#.#|.#.|#.#|###|#.#", "Ö": "#.#|...|###|#.#|###", "Ü": "#.#|...|#.#|#.#|###", "g": ".##|#.#|.##|..#|##.", "h": "#..|#..|##.|#.#|#.#", "m": ".....|.....|####.|#.#.#|#.#.#", "-": "..|..|##|..|..", ":": ".|#|.|#|.", ".": ".|.|.|.|#", "%": "#.#|..#|.#.|#..|#.#", "€": ".##|#..|###|#..|.##", "/": "..#|..#|.#.|#..|#..", "?": "###|..#|.#.|...|.#.", "!": "#|#|#|.|#", " ": "..|..|..|..|.."}};
+const W = 52, H = 16, S = 10;
+const C = { white:[235,235,225], quiet:[95,95,90], track:[38,38,38], sub:[150,150,145], pink:[255,20,110], blue:[40,130,255], amber:[255,140,0], red:[255,25,15], green:[30,210,70], orange:[255,140,0] };
+const dim = (c, f) => c.map((v) => Math.round(v * f));
+function Screen() { this.px = Array.from({ length: H }, () => Array(W).fill(null)); }
+Screen.prototype.set = function (x, y, c) { if (x >= 0 && y >= 0 && x < W && y < H) this.px[y][x] = c; };
+Screen.prototype.rows = function (x, y, rows, c, k = 1) { rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === "#") for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) this.set(x + i * k + a, y + j * k + b, c); })); };
+const glyph = (f, ch) => F[f][ch] || F[f][ch.toUpperCase()] || F[f]["?"];
+const tw = (f, s, k = 1) => [...s].reduce((w, ch) => w + (glyph(f, ch).split("|")[0].length + 1) * k, 0) - k;
+Screen.prototype.text = function (f, x, y, s, c, k = 1, clip) {
+  for (const ch of s) { const rows = glyph(f, ch).split("|"), w = rows[0].length;
+    rows.forEach((r, j) => [...r].forEach((p, i) => { if (p === "#") for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const X = x + i * k + a; if (!clip || X >= clip[0] && X < clip[1]) this.set(X, y + j * k + b, c); } }));
+    x += (w + 1) * k; }
+  return x;
+};
+// running text inside [from, to) when it does not fit
+Screen.prototype.fit = function (f, from, to, y, s, c, t, k = 1) {
+  const w = tw(f, s, k), room = to - from;
+  if (w <= room) return this.text(f, from, y, s, c, k);
+  const way = w + 8 * k, x = Math.floor(t / 70) % way;
+  this.text(f, from - x, y, s, c, k, [from, to]); this.text(f, from - x + way, y, s, c, k, [from, to]);
+};
+Screen.prototype.bar = function (x, y, w, p, c) { const n = Math.round(w * p / 100); for (let i = 0; i < w; i++) this.set(x + i, y, i < n ? c : C.track); };
+// a spool seen from the side, d across, turning: a light spot runs around its rim
+Screen.prototype.spool = function (x0, y0, size, colors, t, f = 1) {      // in the square x0, y0, size
+  const r = size / 2, cx = x0 + r, cy = y0 + r;
+  for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) {
+    const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy);
+    if (d > r) continue;
+    let c;
+    if (d < r * .3) c = d < r * .15 ? null : C.quiet;
+    else if (d < r * .45) c = null;
+    else { const a = Math.atan2(dy, dx), seg = colors[Math.floor(((a + Math.PI) / (2 * Math.PI)) * colors.length) % colors.length];
+      const g = Math.cos(a - t / 260); c = g > .93 && d > r * .7 ? C.white : dim(seg, .75 + .25 * g); }
+    if (c) this.set(x, y, dim(c, f));
+  }
+};
+const SH = {
+  tick: [".......", "......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."],
+  cross: ["##...##", ".##.##.", "..###..", "...#...", "..###..", ".##.##.", "##...##"],
+  alert: ["...#...", "...#...", "..###..", "..#.#..", ".##.##.", ".#####.", "###.###"],
+  drop: ["...#...", "..###..", "..###..", ".#####.", "#######", "#######", ".#####."],
+  thermo: ["..#..", ".#.#.", ".#.#.", ".###.", ".###.", "#####", "#####", ".###."],
+  ask: [".###.", "#...#", "....#", "..##.", "..#..", ".....", "..#.."],
+  nozzle: ["#####", "#####", "#####", ".###.", "..#.."],
+  chevron: ["#..", ".#.", "..#", ".#.", "#.."],
+};
+// a warning triangle with an exclamation mark, 15 wide and 14 high (the 7 x 7 sign doubled looked like a tower)
+Screen.prototype.warn = function (x0, y0, c, mark) {
+  for (let y = 0; y < 14; y++) { const h = Math.round(y * 0.55), l = 7 - h, r = 7 + h;
+    for (let x = l; x <= r; x++) if (y === 13 || x - l < 2 || r - x < 2) this.set(x0 + x, y0 + y, c); }
+  for (const y of [4, 5, 6, 7, 8, 10, 11]) { this.set(x0 + 7, y0 + y, mark); }
+};
+const PINKS = [C.pink], RED2 = [[220, 30, 40]], BLUE2 = [[40, 110, 255], [255, 255, 255]];
+
+// --- left: as AWTRIX NG shows today's 32 x 8 apps on 52 x 16 (icon 8 x 8 doubled, text font doubled)
+function ng(icon, text, color, t, extra) {
+  const s = new Screen(); icon(s, t);
+  s.fit("small", 17, W, 3, text, color, t, 2);
+  if (extra) extra(s, t);
+  return s;
+}
+const ic8 = (fn) => (s, t) => { const m = new Screen(); fn(m, t); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = m.px[y][x]; if (c) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) s.set(x * 2 + a, y * 2 + b, c); } };
+
+// --- the views: [title, sub, left, right]
+const V = [
+ ["Rolle gescannt", "Farbe und Platz", (t) => ng(ic8((m, t) => m.spool(0, 0, 8, PINKS, t)), "A-2-3", C.white, t),
+  (t) => { const s = new Screen(); s.spool(0, 0, 16, PINKS, t); s.text("big", 19, 0, "A-2-3", C.white); s.fit("small", 19, W, 10, "PLA BASIC MAGENTA", C.sub, t); return s; }],
+ ["Rolle auf der Waage", "Rest, live", (t) => ng(ic8((m, t) => m.spool(0, 0, 8, [C.orange], t)), "742", C.white, t),
+  (t) => { const s = new Screen(); s.spool(0, 0, 16, [C.orange], t); const n = String(742 - Math.floor(t / 900) % 3); const x = s.text("big", 19, 0, n, C.white); s.text("small", x + 1, 2, "G", C.quiet); s.text("small", 19, 9, "74%", C.sub); s.bar(19, 15, 33, 74, C.orange); return s; }],
+ ["Zurücklegen", "Kam aus dem AMS", (t) => ng(ic8((m, t) => m.spool(0, 0, 8, BLUE2, t, .3 + .7 * (.5 + .5 * Math.cos(t / 190)))), ">A-1-4", C.amber, t),
+  (t) => { const s = new Screen(); s.spool(0, 0, 16, BLUE2, t, .3 + .7 * (.5 + .5 * Math.cos(t / 190))); s.rows(18, 1, SH.chevron, C.amber); s.text("big", 23, 0, "A-1-4", C.white); s.fit("small", 19, W, 10, "ZURUECKLEGEN", C.amber, t); return s; }],
+ ["Rolle leer", "Als leer markiert", (t) => ng(ic8((m) => m.rows(0, 0, SH.cross, C.red)), "LEER", C.red, t),
+  (t) => { const s = new Screen(); s.spool(0, 0, 16, [C.quiet], 0); s.rows(1, 1, SH.cross, C.red, 2); s.text("big", 19, 0, "LEER", C.red); s.fit("small", 19, W, 10, "PETG HF SCHWARZ", C.sub, t); return s; }],
+ ["Druck fertig", "Name, Dauer, Verbrauch", (t) => ng(ic8((m) => m.rows(0, 0, SH.tick, C.green)), "BENCHY  02:14  34 G", C.white, t),
+  (t) => { const s = new Screen(); s.rows(1, 1, SH.tick, C.green, 2); s.fit("big", 19, W, 0, "BENCHY", C.white, t); const p = Math.floor(t / 2500) % 2; s.text("small", 19, 10, p ? "34 G" : "02:14", C.sub); s.text("small", 41, 10, p ? "" : "", C.quiet); return s; }],
+ ["Drucker braucht dich", "Fehler in Worten", (t) => ng(ic8((m) => m.rows(0, 0, SH.cross, C.red)), "DUESE VERSTOPFT", C.red, t),
+  (t) => { const s = new Screen(); s.warn(1, 1, Math.floor(t / 500) % 2 ? C.red : dim(C.red, .35), C.white); s.text("big", 19, 0, "FEHLER", C.red); s.fit("small", 19, W, 10, "DUESE VERSTOPFT", C.white, t); return s; }],
+ ["Feuchte", "Ort und Wert", (t) => ng(ic8((m) => m.rows(0, 0, SH.drop, C.blue)), "REGAL 62%", C.blue, t),
+  (t) => { const s = new Screen(); s.rows(1, 1, SH.drop, C.blue, 2); s.text("big", 19, 0, "62%", C.blue); s.fit("small", 19, W, 10, "REGAL", C.sub, t); return s; }],
+ ["Rolle geht aus", "Fast leer", (t) => ng(ic8((m, t) => m.spool(0, 0, 8, [C.orange], t)), "8%", C.white, t),
+  (t) => { const s = new Screen(); s.spool(0, 0, 16, [C.orange], t); s.text("big", 19, 0, "8%", C.red); s.fit("small", 19, W, 10, "PLA ORANGE", C.sub, t); s.bar(19, 15, 33, 8, C.red); return s; }],
+ ["Druckfortschritt", "Prozent und Restzeit", (t) => ng(ic8((m, t) => { m.rows(2, 0, SH.nozzle, C.quiet); m.set(4, 5 + Math.floor(t / 150) % 3, C.pink); }), Math.floor(t / 4000) % 2 ? "01:23" : "47%", C.white, t, (s) => s.bar(0, 15, W, 47, C.pink)),
+  (t) => { const s = new Screen(); s.rows(1, 0, SH.nozzle, C.quiet, 2); s.set(5, 10 + Math.floor(t / 150) % 3, C.pink); s.set(6, 10 + Math.floor(t / 150) % 3, C.pink); s.text("big", 19, 0, "47%", C.white); s.text("small", 37, 9, "01:23", C.sub); s.text("small", 19, 9, "", C.quiet); s.bar(0, 15, W, 47, C.pink); return s; }],
+ ["Raumklima", "Temperatur und Feuchte", (t) => Math.floor(t / 4000) % 2 ? ng(ic8((m) => m.rows(0, 0, SH.drop, C.blue)), "45%", C.white, t) : ng(ic8((m) => m.rows(1, 0, SH.thermo, C.amber)), "21,5°", C.white, t),
+  (t) => { const s = new Screen(); s.rows(0, 4, SH.thermo, C.amber); s.text("big", 7, 4, "21,5°", C.white); s.rows(30, 4, SH.drop, C.blue); s.text("big", 38, 4, "45%".slice(0, 3), C.white); return s; }],
+ ["Uhrzeit", "Läuft auch ohne PixxelSpool", (t) => { const s = new Screen(); s.text("small", 6, 3, "14:32", C.white, 2); return s; },
+  (t) => { const s = new Screen(); s.text("big", 6, 1, "14", C.white, 1); const c = .5 - .5 * Math.cos(t / 1000 * Math.PI); s.text("big", 15, 1, ":", dim(C.white, .3 + .7 * c)); s.text("big", 19, 1, "32", C.white); s.text("small", 31, 2, "MO", C.quiet); s.text("small", 31, 8, "21.12", C.quiet); s.bar(0, 15, W, 47, C.pink); return s; }],
+];
+// the spool partly beyond the left edge: a big arc that turns, the text from x 11 on (42 pixels for it)
+const cutSpool = (s, colors, t, f = 1) => s.spool(-13, -3, 22, colors, t, f);
+const X = 11;
+const CUT = {
+ "Rolle gescannt": (t) => { const s = new Screen(); cutSpool(s, PINKS, t); s.text("big", X, 0, "A-2-3", C.white); s.text("small", X + 25, 2, "AMS 1", C.sub); s.fit("small", X, W, 10, "PLA BASIC MAGENTA", C.sub, t); return s; },
+ "Rolle auf der Waage": (t) => { const s = new Screen(); cutSpool(s, [C.orange], t); const n = String(742 - Math.floor(t / 900) % 3); const x = s.text("big", X, 0, n, C.white); s.text("small", x + 1, 2, "G", C.sub); s.text("small", X + 27, 2, "74%", C.sub); s.fit("small", X, W, 9, "PLA ORANGE", C.sub, t); s.bar(X, 15, W - X, 74, C.orange); return s; },
+ "Zurücklegen": (t) => { const s = new Screen(); cutSpool(s, BLUE2, t, .3 + .7 * (.5 + .5 * Math.cos(t / 190))); s.rows(X, 1, SH.chevron, C.amber); s.text("big", X + 5, 0, "A-1-4", C.white); s.fit("small", X, W, 10, "ZURUECK IN DEN SLOT", C.amber, t); return s; },
+ "Rolle leer": (t) => { const s = new Screen(); cutSpool(s, [C.quiet], 0); s.text("big", X, 0, "LEER", C.red); s.fit("small", X, W, 10, "PETG HF SCHWARZ", C.sub, t); return s; },
+ "Rolle geht aus": (t) => { const s = new Screen(); cutSpool(s, [C.orange], t); s.text("big", X, 0, "8%", C.red); s.text("small", X + 14, 2, "NOCH 80 G", C.sub); s.fit("small", X, W, 9, "PLA ORANGE", C.sub, t); s.bar(X, 15, W - X, 8, C.red); return s; },
+};
+const list = document.getElementById("list"), cv = [];
+for (const [t, sub, a, b] of V) {
+  const row = document.createElement("div"); row.className = "row";
+  row.innerHTML = `<span><b>${t}</b><small>${sub}</small></span>`;
+  for (const fn of [a, b, CUT[t] || null]) { if (!fn) { row.appendChild(document.createElement("span")); continue; } const c = document.createElement("canvas"); c.width = W * S; c.height = H * S; row.appendChild(c); cv.push([c, fn]); }
+  list.appendChild(row);
+}
+function draw(now) {
+  for (const [c, fn] of cv) {
+    const g = c.getContext("2d"), s = fn(now);
+    g.fillStyle = "#0c0c0e"; g.fillRect(0, 0, c.width, c.height);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const p = s.px[y][x]; g.fillStyle = p ? `rgb(${p})` : "#1a1a1c";
+      g.beginPath(); g.arc(x * S + S / 2, y * S + S / 2, S * .36, 0, 7); g.fill();
+    }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></body></html>

@@ -130,6 +130,10 @@ function climLimits() {
 const ROOM_KINDS = [["temp", "Temperature", "temperature"], ["hum", "Humidity", "humidity"], ["co2", "CO₂", "co2"], ["pm25", "Fine dust (PM2.5)", "pm25"], ["air", "Air quality", "air"]];
 function drawRoomCfg() {
   const box = $("#roomcfg"); if (!box) return;
+  // a pixel clock shows these too: its own heat makes its sensor measure too warm (clocks.climate)
+  const hint = $("#roomClock");
+  if (hint) api("api/wreader").then((d) => { hint.hidden = !(d.readers || []).some((r) => r.kind === "clock");
+    hint.textContent = L("Your pixel clock shows these values too: its own heat makes it measure too warm."); }).catch(() => {});
   const v = SET().room || {};
   box.innerHTML = ROOM_KINDS.map(([k, label, kind]) => haPick(`data-r="${k}"`, L(label), kind, v[k])
     + (k === "co2" ? haLimit('data-r="co2_max"', L("CO₂ warn above"), v.co2_max ?? 1000, 400, 5000, "ppm", "co2", 50)

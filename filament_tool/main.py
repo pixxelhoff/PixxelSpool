@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import (archive, brands, bundles, db, habuttons, host, live, logic, notices, offsite, settings, timelapse, vprinter,
+from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, offsite, settings, timelapse, vprinter,
                wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
@@ -67,6 +67,8 @@ async def startup() -> None:
     signin.password_hint()
     threading.Thread(target=signin.password_hint_watch, daemon=True, name="password-note").start()
     wireless_reader.start_watch()
+    clocks.start()
+    clock_ng.start()
     scans.batch_load()
     audit.load()
     if host.KIND == "pi":

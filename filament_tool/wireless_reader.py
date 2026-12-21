@@ -37,6 +37,7 @@ LOW_BATTERY = 20            # % at or below which "Today" warns while the notice
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
 FW_LATEST = "0.5.6-esphome"
 FW_SCALE = "0.9.3-esphome"  # the same for the PixxelScale (pixxelscale.yaml)
+KINDS = {"reader": "Wireless reader", "scale": "PixxelScale", "clock": "Pixel clock"}       # and how a new one is called
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
@@ -48,6 +49,7 @@ _code: dict = {"code": "", "until": 0.0, "fails": 0}
 _live: dict = {}            # id -> {"last_seen": time, "battery": %, "mv": ..., "rssi": ..., "fw": ...} (not saved)
 _on_change: Callable[[], None] = lambda: None
 scale_about: Callable[[dict], dict] = lambda r: {}      # what hangs on a scale (scales.py)
+clock_about: Callable[[dict], dict] = lambda r: {}      # settings and sensor of a clock (clocks.py)
 
 
 class PairError(ValueError):
@@ -70,6 +72,8 @@ def changed() -> None:
 
 def latest(reader: dict) -> str:
     """The newest firmware for this kind of device."""
+    if reader.get("via"):         # a firmware of its own (AWTRIX NG): updated there
+        return _live.get(reader["id"], {}).get("fw") or reader.get("fw", "")
     return FW_SCALE if reader.get("kind") == "scale" else FW_LATEST
 
 
@@ -168,7 +172,7 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "", dev: str = "") -
                 burned = True
         else:
             data = _load()
-            scale = "pixxelscale" in str(hw or "").lower()      # the scale firmware says so in its board name
+            kind = "scale" if "pixxelscale" in str(hw or "").lower() else "reader"      # the scale firmware says so in its board name
             dev = _dev(dev)
             # paired again: it stays the same reader, with its name, place and calibration
             old = next((r for r in data["readers"] if dev and r.get("dev") == dev), None)
@@ -177,11 +181,11 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "", dev: str = "") -
             rid = old["id"] if old else secrets.token_hex(4)
             token = secrets.token_urlsafe(32)
             names, n = {r["name"] for r in data["readers"]}, 1
-            while (f"PixxelScale {n}" if scale else f"Wireless reader {n}") in names:
+            while f"{KINDS[kind]} {n}" in names:
                 n += 1
-            entry = {"id": rid, "name": _clean_name(name, f"PixxelScale {n}" if scale else f"Wireless reader {n}"), "token": _hash(token),
+            entry = {"id": rid, "name": _clean_name(name, f"{KINDS[kind]} {n}"), "token": _hash(token),
                      "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time()),
-                     **({"kind": "scale"} if scale else {}), **({"dev": dev} if dev else {})}
+                     **({"kind": kind} if kind != "reader" else {}), **({"dev": dev} if dev else {})}
             if old:
                 entry = {**old, **entry, "name": old["name"]}
                 data["readers"][data["readers"].index(old)] = entry
@@ -197,6 +201,36 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "", dev: str = "") -
     log.info("Wireless reader paired: %s (%s)", entry["name"], entry["hw"])
     _on_change()
     return {"id": rid, "token": token, "name": entry["name"]}
+
+
+def add_display(name: str, rid: str = "", **fields) -> dict:
+    """A clock that PixxelSpool talks to instead of the other way round (AWTRIX NG, clock_ng.py): no pairing, no token.
+    The same address again is the same clock, with its name and settings."""
+    with _lock:
+        data = _load()
+        old = next((r for r in data["readers"] if r.get("via") and (r["id"] == rid if rid else r.get("host") == fields.get("host"))), None)
+        if old is None and len(data["readers"]) >= MAX_READERS:
+            raise PairError("Too many wireless readers")
+        if rid and any(r is not old and r.get("via") and r.get("host") == fields.get("host") for r in data["readers"]):
+            raise PairError("This clock is in the list already")
+        names, n = {r["name"] for r in data["readers"]}, 1
+        while f"{KINDS['clock']} {n}" in names:
+            n += 1
+        keep = {k: v for k, v in fields.items() if v is not None}
+        if old:
+            for k in ("ng_user", "ng_pass"):
+                old.pop(k, None)
+            old.update({k: v for k, v in keep.items() if k != "clock"})
+            entry = old
+        else:
+            entry = {"id": secrets.token_hex(4), "name": _clean_name(name, f"{KINDS['clock']} {n}"), "kind": "clock",
+                     "paired": int(time.time()), **keep}
+            data["readers"].append(entry)
+        _save(data)
+        _live[entry["id"]] = {"last_seen": time.time(), "fw": entry.get("fw", "")}
+    log.info("Display added: %s (%s)", entry["name"], entry.get("hw", ""))
+    _on_change()
+    return dict(entry)
 
 
 def authenticate(header: str) -> Optional[dict]:
@@ -465,9 +499,10 @@ def listing() -> dict:
         # #104: while it sleeps the last known value (also kept over a restart of PixxelSpool)
         bat = None if _no_battery(r) else st.get("battery") if on and st.get("battery") is not None else r.get("bat")
         out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""), "kind": r.get("kind") or "reader",
+                    **({"via": r["via"], "host": r.get("host", ""), "auth": bool(r.get("ng_user")), "user": r.get("ng_user", "")} if r.get("via") else {}),
                     **({"grams": st.get("grams") if on else None, "steady": on and bool(st.get("steady")), "on": on and bool(st.get("on")),
                         "cell": st.get("cell") if on else None, "calibrated": st["calibrated"] if st.get("calibrated") is not None else r.get("cal"),
-                        **scale_about(r)} if r.get("kind") == "scale" else {}),
+                        **scale_about(r)} if r.get("kind") == "scale" else clock_about(r) if r.get("kind") == "clock" else {}),
                     "online": on, "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
                     "battery": bat, "battery_old": bat is not None and not (on and st.get("battery") is not None),
                     "charging": bool(st.get("charging")) and on and not _no_battery(r),
@@ -490,7 +525,8 @@ def listing() -> dict:
 
 def summary() -> dict:
     """For the status line: how many wireless readers are paired and online, lowest battery of the online ones."""
-    rs = listing()["readers"]
+    every = listing()["readers"]
+    rs = [r for r in every if r["kind"] != "clock"]        # a display reads no spools
     on = [r for r in rs if r["online"]]
     bats = [r["battery"] for r in on if r["battery"] is not None and not r["battery_old"]]
     # #104: no reader with a battery awake: the lowest last known value, shown greyed out
@@ -510,8 +546,9 @@ def summary() -> dict:
             # PixxelScale: for the external holder, the weigh window and the status line
             "scales": [{k: r.get(k) for k in ("id", "name", "online", "grams", "steady", "on", "cell", "calibrated", "at", "auto", "popup", "ask_g", "asks", "pending", "spool", "spool_new",
                                               "spool_name", "hex", "color", "tare_g", "net_g", "why", "step")} for r in rs if r["kind"] == "scale"],
+            "clocks": [{"id": r["id"], "name": r["name"], "online": r["online"]} for r in every if r["kind"] == "clock"],
             # beta.18: a newer firmware can be installed (shown under "Today"); not while an update runs
-            "fw_update": [r["name"] for r in rs if r["fw_update"] and not r["updating"]]}
+            "fw_update": [r["name"] for r in every if r["fw_update"] and not r["updating"]]}
 
 
 def rename(rid: str, name: str) -> None:

@@ -42,6 +42,12 @@ def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str
         new = cur.rowcount > 0
     if new and push_too:
         push.notify(kind, title, args, level, link, key, printer)
+    if new:
+        try:
+            from . import clocks
+            clocks.noticed(kind, key, title, args or [], level, link)
+        except Exception:
+            log.exception("clock notice")
     return new
 
 

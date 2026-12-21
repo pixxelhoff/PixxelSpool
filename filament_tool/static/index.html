@@ -306,13 +306,14 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <p class="sub">We still recommend a separate NFC reader: it's faster, you don't have to unpack spools, and spools from other brands with NFC stickers only work with a reader.</p>
       </details>
       <div class="wreaders" id="wreaders">
-        <h4 class="rsec">Wireless readers and PixxelScale</h4>
+        <h4 class="rsec">Wireless readers, PixxelScale and pixel clock</h4>
         <p class="sub wizonly nohaapp">No reader on a cable? A wireless reader is the second choice: pair it right here.</p>
         <p class="sub wizonly haapponly">Do you already have a wireless reader? Switch it on and pair it here.</p>
         <div class="optcard wrcard">
           <div id="wrList"></div>
           <div id="wrCode" hidden></div>
           <div class="wrrow" id="wrActions"><span class="scaleico ico" data-ico="plus"></span><span class="grow"><b id="wrNew"></b><small>Switch it on, PixxelSpool finds it in your network.</small></span><button id="wrPair">Pair a device</button></div>
+          <div class="wrrow nowiz" id="wrClock"><span class="scaleico ico" data-ico="pixelclock"></span><span class="grow"><b>Clock with AWTRIX NG</b><small>A pixel clock shows spools, weights and prints.</small></span><button id="wrNg">Add</button></div>
         </div>
         <h4 class="rsec wrbuild">Build it yourself</h4>
         <p class="sub nohaappwiz">A wireless reader you build yourself: an ESP32 with a PN532, on a battery or on a power supply. It sends the spool’s details to PixxelSpool. <span class="nohaapp">It works at the same time as a reader on a cable.</span></p>
@@ -355,6 +356,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
             <h4>Room air</h4>
             <div class="optcard" id="roomcfg"></div>
             <p class="sub">For the room the printers stand in. Above the limit, PixxelSpool reminds you to air the room.</p>
+            <p class="sub" id="roomClock" hidden></p>
           </section>
           <section id="plugsec">
             <h4 id="plughead">Printer plugs</h4>

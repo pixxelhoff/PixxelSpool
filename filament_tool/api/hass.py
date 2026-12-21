@@ -11,7 +11,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import auth, bambu, db, habuttons, halink, insights, live, logic, notices, queries, settings
+from .. import auth, bambu, clocks, db, habuttons, halink, insights, live, logic, notices, queries, settings
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -254,7 +254,7 @@ def climate(days: int = 7):
         out.append({"key": c["key"], "name": c["name"], "max_hum": cfg.get("max_hum", 50),
                     "ok_hum": cfg.get("ok_hum", cfg.get("max_hum", 50) - 10),
                     "now": now.get(c["key"]), "series": series.get(c["key"], []), "last": last.get(c["key"])})
-    return {"days": days, "cabinets": out, "room": (live.ha.state.get("room") if live.ha else None) or {}}
+    return {"days": days, "cabinets": out, "room": clocks.room(live.ha.state.get("room") if live.ha else None)}
 
 
 @router.get("/api/ha/region")

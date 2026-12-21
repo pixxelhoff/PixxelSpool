@@ -8,7 +8,7 @@ import time
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import db, findreader, halink, host, logic, scales, settings, wireless_reader
+from .. import clock_ng, clocks, db, findreader, halink, host, logic, scales, settings, wireless_reader
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, audit, control, machines, scans
@@ -76,7 +76,7 @@ def wreader_rename(rid: str, payload: dict = Body()):
     """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
     {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own),
     {"step": 1|5|10} how finely it shows and enters the weight, {"auto": bool, "popup": bool, "ask_g": 10|15|25|50} how it
-    enters it (scales.set_weighing)."""
+    enters it (scales.set_weighing), {"clock": {...}} the settings of a pixel clock (clocks.DEFAULTS)."""
     try:
         if "name" in payload:
             wireless_reader.rename(rid, str(payload.get("name") or ""))
@@ -98,6 +98,11 @@ def wreader_rename(rid: str, payload: dict = Body()):
                 scales.set_weighing(rid, flag("auto"), flag("popup"), int(payload["ask_g"]) if "ask_g" in payload else None)
             except (TypeError, ValueError):
                 return JSONResponse({"error": "Unknown limit"}, status_code=400)
+        if "clock" in payload:
+            try:
+                clocks.change(rid, payload["clock"] if isinstance(payload["clock"], dict) else {"": None})
+            except ValueError as e:
+                return JSONResponse({"error": str(e)}, status_code=400)
         if "sleep_min" in payload:
             try:
                 wireless_reader.set_sleep(rid, int(payload["sleep_min"]))
@@ -142,8 +147,23 @@ def wreader_update(rid: str):
     return wireless_reader.listing()
 
 
+@router.post("/api/wreader/ng")
+def wreader_ng(payload: dict = Body()):
+    """A clock with AWTRIX NG: {"host": "192.168.1.20" or "awtrixng-a1b2c3.local", "user", "password" (only when it asks for
+    them), "name"; "id": change this one}. PixxelSpool sends it what a pixel clock shows (clock_ng.py); the same address again changes that clock."""
+    try:
+        r = clock_ng.add(str(payload.get("host") or ""), str(payload.get("name") or ""), str(payload.get("user") or ""), str(payload.get("password") or ""),
+                         str(payload.get("id") or ""))
+    except (clock_ng.NgError, wireless_reader.PairError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {**wireless_reader.listing(), "added": r["id"]}
+
+
 @router.delete("/api/wreader/{rid}")
 def wreader_remove(rid: str):
+    r = wireless_reader.entry(rid)
+    if r and r.get("via"):
+        clock_ng.forget(r)
     wireless_reader.remove(rid)
     return wireless_reader.listing()
 
@@ -162,7 +182,18 @@ def wreader_hello(request: Request, payload: dict = Body({})):
     if err:
         return err
     out = wireless_reader.hello(r, payload, request.client.host if request.client else "")
-    return {**out, **scales.heard(r, payload)} if payload.get("kind") == "scale" else out
+    return {**out, **scales.heard(r, payload), **clocks.weighed(r, payload)} if payload.get("kind") == "scale" else out
+
+
+@router.post("/api/wreader/{rid}/test")
+def wreader_test(rid: str, payload: dict = Body({})):
+    """Pixel clock: show every view that is switched on once ({"view": "scan"}: only this one). "seconds": how long that takes."""
+    try:
+        return {"seconds": clocks.test(rid, str(payload.get("view") or ""))}
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @router.post("/api/wreader/scan")
@@ -178,12 +209,13 @@ def wreader_scan(request: Request, payload: dict = Body()):
     except Exception as e:      # malformed data or a tag that is not a Bambu tag
         _wlog.info("Wireless reader %s: unreadable scan (%s)", r["name"], e)
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
+        clocks.scanned(r["id"], None)
         return {"ok": False, "result": "error"}
     if r.get("at") and scales.ready(r) and _known_for_scale(tag):       # hung on its printer: nobody looks for its slot, the weight follows
         return {"ok": True, "result": "ok", "kind": "known"}
     before = scans.last_scan
     try:
-        scans.on_tag(tag)
+        scans.on_tag(tag, r["id"])
     except Exception as e:
         _wlog.warning("Wireless reader %s: scan failed: %s", r["name"], e)
         return {"ok": False, "result": "error"}
@@ -240,6 +272,7 @@ scales.printing = _is_printing
 scales.loaded = _is_loaded
 scales.on_assigned = lambda tray: next((control.send_slot(t) for t in ams.view(tray["printer"]) if t.get("name") == tray["name"]), None)
 scales.on_hung = _scale_hung
+clocks.get_printers = lambda: printers
 
 
 @router.get("/api/wreader/{rid}/live")

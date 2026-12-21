@@ -282,7 +282,7 @@ async function drawWreaders() {
     : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L(r.kind === "scale" ? "The update did not arrive: the scale still runs v{0}." : "The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
     : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", r.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
     : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install firmware”.", r.fw_latest))}</span>` : "";
-  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : `<li data-wr="${esc(r.id)}"><span class="scaleico">${icon("nfc")}</span><div class="grow"><b>${esc(r.name)}</b>
+  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "clock" ? clockRow(r, when, fwLine(r)) : r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : `<li data-wr="${esc(r.id)}"><span class="scaleico">${icon("nfc")}</span><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : r.nfc_shaky ? ` <span class="rtag warn">${L("Loose contact")}</span>` : ""}` : r.asleep ? L("asleep") : L("disconnected")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${(r.nfc_missing || r.nfc_shaky) ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}${r.ip && wrTest(r.fw) ? ` ${esc(L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout."))} <a href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}</a>` : ""}</span>` : ""}
       ${fwLine(r)}
@@ -294,7 +294,7 @@ async function drawWreaders() {
   const listChanged = $("#wrList").dataset.h !== listHtml;
   if (listChanged) { $("#wrList").innerHTML = listHtml; $("#wrList").dataset.h = listHtml; }
   const box = $("#wrCode"), on = d.code_active && wrCodeShown;
-  box.hidden = !on; $("#wrActions").hidden = on;
+  box.hidden = !on; $("#wrActions").hidden = $("#wrClock").hidden = on;
   $("#wrNew").textContent = d.readers.length ? L("Another device") : L("No device paired yet"); $("#wrPair").classList.toggle("primary", !d.readers.length);
   if (on && !box.querySelector(`[data-code="${wrCodeShown}"]`)) {
     box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><div class="wrfind" role="status"></div><div class="wrfoot"><details class="wrhand"><summary>${L("Enter it by hand")}</summary><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown)}</b> <button type="button" class="small" data-wrcopy>${L("Copy")}</button>
@@ -312,6 +312,10 @@ async function drawWreaders() {
   wrData = d; drawDevs(); wrOnly();
   if (!listChanged) return;
   $("#wrList").querySelectorAll("[data-scaleset]").forEach((btn) => btn.onclick = () => setupScale(btn.closest("li").dataset.wr, btn.dataset.scaleset));
+  $("#wrList").querySelectorAll(".clockimg").forEach((c) => clockPixels(!!clockOf(c.closest("[data-wr]")?.dataset.wr)?.wide).then((px) => clockDraw(c, px, "clock", 30)));
+  $("#wrList").querySelectorAll("[data-clockset]").forEach((btn) => btn.onclick = () => setupClock(btn.closest("li").dataset.wr));
+  $("#wrList").querySelectorAll("[data-clocktest]").forEach((btn) => btn.onclick = () => testClock(btn.closest("li").dataset.wr));
+  $("#wrList").querySelectorAll("[data-ngedit]").forEach((btn) => btn.onclick = () => addNgClock(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scaleprec]").forEach((btn) => btn.onclick = () => scalePrecision(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalewt]").forEach((btn) => btn.onclick = () => scaleWeight(btn.closest("li").dataset.wr, btn.dataset.scalewt));
@@ -322,7 +326,7 @@ async function drawWreaders() {
   });
   $("#wrList").querySelectorAll("[data-wrdel]").forEach((btn) => btn.onclick = async () => {
     const li = btn.closest("li"), name = li.querySelector("b").textContent;
-    if (!await askConfirm(L(scaleOf(li.dataset.wr) ? "Remove “{0}”? To use the scale again, pair it again." : "Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;
+    if (!await askConfirm(L(clockOf(li.dataset.wr) ? "Remove “{0}”? The clock then shows only its own apps again." : scaleOf(li.dataset.wr) ? "Remove “{0}”? To use the scale again, pair it again." : "Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;
     try { await api(`api/wreader/${li.dataset.wr}`, { method: "DELETE" }); drawWreaders(); } catch (e) { toast(e.message); }
   });
   // #129: the reader fetches the new firmware itself with its next hello
@@ -332,7 +336,7 @@ async function drawWreaders() {
     catch (e) { btn.disabled = false; toast(tr(e.message)); }
   });
   $("#wrList").querySelectorAll("[data-wrren]").forEach((btn) => btn.onclick = async () => {
-    const li = btn.closest("li"), name = await ask(L(scaleOf(li.dataset.wr) ? "New name for the scale:" : "New name for the reader:"), { input: { value: li.querySelector("b").textContent } });
+    const li = btn.closest("li"), name = await ask(L(clockOf(li.dataset.wr) ? "New name for the clock:" : scaleOf(li.dataset.wr) ? "New name for the scale:" : "New name for the reader:"), { input: { value: li.querySelector("b").textContent } });
     if (name == null || !name.trim()) return;
     try { await api(`api/wreader/${li.dataset.wr}`, { method: "PATCH", body: { name } }); drawWreaders(); } catch (e) { toast(e.message); }
   });
@@ -357,6 +361,7 @@ async function findWreaders() {
   });
 }
 let wrCodeShown = "";
+$("#wrNg").onclick = () => addNgClock();
 $("#wrPair").onclick = async () => {
   try { const r = await api("api/wreader/code", { method: "POST", body: {} }); wrCodeShown = r.code; } catch (e) { toast(e.message); return; }
   clearTimeout(wrCodeT); wrCodeT = setTimeout(drawWreaders, 601000);    // hide the code once it has run out
