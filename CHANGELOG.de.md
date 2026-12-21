@@ -40,6 +40,7 @@ Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen ble
 - **Zeitraffer mit 4×** laufen in Safari und auf dem iPhone flüssig.
 - **Push-Mitteilungen in Home Assistant:** Ein Tipp öffnet, worum es geht, zum Beispiel die Warteschlange oder die Rolle, nicht mehr nur die Startseite.
 - **Nach einem abgebrochenen Druck** zeigt die Druckerkarte keinen Fehler mehr. Echte Fehler bleiben stehen.
+- **Filament von Hand laden** (externe Spule): Aufforderungen des Druckers, etwa nachzusehen, ob Filament aus der Düse kommt, sind keine Fehler mehr. Es gibt nur noch einen Eintrag in der Glocke, der von selbst verschwindet, und eine Push-Mitteilung nur, wenn ein Druck darauf wartet.
 - **Druck starten:** Ist am Drucker noch eine Meldung offen, sagt PixxelSpool das, statt nur „abgelehnt“ zu melden.
 - **Die PixxelScale** piept beim Drucken nicht mehr bei jeder Umdrehung der Rolle.
 - **NFC-Leser und PixxelScale** versuchen bis zu dreimal, einen Tag zu erkennen. Dafür brauchst du die neue Firmware: Leser 0.5.6, PixxelScale neo 0.9.3.

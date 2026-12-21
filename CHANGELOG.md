@@ -40,6 +40,7 @@ setup assistant and for the storage are made from scratch. Your spools, storages
 - **Timelapses at 4× speed** run smoothly in Safari and on the iPhone.
 - **Push messages in Home Assistant:** a tap opens what the message is about, for example the queue or the spool, not only the start page.
 - **After a cancelled print** the printer card no longer shows an error. Real errors stay.
+- **Loading filament by hand** (external spool): the printer's requests, such as looking whether filament comes out of the nozzle, are no longer errors. There is one note in the bell, it goes by itself, and a push only comes when a print waits for it.
 - **Starting a print:** if a message is still open on the printer, PixxelSpool says so instead of only that the start was refused.
 - **PixxelScale** no longer beeps at every turn of the spool while printing.
 - **NFC readers and PixxelScale** try up to three times to recognize a tag. For this, update the firmware: reader 0.5.6, PixxelScale neo 0.9.3.

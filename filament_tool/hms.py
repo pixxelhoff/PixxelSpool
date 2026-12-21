@@ -132,6 +132,16 @@ def _runout(ecode: str) -> Optional[tuple]:
     return (ams, m[3] or m[4], 0) if m[3] or m[4] else (ams, "", 2) if m[5] else (ams, "", 3) if m[6] else (ams, m[7], 4)
 
 
+# loading or unloading the external spool by hand, the printer asks for each step: pull the filament out, push it in,
+# does it come out of the nozzle? No error; it comes as an HMS code and as a print error at once
+_HAND = re.compile(r"^(?:(?:07|12|18)F[EF](?:800[367]|C0(?:0[3689A]|1[012])|200000020004|700000020003)|12FF8005)$")
+
+
+def by_hand(ecode: str) -> bool:
+    """The printer asks for something while the external spool is loaded or unloaded by hand."""
+    return bool(_HAND.match(ecode))
+
+
 def passing(ecode: str) -> bool:
     """Only a step on the way ("filament ran out, please wait"): what comes of it follows within a minute."""
     r = _runout(ecode)
@@ -162,7 +172,9 @@ def _once(msgs: list) -> list:
     outs = {m["ecode"]: r for m in msgs if (r := _runout(m["ecode"]))}
     def told(a: tuple) -> bool:
         return any(b[2] < a[2] and (b[0] == a[0] or not a[0]) and (not a[1] or not b[1] or a[1] == b[1]) for b in outs.values())
-    return [m for m in msgs if m["ecode"] not in outs or not told(outs[m["ecode"]])]
+    msgs = [m for m in msgs if m["ecode"] not in outs or not told(outs[m["ecode"]])]
+    hand = [m for m in msgs if by_hand(m["ecode"])]     # one is enough: the print error is the step it waits for now
+    return [m for m in msgs if m not in hand[:-1]]
 
 
 def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = False) -> list:
@@ -185,7 +197,7 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         text, level = t["hms"].get(ecode, ""), LEVEL.get(code >> 16, "bad")
         # #110: no text and only "common"/"info": the printer itself does not show these (e.g. network codes)
         out.append({"code": "_".join(ecode[i:i + 4] for i in range(0, 16, 4)), "ecode": ecode,
-                    "text": text, "level": level, "area": AREA.get(ecode[:2], ""),
+                    "text": text, "level": "info" if by_hand(ecode) else level, "area": AREA.get(ecode[:2], ""),
                     "quiet": not text and (level in ("warn", "info") or ecode in SILENT),
                     "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
     try:
@@ -198,7 +210,7 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
             pass
         elif not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
             out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": t["err"].get(ecode, ""),
-                        "level": "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
+                        "level": "info" if by_hand(ecode) else "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
                         "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
     out = _once(out)
     return out if quiet else [m for m in out if not m["quiet"]]

@@ -20,6 +20,8 @@ log = logging.getLogger(__name__)
 KEEP_DAYS = 90
 CHECK_EVERY = 30        # seconds
 BACK_S = 60      # a hidden printer message gone this long shows up again when it comes back (right after the start it is missing for a moment)
+HAND_S = 15 * 60         # steps of loading a spool by hand this close belong together: one note
+HAND_GONE_S = 60         # ... and it goes when the printer has not asked for this long
 AWAY_S = 12 * 3600      # a printer message gone this long may be told again
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
@@ -239,6 +241,7 @@ class Watcher(threading.Thread):
         self._stood: dict = {}       # printer -> codes it showed at the first look after a start, as long as they stay
         self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
+        self._hand: dict = {}        # printer -> [key of the notice, its text, when it last asked, still in the bell, pushed], see _by_hand()
         self._job_state: dict = {}
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
@@ -266,7 +269,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -470,7 +473,9 @@ class Watcher(threading.Thread):
                 new |= self._closed(pid, task, name, st, j.get("progress") or 0, raw, pn, prev in BUSY)
             elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
-                new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", printer=pid)
+                h = self._hand.get(pid)
+                asked = h and h[4] and at - h[2] < HAND_S       # the push said already what the print waits for
+                new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", push_too=not asked, printer=pid)
             elif st not in BUSY and prev in BUSY:       # cancelled, and the printer only says "idle"
                 self._tried(pid, (self._last.get(pid) or {}).get("pct", 0) >= 1)
             # a separate check: it must not swallow the "failed" notice above
@@ -488,7 +493,10 @@ class Watcher(threading.Thread):
         # restarted after the end of a print without an id: its start is not known any more; the messages that stood there
         # all along were told
         lost = task.endswith("@")
+        new |= self._by_hand(pid, next((m for m in loud if hms.by_hand(m["ecode"])), None), st, pn, first)
         for m in loud:   # every message once per print
+            if hms.by_hand(m["ecode"]):
+                continue
             if hms.passing(m["ecode"]) or lost and m["ecode"] in self._stood[pid] and known(f"hms:{task}%:{m['ecode']}"):
                 continue
             if m["text"]:
@@ -503,6 +511,33 @@ class Watcher(threading.Thread):
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])
         return new
+
+    def _by_hand(self, pid: str, m: Optional[dict], st: str, pn: str, first: bool) -> bool:
+        """The external spool is loaded by hand and the printer asks for each step: one note in the bell with the step it
+        waits for now, gone when it is done. A push only while a print waits for it, and not on top of "Print paused"."""
+        now, h = time.monotonic(), self._hand.get(pid)
+        if first:       # after a restart: the note from before
+            with db.session() as conn:
+                r = conn.execute("SELECT key FROM notices WHERE key LIKE ? AND hidden = 0 ORDER BY id DESC LIMIT 1", (f"hand:{pid}:%",)).fetchone()
+            h = self._hand[pid] = [r["key"], "", now, True, False] if r else None
+        if not m:
+            if h and h[3] and now - h[2] > HAND_GONE_S:
+                hide_key(h[0])
+                h[3] = False
+                return True
+            return False
+        tpl, a = ("Filament by hand ({1}): {0}", [m["text"] or m["code"], pn]) if pn else ("Filament by hand: {0}", [m["text"] or m["code"]])
+        if not h or now - h[2] > HAND_S:
+            push_it = st in BUSY and now - self._paused.get(pid, (now - HAND_S, ""))[0] >= HAND_S
+            h = self._hand[pid] = [f"hand:{pid}:{time.time():.0f}", a[0], now, True, push_it]
+            return add("printer", h[0], tpl, a, "info", "url:" + m["url"], push_too=push_it, printer=pid)
+        h[2] = now
+        if h[1] == a[0]:
+            return False
+        h[1] = a[0]
+        with db.session() as conn:
+            conn.execute("UPDATE notices SET title = ?, args = ?, link = ? WHERE key = ? AND hidden = 0", (tpl, json.dumps(a, ensure_ascii=False), "url:" + m["url"], h[0]))
+        return True
 
     def _tried(self, pid: str, printed: bool) -> None:
         """The print started last is over: one from the queue that never began waits there again."""

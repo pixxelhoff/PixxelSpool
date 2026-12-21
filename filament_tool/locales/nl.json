@@ -4529,5 +4529,7 @@
  "PixxelSpool stays free and without ads. If it saves you time, you can buy a spool of filament or leave a star on GitHub.": "PixxelSpool blijft gratis en zonder reclame. Bespaart het je tijd, dan kun je een rol filament doneren of een ster achterlaten op GitHub.",
  "Buy a spool": "Filament doneren",
  "Leave a star": "Ster geven",
- "Please enter the password again for the new address": "Voer het wachtwoord opnieuw in voor het nieuwe adres"
+ "Please enter the password again for the new address": "Voer het wachtwoord opnieuw in voor het nieuwe adres",
+ "Filament by hand ({1}): {0}": "Filament met de hand ({1}): {0}",
+ "Filament by hand: {0}": "Filament met de hand: {0}"
 }
