@@ -8,6 +8,42 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.4.1] – Unveröffentlicht
+
+**Mehr Kontrolle über deinen Drucker, eine Pixeluhr und neue Filme.** Neu sind **Druckoptionen und Kalibrierung**, **Objekte überspringen**
+während des Drucks, **Druckaufnahmen**, eine **Pixeluhr mit AWTRIX NG** und ein Fenster, wenn die **PixxelScale** eine Rolle gewogen hat. Die Filme im
+Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen bleiben.
+
+### Neu
+- **Pixeluhr mit AWTRIX NG** (TC001 und TC002): Sie zeigt gescannte Rollen mit ihrem Platz, das Gewicht auf der PixxelScale, fertige Drucke, Hinweise, den Druckfortschritt und das Raumklima, zwischen ihren eigenen Apps. AWTRIX NG und alle ihre Apps bleiben auf der Uhr. Du fügst sie im Fenster „NFC-Leser“ mit ihrer Adresse hinzu und wählst, was sie zeigt, wie lange und ob mit Ton. AWTRIX NG ist ein eigenes Projekt von Blueforcer. Inspiriert von der TC002 von flotomation.
+- **Druckoptionen und Kalibrierung:** Im Fenster „Steuerung“ findest du jetzt die KI-Erkennungen mit ihrer Empfindlichkeit, die Prüfung der Druckplatte, Töne und die Erkennung von Verhedderung und Klumpen, je nachdem, was dein Drucker kann. Auch eine Kalibrierung startest du dort.
+- **Objekte überspringen**, während ein Druck läuft: Tipp sie im Bild der Druckplatte an oder wähle sie in der Liste, der Rest läuft weiter. Der Druck braucht mindestens zwei Objekte und im Slicer „Objekte beschriften“.
+- **Druckaufnahmen** der X1- und H2-Serie stehen neben den Zeitraffern unter Aufträge › Drucke. Die Teile eines Drucks sind eine Karte, und ein fehlgeschlagener Druck öffnet seine Aufnahme. Ein- und ausschalten lässt sich die Aufnahme im Fenster „Steuerung“.
+- **Flussdynamik (K-Wert):** Wähle für jeden AMS-Slot eines der Profile im Drucker. Die Spule merkt es sich und bekommt es zurück, wenn sie wieder ins AMS kommt. Für Drucker mit einer Düse.
+- **Kamerabild in der Push-Mitteilung:** Mitteilungen zu einem Druck über Home Assistant zeigen, was die Kamera sieht, zum Beispiel wenn ein Druck pausiert oder fehlgeschlagen ist.
+- **Ein Sensor je Rolle** in Home Assistant mit dem Rest. Er ist zunächst aus, du schaltest ihn unter Optionen › Entitäten in Home Assistant ein. Dafür brauchst du die Integration ab Version 0.6.0.
+- **PixxelScale: ein Fenster nach dem Wiegen** mit Rest, Unterschied und „Rückgängig“. Ist eine Rolle deutlich schwerer als im Bestand, fragt PixxelSpool erst nach. Je Waage wählst du, ob das Gewicht automatisch übernommen wird, ob das Fenster aufgeht und ab wie viel Gramm es nachfragt.
+- **Modelle finden:** Ein kleines Menü auf der Seite Aufträge öffnet MakerWorld oder Printables und erklärt, wie ein Modell zu PixxelSpool kommt.
+- **Verwendete Software und Daten:** Optionen › Über zeigt jedes Projekt, auf dem PixxelSpool aufbaut, mit Zweck, Lizenz und Link. Auch die Lizenztexte stehen dort.
+
+### Geändert
+- **Neue Filme** im Assistenten und zum Lager: kürzer, mit der echten Oberfläche, dem Leser und der PixxelScale neo. Im hellen Design scheint draußen die Sonne, im dunklen der Mond.
+- **Das Fenster „NFC-Leser“** ist aufgeräumt: deine Geräte, Selbst bauen und der USB-Leser sind klar getrennt. Am Handy ist das Fenster eines einzelnen Lesers gut lesbar.
+- **Die PixxelScale neo ist keine Beta mehr.** Auf der Bauseite stehen mehr Tipps zu Kabeln, Deckel und Klammern.
+- **PixxelScale an einem Druckerhalter:** Solange das Filament geladen ist, zieht der Drucker an der Rolle (bis 25 g). Das Gewicht der Waage zählt dann nicht. Eine Minute nach dem Entladen übernimmt der Bestand es wieder.
+- **Waage einrichten:** klarere Texte, und du siehst, wenn sich das Gewicht noch beruhigt.
+- **Meldungen deiner Drucker** sind ruhigere Karten, ein kleines × blendet sie aus.
+- **Virtueller Drucker:** ein kurzer Hinweis zum Einrichten statt einer Warnung.
+- **Weniger Pakete:** PixxelSpool braucht zehn Pakete anderer weniger. Passkeys brauchen jetzt Python 3.11 oder neuer (Raspberry Pi OS Bookworm); die Home-Assistant-App, Docker, Windows und Mac bringen es mit.
+
+### Behoben
+- **Zeitraffer mit 4×** laufen in Safari und auf dem iPhone flüssig.
+- **Push-Mitteilungen in Home Assistant:** Ein Tipp öffnet, worum es geht, zum Beispiel die Warteschlange oder die Rolle, nicht mehr nur die Startseite.
+- **Nach einem abgebrochenen Druck** zeigt die Druckerkarte keinen Fehler mehr. Echte Fehler bleiben stehen.
+- **Druck starten:** Ist am Drucker noch eine Meldung offen, sagt PixxelSpool das, statt nur „abgelehnt“ zu melden.
+- **Die PixxelScale** piept beim Drucken nicht mehr bei jeder Umdrehung der Rolle.
+- **NFC-Leser und PixxelScale** versuchen bis zu dreimal, einen Tag zu erkennen. Dafür brauchst du die neue Firmware: Leser 0.5.6, PixxelScale neo 0.9.3.
+
 ## [1.4.0-beta.1] – 2026-12-20
 
 **Das ist die Beta von 1.4, unser bisher größtes Update, mit Sicherheitsupdate.** Neu sind die **PixxelScale neo**, die

@@ -55,6 +55,8 @@
 .newsone li svg { box-sizing: border-box; width: 26px; height: 26px; padding: 5px; flex: none; border-radius: 50%; stroke-width: 3; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .npfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } .npfoot [hidden] { display: none; }
 @media (max-width: 560px) { .npic { height: 148px; } .nparrow { width: 44px; height: 44px; } .newsone ul { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } }
+:is(.npic, .bn)[data-np="pixelclock"] { --np: #7a5cff; } :is(.npic, .bn)[data-np="layers"] { --np: #1b9fb3; } :is(.npic, .bn)[data-np="sliders"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="bell"] { --np: #e2603a; } :is(.npic, .bn)[data-np="search"] { --np: #2f9d5c; }
+.np-v2, .np-v3 { opacity: 0; } .np-v1, .np-v2, .np-v3 { animation: npview 9s linear infinite; } .np-v2 { animation-delay: 3s; } .np-v3 { animation-delay: 6s; } @keyframes npview { 0%, 31% { opacity: 1; } 33.3%, 98% { opacity: 0; } 100% { opacity: 1; } }
 .npic text, .bnpic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
 .npic g, .npic rect, .npic circle, .bnpic g, .bnpic rect, .bnpic circle { transform-box: fill-box; transform-origin: center; }
 .np-neo { animation: npneo .5s ease-out .35s both; }

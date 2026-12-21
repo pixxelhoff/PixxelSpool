@@ -8,6 +8,42 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.4.1] – Unreleased
+
+**More control over your printer, a pixel clock and new films.** New are **print options and calibration**, **skipping objects**
+during a print, **print recordings**, a **pixel clock with AWTRIX NG** and a window when the **PixxelScale** has weighed a spool. The films in the
+setup assistant and for the storage are made from scratch. Your spools, storages and settings stay.
+
+### Added
+- **Pixel clock with AWTRIX NG** (TC001 and TC002): it shows scanned spools with their slot, the weight on the PixxelScale, finished prints, notices, the print progress and the climate of the room, between its own apps. AWTRIX NG and all its apps stay on the clock. You add it with its address in the window “NFC reader” and choose what it shows, for how long and whether it makes a sound. AWTRIX NG is a project of its own by Blueforcer. Inspired by the TC002 of flotomation.
+- **Print options and calibration:** the window “Control” now has the AI detections with their sensitivity, the build plate check, sounds and the detection of tangles and clumps, whatever your printer offers. You can also start a calibration there.
+- **Skip objects** while a print runs: tap them on the picture of the build plate or choose them in the list, the rest goes on. The print needs at least two objects and “Label objects” switched on in the slicer.
+- **Print recordings** of the X1 and H2 series are next to the timelapses under Jobs › Prints. The parts of a print are one card, and a failed print opens its recording. The recording can be switched on and off in the window “Control”.
+- **Flow dynamics (K value):** choose one of the printer's profiles for each AMS slot. The spool remembers it and gets it back the next time it goes into the AMS. For printers with one nozzle.
+- **Camera picture in the push message:** messages about a print through Home Assistant show what the camera sees, for example when a print is paused or has failed.
+- **One sensor for each spool** in Home Assistant with what is left. It is off at first, you switch it on under Options › Entities in Home Assistant. It needs version 0.6.0 of the integration.
+- **PixxelScale: a window when a spool was weighed**, with what is left, the difference and “Undo”. If a spool is clearly heavier than in your stock, PixxelSpool asks first. For each scale you choose whether the weight is taken automatically, whether the window opens and from how many grams it asks.
+- **Find models:** a small menu on the page Jobs opens MakerWorld or Printables and explains how a model gets to PixxelSpool.
+- **Software and data used:** Options › About lists every project PixxelSpool builds on, with purpose, license and link. The license texts are there, too.
+
+### Changed
+- **New films** in the setup assistant and for the storage: shorter, with the real interface, the reader and the PixxelScale neo. In the light look the sun shines outside the window, in the dark one the moon.
+- **The window “NFC reader”** is tidied up: your devices, building it yourself and the USB reader are clearly apart. On the phone the window of a single reader is easy to read.
+- **PixxelScale neo is no longer a beta.** The build page has more tips for the cables, the cover and the clips.
+- **PixxelScale at the holder of a printer:** as long as the filament is loaded, the printer pulls on the spool (up to 25 g), so the weight does not count. A minute after unloading, your stock takes it again.
+- **Setting up the scale:** clearer words, and you see when the weight is still settling.
+- **Messages of your printers** are calmer cards, a small × hides them.
+- **Virtual printer:** a short note for the setup instead of a warning.
+- **Fewer packages:** PixxelSpool needs ten fewer packages from others. Passkeys now need Python 3.11 or newer (Raspberry Pi OS Bookworm); the Home Assistant app, Docker, Windows and Mac bring it along.
+
+### Fixed
+- **Timelapses at 4× speed** run smoothly in Safari and on the iPhone.
+- **Push messages in Home Assistant:** a tap opens what the message is about, for example the queue or the spool, not only the start page.
+- **After a cancelled print** the printer card no longer shows an error. Real errors stay.
+- **Starting a print:** if a message is still open on the printer, PixxelSpool says so instead of only that the start was refused.
+- **PixxelScale** no longer beeps at every turn of the spool while printing.
+- **NFC readers and PixxelScale** try up to three times to recognize a tag. For this, update the firmware: reader 0.5.6, PixxelScale neo 0.9.3.
+
 ## [1.4.0-beta.1] – 2026-12-20
 
 **This is the beta of 1.4, our biggest update so far, with a security update.** New are the **PixxelScale neo**, the scale to
