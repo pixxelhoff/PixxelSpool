@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT))
 from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
 STATIC = ROOT / "filament_tool/static"
-FIELDS = {"id", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year"}
-TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below"}
+FIELDS = {"id", "support", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year"}
+TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker"}
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
 VER = re.compile(r"\d+\.\d+\.\d+(-(alpha|beta|rc|patch)\.\d+)?")
 

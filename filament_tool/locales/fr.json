@@ -4503,7 +4503,7 @@
  "A window after weighing, with “Undo”.": "Une fenêtre après la pesée, avec « Annuler ».",
  "You see at once what is left and how much was used.": "Tu vois tout de suite ce qu’il reste et ce qui a été utilisé.",
  "If a spool is clearly heavier than in your stock, PixxelSpool asks first.": "Si une bobine est nettement plus lourde que dans ton stock, PixxelSpool demande d’abord.",
- "The PixxelScale neo is no longer a beta.": "La PixxelScale neo n’est plus une bêta.",
+ "The final version of the PixxelScale neo is on MakerWorld.": "La version finale de la PixxelScale neo est sur MakerWorld.",
  "Print recordings": "Enregistre­ments d’impression",
  "From the X1 and H2 series, next to the timelapses.": "Des séries X1 et H2, à côté des timelapses.",
  "See what happened: a failed print opens its recording.": "Regarde ce qui s’est passé : une impression échouée ouvre son enregistrement.",
@@ -4524,5 +4524,9 @@
  "The film about the storage opens with the question mark.": "Le film sur le stockage s’ouvre avec le point d’interrogation.",
  "The other one is in the setup assistant.": "L’autre se trouve dans l’assistant de configuration.",
  "Switch to the dark look and watch the window.": "Passe au thème sombre et regarde par la fenêtre.",
- "More control over your printer, and a clock that joins in:": "Plus de contrôle sur ton imprimante, et une horloge qui s’y met :"
+ "More control over your printer, and a clock that joins in:": "Plus de contrôle sur ton imprimante, et une horloge qui s’y met :",
+ "Print files on MakerWorld": "Fichiers d’impression sur MakerWorld",
+ "PixxelSpool stays free and without ads. If it saves you time, you can buy a spool of filament or leave a star on GitHub.": "PixxelSpool reste gratuit et sans publicité. S’il te fait gagner du temps, tu peux offrir une bobine de filament ou laisser une étoile sur GitHub.",
+ "Buy a spool": "Offrir du filament",
+ "Leave a star": "Donner une étoile"
 }

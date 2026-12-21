@@ -12,8 +12,11 @@ An entry:
     version     the version that brings the message. It also decides who is "new" and who has updated
     release     True: what's new in this version, in place of the plain changelog. Comes once on every device that has
                 used an older version; of several releases that were skipped only the newest comes
+    support     True: under the tiles the line about a spool of filament or a star, in place of the hint about early versions.
+                Only for the bigger releases
     title, text the headline and one or two sentences
-    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below"}], icon: a name from ICONS in js/options.js,
+    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker"}], icon: a name from ICONS in js/options.js,
+                pic: another moving picture than the one named like the icon, maker: the number of a model on MakerWorld (adds a link to it),
                 more: two or three sentences, shown in the window when the tile is tapped, with a button to `go`
                 (and a moving picture, NEWS_PICS in js/news.js, by the icon), site: "scale" adds a link to the build page,
                 tag: a small label next to the title ("Beta"),
@@ -61,7 +64,7 @@ NEWS = [
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
     {"id": "1.4.1", "version": "1.4.1", "release": True,
-     "text": "More control over your printer, and a clock that joins in:",
+     "text": "More control over your printer, and a clock that joins in:", "support": True,
      "tiles": [
          {"icon": "pixelclock", "title": "Pixel clock", "size": "hero", "go": "readertool",
           "text": "Your clock with AWTRIX NG shows spools, weights and prints.",
@@ -73,39 +76,39 @@ NEWS = [
           "more": ["Tap the objects on the picture of the build plate or choose them in the list.",
                    "The print needs at least two objects.",
                    "Switch on “Label objects” in the slicer."]},
-         {"icon": "sliders", "title": "Print options", "go": "view:printerview", "needs": ["control"],
+         {"icon": "sliders", "pic": "options", "title": "Print options", "go": "view:printerview", "needs": ["control"],
           "text": "AI detections, sounds and calibration.",
           "more": ["You find them in the window “Control” on the printer card.",
                    "You choose how sensitive the detections are.",
                    "PixxelSpool shows what your printer offers."]},
-         {"icon": "drop", "title": "Flow dynamics", "go": "view:printerview", "needs": ["control"],
+         {"icon": "drop", "pic": "flow", "title": "Flow dynamics", "go": "view:printerview", "needs": ["control"],
           "text": "Choose the K value for each AMS slot.",
           "more": ["Tap an AMS slot and choose one of the printer's profiles.",
                    "The spool remembers its profile and gets it back in the AMS.",
                    "For printers with one nozzle."]},
-         {"icon": "pixxelscale", "title": "The scale asks", "size": "big", "go": "readertool",
+         {"icon": "pixxelscale", "title": "The scale asks", "size": "big", "go": "readertool", "maker": 3860877,
           "text": "A window after weighing, with “Undo”.",
           "more": ["You see at once what is left and how much was used.",
                    "If a spool is clearly heavier than in your stock, PixxelSpool asks first.",
-                   "The PixxelScale neo is no longer a beta."]},
+                   "The final version of the PixxelScale neo is on MakerWorld."]},
          {"icon": "film", "title": "Print recordings", "go": "view:timelapses", "needs": ["printer"],
           "text": "From the X1 and H2 series, next to the timelapses.",
           "more": ["See what happened: a failed print opens its recording.",
                    "The parts of a print are one card.",
                    "Timelapses run smoothly at 4× speed in Safari, too."]},
-         {"icon": "bell", "title": "Push with a picture", "go": "warntool", "needs": ["ha"],
+         {"icon": "bell", "pic": "push", "title": "Push with a picture", "go": "warntool", "needs": ["ha"],
           "text": "See at once why the print is paused.",
           "more": ["Messages about a print through Home Assistant show the camera picture.",
                    "A tap opens what the message is about."]},
-         {"icon": "home", "title": "One sensor for each spool", "go": "haouttool",
+         {"icon": "home", "pic": "sensor", "title": "One sensor for each spool", "go": "haouttool",
           "text": "What is left, right in Home Assistant.",
           "more": ["Switch it on under Options › Entities in Home Assistant.",
                    "It needs version 0.6.0 of the integration."]},
-         {"icon": "search", "title": "Find models", "go": "view:print",
+         {"icon": "search", "pic": "models", "title": "Find models", "go": "view:print",
           "text": "MakerWorld and Printables, one tap away.",
           "more": ["The menu on the page Jobs opens the sites in a new window.",
                    "It also explains how a model gets to PixxelSpool."]},
-         {"icon": "eye", "title": "New films", "go": "layouttool",
+         {"icon": "eye", "pic": "films", "title": "New films", "go": "layouttool",
           "text": "Shorter, and with the real PixxelSpool.",
           "more": ["The film about the storage opens with the question mark.",
                    "The other one is in the setup assistant.",
@@ -242,8 +245,8 @@ def find(nid: str, version: str, ver) -> Optional[dict]:
 
 def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
-    out = {k: n[k] for k in ("id", "version", "release", "title", "text", "lines", "scene", "button", "once") if n.get(k)}
+    out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
-    out["tiles"] = [{k: t[k] for k in ("icon", "title", "tag", "text", "more", "go", "site", "size") if t.get(k)} for t in n.get("tiles") or []
+    out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "go", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
     return out

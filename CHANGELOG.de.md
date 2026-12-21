@@ -29,7 +29,7 @@ Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen ble
 ### Geändert
 - **Neue Filme** im Assistenten und zum Lager: kürzer, mit der echten Oberfläche, dem Leser und der PixxelScale neo. Im hellen Design scheint draußen die Sonne, im dunklen der Mond.
 - **Das Fenster „NFC-Leser“** ist aufgeräumt: deine Geräte, Selbst bauen und der USB-Leser sind klar getrennt. Am Handy ist das Fenster eines einzelnen Lesers gut lesbar.
-- **Die PixxelScale neo ist keine Beta mehr.** Auf der Bauseite stehen mehr Tipps zu Kabeln, Deckel und Klammern.
+- **Die finale Version der PixxelScale neo** gibt es bei [MakerWorld](https://makerworld.com/en/models/3860877). Auf der Bauseite stehen mehr Tipps zu Kabeln, Deckel und Klammern.
 - **PixxelScale an einem Druckerhalter:** Solange das Filament geladen ist, zieht der Drucker an der Rolle (bis 25 g). Das Gewicht der Waage zählt dann nicht. Eine Minute nach dem Entladen übernimmt der Bestand es wieder.
 - **Waage einrichten:** klarere Texte, und du siehst, wenn sich das Gewicht noch beruhigt.
 - **Meldungen deiner Drucker** sind ruhigere Karten, ein kleines × blendet sie aus.

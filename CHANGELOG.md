@@ -29,7 +29,7 @@ setup assistant and for the storage are made from scratch. Your spools, storages
 ### Changed
 - **New films** in the setup assistant and for the storage: shorter, with the real interface, the reader and the PixxelScale neo. In the light look the sun shines outside the window, in the dark one the moon.
 - **The window “NFC reader”** is tidied up: your devices, building it yourself and the USB reader are clearly apart. On the phone the window of a single reader is easy to read.
-- **PixxelScale neo is no longer a beta.** The build page has more tips for the cables, the cover and the clips.
+- **The final version of the PixxelScale neo** is on [MakerWorld](https://makerworld.com/en/models/3860877). The build page has more tips for the cables, the cover and the clips.
 - **PixxelScale at the holder of a printer:** as long as the filament is loaded, the printer pulls on the spool (up to 25 g), so the weight does not count. A minute after unloading, your stock takes it again.
 - **Setting up the scale:** clearer words, and you see when the weight is still settling.
 - **Messages of your printers** are calmer cards, a small × hides them.

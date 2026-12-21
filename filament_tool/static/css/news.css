@@ -55,7 +55,9 @@
 .newsone li svg { box-sizing: border-box; width: 26px; height: 26px; padding: 5px; flex: none; border-radius: 50%; stroke-width: 3; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .npfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } .npfoot [hidden] { display: none; }
 @media (max-width: 560px) { .npic { height: 148px; } .nparrow { width: 44px; height: 44px; } .newsone ul { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } }
-:is(.npic, .bn)[data-np="pixelclock"] { --np: #7a5cff; } :is(.npic, .bn)[data-np="layers"] { --np: #1b9fb3; } :is(.npic, .bn)[data-np="sliders"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="bell"] { --np: #e2603a; } :is(.npic, .bn)[data-np="search"] { --np: #2f9d5c; }
+:is(.npic, .bn)[data-np="pixelclock"] { --np: #7a5cff; } :is(.npic, .bn)[data-np="layers"] { --np: #1b9fb3; } :is(.npic, .bn)[data-np="options"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="flow"] { --np: #c2489b; } :is(.npic, .bn)[data-np="push"] { --np: #e2603a; } :is(.npic, .bn)[data-np="sensor"] { --np: #12a5d8; } :is(.npic, .bn)[data-np="models"] { --np: #2f9d5c; } :is(.npic, .bn)[data-np="films"] { --np: #6a5be0; }
+.np-sm { font-size: 13px; } .np-off { opacity: 0; animation: npoff .45s ease-out both; } .np-knob { animation: npknob .45s cubic-bezier(.3, 1.4, .5, 1) both; } .np-wide { transform-origin: left center !important; animation-name: npwide; } .np-night { opacity: 0; animation: npnight 9s ease-in-out infinite; }
+@keyframes npoff { from { opacity: 1; } } @keyframes npknob { from { transform: translateX(-20px); } } @keyframes npwide { from { transform: scaleX(0); } } @keyframes npnight { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
 .np-v2, .np-v3 { opacity: 0; } .np-v1, .np-v2, .np-v3 { animation: npview 9s linear infinite; } .np-v2 { animation-delay: 3s; } .np-v3 { animation-delay: 6s; } @keyframes npview { 0%, 31% { opacity: 1; } 33.3%, 98% { opacity: 0; } 100% { opacity: 1; } }
 .npic text, .bnpic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
 .npic g, .npic rect, .npic circle, .bnpic g, .bnpic rect, .bnpic circle { transform-box: fill-box; transform-origin: center; }
@@ -77,7 +79,11 @@
 :root.calm .npic *, :root.calm .bnpic *, :root.calm .bento .bn, :root.calm .npic, :root.calm .nptopic > * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .npic *, .bnpic *, .bento .bn, .npic, .nptopic > * { animation: none !important; } }
 .newsdlg .newslater { margin: 4px 2px 0; font-size: 13px; }
-.newsall summary { padding: 8px 2px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.newsthx { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 12px 0 10px; padding: 16px; border-radius: 22px; --np: #e72d72; background: radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--np) 14%, transparent), transparent 65%), color-mix(in srgb, var(--ink) 5%, transparent); }
+.newsthx p { flex: 1 1 260px; margin: 0; font-size: 14.5px; line-height: 1.45; } .newsthx > div { display: flex; flex-wrap: wrap; gap: 8px; } .newsthx .btn { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.newsthx .btn .icon { width: 17px; height: 17px; }
+.newsall summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14.5px; font-weight: 600; cursor: pointer; list-style: none; } .newsall summary::-webkit-details-marker { display: none; }
+.newsall summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; } .newsall[open] summary::after { transform: rotate(45deg); } .newsall .upnotesbody { padding: 4px 4px 0; }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }
 @media (max-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento .bn:last-child { grid-column: auto; } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn-hero { grid-row: auto; min-height: 270px; } .bento .bn-tall { grid-row: span 2; } }
