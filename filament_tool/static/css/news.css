@@ -85,9 +85,11 @@
 .newsthx .btn .icon { width: 17px; height: 17px; }
 .newsall > summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14.5px; font-weight: 600; cursor: pointer; list-style: none; } .newsall > summary::-webkit-details-marker { display: none; }
 .newsall > summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; } .newsall[open] > summary::after { transform: rotate(45deg); } 
-/* the long list scrolls with the window, its button stays in sight */
+/* the long list scrolls with the window; the × at the top stays in sight */
 .newsdlg .whatsnew { max-height: none; overflow: visible; } .newsall .upnotesbody { padding: 4px 12px 8px; }
-.dlg.askdlg.newsdlg:not(.one) { padding-bottom: 0; } .newsdlg:not(.one) > .actions { position: sticky; bottom: 0; z-index: 4; margin: 8px -20px 0; padding: 12px 20px 14px; background: var(--card); }
+.newsdlg > .newsx { position: sticky; top: -8px; float: right; z-index: 5; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; margin: -6px -4px 0 12px; padding: 0; border-radius: 50%; font-size: 21px; line-height: 1; background: var(--card); }
+.newsdlg.one > .newsx, .newsdlg:has(> .newsx) [data-dok], .newsdlg:has(> .newsx) > .actions:not(:has([data-dx])) { display: none; }
+@media (max-width: 700px) { .newsdlg > .newsx { width: 44px; height: 44px; margin: -10px -8px 0 10px; } }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }
 @media (max-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento .bn:last-child { grid-column: auto; } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn-hero { grid-row: auto; min-height: 270px; } .bento .bn-tall { grid-row: span 2; } }
