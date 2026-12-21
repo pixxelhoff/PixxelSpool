@@ -228,7 +228,7 @@ async function amsSlotMenu(b) {
   const kv = pr?.ctl?.kvals && t.filament_id && t.k != null && { label: L("Flow dynamics"), sub: `K ${(+t.k).toFixed(3)}`, value: "kvals" };
   const choices = [...load, ams && t.loaded && { label: L("Unload"), value: "unload" },
     ams && { label: L("Read again"), value: "reread" }, t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }, kv].filter(Boolean);
-  const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || traySlot(t.name, t.printer), { title: traySlot(t.name, t.printer), cls: "stack", choices });
+  const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || traySlot(t.name, t.printer), { title: traySlot(t.name, t.printer), cls: "stack mid", choices });
   if (!v) return;
   if (v === "kvals") return kvalDialog(t, busy);
   try {
@@ -305,7 +305,7 @@ async function kvalDialog(t, busy) {
   const mem = d.remembered && t.spool ? ` ${L("This spool printed with “{0}” before: it gets it back each time it goes into the AMS.", d.remembered.name)}` : "";
   const text = (d.profiles.length ? L("Profiles on the printer for this filament, nozzle {0} mm.", d.nozzle) : L("No profiles on the printer for this filament yet. Calibrate it in Bambu Studio first."))
     + (busy ? ` ${L("It can be changed when the printer is not printing.")}` : "") + mem;
-  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy });
+  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack mid", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy });
   if (busy || v == null || +v === d.cali_idx) return;
   try { await ctl(t.printer, "ksel", { entity: t.entity, cali_idx: +v }); toast(t.spool ? L("The spool keeps this profile.") : L("The printer uses this profile now.")); }
   catch (err) { toast(tr(err.message)); }
