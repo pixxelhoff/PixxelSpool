@@ -4535,5 +4535,7 @@
  "The printer does not say which plate of the file it prints": "De printer geeft niet aan welke plaat van het bestand hij print",
  "The printer can skip objects only in prints with up to 64 objects": "De printer kan alleen objecten overslaan bij prints met maximaal 64 objecten",
  "Another print is running now": "Er loopt nu een andere print",
- "This video is still being recorded. Try again later.": "Deze video wordt nog opgenomen. Probeer het later opnieuw."
+ "This video is still being recorded. Try again later.": "Deze video wordt nog opgenomen. Probeer het later opnieuw.",
+ "has a new address": "heeft een nieuw adres",
+ "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG is gratis voor privégebruik; de licentie staat commercieel gebruik niet toe."
 }

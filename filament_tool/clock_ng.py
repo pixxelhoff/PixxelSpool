@@ -400,6 +400,8 @@ def add(addr: str, name: str = "", user: str = "", password: str = "", rid: str 
         if host != old.get("host"):         # the stored password only goes to the address it was entered for
             raise NgError("Please enter the password again for the new address")
         password = old["ng_pass"]
+    if old and old.get("ng_user") and not user and host != old.get("host"):        # found at another address: its sign-in is needed there too
+        raise NgError("Please enter the password again for the new address")
     d = probe(host, user, password)
     r = wireless_reader.add_display(name or str(d.get("hostname") or ""), rid=rid, host=host, via="ng", fw=str(d.get("version") or "")[:20],
                                     hw="AWTRIX NG", ng_user=str(user or "")[:64] or None, ng_pass=str(password or "")[:128] or None,

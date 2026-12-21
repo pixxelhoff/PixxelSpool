@@ -45,17 +45,19 @@ async function testClock(id, view = "") {
   catch (e) { toast(tr(e.message)); }
 }
 // a pixel clock that keeps AWTRIX NG: PixxelSpool sends it its messages over the API of the clock (clock_ng.py)
-function addNgClock(id = "") {
+function addNgClock(id = "", addr = "") {
   const r0 = id ? clockOf(id) : null;
   const field = (fid, label, attrs, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${fid}" ${attrs}></span></label>`;
   const sh = ordSheet(r0 ? r0.name : L("Pixel clock with AWTRIX NG"), esc(L("The clock keeps AWTRIX NG and all its apps. PixxelSpool shows short messages in between, such as a scanned spool, and adds two apps: print progress and the climate of the room.")),
-    `<div class="kpis ordkpis oa-kpis">${field("ngHost", L("Address of the clock"), `value="${esc(r0?.host || "")}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="192.168.1.20"`, "odate")}
+    `${id || addr ? "" : `<div class="optcard wrcard ngfind"><div class="wrfind" role="status"></div></div>`}<div class="kpis ordkpis oa-kpis">${field("ngHost", L("Address of the clock"), `value="${esc(addr || r0?.host || "")}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="192.168.1.20"`, "odate")}
       ${field("ngUser", L("User name"), `value="${esc(r0?.user || "")}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${esc(L("optional"))}"`)}
       ${field("ngPass", L("Password"), `type="password" autocomplete="new-password" placeholder="${esc(r0?.auth ? L("unchanged if empty") : "")}"`)}</div>
-    <p class="sub">${esc(L("The clock shows its address when it starts. Its name in the network works too, such as awtrixng-a1b2c3.local."))} ${esc(L("User name and password only if the clock asks for them."))}</p>`,
+    <p class="sub">${esc(L("The clock shows its address when it starts. Its name in the network works too, such as awtrixng-a1b2c3.local."))} ${esc(L("User name and password only if the clock asks for them."))}</p>
+    <p class="sub">${esc(L("AWTRIX NG is free for private use; its license does not allow commercial use."))}</p>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ngok>${r0 ? L("Save") : L("Add")}</button>`, "ordsmall");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
-  setTimeout(() => $w("#ngHost").focus(), 60);
+  if (id || addr) setTimeout(() => $w(addr ? "#ngUser" : "#ngHost").focus(), 60);
+  else findWreaders($w(".wrfind"), { only: "clock", done: () => sh.close(null) });
   const go = async () => {
     const b = $w("[data-ngok]"), host = $w("#ngHost").value.trim(); if (!host) return $w("#ngHost").focus();
     b.disabled = true;
@@ -127,7 +129,7 @@ function setupClock(id) {
       ${tgl("sound", L("Sounds"), L("A short tone of its own for each message"))}${tgl("lights", L("Status lights"), L("Three dots on the right edge, as long as it applies"))}
       <div class="clocklights"><ul class="clocklegend" aria-label="${esc(L("Status lights"))}"><li><i style="--c:#1ed246"></i>${L("Top: a print is running")}</li><li><i class="blink" style="--c:#ff190f"></i>${L("Middle, blinking: the printer needs you")}</li><li><i style="--c:#2882ff"></i>${L("Bottom: too humid in the cabinet or AMS")}</li></ul>
         <button type="button" class="small" data-ltest>${L("Test")}</button></div></section></div>
-    <p class="sub clocknote">${esc(L("AWTRIX NG is a project of its own by Blueforcer, not part of PixxelSpool. PixxelSpool only uses its open interface and no code of it."))}
+    <p class="sub clocknote">${esc(L("AWTRIX NG is a project of its own by Blueforcer, not part of PixxelSpool. PixxelSpool only uses its open interface and no code of it."))} ${esc(L("AWTRIX NG is free for private use; its license does not allow commercial use."))}
       <a href="https://github.com/Blueforcer/awtrix-ng" target="_blank" rel="noopener">GitHub</a> · <a href="https://blueforcer.github.io/awtrix-ng/" target="_blank" rel="noopener">${L("Guide")}</a><br>${esc(L("TC001 and TC002 are trademarks of their owner. PixxelSpool is not connected to the maker of the clock."))}</p>`;
   const sh = ordSheet(r0.name, "", body, `<button data-cdemo>${L("Test the display")}</button><span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg clockdlg");
   const w = sh.wrap, big = w.querySelector(".clockface canvas"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;

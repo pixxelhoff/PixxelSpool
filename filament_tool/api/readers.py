@@ -57,13 +57,14 @@ def wreader_code(payload: dict = Body({})):
 
 @router.post("/api/wreader/find")
 def wreader_find():
-    """Readers and scales in the home network that are not paired here yet (takes about 2 seconds)."""
+    """Readers, scales and clocks in the home network that are not paired here yet (takes about 2 seconds)."""
     return {"devices": findreader.find()}
 
 
 @router.post("/api/wreader/find/pair")
 def wreader_find_pair(request: Request, payload: dict = Body()):
-    """{"name"}: one of the devices found before; it gets the address and the code from here and pairs itself."""
+    """{"name"}: one of the devices found before; it gets the address and the code from here and pairs itself
+    (a clock is added with its address)."""
     port = (request.scope.get("server") or (None, None))[1]
     try:
         return findreader.pair(str(payload.get("name") or ""), f":{port}" if port and str(port) != "80" else "")

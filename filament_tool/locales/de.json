@@ -4535,5 +4535,7 @@
  "The printer does not say which plate of the file it prints": "Der Drucker sagt nicht, welche Platte der Datei er druckt",
  "The printer can skip objects only in prints with up to 64 objects": "Der Drucker kann Objekte nur bei Drucken mit höchstens 64 Objekten überspringen",
  "Another print is running now": "Inzwischen läuft ein anderer Druck",
- "This video is still being recorded. Try again later.": "Dieses Video wird noch aufgenommen. Versuch es später noch einmal."
+ "This video is still being recorded. Try again later.": "Dieses Video wird noch aufgenommen. Versuch es später noch einmal.",
+ "has a new address": "hat eine neue Adresse",
+ "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG ist für private Nutzung frei, gewerbliche Nutzung erlaubt seine Lizenz nicht."
 }
