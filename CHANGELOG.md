@@ -17,6 +17,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Large videos** (recordings, and timelapses over 80 MB) are only fetched from the printer when you tap “Load”, with their size on the button. Close the window, and the download stops.
 - **The card of a print** opens its timelapse first, also when the print failed. The recording is a line of its own below, with its size.
 - **The window “Control”** is tidied up: on a computer both columns are used, the print options are on the right, the calibration is on the left. On the phone the texts have more room.
+- **Pixel clock:** while a print is paused, its progress is not shown. The clock says “PAUSE” once and shows it again when the print goes on.
 - **What's new** closes with the × at the top right, which stays in sight while you scroll.
 
 ### Fixed

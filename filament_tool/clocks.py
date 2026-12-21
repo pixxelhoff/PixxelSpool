@@ -325,12 +325,12 @@ def _look_printers(clocks: list) -> bool:
         if not now:
             continue
         before, _jobs[pid] = _jobs.get(pid), now
+        c, run = [], None
         if now in BUSY:
             trays = st.get("trays") or []
             c = _hex(next((x.get("color") for x in trays if x.get("active") and x.get("color")), None))
+        if now in BUSY and now != "pause":      # a paused print makes no progress: its message says so once, then the clock is free
             run = {"pct": int(job.get("progress") or 0), "left": _left(job.get("remaining_min")), "min": job.get("remaining_min") or 0, "c": c}
-        else:
-            run = None
         if run != _print.get(pid):
             _print[pid] = run
             news = True
@@ -339,7 +339,6 @@ def _look_printers(clocks: list) -> bool:
                 if config(r)["printer"] not in ("", pid):
                     continue
                 _drop(r["id"], lambda m: m["key"] == f"p:{pid}")
-                c = (run or {}).get("c") or []
                 if now == "finish":
                     from . import bambu, jobnames
                     given = jobnames.get(job.get("name") or "")      # the name and project given to this file before
