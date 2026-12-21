@@ -8,6 +8,23 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.4.1-beta.2] – 2026-12-21
+
+**Ein kleiner Nachschlag zu 1.4.1-beta.1: Mitteilungen auf dem iPhone, Flussdynamik, Videos und das Fenster mit den Neuheiten.**
+
+### Geändert
+- **Zeitraffer und Druckaufnahmen** sind jetzt getrennt: Unter Aufträge › Drucke siehst du zuerst die Zeitraffer, die viel größeren Aufnahmen haben eine eigene Liste.
+- **Große Videos** (Aufnahmen und Zeitraffer über 80 MB) holt PixxelSpool erst vom Drucker, wenn du auf „Laden“ tippst. Die Größe steht auf dem Knopf. Schließt du das Fenster, bricht das Laden ab.
+- **Die Karte eines Drucks** öffnet zuerst den Zeitraffer, auch bei einem fehlgeschlagenen Druck. Die Aufnahme steht mit ihrer Größe in einer eigenen Zeile darunter.
+- **Die Neuheiten** schließt du mit dem × oben rechts. Es bleibt beim Scrollen sichtbar.
+
+### Behoben
+- **Push über Home Assistant auf dem iPhone:** Mitteilungen zu Drucken, die am Drucker gestartet wurden oder einen langen Dateinamen haben, kamen nicht an (pausiert, fertig, fehlgeschlagen).
+- **Flussdynamik:** Der K-Wert einer Rolle wird gemerkt und im AMS-Slot wieder eingestellt. In 1.4.1-beta.1 ging nur die Auswahl von Hand.
+- **Neuheiten:** „Öffnen“ auf den Seiten zu Druckoptionen, Objekte überspringen und Flussdynamik führte am Rechner auf eine fast leere Seite. Jetzt öffnet sich die Druckerkarte, bei den Druckoptionen gleich das Fenster „Steuerung“.
+- **Alle Änderungen:** Die Liste scrollt mit dem Fenster und bleibt am Ende nicht mehr hängen.
+- **Neuheiten am Handy:** Der Knopf „Öffnen“ ist ohne Scrollen zu sehen.
+
 ## [1.4.1-beta.1] – 2026-12-21
 
 **Das ist die Beta von 1.4.1: mehr Kontrolle über deinen Drucker, eine Pixeluhr und neue Filme.** Neu sind **Druckoptionen und Kalibrierung**, **Objekte überspringen**

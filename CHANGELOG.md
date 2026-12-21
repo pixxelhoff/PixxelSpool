@@ -8,6 +8,23 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.4.1-beta.2] – 2026-12-21
+
+**A small follow-up to 1.4.1-beta.1: messages on the iPhone, flow dynamics, videos and the window with what's new.**
+
+### Changed
+- **Timelapses and print recordings** are apart now: under Jobs › Prints you see the timelapses first, the much larger recordings have a list of their own.
+- **Large videos** (recordings, and timelapses over 80 MB) are only fetched from the printer when you tap “Load”, with their size on the button. Close the window, and the download stops.
+- **The card of a print** opens its timelapse first, also when the print failed. The recording is a line of its own below, with its size.
+- **What's new** closes with the × at the top right, which stays in sight while you scroll.
+
+### Fixed
+- **Push through Home Assistant on the iPhone:** messages about prints started at the printer, or with a long file name, did not arrive (paused, finished, failed).
+- **Flow dynamics:** the K value of a spool is remembered and given back in the AMS slot. In 1.4.1-beta.1 only choosing it by hand worked.
+- **What's new:** “Open” on the pages about print options, skipping objects and flow dynamics led to an almost empty page on a computer. Now it opens the printer card, for the print options right in the window “Control”.
+- **All changes:** the list scrolls with the window and no longer gets stuck at its end.
+- **What's new on a phone:** the button “Open” is visible without scrolling.
+
 ## [1.4.1-beta.1] – 2026-12-21
 
 **This is the beta of 1.4.1: more control over your printer, a pixel clock and new films.** New are **print options and calibration**, **skipping objects**
