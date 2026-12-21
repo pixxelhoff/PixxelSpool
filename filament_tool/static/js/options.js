@@ -22,6 +22,7 @@ const ICONS = {
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  video: '<rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.6l4.3-2.6c.7-.4 1.5 0 1.5.8v6.4c0 .8-.8 1.2-1.5.8l-4.3-2.6"/>',
   film: '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M10 8.800v6.400l5.200-3.200z"/>',
   okay: '<circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.8 2.8L16.2 9.6"/>',
   spark: '<path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z"/><path d="M18.5 16v4.5M16.2 18.2h4.6"/>',

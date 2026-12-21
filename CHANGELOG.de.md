@@ -8,9 +8,9 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.4.1] – Unveröffentlicht
+## [1.4.1-beta.1] – 2026-12-21
 
-**Mehr Kontrolle über deinen Drucker, eine Pixeluhr und neue Filme.** Neu sind **Druckoptionen und Kalibrierung**, **Objekte überspringen**
+**Das ist die Beta von 1.4.1: mehr Kontrolle über deinen Drucker, eine Pixeluhr und neue Filme.** Neu sind **Druckoptionen und Kalibrierung**, **Objekte überspringen**
 während des Drucks, **Druckaufnahmen**, eine **Pixeluhr mit AWTRIX NG** und ein Fenster, wenn die **PixxelScale** eine Rolle gewogen hat. Die Filme im
 Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen bleiben.
 

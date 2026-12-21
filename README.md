@@ -32,8 +32,8 @@ any browser and needs no account and no cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 is a beta version** (1.4.0-beta.1). New: the PixxelScale neo scale, cards for Home Assistant,
-> invoice import, purchases from any shop and electricity costs per print. It is in daily use, but keep a backup and please
+> **PixxelSpool 1.4 is a beta version** (1.4.1-beta.1). New: print options and calibration, skipping objects, print recordings,
+> a pixel clock with AWTRIX NG, the PixxelScale neo scale and cards for Home Assistant. It is in daily use, but keep a backup and please
 > [report what you find](../../issues/new/choose). Everything that changed is in the [changelog](CHANGELOG.md).
 
 ## Features

@@ -63,7 +63,7 @@ NEWS = [
      "text": "2026 is printed. Thank you for being part of PixxelSpool!",
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
-    {"id": "1.4.1", "version": "1.4.1", "release": True,
+    {"id": "1.4.1-beta.1", "version": "1.4.1-beta.1", "release": True,
      "text": "More control over your printer, and a clock that joins in:", "support": True,
      "tiles": [
          {"icon": "pixelclock", "title": "Pixel clock", "size": "hero", "go": "readertool",
@@ -108,7 +108,7 @@ NEWS = [
           "text": "MakerWorld and Printables, one tap away.",
           "more": ["The menu on the page Jobs opens the sites in a new window.",
                    "It also explains how a model gets to PixxelSpool."]},
-         {"icon": "eye", "pic": "films", "title": "New films", "go": "layouttool",
+         {"icon": "video", "pic": "films", "title": "New films", "go": "layouttool",
           "text": "Shorter, and with the real PixxelSpool.",
           "more": ["The film about the storage opens with the question mark.",
                    "The other one is in the setup assistant.",
@@ -173,9 +173,9 @@ NEWS = [
        "text": "This is a new model with new functions and has not been tested with PixxelSpool yet. Most things should work, but something may not yet. If you notice anything, write us an email: we will get back to you and improve it together.",
        "button": {"label": "Write an email", "mail": f"PixxelSpool – {m}"}} for m in ("H3C", "P3C")),
 ]
-# 1.4.0-beta.1 was only offered to those who take pre-releases: the others get its highlights with 1.4.1
+# 1.4.0-beta.1 was only offered to those who take pre-releases: the others get its highlights with 1.4.1-beta.1
 _beta = {t["icon"]: t for t in next(n for n in NEWS if n["id"] == "1.4.0-beta.1")["tiles"]}
-next(n for n in NEWS if n["id"] == "1.4.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
+next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
                                                          for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("power", ""), ("list", ""))]
 
 

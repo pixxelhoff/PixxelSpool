@@ -8,9 +8,9 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.4.1] – Unreleased
+## [1.4.1-beta.1] – 2026-12-21
 
-**More control over your printer, a pixel clock and new films.** New are **print options and calibration**, **skipping objects**
+**This is the beta of 1.4.1: more control over your printer, a pixel clock and new films.** New are **print options and calibration**, **skipping objects**
 during a print, **print recordings**, a **pixel clock with AWTRIX NG** and a window when the **PixxelScale** has weighed a spool. The films in the
 setup assistant and for the storage are made from scratch. Your spools, storages and settings stay.
 
