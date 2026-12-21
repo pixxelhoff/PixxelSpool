@@ -16,6 +16,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Zeitraffer und Druckaufnahmen** sind jetzt getrennt: Unter Aufträge › Drucke siehst du zuerst die Zeitraffer, die viel größeren Aufnahmen haben eine eigene Liste.
 - **Große Videos** (Aufnahmen und Zeitraffer über 80 MB) holt PixxelSpool erst vom Drucker, wenn du auf „Laden“ tippst. Die Größe steht auf dem Knopf. Schließt du das Fenster, bricht das Laden ab.
 - **Die Karte eines Drucks** öffnet zuerst den Zeitraffer, auch bei einem fehlgeschlagenen Druck. Die Aufnahme steht mit ihrer Größe in einer eigenen Zeile darunter.
+- **Das Fenster „Steuerung“** ist aufgeräumt: Am Rechner werden beide Spalten genutzt, die Druckoptionen stehen rechts, die Kalibrierung links. Am Handy haben die Texte mehr Platz.
 - **Die Neuheiten** schließt du mit dem × oben rechts. Es bleibt beim Scrollen sichtbar.
 
 ### Behoben

@@ -368,18 +368,20 @@ function openCtl(pid) {
   // build plate, the rest; calibration only while it does not print
   const opt = (o) => `<div class="optrow"><span>${esc(L(PRINT_OPT[o.key][0]))}<small class="ohint">${esc(L(PRINT_OPT[o.key][1]))}</small></span>${o.levels
     ? `<select data-ctloptlv="${o.key}" aria-label="${esc(L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
-  const opts = ["ai", "plate", "general"].map((g) => (c.options || []).filter((o) => o.group === g && PRINT_OPT[o.key])).filter((l) => l.length)
+  const opts = [["ai"], ["plate", "general"]].map((g) => (c.options || []).filter((o) => g.includes(o.group) && PRINT_OPT[o.key])).filter((l) => l.length)
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
   const cal = active || !(c.calib || []).length ? "" : `<div class="optcard">${c.calib.map((s) => `<label class="optrow"><span>${esc(L(CALIB[s]))}</span><span class="tgl"><input type="checkbox" role="switch" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
     <button type="button" class="ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
-  // options and calibration: on a computer below the moves, on the phone (one column) after temperatures and fans
-  const narrow = matchMedia("(max-width: 700px)").matches, more = sec(L("Print options"), opts, "ctlopts") + sec(L("Calibration"), cal, "ctlopts");
+  // on a computer both columns end at about the same height: the calibration below the moves, the options below the
+  // extruder; while it prints there are no moves, then the options take their place. In one column (as wide as in
+  // control.css) both come last
+  const narrow = matchMedia("(max-width: 899px)").matches, optsec = sec(L("Print options"), opts, "ctlopts"), calsec = sec(L("Calibration"), cal, "ctlopts");
   // the live picture on top, the moves right below it: what the printer does is in sight
   const camOn = (SET().camera || "off") !== "off" && p.connected;
   // on a computer two columns: picture and moves on the left, temperatures, fans and extruder on the right
   const two = !!(camOn || axes), name = `${L("Control")} · ${p.printer_name || p.model || ""}`;
-  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${narrow ? "" : more}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}${narrow ? more : ""}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
+  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${narrow ? "" : active ? optsec : calsec}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}${narrow ? optsec + calsec : active ? "" : optsec}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
   [...document.querySelectorAll(".ctlwide .sheetx")].pop()?.focus({ preventScroll: true });
   const img = [...document.querySelectorAll(".ctlwide .ctlcam img")].pop(); if (!img) return;
   cam.dlg = p.id; syncCam();   // the card's picture pauses: one stream is enough
