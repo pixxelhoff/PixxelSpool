@@ -19,6 +19,7 @@
     color: var(--ink); font-size: 10.5px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
     transition: color .25s, opacity .22s .16s, transform .46s cubic-bezier(.3,1.15,.5,1); }   /* fade in once the active tab glided past */
   #tabbar .tabcap > button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .18s .12s; }
+  @media (max-width: 374px) { #tabbar .tabcap > button span { letter-spacing: -.035em; } }      /* "Imprimante" on a narrow phone */
   #tabbar .tabcap > button .ico { transition: transform .46s cubic-bezier(.3,1.15,.5,1); }
   #tabbar .tabcap > button.on { color: var(--accent-ink); }
   #tabbar .tabcap > button:active { transform: scale(.94); }
