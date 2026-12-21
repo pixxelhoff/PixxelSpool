@@ -120,7 +120,7 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
         item = news.find(show, c["version"], updater._ver)
         notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
     else:
-        notes = updater.local_notes(since) if c["setup_done"] and since else ""
+        notes = updater.local_notes(since) if c["setup_done"] and since and not news.quiet(c["version"], since, updater._ver) else ""
         item = news.pick(c, updater._ver, notes)
     # what follows a greeting: the version's news, or nothing (a new installation has nothing to catch up on)
     more = bool(show or notes or (news.pick({**c, "greeted": True}, updater._ver) or {}).get("release")) if item and item.get("scene") else False

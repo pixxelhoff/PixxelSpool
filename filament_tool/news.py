@@ -179,6 +179,15 @@ next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "si
                                                          for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("power", ""), ("list", ""))]
 
 
+# versions that open no window after the update, for those who had at least the version behind them (small fixes)
+QUIET = {"1.4.1-beta.2": "1.4.1-beta.1"}
+
+
+def quiet(version: str, since: str, ver) -> bool:
+    low, had = ver(QUIET.get(version, "")), ver(since)
+    return bool(low and had and had >= low)
+
+
 def _day(s) -> Optional[date]:
     try:
         return date.fromisoformat(str(s))
