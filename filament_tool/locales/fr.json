@@ -4505,10 +4505,6 @@
  "If a spool is clearly heavier than in your stock, PixxelSpool asks first.": "Si une bobine est nettement plus lourde que dans ton stock, PixxelSpool demande d’abord.",
  "The final version of the PixxelScale neo is on MakerWorld.": "La version finale de la PixxelScale neo est sur MakerWorld.",
  "Print recordings": "Enregistre­ments d’impression",
- "From the X1 and H2 series, next to the timelapses.": "Des séries X1 et H2, à côté des timelapses.",
- "See what happened: a failed print opens its recording.": "Regarde ce qui s’est passé : une impression échouée ouvre son enregistrement.",
- "The parts of a print are one card.": "Les parties d’une impression forment une seule carte.",
- "Timelapses run smoothly at 4× speed in Safari, too.": "Les timelapses sont fluides à 4×, dans Safari aussi.",
  "Push with a picture": "Push avec image",
  "See at once why the print is paused.": "Vois tout de suite pourquoi l’impression est en pause.",
  "Messages about a print through Home Assistant show the camera picture.": "Les messages d’impression via Home Assistant montrent l’image de la caméra.",
@@ -4537,5 +4533,9 @@
  "Another print is running now": "Une autre impression est en cours maintenant",
  "This video is still being recorded. Try again later.": "Cette vidéo est encore en cours d’enregistrement. Réessaie plus tard.",
  "has a new address": "a une nouvelle adresse",
- "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG est gratuit pour un usage privé ; sa licence n'autorise pas l'usage commercial."
+ "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG est gratuit pour un usage privé ; sa licence n'autorise pas l'usage commercial.",
+ "The whole print on video, not only a short timelapse.": "Toute l’impression en vidéo, pas seulement un court timelapse.",
+ "The camera of the X1 and H2 series films along, onto the SD card or USB stick in the printer.": "La caméra des séries X1 et H2 filme tout, sur la carte SD ou la clé USB de l’imprimante.",
+ "Did a print fail? Open it under Jobs › Prints and watch what went wrong.": "Une impression a échoué ? Ouvre-la sous Tâches › Impressions et regarde ce qui s’est passé.",
+ "Switch it on in the window “Control”: “Print recording”.": "Active-le dans la fenêtre « Contrôle », sous « Enregistrement de l’impression »."
 }

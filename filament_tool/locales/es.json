@@ -4505,10 +4505,6 @@
  "If a spool is clearly heavier than in your stock, PixxelSpool asks first.": "Si una bobina pesa claramente más que en tu inventario, PixxelSpool pregunta antes.",
  "The final version of the PixxelScale neo is on MakerWorld.": "La versión final de la PixxelScale neo está en MakerWorld.",
  "Print recordings": "Grabaciones de impresión",
- "From the X1 and H2 series, next to the timelapses.": "De las series X1 y H2, junto a los timelapses.",
- "See what happened: a failed print opens its recording.": "Mira qué ha pasado: una impresión fallida abre su grabación.",
- "The parts of a print are one card.": "Las partes de una impresión forman una sola tarjeta.",
- "Timelapses run smoothly at 4× speed in Safari, too.": "Los timelapses van fluidos a 4× también en Safari.",
  "Push with a picture": "Avisos push con imagen",
  "See at once why the print is paused.": "Ve al momento por qué se ha pausado la impresión.",
  "Messages about a print through Home Assistant show the camera picture.": "Los avisos de impresión a través de Home Assistant muestran la imagen de la cámara.",
@@ -4537,5 +4533,9 @@
  "Another print is running now": "Ahora se está imprimiendo otra cosa",
  "This video is still being recorded. Try again later.": "Este vídeo todavía se está grabando. Inténtalo más tarde.",
  "has a new address": "tiene una dirección nueva",
- "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG es gratuito para uso privado; su licencia no permite el uso comercial."
+ "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG es gratuito para uso privado; su licencia no permite el uso comercial.",
+ "The whole print on video, not only a short timelapse.": "Toda la impresión en vídeo, no solo un timelapse corto.",
+ "The camera of the X1 and H2 series films along, onto the SD card or USB stick in the printer.": "La cámara de las series X1 y H2 lo graba todo en la tarjeta SD o la memoria USB de la impresora.",
+ "Did a print fail? Open it under Jobs › Prints and watch what went wrong.": "¿Ha fallado una impresión? Ábrela en Trabajos › Impresiones y mira qué salió mal.",
+ "Switch it on in the window “Control”: “Print recording”.": "Actívalo en la ventana «Control», en «Grabación de la impresión»."
 }

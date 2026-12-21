@@ -4505,10 +4505,6 @@
  "If a spool is clearly heavier than in your stock, PixxelSpool asks first.": "Is een spoel duidelijk zwaarder dan in je voorraad, dan vraagt PixxelSpool het eerst.",
  "The final version of the PixxelScale neo is on MakerWorld.": "De definitieve versie van de PixxelScale neo staat op MakerWorld.",
  "Print recordings": "Printopnames",
- "From the X1 and H2 series, next to the timelapses.": "Van de X1- en H2-serie, naast de timelapses.",
- "See what happened: a failed print opens its recording.": "Kijk wat er gebeurde: een mislukte print opent zijn opname.",
- "The parts of a print are one card.": "De delen van een print zijn één kaart.",
- "Timelapses run smoothly at 4× speed in Safari, too.": "Timelapses lopen op 4× ook in Safari vloeiend.",
  "Push with a picture": "Push met camerabeeld",
  "See at once why the print is paused.": "Zie meteen waarom de print pauzeert.",
  "Messages about a print through Home Assistant show the camera picture.": "Meldingen over een print via Home Assistant tonen het camerabeeld.",
@@ -4537,5 +4533,9 @@
  "Another print is running now": "Er loopt nu een andere print",
  "This video is still being recorded. Try again later.": "Deze video wordt nog opgenomen. Probeer het later opnieuw.",
  "has a new address": "heeft een nieuw adres",
- "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG is gratis voor privégebruik; de licentie staat commercieel gebruik niet toe."
+ "AWTRIX NG is free for private use; its license does not allow commercial use.": "AWTRIX NG is gratis voor privégebruik; de licentie staat commercieel gebruik niet toe.",
+ "The whole print on video, not only a short timelapse.": "De hele print op video, niet alleen een korte timelapse.",
+ "The camera of the X1 and H2 series films along, onto the SD card or USB stick in the printer.": "De camera van de X1- en H2-serie filmt mee, op de SD-kaart of USB-stick in de printer.",
+ "Did a print fail? Open it under Jobs › Prints and watch what went wrong.": "Print mislukt? Open hem onder Taken › Prints en bekijk wat er misging.",
+ "Switch it on in the window “Control”: “Print recording”.": "Zet het aan in het venster ‘Besturing’ bij ‘Printopname’."
 }
