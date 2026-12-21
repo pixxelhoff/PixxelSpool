@@ -36,7 +36,7 @@ VLC = "https://code.videolan.org/videolan/"
 FREE = "https://gitlab.freedesktop.org/"
 # Versions behind the sources below. fetch() checks them: PyAV names the build of its libraries, ESPHome its ESP-IDF.
 PYAV_FFMPEG = "8.1.1-2"          # github.com/PyAV-Org/pyav-ffmpeg: sources and patches of the libraries in PyAV
-ESP_IDF = "5.5.6"
+ESP_IDF = "6.1.1"
 X264 = "b35605ace3ddf7c1a5d67a2eb553f034aef41d55"
 FF = RAW + "FFmpeg/FFmpeg/n8.1.1/"
 IDF = RAW + f"espressif/esp-idf/v{ESP_IDF}/"
@@ -80,8 +80,9 @@ SOURCES = {
     "ESP-IDF": [IDF + "LICENSE", IDF + "docs/en/COPYRIGHT.rst", IDF + "components/http_parser/LICENSE.txt", RAW + "gcc-mirror/gcc/master/COPYING.RUNTIME", GPL3],
     "FreeRTOS": [IDF + "components/freertos/FreeRTOS-Kernel/LICENSE.md"],
     "lwIP": [RAW + "espressif/esp-lwip/2.2.0-esp/COPYING"],
-    "Mbed TLS": [RAW + "espressif/mbedtls/mbedtls-3.6.5-idf/LICENSE"],
-    "Newlib": [IDF + "components/newlib/COPYING.NEWLIB"],
+    "Mbed TLS": [RAW + "espressif/mbedtls/ce3f3485a121c100f58f36d700cb35b060f6e866/LICENSE"],
+    "Newlib": [IDF + "components/esp_libc/COPYING.NEWLIB"],
+    "Picolibc": [IDF + "components/esp_libc/COPYING.picolibc"],
     "wpa_supplicant": [IDF + "components/wpa_supplicant/" + f for f in ("COPYING", "README")],
     "ArduinoJson": [RAW + "bblanchon/ArduinoJson/v7.4.3/LICENSE.txt"],
     "multipart-parser": [RAW + "zorxx/multipart-parser/master/LICENSE"],

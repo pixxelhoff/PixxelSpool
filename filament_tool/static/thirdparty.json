@@ -84,6 +84,7 @@
    {"name": "lwIP", "for": ["Needed by {0}", "ESP-IDF"], "license": "BSD-3-Clause", "url": "https://github.com/lwip-tcpip/lwip"},
    {"name": "Mbed TLS", "for": ["Needed by {0}", "ESP-IDF"], "license": "Apache-2.0 / GPL-2.0-or-later", "url": "https://github.com/Mbed-TLS/mbedtls"},
    {"name": "Newlib", "for": ["Needed by {0}", "ESP-IDF"], "license": "BSD", "url": "https://sourceware.org/newlib/"},
+   {"name": "Picolibc", "for": ["Needed by {0}", "ESP-IDF"], "license": "BSD", "url": "https://github.com/picolibc/picolibc"},
    {"name": "wpa_supplicant", "for": ["Needed by {0}", "ESP-IDF"], "license": "BSD-3-Clause", "url": "https://w1.fi/wpa_supplicant/"},
    {"name": "ArduinoJson", "for": "Status page of the device", "license": "MIT", "url": "https://github.com/bblanchon/ArduinoJson"},
    {"name": "multipart-parser", "for": "Installing updates over Wi-Fi", "license": "MIT", "url": "https://github.com/zorxx/multipart-parser"},
