@@ -1446,6 +1446,7 @@ class BambuThread(threading.Thread):
         self._fetching = False
         self._wtry = (None, 0, 0.0)  # print file: (task, failed attempts, next attempt not before)
         self._was_active = False     # the last report showed a print running
+        self.print_no = 0            # counts the prints seen: the same file again has the same task id
         self._used: set = set()      # slots seen feeding the nozzle in the running (or last) print
         self.total_min: Optional[float] = None      # duration of the whole print, as the printer announced it
         self._jstate = ""            # job state of the last report
@@ -1867,12 +1868,13 @@ class BambuThread(threading.Thread):
             now = time.time()
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
-        sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"])
+        sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
                            for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"]])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the
             # same file again, perhaps with other slots)
+            self.print_no += 1
             self.state.pop("weights_task", None)
             self._wtry = (None, 0, 0.0)
             self._used = set()

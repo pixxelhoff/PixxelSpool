@@ -19,7 +19,7 @@ from . import bambu, zips
 log = logging.getLogger(__name__)
 
 BUSY = ("running", "pause")
-_cache: dict = {}           # printer id -> (task, {"plate", "objects", "labelled", "pick"})
+_cache: dict = {}           # printer id -> ((number of the print, task), {"plate", "objects", "labelled", "pick"})
 _lock = threading.Lock()
 
 
@@ -57,9 +57,10 @@ def _read(z: zipfile.ZipFile, plate: int) -> dict:
 
 def _file(t, jb: dict) -> dict:
     """The objects of the running print's file (cached for the print)."""
+    now = (t.print_no, jb["task"])      # a print started at the printer has the same task every time
     with _lock:
         got = _cache.get(t.pid)
-        if got and got[0] == jb["task"]:
+        if got and got[0] == now:
             return got[1]
     from . import archive
     arc = t.archived if t.archived and t.archived.get("task") == jb["task"] else None
@@ -80,7 +81,7 @@ def _file(t, jb: dict) -> dict:
         log.info("Objects of the print (%s): %s", bambu.name_of(t.pid), type(e).__name__)
         raise SkipError("The print file could not be read")
     with _lock:
-        _cache[t.pid] = (jb["task"], d)
+        _cache[t.pid] = (now, d)
     return d
 
 

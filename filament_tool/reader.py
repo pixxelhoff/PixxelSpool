@@ -474,7 +474,9 @@ class PN532Serial(PN532I2C):
 
 
 QUIET_S = 600       # a USB serial port that is no PN532 is left alone this long, or until it is plugged in again
-_quiet: dict = {}   # port -> when it did not answer as a PN532 (a clock being flashed must not get its wake-up bytes)
+QUIET_AFTER = 3     # ... once it did not answer this often in a row: right after plugging in a PN532 may need a moment
+_quiet: dict = {}   # port -> [tries, when, error] while it does not answer as a PN532 (a clock being flashed must not get its wake-up bytes)
+_known: set = set() # ports a PN532 answered on: always tried
 
 
 class PN532SerialBackend(PN532Backend):
@@ -489,13 +491,14 @@ class PN532SerialBackend(PN532Backend):
     def probe(self) -> str:
         if self.dev is None:
             ports, now = serial_ports(self.port_cfg), time.monotonic()
-            for p in [p for p in _quiet if p not in ports or now - _quiet[p] > QUIET_S]:      # gone, or long enough
+            for p in [p for p in _quiet if p not in ports or now - _quiet[p][1] > QUIET_S]:      # gone, or long enough
                 _quiet.pop(p)
-            if not self.port_cfg:           # the port chosen in the options is always tried
-                ports = [p for p in ports if p not in _quiet]
+            _known.intersection_update(ports)
+            quiet = [] if self.port_cfg else [p for p in ports if p not in _known and _quiet.get(p, [0])[0] >= QUIET_AFTER]     # the port chosen in the options is always tried
             if not ports:
                 raise NoReader("No PN532 board found on USB")
-            errors = []
+            errors = [_quiet[p][2] for p in quiet]
+            ports = [p for p in ports if p not in quiet]
             for port in ports:
                 try:
                     dev = PN532Serial(port)
@@ -507,9 +510,11 @@ class PN532SerialBackend(PN532Backend):
                     fw = dev.firmware()
                 except Exception as e:       # PN532Error, OSError, termios errors while the port is still settling
                     dev.close()
-                    _quiet[port] = time.monotonic()
                     errors.append(f"{port}: PN532 not responding ({e})")
+                    _quiet[port] = [_quiet.get(port, [0])[0] + 1, time.monotonic(), errors[-1]]
                     continue
+                _quiet.pop(port, None)
+                _known.add(port)
                 self.dev = dev
                 self.name = f"{fw} (USB, {port})"
                 break
@@ -574,6 +579,7 @@ class ReaderThread(threading.Thread):
         self._reload = threading.Event()
 
     def reload(self) -> None:
+        _quiet.clear()
         self.status = None      # live.py reports "starting" meanwhile; the next status must be sent again even if it is "ready"
         self._reload.set()
 

@@ -33,7 +33,7 @@ FOLDER = "/timelapse"
 RECORDINGS = "/ipcam"        # print recordings (X1, H2 series): a video's "dir" says which folder it is in
 LIMIT = 1024 ** 3            # all fetched videos together
 MAX_SIZE = 600 * 1024 ** 2   # one video
-MAX_VIDEOS = 1000            # per printer
+MAX_VIDEOS = 1000            # per printer and folder: the recordings come in parts of 10 minutes
 FRESH = 60                   # seconds a list counts as new
 KINDS = (".mp4", ".avi")
 
@@ -112,12 +112,13 @@ def _read(cfg: dict) -> list:
             files = _entries(f, d)
             pics = {n.rsplit(".", 1)[0]: n for n in (_entries(f, d + "/thumbnail") if files else {})
                     if n.lower().endswith((".jpg", ".jpeg", ".png")) and _name_ok(n)}
-            out += [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0]), **({"dir": d} if d != FOLDER else {})}
-                    for n, s in files.items() if n.lower().endswith(KINDS) and _name_ok(n) and s > 0]
+            vs = [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0]), **({"dir": d} if d != FOLDER else {})}
+                  for n, s in files.items() if n.lower().endswith(KINDS) and _name_ok(n) and s > 0]
+            out += sorted(vs, key=lambda v: (v["ts"] or "", v["name"]), reverse=True)[:MAX_VIDEOS]
     finally:
         _bye(f)
     out.sort(key=lambda v: (v["ts"] or "", v["name"]), reverse=True)
-    return out[:MAX_VIDEOS]
+    return out
 
 
 def _bye(f) -> None:

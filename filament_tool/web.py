@@ -22,7 +22,7 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
+from starlette.requests import ClientDisconnect, Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
@@ -183,6 +183,10 @@ class App(Starlette):
         @self.on_error(Invalid)
         async def invalid(_request, _exc):
             return JSONResponse({"error": "Invalid request"}, status_code=422)
+
+        @self.on_error(ClientDisconnect)        # it broke off in the middle, or was larger than allowed
+        async def gone(_request, _exc):
+            return JSONResponse({"error": "Invalid request"}, status_code=400)
 
         @self.on_error(HTTPException)
         async def http_error(_request, exc):

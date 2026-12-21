@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
@@ -18,7 +19,8 @@ from . import bambu, db
 
 log = logging.getLogger(__name__)
 
-_seen: dict = {}            # (printer id, slot number) -> (spool id, cali_idx) at the last look
+SETTLE_S = 60               # so long after a spool came in, the printer still picks a profile itself: that is no choice of the user
+_seen: dict = {}            # (printer id, slot number) -> (spool id, cali_idx, when it came in) at the last look
 _tried: set = set()         # (printer id, slot number, spool id): given back once, not again and again
 _lock = threading.Lock()
 _work = ThreadPoolExecutor(max_workers=1, thread_name_prefix="kvalues")
@@ -77,7 +79,8 @@ def _look(pid: str, t) -> None:
             sp, idx, fid = spools.get(tray["name"]), tray.get("cali_idx", -1), tray.get("filament_id") or ""
             with _lock:
                 first, before = (pid, gid) not in _seen, _seen.get((pid, gid))
-                _seen[(pid, gid)] = (sp["id"], idx) if sp and fid else None
+                came = before[2] if before and sp and before[0] == sp["id"] else time.monotonic()
+                _seen[(pid, gid)] = (sp["id"], idx, came) if sp and fid else None
                 if before and (not sp or before[0] != sp["id"]):
                     _tried.discard((pid, gid, before[0]))   # taken out: given back again next time it comes in
             if first or not sp or not fid:          # the first look after the start: only noted
@@ -91,7 +94,7 @@ def _look(pid: str, t) -> None:
                     _tried.add((pid, gid, sp["id"]))
                     r = t.control("ksel", {"gid": gid, "cali_idx": row["cali_idx"]})
                     log.info("Flow dynamics of a spool given back on %s: %s", bambu.name_of(pid), "ok" if r["ok"] else r["reason"])
-            elif before[1] != idx:                          # the same spool, another profile: remember it
+            elif before[1] != idx and time.monotonic() - came > SETTLE_S:     # the same spool, another profile: remember it
                 row = next((r for r in t.k_table() if r["cali_idx"] == idx and r["filament_id"] == fid), None) if idx != -1 else None
                 if idx != -1 and not row:
                     continue

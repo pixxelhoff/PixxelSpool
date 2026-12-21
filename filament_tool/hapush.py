@@ -7,6 +7,7 @@ the token entered for the sensors. Only actions of that one form are called, not
 """
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import re
@@ -50,7 +51,7 @@ def _call(cfg: dict, method: str, path: str, body: dict = None, timeout: float =
         from . import supervisor
         try:
             status, data = supervisor.request(method, "/core" + path, body, timeout, raw, ctype)
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             raise ValueError(f"Home Assistant not reachable ({e})")
     else:
         req = urllib.request.Request(cfg["url"].rstrip("/") + path, method=method,
@@ -61,7 +62,7 @@ def _call(cfg: dict, method: str, path: str, body: dict = None, timeout: float =
                 status, data = r.status, r.read()
         except urllib.error.HTTPError as e:
             status, data = e.code, b""
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:       # also broken off while it restarts
             raise ValueError(f"Home Assistant not reachable ({getattr(e, 'reason', e)})")
     if status in (401, 403):
         raise ValueError("Token rejected by Home Assistant")

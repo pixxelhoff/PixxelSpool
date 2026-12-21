@@ -32,6 +32,7 @@ GONE_G = 60             # lighter than this nothing hangs on it (as in the firmw
 OFF_S = 15              # empty this long = the spool was taken off (shorter: only lifted)
 SETTLE_S = 60           # on its own, after a print: first its grams are counted off, then the scale has the last word
 OTHER_G = 25            # without a tag: this much heavier or lighter than before is another spool
+OTHER_PULL_G = 60       # ... while the pull of the filament just unloaded is still in the last weight
 LOAD_G = 50             # zeroed with more than this on it: the zero point is wrong
 HEAVY_G = 200           # this much heavier than a full spool (or 20 %, if that is more): that weight is wrong
 STEPS = (1, 5, 10)      # per scale (reader["step"]): what is left is shown and entered in these steps, smaller differences are no news
@@ -346,6 +347,9 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     pulled, ld = _pulled(at), loaded(at) if at else None
     # unloaded_at: None while the filament is loaded, then when it was unloaded, until the scale has corrected the books.
     # Only where the printer says what is loaded: elsewhere the filament may still be loaded after a print
+    if pulled and st.pop("pending", None):      # a weight from before the print is no longer what is left: asked anew once unloaded
+        if st.get("why") in ("manual", "heavier"):
+            st.pop("why")
     if ld is True:
         st["unloaded_at"] = None
         if on and on.get("spool") and st.get("why") in (None, "loaded"):
@@ -375,7 +379,8 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             wireless_reader.keep(r, on={"uid": uid, "tray": "", "spool": sid, "g": int(round(g))})
             _hang(r, sid, g)
         return
-    if on and not uid and not pulled and "unloaded_at" not in st and (g - on["g"] >= OTHER_G or on["g"] - g >= OTHER_G and idle):
+    other = OTHER_PULL_G if "unloaded_at" in st else OTHER_G
+    if on and not uid and not pulled and (g - on["g"] >= other or on["g"] - g >= other and idle):
         # loading and unloading change the weight by up to 25 g at once: that is no other spool
         _taken_off(r)       # swapped without its tag being read: which one hangs there now is not known
         on = r.get("on")
@@ -399,6 +404,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             st.pop("unloaded_at", None)
         if not off:
             st.pop("why", None)
+            st.pop("pending", None)
         elif at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
             on = None
         else:
