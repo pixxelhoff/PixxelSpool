@@ -43,6 +43,7 @@ setup assistant and for the storage are made from scratch. Your spools, storages
 - **Starting a print:** if a message is still open on the printer, PixxelSpool says so instead of only that the start was refused.
 - **PixxelScale** no longer beeps at every turn of the spool while printing.
 - **NFC readers and PixxelScale** try up to three times to recognize a tag. For this, update the firmware: reader 0.5.6, PixxelScale neo 0.9.3.
+- **App password:** the list of NFC readers and scales (names and addresses) could be read without signing in. Only with a special request from the home network, changing anything was not possible.
 
 ## [1.4.0-beta.1] – 2026-12-20
 

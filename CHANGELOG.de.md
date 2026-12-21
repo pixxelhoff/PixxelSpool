@@ -43,6 +43,7 @@ Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen ble
 - **Druck starten:** Ist am Drucker noch eine Meldung offen, sagt PixxelSpool das, statt nur „abgelehnt“ zu melden.
 - **Die PixxelScale** piept beim Drucken nicht mehr bei jeder Umdrehung der Rolle.
 - **NFC-Leser und PixxelScale** versuchen bis zu dreimal, einen Tag zu erkennen. Dafür brauchst du die neue Firmware: Leser 0.5.6, PixxelScale neo 0.9.3.
+- **App-Kennwort:** Die Liste der NFC-Leser und Waagen (Namen und Adressen) ließ sich ohne Anmeldung abrufen. Das ging nur mit einer besonderen Anfrage aus dem Heimnetz, ändern ließ sich dabei nichts.
 
 ## [1.4.0-beta.1] – 2026-12-20
 

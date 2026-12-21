@@ -25,7 +25,8 @@ FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 MASK = "•••"
 
 # config file -> keys whose values are secret
-SECRET_FILES = {"bambu.json": ("code", "access_code"), "homeassistant.json": ("token",), "offsite.json": ("password", "enc_password")}
+SECRET_FILES = {"bambu.json": ("code", "access_code"), "homeassistant.json": ("token",), "offsite.json": ("password", "enc_password"),
+                "wireless_readers.json": ("ng_pass",)}
 PATTERNS = [
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]+"), r"\1" + MASK),
     (re.compile(r"(?i)((?:access_?code|password|passwd|token|secret|auth|p256dh|key)[\"']?\s*[:=]\s*[\"']?)[^\s\"',;&}]+"), r"\1" + MASK),
@@ -50,7 +51,7 @@ def _load_secrets() -> list[str]:
             cfg = json.loads((db.DATA_DIR / name).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        for c in cfg.get("printers") or [cfg] if isinstance(cfg, dict) else []:   # bambu.json holds a list of printers
+        for c in cfg.get("printers") or cfg.get("readers") or [cfg] if isinstance(cfg, dict) else []:   # bambu.json holds a list of printers
             found += [str(c[k]) for k in keys if len(str(c.get(k) or "")) >= 4]
             serial = str(c.get("serial") or "")
             if len(serial) > 6:

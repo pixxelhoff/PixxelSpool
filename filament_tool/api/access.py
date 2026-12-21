@@ -64,7 +64,14 @@ def sidebar_signed_in(request: Request) -> bool:
 
 
 # calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
-_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan", "/api/wreader/weight", "/api/wreader/clock")
+_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan", "/api/wreader/weight")
+
+
+def _reader_call(request: Request) -> bool:
+    """Only as readers call them (POST): PATCH and DELETE on the same addresses are those of /api/wreader/{rid}."""
+    return request.method == "POST" and request.url.path in _READER_PATHS
+
+
 HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, before it has its key (halink.py)
 # what the paired integration may reach with its key (pixxelspool-hacs api.py), nothing more: a leaked key must not be a
 # full login (backups with the printers' access codes, settings, factory reset, new pairing codes)
@@ -79,7 +86,7 @@ async def log_calls(request: Request, call_next):
         return await call_next(request)
     t0 = time.monotonic()
     resp = await call_next(request)
-    if (request.method != "GET" or resp.status_code >= 400) and not (resp.status_code == 200 and request.url.path == "/api/wreader/clock"):     # asked all the time
+    if request.method != "GET" or resp.status_code >= 400:
         api_log.debug("%s %s -> %d (%d ms)", request.method, request.url.path, resp.status_code, (time.monotonic() - t0) * 1000)
     return resp
 
@@ -133,7 +140,7 @@ async def ha_direct_access(request: Request, call_next):
     """Home Assistant app with "Direct access" switched off in its options: only Home Assistant's sidebar gets in.
     The port in the home network answers with a note; the page's files stay open (Docker's health check fetches one).
     #196: wireless readers stay allowed: they sign in with their own token (or the pairing code) and only reach this port."""
-    if not DIRECT and not request.url.path.startswith("/static/") and request.url.path not in _READER_PATHS \
+    if not DIRECT and not request.url.path.startswith("/static/") and not _reader_call(request) \
             and request.url.path != HA_PAIR and not ha_key_ok(request) \
             and (request.client.host if request.client else "") != SUPERVISOR_PEER:
         text = ("PixxelSpool: direct access is switched off. Open PixxelSpool from the Home Assistant sidebar, or "
@@ -232,7 +239,7 @@ async def require_login(request: Request, call_next):
             and not halink.authenticate(request.headers.get("authorization", "")):
         # a key no link has (any more): also without an app password, so the integration notices and asks to pair again
         return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
-    if path in ("/", "/sw.js", "/favicon.ico") or path in _READER_PATHS or path == HA_PAIR or path.startswith(_OPEN_PATHS) \
+    if path in ("/", "/sw.js", "/favicon.ico") or _reader_call(request) or path == HA_PAIR or path.startswith(_OPEN_PATHS) \
             or sidebar_signed_in(request) or ha_key_ok(request):
         return await call_next(request)
     tok = request.cookies.get(auth.COOKIE, "")

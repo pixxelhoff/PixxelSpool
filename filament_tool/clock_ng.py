@@ -38,6 +38,8 @@ ROOM_APP = NAME + "-room"   # the climate of the room as an app of its own: Home
 DEVICE_S = 20               # its sensor and whether it answers: asked this often
 PRINT_S = 60                # the app of the print is sent again this often (it removes itself without PixxelSpool)
 TIMEOUT = 3
+ANSWER_S = 10               # a whole answer at most, however slowly it comes
+ANSWER_MAX = 200_000        # bytes
 # tones for its piezo: low and short (high ones shrill), one kind per message
 TONES = {"ok": "ok:d=16,o=5,b=180:g",                      # a spool scanned, on the scale
          "back": "back:d=16,o=5,b=180:c,g",                 # put it back: a friendly "please", going up
@@ -62,6 +64,10 @@ TRACK = (26, 26, 26)
 
 class NgError(ValueError):
     pass
+
+
+class NgGoneError(NgError):
+    """Nobody there (off, gone from the network)."""
 
 
 # ---------------------------------------------------------------- icons: 8 x 8 GIFs, drawn like in the preview of its window
@@ -320,15 +326,19 @@ def clean_host(value: str) -> str:
     return v.lower()
 
 
+_HOME = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+_HA_INSIDE = ipaddress.ip_network("172.30.32.0/23")     # Home Assistant's own services behind its app network
+
+
 def _home(addr: str) -> str:
     """Its IP address; only one in the home network is ever talked to."""
     name = addr.rsplit(":", 1)[0] if re.search(r":\d+$", addr) else addr
     try:
         ip = socket.getaddrinfo(name, None, socket.AF_INET)[0][4][0]
     except (OSError, IndexError):
-        raise NgError("This address is not found in the network")
+        raise NgGoneError("This address is not found in the network")
     a = ipaddress.IPv4Address(ip)
-    if not a.is_private or a.is_loopback or a.is_multicast or a.is_unspecified or a.is_link_local:
+    if a in _HA_INSIDE or not any(a in n for n in _HOME):
         raise NgError("Only a clock in the home network can be used")
     return ip + (addr[len(name):] if addr != name else "")
 
@@ -344,7 +354,7 @@ def call(r: dict, method: str, path: str, body=None) -> dict:
         req.add_header("Authorization", "Basic " + base64.b64encode(f"{r['ng_user']}:{r.get('ng_pass', '')}".encode()).decode())
     try:
         with _opener.open(req, timeout=TIMEOUT) as resp:
-            raw = resp.read(200_000)
+            raw = _read(resp)
     except urllib.error.HTTPError as e:
         if e.code == 401:
             if r.get("ng_user"):
@@ -354,18 +364,28 @@ def call(r: dict, method: str, path: str, body=None) -> dict:
             return {}
         raise NgError(f"The clock refused this ({e.code})")
     except (OSError, http.client.HTTPException):
-        raise NgError("The clock does not answer")
+        raise NgGoneError("The clock does not answer")
     try:
-        return json.loads(raw or b"{}")
-    except ValueError:
+        d = json.loads(raw or b"{}")
+    except (ValueError, RecursionError):
         return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _read(resp) -> bytes:
+    raw, end = b"", time.monotonic() + ANSWER_S
+    while len(raw) < ANSWER_MAX and (part := resp.read1(65536)):
+        raw += part
+        if time.monotonic() > end:
+            raise NgGoneError("The clock does not answer")
+    return raw
 
 
 def probe(addr: str, user: str = "", password: str = "") -> dict:
     """Is there an AWTRIX NG at this address? Returns what it says about itself."""
     r = {"host": clean_host(addr), "ng_user": user, "ng_pass": password}
     d = call(r, "GET", "/api/v1/device")
-    if not isinstance(d, dict) or "version" not in d:
+    if "version" not in d:
         raise NgError("There is no AWTRIX NG at this address")
     return d
 
@@ -376,8 +396,10 @@ def add(addr: str, name: str = "", user: str = "", password: str = "", rid: str 
     old = wireless_reader.entry(rid) if rid else None
     if rid and not (old and old.get("via") == "ng"):
         raise NgError("Reader not found")
-    if user and not password and old and old.get("ng_user") == user:        # the password field left empty: as before
-        password = old.get("ng_pass", "")
+    if user and not password and old and old.get("ng_user") == user and old.get("ng_pass"):        # the password field left empty: as before
+        if host != old.get("host"):         # the stored password only goes to the address it was entered for
+            raise NgError("Please enter the password again for the new address")
+        password = old["ng_pass"]
     d = probe(host, user, password)
     r = wireless_reader.add_display(name or str(d.get("hostname") or ""), rid=rid, host=host, via="ng", fw=str(d.get("version") or "")[:20],
                                     hw="AWTRIX NG", ng_user=str(user or "")[:64] or None, ng_pass=str(password or "")[:128] or None,
@@ -399,7 +421,7 @@ def _learn(r: dict, d: dict) -> None:
     live["fw"] = str(d.get("version") or "")[:20]
     wifi = d.get("wifi") if isinstance(d.get("wifi"), dict) else {}
     rssi = next((v for v in (d.get("wifiRssi"), d.get("rssi"), wifi.get("rssi")) if isinstance(v, (int, float))), None)    # wifiRssi since 1.3
-    if isinstance(rssi, (int, float)):
+    if isinstance(rssi, (int, float)) and math.isfinite(rssi):
         live["rssi"] = int(rssi)
     clocks.heard(r, {"temp": d.get("temperature"), "hum": d.get("humidity")})
 
@@ -413,7 +435,7 @@ def _size(r: dict, st: dict) -> bool:
             return False            # asked again next time
         try:
             st["wide"] = int(d.get("width") or 0) >= 48 and int(d.get("height") or 0) >= 16
-        except (TypeError, ValueError, AttributeError):
+        except (TypeError, ValueError, AttributeError, OverflowError):
             st["wide"] = False
         if bool(r.get("wide")) != st["wide"]:         # kept for its window, also while it is off
             wireless_reader.keep(r, wide=True if st["wide"] else None)
@@ -425,7 +447,10 @@ def _sync(r: dict, st: dict) -> None:
     wide = _size(r, st)
     if now >= st.get("dev_at", 0):
         st["dev_at"] = now + DEVICE_S
-        _learn(r, call(r, "GET", "/api/v1/device"))
+        d = call(r, "GET", "/api/v1/device")
+        if "version" not in d:          # something else has this address now
+            raise NgError("There is no AWTRIX NG at this address")
+        _learn(r, d)
     a = clocks.answer(r)
     show = a["show"]
     if show and show.get("k") == "climate":
@@ -510,9 +535,9 @@ def _run() -> None:
                     continue
                 try:
                     _sync(r, st)
-                except NgError as e:        # gone for a while: everything is sent again when it is back
+                except Exception as e:      # gone for a while: everything is sent again when it is back; the other clocks go on
                     if not st.get("failed"):
-                        log.info("AWTRIX NG clock %s: %s", r["name"], e)
+                        log.info("AWTRIX NG clock %s: %s", r["name"], e, exc_info=not isinstance(e, NgError))
                     st.clear()
                     st.update(failed=True, wait=time.monotonic() + 10)
                 else:
@@ -532,6 +557,8 @@ def forget(r: dict) -> None:
                          *(("DELETE", f"/api/v1/apps/{NAME}-{t}") for t in clocks.TOPICS), *(("DELETE", f"/api/v1/indicators/{i}") for i in (1, 2, 3))):
         try:
             call(r, method, path)
+        except NgGoneError:        # it is off: what it shows goes by itself, nobody has to wait for that
+            return
         except NgError:
             pass
 
