@@ -114,18 +114,18 @@ def wreader_rename(rid: str, payload: dict = Body()):
 
 
 @router.post("/api/wreader/{rid}/weight/{what}")
-def wreader_weight(rid: str, what: str):
+def wreader_weigh(rid: str, what: str, spool: int = 0):
     """PixxelScale: the weight that waits is taken (take) or not (keep, the books stay), or the one just taken is
-    undone (undo)."""
+    undone (undo). spool: the one the page showed, in case another hangs there by now."""
     try:
         if what == "take":
-            out = scales.take(rid)
+            out = scales.take(rid, spool or None)
             if out.get("weigh"):
                 return JSONResponse({"error": "The weight was not taken", "weigh": out["weigh"]}, status_code=409)
         elif what == "keep":
-            scales.keep_books(rid)
+            scales.keep_books(rid, spool or None)
         elif what == "undo":
-            scales.undo(rid)
+            scales.undo(rid, spool or None)
         else:
             return JSONResponse({"error": "Not found"}, status_code=404)
     except KeyError:

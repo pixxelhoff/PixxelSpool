@@ -380,6 +380,7 @@ class Watcher(threading.Thread):
         if not b or b.state.get("status") != "connected":
             return False
         j = bambu.job(b.snapshot())
+        j["two_d"] = j["two_d"] or j["calibration"]        # a calibration is no print either
         if not j["state"]:      # connected, its first report is still to come
             return False
         self.look(pid, b)

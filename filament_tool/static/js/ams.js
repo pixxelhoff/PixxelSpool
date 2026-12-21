@@ -250,7 +250,7 @@ async function skipDialog(pid) {
   const okText = (n) => n ? Lp(n, "Skip {0} object", "Skip {0} objects") : L("Skip objects");
   const p = ask(html, { block: true, html: true, title: L("Skip objects"), ok: okText(0), danger: true, cls: "skipdlg",
     before: async () => {
-      try { await api("api/printer/skip", { method: "POST", body: { printer: pid, ids: [...sel] } }); return true; }
+      try { await api("api/printer/skip", { method: "POST", body: { printer: pid, print: d.print, ids: [...sel] } }); return true; }
       catch (err) { toast(tr(err.message)); return false; } } });
   const w = [...document.querySelectorAll(".skipdlg")].pop(), ok = w.querySelector("[data-dok]"), cv = w.querySelector(".skippic canvas");
   let ids = null, src = null;
@@ -370,7 +370,7 @@ function openCtl(pid) {
     ? `<select data-ctloptlv="${o.key}" aria-label="${esc(L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   const opts = ["ai", "plate", "general"].map((g) => (c.options || []).filter((o) => o.group === g && PRINT_OPT[o.key])).filter((l) => l.length)
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
-  const cal = active || !(c.calib || []).length ? "" : `<div class="optcard">${c.calib.map((s) => `<label class="optrow"><span>${esc(L(CALIB[s]))}</span><span class="tgl"><input type="checkbox" role="switch" data-calstep="${s}" checked><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
+  const cal = active || !(c.calib || []).length ? "" : `<div class="optcard">${c.calib.map((s) => `<label class="optrow"><span>${esc(L(CALIB[s]))}</span><span class="tgl"><input type="checkbox" role="switch" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
     <button type="button" class="ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
   // options and calibration: on a computer below the moves, on the phone (one column) after temperatures and fans
@@ -447,7 +447,7 @@ function pprint(p) {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-slotctl], [data-amsdry], [data-pctlmore], [data-pskip], [data-pctl], [data-ctlair], [data-ctlext]"); if (!b || b.disabled) return;
   e.stopPropagation(); e.preventDefault();
-  if (b.dataset.pskip) return skipDialog(b.dataset.pskip);
+  if (b.dataset.pskip) { b.disabled = true; try { await skipDialog(b.dataset.pskip); } finally { b.disabled = false; } return; }
   if (b.dataset.slotctl) return amsSlotMenu(b);
   if (b.dataset.amsdry) return dryDialog(b.dataset.amsdry);
   if (b.dataset.pctlmore) return openCtl(b.dataset.pctlmore);

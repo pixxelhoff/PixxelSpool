@@ -9,6 +9,7 @@ it skipped in "s_obj". The file is the one in the print archive, else it is fetc
 from __future__ import annotations
 
 import logging
+import secrets
 import threading
 import xml.etree.ElementTree as ET
 import zipfile
@@ -21,6 +22,9 @@ log = logging.getLogger(__name__)
 BUSY = ("running", "pause")
 _cache: dict = {}           # printer id -> ((number of the print, task), {"plate", "objects", "labelled", "pick"})
 _lock = threading.Lock()
+_reading: dict = {}         # printer id -> lock: one download of a print's file at a time
+_boot = secrets.token_hex(4)
+MAX_OBJECTS = 64            # as in Bambu Studio: with more the printer cannot skip
 
 
 class SkipError(ValueError):
@@ -56,6 +60,18 @@ def _read(z: zipfile.ZipFile, plate: int) -> dict:
 
 
 def _file(t, jb: dict) -> dict:
+    with _lock:
+        lk = _reading.setdefault(t.pid, threading.Lock())
+    with lk:
+        return _file_once(t, jb)
+
+
+def _token(t, jb: dict) -> str:
+    """Tells the print the objects were shown for: ids are often the same in the next one."""
+    return f"{_boot}:{t.print_no}:{jb['task']}"
+
+
+def _file_once(t, jb: dict) -> dict:
     """The objects of the running print's file (cached for the print)."""
     now = (t.print_no, jb["task"])      # a print started at the printer has the same task every time
     with _lock:
@@ -73,8 +89,14 @@ def _file(t, jb: dict) -> dict:
             cfg = bambu.get(t.pid)
             if not cfg:
                 raise SkipError("Printer is not connected")
-            z = zipfile.ZipFile(bambu.download_print_file(cfg, jb["name"]))
-            d = _read(z, bambu.real_plate(z, jb.get("plate") or 1, jb))
+            if not jb["name"]:
+                raise SkipError("The print file could not be read")
+            z = zipfile.ZipFile(bambu.download_print_file(cfg, jb["name"], exact=True))
+            total = {"remaining_min": t.total_min, "progress": 0} if t.total_min else {}     # tells the plates apart also later on
+            plate = bambu.real_plate(z, jb.get("plate") or 1, {**jb, **total}, t._sent_plate(jb), unsure=0)
+            if not plate:
+                raise SkipError("The printer does not say which plate of the file it prints")
+            d = _read(z, plate)
     except SkipError:
         raise
     except Exception as e:      # not on the printer any more, unreadable
@@ -86,18 +108,20 @@ def _file(t, jb: dict) -> dict:
 
 
 def objects(t) -> dict:
-    """{"objects": [{id, name, skipped}], "pick": bool, "plate"}: what can be skipped of the running print."""
+    """{"print", "objects": [{id, name, skipped}], "pick": bool, "plate"}: what can be skipped of the running print."""
     snap = t.snapshot()
     p, jb = snap.get("print") or {}, bambu.job(snap)
-    if jb["state"] not in BUSY:
+    if jb["state"] not in BUSY or jb["calibration"]:
         raise SkipError("Only while a print runs")
     if not supported(p):
         raise SkipError("This printer cannot skip objects")
     d = _file(t, jb)
     if not d["labelled"] or len(d["objects"]) < 2:
         raise SkipError("This print has no objects to skip: it needs at least two, and “Label objects” switched on in the slicer")
+    if len(d["objects"]) > MAX_OBJECTS:
+        raise SkipError("The printer can skip objects only in prints with up to 64 objects")
     done = {int(x) for x in p.get("s_obj") or [] if str(x).isdigit()}
-    return {"plate": d["plate"], "pick": bool(d["pick"]),
+    return {"print": _token(t, jb), "plate": d["plate"], "pick": bool(d["pick"]),
             "objects": [{**o, "skipped": o["skipped"] or o["id"] in done} for o in d["objects"]]}
 
 
@@ -106,9 +130,11 @@ def pick(t) -> Optional[bytes]:
     return _file(t, jb)["pick"] if jb["state"] in BUSY else None
 
 
-def skip(t, ids) -> dict:
+def skip(t, ids, of) -> dict:
     """Skip these objects; at least one has to stay (to skip everything is to cancel the print)."""
     d = objects(t)
+    if of != d["print"]:
+        raise SkipError("Another print is running now")
     left = {o["id"] for o in d["objects"] if not o["skipped"]}
     if not isinstance(ids, list) or not ids or any(not isinstance(i, int) or isinstance(i, bool) or i not in left for i in ids):
         raise SkipError("Invalid request")

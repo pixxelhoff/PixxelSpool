@@ -7,6 +7,7 @@ import threading
 import time
 from typing import Optional
 
+from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from .. import bambu, camera, db, kvalues, live, logic, printqueue, push, settings, skipparts
@@ -39,7 +40,7 @@ def _still(pid: str, wait: float = 12):
     return jpg
 
 
-push.picture = _still       # the push through Home Assistant shows what the camera sees
+push.picture = lambda pid: _still(pid, 5)       # the push through Home Assistant shows what the camera sees
 
 
 @router.get("/api/camera")
@@ -211,7 +212,7 @@ def starting(pid: str) -> bool:
     # and a second start in that moment is what this marker prevents)
     if time.time() - sp["at"] > START_PENDING_S or (t and jb["state"] != sp["state"]):
         start_pending.pop(pid, None)       # the printer took it up (or never will): its own state counts again
-        if t and jb["state"] == sp["state"] and jb["task"] == sp["task"]:
+        if t and jb["state"] == sp["state"] and jb["task"] == sp["task"] and not sp.get("calibration"):
             queue_tried(pid, False)
         return False
     return True
@@ -266,11 +267,16 @@ def send_slot(tray: dict) -> None:
 CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option")
 
 
+CTL_HA = ("pause", "resume", "stop", "speed")       # all the integration sends: its key may do nothing else here
+
+
 @router.post("/api/printer/ctl")
-def printer_ctl(payload: dict = Body()):
+def printer_ctl(request: Request, payload: dict = Body()):
     """Advanced control as in Bambu Studio's device tab: {"printer", "action", ...} (see BambuThread.control).
     Slots by "entity" (bambu:<gid>); "slot_info" sends the spool assigned to it; "dry" takes the presets."""
     act = str(payload.get("action") or "")
+    if getattr(request.state, "ha_key", False) and act not in CTL_HA:
+        return JSONResponse({"error": "Not with the key of Home Assistant"}, status_code=403)
     t = ctl_printer(payload, printing=act in CTL_PRINTING)
     a = dict(payload)
     try:
@@ -288,6 +294,11 @@ def printer_ctl(payload: dict = Body()):
             a.update(s)
         if act == "ksel":
             return _ksel(t, a)
+        if act == "calibrate":      # until the printer reports it, nothing else may start
+            jb = bambu.job(t.snapshot())
+            out = _ctl_answer(t.control(act, a))
+            start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"], "calibration": True}
+            return out
         return _ctl_answer(t.control(act, a))     # "dry": the softening point comes from the preset (COD-4)
     except ValueError as e:
         raise logic.InventoryError(str(e))
@@ -334,10 +345,10 @@ def printer_objects_pick(printer: str = ""):
 
 @router.post("/api/printer/skip")
 def printer_skip(payload: dict = Body()):
-    """Skip objects of the running print: {"printer", "ids": [identify_id, ...]}."""
+    """Skip objects of the running print: {"printer", "print" (from the list of objects), "ids": [identify_id, ...]}."""
     t = ctl_printer(payload, printing=True)
     try:
-        return _ctl_answer(skipparts.skip(t, payload.get("ids")))
+        return _ctl_answer(skipparts.skip(t, payload.get("ids"), payload.get("print")))
     except skipparts.SkipError as e:
         raise logic.InventoryError(str(e))
 

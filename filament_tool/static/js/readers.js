@@ -117,8 +117,8 @@ function scalePrecision(id) {
   };
 }
 // the weight that waits is taken or not, or the one just taken is undone (scales.take, keep_books, undo)
-async function scaleWeight(id, what) {
-  try { await api(`api/wreader/${id}/weight/${what}`, { method: "POST" }); } catch (e) { toast(tr(e.message)); return false; }
+async function scaleWeight(id, what, spool = 0) {
+  try { await api(`api/wreader/${id}/weight/${what}?spool=${spool}`, { method: "POST" }); } catch (e) { toast(tr(e.message)); return false; }
   if (what === "undo") toast(L("Weight undone."));
   await refresh();
   return true;
@@ -130,8 +130,8 @@ function scaleWeighed(msg) {
   if (msg.popup === false) {
     const name = `${sp.line} ${cname(sp)}`;
     if (taken) return toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct),
-      msg.undo ? { label: L("Undo"), run: () => scaleWeight(msg.scale, "undo") } : undefined);
-    return toast(L(heavy ? "{0}: {1} on the scale, heavier than in your stock." : "{0}: {1} on the scale, not in your stock yet.", name, gkg(msg.rest_g)), { label: L("Take it"), run: () => scaleWeight(msg.scale, "take") }, 30000);
+      msg.undo ? { label: L("Undo"), run: () => scaleWeight(msg.scale, "undo", sp.id) } : undefined);
+    return toast(L(heavy ? "{0}: {1} on the scale, heavier than in your stock." : "{0}: {1} on the scale, not in your stock yet.", name, gkg(msg.rest_g)), { label: L("Take it"), run: () => scaleWeight(msg.scale, "take", sp.id) }, 30000);
   }
   document.querySelectorAll(".scalewg").forEach((x) => x.closest(".dlgwrap")?.remove());
   const diff = msg.before_g == null ? null : msg.rest_g - msg.before_g, slot = sp.slot_id || "";
@@ -153,7 +153,7 @@ function scaleWeighed(msg) {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const b = e.target.closest("[data-wg]"); if (!b) return;
     b.disabled = true;
-    if (await scaleWeight(msg.scale, b.dataset.wg)) sh.close(null); else b.disabled = false;
+    if (await scaleWeight(msg.scale, b.dataset.wg, sp.id)) sh.close(null); else b.disabled = false;
   };
 }
 // per scale: take the weight by itself, the window when weighed, from how much heavier it asks; saved at once

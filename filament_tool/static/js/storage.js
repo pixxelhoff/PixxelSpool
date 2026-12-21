@@ -147,7 +147,7 @@ function drawStorage() {
   $("#cabmode").hidden = !cabs[0] || cabClosed.has(cabs[0].key);
   // cabinets with up to 6 slots per row look the same in compact and detail: there the switch is just grid / list
   $("#cabmode").classList.toggle("nodetail", !!cabs[0] && cabs[0].per_row <= 6);
-  document.querySelectorAll(".cabmode.nodetail").forEach((m) => {
+  document.querySelectorAll(".cabmode.nodetail:not(.lenscopy)").forEach((m) => {
     const b = m.querySelector('[data-mode="compact"]'); b.textContent = L("Grid"); b.classList.toggle("on", cabMode !== "list");
   });
   // "Select" next to every open cabinet and the open reserve, so nobody has to scroll up for it

@@ -4531,5 +4531,9 @@
  "Leave a star": "Stern geben",
  "Please enter the password again for the new address": "Bitte das Kennwort für die neue Adresse erneut eingeben",
  "Filament by hand ({1}): {0}": "Filament von Hand ({1}): {0}",
- "Filament by hand: {0}": "Filament von Hand: {0}"
+ "Filament by hand: {0}": "Filament von Hand: {0}",
+ "The printer does not say which plate of the file it prints": "Der Drucker sagt nicht, welche Platte der Datei er druckt",
+ "The printer can skip objects only in prints with up to 64 objects": "Der Drucker kann Objekte nur bei Drucken mit höchstens 64 Objekten überspringen",
+ "Another print is running now": "Inzwischen läuft ein anderer Druck",
+ "This video is still being recorded. Try again later.": "Dieses Video wird noch aufgenommen. Versuch es später noch einmal."
 }

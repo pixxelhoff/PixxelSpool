@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 SETTLE_S = 60               # so long after a spool came in, the printer still picks a profile itself: that is no choice of the user
 _seen: dict = {}            # (printer id, slot number) -> (spool id, cali_idx, when it came in) at the last look
 _tried: set = set()         # (printer id, slot number, spool id): given back once, not again and again
+_later: set = set()         # the same, came in while a print ran: given back once it is over
 _lock = threading.Lock()
 _work = ThreadPoolExecutor(max_workers=1, thread_name_prefix="kvalues")
 
@@ -60,14 +61,14 @@ def remembered(raw: Optional[str]) -> Optional[dict]:
         return None
 
 
-def look(pid: str, t) -> None:
+def look(pid: str, t, give: bool = True) -> None:
     """After the slots changed, in the background: a spool that came into a slot gets its profile back; a profile changed
-    for a spool that stays (on the printer, in Bambu Studio or here) is remembered for it."""
+    for a spool that stays (on the printer, in Bambu Studio or here) is remembered for it. give: the printer may be controlled."""
     if can(t) and t.state.get("status") == "connected":
-        _work.submit(_look, pid, t)
+        _work.submit(_look, pid, t, give and not bambu.signed(_print(t)))
 
 
-def _look(pid: str, t) -> None:
+def _look(pid: str, t, give: bool = True) -> None:
     try:
         p = _print(t)
         printing = bambu.job(t.snapshot())["state"] in ("prepare", "running", "pause", "slicing")
@@ -82,21 +83,24 @@ def _look(pid: str, t) -> None:
                 came = before[2] if before and sp and before[0] == sp["id"] else time.monotonic()
                 _seen[(pid, gid)] = (sp["id"], idx, came) if sp and fid else None
                 if before and (not sp or before[0] != sp["id"]):
+                    _later.discard((pid, gid, before[0]))
                     _tried.discard((pid, gid, before[0]))   # taken out: given back again next time it comes in
             if first or not sp or not fid:          # the first look after the start: only noted
                 continue
             mem = remembered(sp["k_profile"])
-            if not before or before[0] != sp["id"]:         # this spool came into the slot now
-                if not mem or mem["filament_id"] != fid or mem["nozzle"] != bambu.nozzle_dia(p) or printing or (pid, gid, sp["id"]) in _tried:
+            slot_ = (pid, gid, sp["id"])
+            if not before or before[0] != sp["id"] or slot_ in _later and not printing:         # this spool came into the slot now
+                (_later.add if printing else _later.discard)(slot_)
+                if not mem or mem["filament_id"] != fid or mem["nozzle"] != bambu.nozzle_dia(p) or printing or not give or slot_ in _tried:
                     continue
                 row = next((r for r in t.k_table() if r["filament_id"] == fid and r["name"] == mem["name"]), None)
                 if row and row["cali_idx"] != idx:
-                    _tried.add((pid, gid, sp["id"]))
+                    _tried.add(slot_)
                     r = t.control("ksel", {"gid": gid, "cali_idx": row["cali_idx"]})
                     log.info("Flow dynamics of a spool given back on %s: %s", bambu.name_of(pid), "ok" if r["ok"] else r["reason"])
             elif before[1] != idx and time.monotonic() - came > SETTLE_S:     # the same spool, another profile: remember it
                 row = next((r for r in t.k_table() if r["cali_idx"] == idx and r["filament_id"] == fid), None) if idx != -1 else None
-                if idx != -1 and not row:
+                if idx != -1 and not row or idx == -1 and mem and mem["nozzle"] != bambu.nozzle_dia(p):    # another nozzle: no choice
                     continue
                 with db.session() as conn:
                     remember(conn, sp["id"], row, bambu.nozzle_dia(p))

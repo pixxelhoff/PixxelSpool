@@ -102,7 +102,7 @@ def _bambu_changed(pid: str, res: dict) -> None:
                 t.start()
             _push_new_spools(pid)
             _auto_assign(pid)
-            kvalues.look(pid, printers.get(pid))
+            kvalues.look(pid, printers.get(pid), give=signin.adv_allowed())
         except Exception as e:
             logging.getLogger("bambu").warning("Stock sync (%s): %s", pid, e)
     global _arc_now

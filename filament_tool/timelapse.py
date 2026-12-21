@@ -103,13 +103,21 @@ def _dir(v: dict) -> str:
     return RECORDINGS if v.get("dir") == RECORDINGS else FOLDER
 
 
-def _read(cfg: dict) -> list:
-    """The videos on a printer, newest first: timelapses and print recordings."""
+def _read(cfg: dict, was: list = ()) -> list:
+    """The videos on a printer, newest first: timelapses and print recordings. was: the last list, its recordings stay when
+    the printer does not show that folder (not every one has it)."""
     f = bambu._ftp(cfg)
     out = []
     try:
         for d in (FOLDER, RECORDINGS):
-            files = _entries(f, d)
+            try:
+                files = _entries(f, d)
+            except (ftplib.Error, OSError, EOFError) as e:
+                if d == FOLDER:
+                    raise
+                log.info("Print recordings: %s", type(e).__name__)
+                out += [v for v in was if _dir(v) == d and not v.get("gone")]
+                break
             pics = {n.rsplit(".", 1)[0]: n for n in (_entries(f, d + "/thumbnail") if files else {})
                     if n.lower().endswith((".jpg", ".jpeg", ".png")) and _name_ok(n)}
             vs = [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0]), **({"dir": d} if d != FOLDER else {})}
@@ -131,8 +139,8 @@ def _bye(f) -> None:
 def _pull(f, path: str, target: Path, size: int, step=None) -> None:
     with open(target, "wb") as out:
         def take(chunk: bytes) -> None:
-            if out.tell() + len(chunk) > size:
-                raise LapseError("The video is too large.")
+            if out.tell() + len(chunk) > size:      # it grew since the list was read
+                raise LapseError("This video is still being recorded. Try again later.")
             out.write(chunk)
             if step:
                 step(out.tell())
@@ -197,7 +205,7 @@ def _ask(pid: str, cfg: dict) -> None:
         if time.time() - was["at"] < 3 and not was["error"]:      # somebody else just asked
             return
         try:
-            vs = _read(cfg)
+            vs = _read(cfg, was["videos"])
         except Exception as e:
             log.info("Timelapses, %s: %s", bambu.name_of(pid), type(e).__name__)
             with _lock:

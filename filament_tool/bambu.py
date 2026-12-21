@@ -434,7 +434,7 @@ def nozzle_dia(p: dict) -> str:
 
 def one_nozzle(p: dict) -> bool:
     """A printer with one nozzle: the flow dynamics profiles of H2 series printers belong to a nozzle and extruder each."""
-    return len(((p.get("device") or {}).get("extruder") or {}).get("info") or []) <= 1
+    return len(((p.get("device") or {}).get("extruder") or {}).get("info") or []) <= 1 and not _fun_bit(p, 60)      # bit 60: a rack of nozzles
 
 
 def _split_slot(v: int):
@@ -569,7 +569,7 @@ def job(state: dict) -> dict:
         "task": _task_id(p), "plate": int(_f(p.get("plate_idx"), 1) or 1), "plate_known": bool(_f(p.get("plate_idx"))),
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
-        "two_d": two_d(p),
+        "two_d": two_d(p), "calibration": "auto_cali_for_user" in str(p.get("gcode_file") or ""),      # started in PixxelSpool or Studio: no print
         "skipped": len(p["s_obj"]) if isinstance(p.get("s_obj"), list) else 0,    # objects skipped on the printer
     }
 
@@ -1087,9 +1087,9 @@ def plate_pngs(z, plate) -> tuple:
     return big, png(f"Metadata/plate_{n}_small.png") if big else None
 
 
-def download_print_file(cfg: dict, name: str = "", path: str = ""):
+def download_print_file(cfg: dict, name: str = "", path: str = "", exact: bool = False):
     """The .3mf of a print from the printer (its SD card or USB stick) as a BytesIO: the file at path, else the one
-    named name in /cache or /. Raises NotYet if it is not there."""
+    named name in /cache or / (exact: not one whose name only starts like it). Raises NotYet if it is not there."""
     import io
     f = _ftp(cfg)
     try:
@@ -1100,9 +1100,11 @@ def download_print_file(cfg: dict, name: str = "", path: str = ""):
                     for n in f.nlst(d):
                         base = n.rsplit("/", 1)[-1]
                         if base.lower().endswith(".3mf") and base.startswith(name):
-                            exact = base in (f"{name}.gcode.3mf", f"{name}.3mf", name)
+                            same = base in (f"{name}.gcode.3mf", f"{name}.3mf", name)
+                            if exact and not same:
+                                continue
                             # #187: the A1 lists bare names, the H2C full paths
-                            cands.append((exact, d == "/cache", n if n.startswith("/") else d.rstrip("/") + "/" + base))
+                            cands.append((same, d == "/cache", n if n.startswith("/") else d.rstrip("/") + "/" + base))
                 except ftplib.Error:
                     pass
             if not cands:
@@ -1325,10 +1327,11 @@ def sliced_plate(z) -> int:
     return 1
 
 
-def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0) -> int:
+def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0, unsure: Optional[int] = None) -> int:
     """The plate that is printed. Not every printer names it (the A1 does not; job() then says 1): the only plate sliced
     in the file, the one PixxelSpool started (sent), the one in the G-code's path or the job's name, else the one that
-    takes as long as the printer says. jb: the job, None = only what the file says."""
+    takes as long as the printer says. jb: the job, None = only what the file says.
+    unsure: returned instead of a guess when nothing tells."""
     import xml.etree.ElementTree as ET
     ps: dict = {}
     try:
@@ -1351,7 +1354,7 @@ def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0) -> int:
         near = [n for n, t in ps.items() if t and same_time(jb["remaining_min"], t)]
         if len(near) == 1:
             return near[0]
-    return plate
+    return plate if unsure is None else unsure
 
 
 def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = False, loaded: Optional[list] = None,
@@ -1612,7 +1615,7 @@ class BambuThread(threading.Thread):
             if not fid or idx != -1 and not any(r["cali_idx"] == idx and r["filament_id"] == fid for r in self.k_table()):
                 raise ValueError("Invalid request")
             uid, tid = (255, 0) if gid >= 254 else (gid, 0) if gid >= HT_BASE else (gid // 4, gid % 4)
-            return cmd(command="extrusion_cali_sel", tray_id=254 if gid >= 254 else gid, ams_id=uid, slot_id=tid, cali_idx=idx,
+            return cmd(command="extrusion_cali_sel", tray_id=255 if gid >= 254 else gid, ams_id=uid, slot_id=tid, cali_idx=idx,
                        filament_id=fid, nozzle_diameter=nozzle_dia(p))
         if action in ("dry", "dry_stop"):
             uid = num("ams")
@@ -1794,8 +1797,10 @@ class BambuThread(threading.Thread):
                 data = json.loads(msg.payload)
             except ValueError:
                 return
-            with self._lock:
-                merge(self.raw, data)
+            # (the flow dynamics table is only an answer: it carries the nozzle somebody asked for, not the one in the printer)
+            if not (isinstance(data, dict) and isinstance(data.get("print"), dict) and str(data["print"].get("command") or "").startswith("extrusion_cali")):
+                with self._lock:
+                    merge(self.raw, data)
             # the answer to a command: in "print", or in "xcam" / "camera" for those of the camera
             # (the list of flow dynamics profiles comes without a result, its data is kept for request())
             pr = next((data[k] for k in ("print", "xcam", "camera") if isinstance(data.get(k), dict)
@@ -1896,7 +1901,7 @@ class BambuThread(threading.Thread):
         if jb["state"] == "running" and (jb["progress"] or 0) >= 1:     # before that the last print's slot may still show
             self._used |= {t["name"] for t in ts if t["active"]}
         retry = self._wtry[0] == jb["task"] and 0 < self._wtry[1] <= len(WEIGHT_WAITS)
-        if active and jb["task"] and jb["name"] and not jb["two_d"] and not self._fetching \
+        if active and jb["task"] and jb["name"] and not jb["two_d"] and not jb["calibration"] and not self._fetching \
                 and (self.state.get("weights_task") != jb["task"] or retry or self._again) \
                 and not (self._wtry[0] == jb["task"] and time.time() < self._wtry[2]):
             self._fetching, self._again = True, False

@@ -4531,5 +4531,9 @@
  "Leave a star": "Ster geven",
  "Please enter the password again for the new address": "Voer het wachtwoord opnieuw in voor het nieuwe adres",
  "Filament by hand ({1}): {0}": "Filament met de hand ({1}): {0}",
- "Filament by hand: {0}": "Filament met de hand: {0}"
+ "Filament by hand: {0}": "Filament met de hand: {0}",
+ "The printer does not say which plate of the file it prints": "De printer geeft niet aan welke plaat van het bestand hij print",
+ "The printer can skip objects only in prints with up to 64 objects": "De printer kan alleen objecten overslaan bij prints met maximaal 64 objecten",
+ "Another print is running now": "Er loopt nu een andere print",
+ "This video is still being recorded. Try again later.": "Deze video wordt nog opgenomen. Probeer het later opnieuw."
 }

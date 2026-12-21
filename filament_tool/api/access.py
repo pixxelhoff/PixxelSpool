@@ -239,8 +239,9 @@ async def require_login(request: Request, call_next):
             and not halink.authenticate(request.headers.get("authorization", "")):
         # a key no link has (any more): also without an app password, so the integration notices and asks to pair again
         return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
+    request.state.ha_key = ha_key_ok(request)
     if path in ("/", "/sw.js", "/favicon.ico") or _reader_call(request) or path == HA_PAIR or path.startswith(_OPEN_PATHS) \
-            or sidebar_signed_in(request) or ha_key_ok(request):
+            or sidebar_signed_in(request) or request.state.ha_key:
         return await call_next(request)
     tok = request.cookies.get(auth.COOKIE, "")
     if auth.valid(tok):     # SIC-2: only cookies with a session; those from before sessions sign in once more

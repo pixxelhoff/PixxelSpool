@@ -183,7 +183,7 @@ def _picture(pid: str) -> str:
            f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: image/jpeg\r\n\r\n').encode() \
         + jpg + f"\r\n--{b}--\r\n".encode()
     try:
-        _call(_config(), "POST", "/api/media_source/local_source/upload", raw=raw, ctype="multipart/form-data; boundary=" + b, timeout=20)
+        _call(_config(), "POST", "/api/media_source/local_source/upload", raw=raw, ctype="multipart/form-data; boundary=" + b, timeout=8)
     except (Off, ValueError) as e:
         log.info("Push picture not taken by Home Assistant: %s", e)
         return ""

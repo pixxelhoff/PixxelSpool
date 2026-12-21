@@ -41,6 +41,7 @@ ORDER_S = 60            # an order the scale did not carry out by then has faile
 WATCH_S = 20            # a window shows the live weight: the scale says hello every second (renewed while it is open)
 ASKS = (10, 15, 25, 50) # per scale (reader["ask_g"]): this much heavier than in the books, PixxelSpool asks before it takes it
 ASK_G = 15              # the default: the scale is good to a gram or two, the books after a print to a few grams
+PENDING_S = 5 * 60       # a weight that waits can still be taken this long after the spool was taken off
 UNDO_S = 15 * 60        # a weight taken can be undone this long (as long as nothing else changed the spool)
 
 _lock = threading.RLock()
@@ -168,12 +169,17 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
     return {"rest_g": w["rest_g"], "pct": w["pct"], "place": sp.get("slot_id") or sp.get("ams_slot") or ""}
 
 
-def take(rid: str) -> dict:
-    """The user takes the weight that waits (auto off, or heavier than in the books)."""
+def _pending(rid: str) -> Optional[dict]:
+    p = _state(rid).get("pending")
+    return p if p and time.time() < p.get("until", time.time() + 1) else None
+
+
+def take(rid: str, sid: Optional[int] = None) -> dict:
+    """The user takes the weight that waits (auto off, or heavier than in the books). sid: the spool the page showed."""
     with _lock:
         r, st = _scale(rid), _state(rid)
-        p = st.get("pending")
-        if not p:
+        p = _pending(rid)
+        if not p or sid and p["spool"] != sid:
             raise ValueError("There is no weight waiting")
         st.pop("kept", None)
         out = weigh(r, p["spool"], p["g"], quiet=False, force=True)
@@ -182,10 +188,12 @@ def take(rid: str) -> dict:
     return out
 
 
-def keep_books(rid: str) -> None:
+def keep_books(rid: str, sid: Optional[int] = None) -> None:
     """The user keeps what the books say: this weight is not asked again (until the spool hangs differently)."""
     with _lock:
         st = _state(rid)
+        if sid and (st.get("pending") or {}).get("spool") not in (None, sid):
+            return          # another spool hangs there by now
         p = st.pop("pending", None)
         if p:
             st["kept"] = {"spool": p["spool"], "g": p["g"]}
@@ -194,12 +202,12 @@ def keep_books(rid: str) -> None:
     wireless_reader.changed()
 
 
-def undo(rid: str) -> dict:
+def undo(rid: str, sid: Optional[int] = None) -> dict:
     """The weight just taken goes back out of the books: the spool is as before, its history entry is gone."""
     with _lock:
         r, st = _scale(rid), _state(rid)
         u = st.get("undo")
-        if not u or time.time() > u["until"]:
+        if not u or time.time() > u["until"] or sid and u["spool"] != sid:
             raise ValueError("This weight can no longer be undone")
         with db.session(write=True) as conn:
             sp = logic.get_spool(conn, u["spool"])
@@ -427,8 +435,10 @@ def _taken_off(r: dict) -> None:
             if _seated(conn, at) == on["spool"]:
                 amsmatch.taken_out(conn, on["spool"])
         broadcast({"type": "changed"})
-    for k in ("why", "unloaded_at", "pending", "kept"):
+    for k in ("why", "unloaded_at", "kept"):
         _state(r["id"]).pop(k, None)
+    if p := _pending(r["id"]):      # weighed and put away: the question is still open for a while
+        p.setdefault("until", time.time() + PENDING_S)
     wireless_reader.keep(r, on=None)
 
 
