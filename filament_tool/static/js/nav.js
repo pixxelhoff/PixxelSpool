@@ -438,6 +438,7 @@ addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(s
 function showView(v) {
   if (v === "prints") return openPrints();      // the window "Prints" on the page Jobs (also as a link: "view:prints")
   if (v === "timelapses") return openPrints("lapse");
+  if (v === "control" || (v === "printerview" && !NARROW_STORAGE.matches)) return showPrinter(v === "control");
   if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }
   const other = view !== v; view = v;
   closeListDlg(true);

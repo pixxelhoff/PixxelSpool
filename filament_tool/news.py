@@ -76,7 +76,7 @@ NEWS = [
           "more": ["Tap the objects on the picture of the build plate or choose them in the list.",
                    "The print needs at least two objects.",
                    "Switch on “Label objects” in the slicer."]},
-         {"icon": "sliders", "pic": "options", "title": "Print options", "go": "view:printerview", "needs": ["control"],
+         {"icon": "sliders", "pic": "options", "title": "Print options", "go": "view:control", "needs": ["control"],
           "text": "AI detections, sounds and calibration.",
           "more": ["You find them in the window “Control” on the printer card.",
                    "You choose how sensitive the detections are.",

@@ -275,6 +275,16 @@ function placePrinter() {
   if (printerData) drawPrinter();
   if (overview) drawAms();
 }
+// to the printer card, unfolded: on phones its own page, wide the card in the storage view. ctl: and its window "Control",
+// of a printer that can be controlled (also as links: "view:printerview", "view:control")
+function showPrinter(ctl = false) {
+  const list = printersShown().filter((p) => p.connected), can = (p) => lanCtl(p.id) && p.ctl, page = NARROW_STORAGE.matches ? "printerview" : "storage";
+  const mine = list.filter((p) => !ctl || can(p)), p = mine.find((x) => x.id === pOpen) || mine[0] || list[0];
+  if (p) { if (shownPrinter()?.id !== p.id) cam.open = !camOff(); pOpen = p.id; pSingleOpen = true; pPageShut = false; }
+  showView(page); if (view !== page) return;       // something is still being edited: asked first
+  const r = $("#printer").getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight / 2) $("#printer").scrollIntoView({ block: "start" });
+  if (ctl && p && can(p)) openCtl(p.id);
+}
 // wide (turned, unfolded) the printer sits in the storage view; narrow again, its own page comes back if nothing else was opened meanwhile
 let printerBack = null;
 NARROW_STORAGE.addEventListener?.("change", (e) => {

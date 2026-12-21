@@ -29,7 +29,7 @@ def check() -> tuple:
     app = "".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))["app.js"])
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     icons = set(re.findall(r"^  (\w+):", app[app.index("const ICONS = {"):app.index("const icon = ")], re.M))
-    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses"}
+    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses", "view:control"}
     words = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "filament_tool/locales").glob("*.json")}
     bad, over, seen = [], [], set()
     for n in NEWS:
