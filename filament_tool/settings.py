@@ -87,6 +87,7 @@ DEFAULTS = {
     "ams_desiccant": {},      # remind to change the desiccant in an AMS: {"printer id:unit": {"weeks": 4, "at": "2026-12-29" (last changed)}}
     "ams_meters": {},         # the one of an AMS with a power supply of its own, for drying (amsdry.py): {"printer id:unit": "sensor.…"}
     "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
+    "kwh_entity": "",         # or a price that changes, from Home Assistant ("sensor.…"): kwh_price counts while it does not answer
     "price_hour": None,       # what others pay per print hour, on top of filament and electricity (prices.py). None: not used yet
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
@@ -1060,6 +1061,8 @@ def save(patch: dict) -> dict:
                 cur["kwh_price"] = round(min(most(1000.0, cur), max(0.0, float(str(patch["kwh_price"] or 0).strip().replace(",", ".")))), 4)
             except ValueError:
                 raise InventoryError("Please enter a number")
+        if isinstance(patch.get("kwh_entity"), str) and re.fullmatch(r"((sensor|input_number|number)\.[\w.]{1,120})?", patch["kwh_entity"]):
+            cur["kwh_entity"] = patch["kwh_entity"]
         if "price_hour" in patch:
             from . import prices
             from .brands import InventoryError

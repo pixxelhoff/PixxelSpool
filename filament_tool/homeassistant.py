@@ -477,9 +477,9 @@ class HAThread(threading.Thread):
             st = settings.load()
             cfg = load_config()
             if cfg is None:
-                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], energy={})
+                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], tariffs=[], energy={})
             elif not st.get("ha_on", True):
-                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], energy={})
+                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], tariffs=[], energy={})
             else:
                 try:
                     states = fetch_states(cfg)
@@ -496,7 +496,9 @@ class HAThread(threading.Thread):
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
                                       plugs=self._awaited(plugs(by_id, st.get("plugs") or {})), meters=energy.meters(states),
+                                      tariffs=energy.tariffs(states),
                                       energy={k: energy.kwh(by_id.get(v)) for k, v in {**(st.get("meters") or {}), **(st.get("ams_meters") or {})}.items()})
+                    energy.heard(st.get("kwh_entity") or "", energy.per_kwh(by_id.get(st.get("kwh_entity") or "")))
                     self._power(was)
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):

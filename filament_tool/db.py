@@ -334,7 +334,14 @@ CREATE TABLE IF NOT EXISTS energy (
     entity TEXT NOT NULL,
     last REAL NOT NULL,
     used REAL NOT NULL DEFAULT 0,
-    at REAL NOT NULL
+    at REAL NOT NULL,
+    -- with a price that changes (energy.weigh): cost of "priced" kWh; the price now, since when, and price x seconds since the last step
+    cost REAL NOT NULL DEFAULT 0,
+    priced REAL NOT NULL DEFAULT 0,
+    rate REAL,
+    rated REAL NOT NULL DEFAULT 0,
+    rate_sum REAL NOT NULL DEFAULT 0,
+    rate_s REAL NOT NULL DEFAULT 0
 );
 -- how long the bed takes to cool down after a print (bedcool.py): without "secs" it is still warm
 CREATE TABLE IF NOT EXISTS cooldowns (
@@ -374,7 +381,13 @@ CREATE TABLE IF NOT EXISTS dryings (
     clean_h REAL NOT NULL DEFAULT 0,
     kwh REAL,
     power_cost REAL,
-    spools TEXT NOT NULL DEFAULT '[]'
+    spools TEXT NOT NULL DEFAULT '[]',
+    cost REAL NOT NULL DEFAULT 0,
+    priced REAL NOT NULL DEFAULT 0,
+    rate REAL,
+    rated REAL NOT NULL DEFAULT 0,
+    rate_sum REAL NOT NULL DEFAULT 0,
+    rate_s REAL NOT NULL DEFAULT 0
 );
 -- what a printer uses while it does nothing (amsdry.py), learned from its meter
 CREATE TABLE IF NOT EXISTS energy_idle (
@@ -1116,6 +1129,13 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
         conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
+    for t in ("energy", "dryings"):     # a price per kWh that changes (energy.weigh)
+        have = {r["name"] for r in conn.execute(f"PRAGMA table_info({t})")}
+        for c in ("cost", "priced", "rated", "rate_sum", "rate_s"):
+            if c not in have:
+                conn.execute(f"ALTER TABLE {t} ADD COLUMN {c} REAL NOT NULL DEFAULT 0")
+        if "rate" not in have:
+            conn.execute(f"ALTER TABLE {t} ADD COLUMN rate REAL")
     if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (watcher.look)
         conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
     if "name" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # of the print, for a notice when its end was not seen (watcher._lost)

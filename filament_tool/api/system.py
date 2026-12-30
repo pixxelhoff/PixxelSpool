@@ -305,7 +305,7 @@ def put_settings(payload: dict = Body()):
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
-    if live.ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "plugs", "meters", "ams_meters", "ha_poll_seconds")):
+    if live.ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "plugs", "meters", "ams_meters", "kwh_entity", "ha_poll_seconds")):
         live.ha.reload()
     if live.reader and any(cur.get(k) != old.get(k) for k in ("reader", "pn532_bus", "pn532_addr", "pn532_port")):
         live.reader_state.update(status="starting", detail="Switching reader …")

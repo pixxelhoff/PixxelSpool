@@ -119,6 +119,7 @@ OWNER = """
 /api/ha/sensors GET
 /api/ha/switches GET
 /api/ha/sync POST
+/api/ha/tariffs GET
 /api/habuttons GET
 /api/habuttons/learn POST
 /api/habuttons/stop POST

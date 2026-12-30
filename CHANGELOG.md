@@ -8,6 +8,12 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+### Added
+- **Dynamic electricity prices:** Does your tariff change during the day? Choose its price from Home Assistant in the options, below the electricity meter. A print then costs what the electricity really cost while it ran, and so does drying in the AMS. The print's card and the statistics show the average price per kWh. The price entered by hand counts while Home Assistant has none.
+- **Filament and electricity:** The card of a print also shows both together.
+
 ## [1.5.1] – 2026-12-29
 
 ### Added

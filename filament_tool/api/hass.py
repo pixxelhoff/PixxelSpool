@@ -307,6 +307,12 @@ def ha_meters():
     return (live.ha.state.get("meters") if live.ha else None) or []
 
 
+@router.get("/api/ha/tariffs")
+def ha_tariffs():
+    """Prices per kWh from Home Assistant, for a tariff that changes during the day (energy.py)."""
+    return (live.ha.state.get("tariffs") if live.ha else None) or []
+
+
 @router.get("/api/ha/switches")
 def ha_switches():
     """Switches from Home Assistant (plugs first) for assigning a plug to a printer."""

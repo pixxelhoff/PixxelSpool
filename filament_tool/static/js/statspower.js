@@ -26,7 +26,7 @@ function stDryRow(r) {
 function drawPowerStats(tile) {
   const has = hasPower(), tab = $('#stattabs [data-st="power"]'); tab.hidden = !has;
   if (!has) { setHtml($("#stpower"), ""); if (statTab === "power") statTab = "overview"; return; }
-  const d = statsData, pt = d.prints_total, dt = d.dry || { runs: [] }, sum = stPowerSum("eall"), runs = dt.runs || [], price = SET().kwh_price;
+  const d = statsData, pt = d.prints_total, dt = d.dry || { runs: [] }, sum = stPowerSum("eall"), runs = dt.runs || [], price = SET().kwh_entity ? d.kwh_avg : SET().kwh_price;
   const keys = [...(pt.kwh != null && dt.kwh != null ? ["eall"] : []), ...(pt.kwh != null || dt.kwh == null ? ["kwh"] : []), ...(dt.kwh != null ? ["dry_kwh"] : [])];
   if (!keys.includes(statPick.power)) statPick.power = keys[0];
   const cost = (v) => v != null ? esc(money(v)) : "", key = statPick.power;
@@ -37,7 +37,7 @@ function drawPowerStats(tile) {
     .replace('<div class="stchart', `${key === "eall" ? `<p class="stlegend sub">${CH.eall.parts.map((k, i) => `<span><i class="stdot" style="background:var(--s${i + 1})"></i>${esc(CH[k].label())}</span>`).join("")}</p>` : ""}<div class="stchart`);
   const facts = [pt.kwh != null && pt.measured ? [L("Per print on average"), [fmtKwh(pt.kwh / pt.measured), pt.power != null ? money(pt.power / pt.measured) : ""]] : 0,
     dt.kwh != null && dt.measured ? [L("Per drying on average"), [fmtKwh(dt.kwh / dt.measured), dt.power != null ? money(dt.power / dt.measured) : ""]] : 0,
-    dt.count ? [L("Dried in the AMS"), [Lp(dt.count, "{0} time", "{0} times"), fmtMin(dt.minutes)]] : 0, price ? [L("Price per kWh"), [`${Number(price).toLocaleString(NUMLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${CUR()}`]] : 0].filter(Boolean);
+    dt.count ? [L("Dried in the AMS"), [Lp(dt.count, "{0} time", "{0} times"), fmtMin(dt.minutes)]] : 0, price ? [L(SET().kwh_entity ? "Price per kWh on average" : "Price per kWh"), [fmtKwhPrice(price)]] : 0].filter(Boolean);
   const est = runs.some((r) => r.kwh != null && r.est && !r.late), late = runs.some((r) => r.kwh != null && r.late);
   const notes = [est ? L("≈ partly estimated: something was printed at the same time, or what the printer uses idle is not known yet (after about 3 hours).") : "", late ? L("≥ PixxelSpool did not see the beginning.") : ""].filter(Boolean);
   setHtml($("#stpower"), `${setup}${sum != null && keys.length > 1 ? `<div class="shopkpis stkpis stpicks">${keys.map((k) => tile("power", k, ...vals[k])).join("")}</div>` : ""}${chart}

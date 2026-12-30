@@ -1017,6 +1017,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
                          # electricity: of the prints that were measured (energy.py), None when there is none
                          "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
         "dry": dry, "dry_all": amsdry.total(conn),
+        "kwh_avg": energy.average(conn, lo, hi, w, a),      # what a kWh really cost, with a price that changes
         "used_month": round(used30),
         "projects": projects(conn, lo, hi, printer),
         "misprints": misprints.overview(conn, lo, hi, w, a),

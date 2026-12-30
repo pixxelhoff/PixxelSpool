@@ -44,6 +44,7 @@ async function loadStatsView() {
   statsData = d; drawStatsView();
 }
 const fmtKwh = (v) => `${v.toLocaleString(NUMLOC(), { maximumFractionDigits: v < 0.1 ? 3 : 2 })} kWh`;
+const fmtKwhPrice = (v) => `${Number(v).toLocaleString(NUMLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${CUR()}`;
 const noPrice = (n) => Lp(n, "{0} print without a price", "{0} prints without a price");
 // STA-7: prints without a price (a spool without one) make a cost sum a minimum
 const atLeast = (x, v) => x?.unpriced ? `<span title="${esc(noPrice(x.unpriced))}">≥ ${v}</span>` : v;

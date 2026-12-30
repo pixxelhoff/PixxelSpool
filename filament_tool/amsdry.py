@@ -158,6 +158,7 @@ class Watch:
             for r in same:
                 secs = max(0.0, now - r["at"])
                 d = energy.grown(r["last"], v, secs, r["ams"])
+                p = energy.weigh(conn, "dryings", r, now, d is not None or bool(r["printing"]) != printing)
                 if d is None and bool(r["printing"]) == printing:
                     continue        # not moved yet
                 part, hours, n = d or 0.0, secs / 3600, len(same)
@@ -166,7 +167,8 @@ class Watch:
                 if ent == main and r["printing"]:
                     kw, est = usual_kw(conn, r), 1
                     part = min(part / n, max(0.0, (kw or 0) * ran))
-                    conn.execute("UPDATE energy SET used = used - ? WHERE printer = ?", (part, pid))
+                    conn.execute("UPDATE energy SET used = used - ?, cost = cost - ?, priced = priced - ? WHERE printer = ?",
+                                 (part, part * (p or 0), 0 if p is None else part, pid))
                 elif ent == main:
                     idle = idle_kw(conn, pid, ent)
                     est, part, clean = int(est or idle is None), max(0.0, part - (idle or 0) * hours) / n, not est
@@ -175,16 +177,18 @@ class Watch:
                 if now - r["seen"] > GAP_S and not (ent == main and r["printing"]):      # what else ran meanwhile is not known
                     kw = usual_kw(conn, r)
                     part = min(part, kw * ran) if kw else part * (ran / hours if hours else 0)
-                conn.execute("UPDATE dryings SET used = used + ?, last = ?, at = ?, printing = ?, est = MAX(est, ?), clean_kwh = clean_kwh + ?, clean_h = clean_h + ? WHERE id = ?",
-                             (part, r["last"] if d is None else v, now, int(printing), est, part if clean else 0, hours if clean else 0, r["id"]))
+                conn.execute("UPDATE dryings SET used = used + ?, last = ?, at = ?, printing = ?, est = MAX(est, ?), clean_kwh = clean_kwh + ?, clean_h = clean_h + ?, "
+                             "cost = cost + ?, priced = priced + ? WHERE id = ?",
+                             (part, r["last"] if d is None else v, now, int(printing), est, part if clean else 0, hours if clean else 0,
+                              part * (p or 0), 0 if p is None else part, r["id"]))
 
     def _end(self, conn: sqlite3.Connection, r: sqlite3.Row, at: float) -> None:
         if at - r["start"] < MIN_MIN * 60:
             conn.execute("DELETE FROM dryings WHERE id = ?", (r["id"],))
             return
-        used, p = round(r["used"], 4) if r["entity"] and r["used"] > 0 else None, energy.price()
+        used, cost = energy.total(r) if r["entity"] and r["used"] > 0 else (None, None)
         conn.execute("UPDATE dryings SET ended = ?, minutes = ?, kwh = ?, power_cost = ? WHERE id = ?",
-                     (_stamp(at), round((at - r["start"]) / 60), used, round(used * p, 4) if used and p else None, r["id"]))
+                     (_stamp(at), round((at - r["start"]) / 60), used, cost, r["id"]))
         self._dried(conn, r, at)
 
     def _dried(self, conn: sqlite3.Connection, r: sqlite3.Row, at: float) -> None:

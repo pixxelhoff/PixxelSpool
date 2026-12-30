@@ -8,6 +8,12 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [Unreleased]
+
+### Neu
+- **Dynamische Strompreise:** Ändert sich dein Tarif im Lauf des Tages? Wähle seinen Preis aus Home Assistant in den Optionen, unter dem Stromzähler. Ein Druck kostet dann, was der Strom währenddessen wirklich gekostet hat, das Trocknen im AMS auch. Die Karte des Drucks und die Statistik zeigen den Durchschnittspreis pro kWh. Der von Hand eingetragene Preis gilt, solange Home Assistant keinen liefert.
+- **Filament und Strom:** Die Karte eines Drucks zeigt jetzt auch beides zusammen.
+
 ## [1.5.1] – 2026-12-29
 
 ### Neu

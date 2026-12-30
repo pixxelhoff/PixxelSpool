@@ -35,6 +35,7 @@ $("#haclim").addEventListener("change", (e) => {
     return saveInto("ams_meters", e.target.dataset.ameter, e.target.value).then(drawPlugCfg);
   }
   if (e.target.id === "kwhPrice") return saveSettings({ kwh_price: e.target.value || 0 }).then(drawPlugCfg);
+  if (e.target.id === "kwhEntity") return saveSettings({ kwh_entity: e.target.value }).then(drawPlugCfg);
   climLimits();
   const cab = e.target.closest(".climrow")?.dataset.cab;
   (cab ? saveInto("climate", cab, readClimateCfg()[cab]) : saveInto("room", e.target.dataset.r, e.target.type === "number" ? +e.target.value || undefined : e.target.value)).then(() => setTimeout(refresh, 1500));
@@ -73,9 +74,9 @@ async function askKeepData(name, what) {
 
 // ------------------------------------------------------------ cabinet climate (Home Assistant sensors)
 let haSensors = null, climData = null, climDays = +pref("climDays", "7");
-let haSwitches = null, haMeters = null;
+let haSwitches = null, haMeters = null, haTariffs = null;
 async function loadSensors() {
-  try { [haSensors, haSwitches, haMeters] = await Promise.all([api("api/ha/sensors"), api("api/ha/switches").catch(() => []), api("api/ha/meters").catch(() => [])]); } catch (e) { haSensors = []; }
+  try { [haSensors, haSwitches, haMeters, haTariffs] = await Promise.all([api("api/ha/sensors"), api("api/ha/switches").catch(() => []), api("api/ha/meters").catch(() => []), api("api/ha/tariffs").catch(() => [])]); } catch (e) { haSensors = []; }
   drawClimateCfg();
 }
 // a plug of Home Assistant per printer (shown in the printer card next to the light)
@@ -99,8 +100,16 @@ function drawPlugCfg() {
       + xs.map((x) => `<option value="${esc(x.entity)}"${x.entity === cur[p.id] ? " selected" : ""}>${esc(x.name)}${x.outlet ? "" : ` (${esc(x.entity)})`}</option>`).join("") + `</optgroup>`).join("")
     + (cur[p.id] && !list.some((x) => x.entity === cur[p.id]) ? `<option value="${esc(cur[p.id])}" selected>${esc(L("not found"))}${COLON}${esc(cur[p.id])}</option>` : "")
     + `</select></label>` + (ms.length || met[p.id] ? meterRow(p) : "") + amsOf(p).filter(([k]) => ms.length || own[k]).map(([k, n]) => meterRow(p, k, n)).join("")).join("")
-    + (anyMet ? `<label class="optrow"><span>${esc(L("Price per kWh"))}</span><span class="inline"><input id="kwhPrice" inputmode="decimal" placeholder="–" value="${SET().kwh_price ? esc(String(SET().kwh_price).replace(".", DEC())) : ""}" aria-label="${esc(L("Price per kWh"))}"> <span>${esc(CUR())}</span></span></label>` : "")
+    + (anyMet ? tariffRow() + `<label class="optrow"><span>${esc(L("Price per kWh"))}${SET().kwh_entity ? `<small class="ohint">${esc(L("Counts while Home Assistant has no price"))}</small>` : ""}</span><span class="inline"><input id="kwhPrice" inputmode="decimal" placeholder="–" value="${SET().kwh_price ? esc(String(SET().kwh_price).replace(".", DEC())) : ""}" aria-label="${esc(L("Price per kWh"))}"> <span>${esc(CUR())}</span></span></label>` : "")
     + (haSwitches && !list.length && prs.length ? `<p class="sub optrow">${esc(L("No plugs or switches found in Home Assistant."))}</p>` : "");
+}
+// a price that changes during the day: an entity of Home Assistant, the price entered by hand is only there for its gaps
+function tariffRow() {
+  const now = SET().kwh_entity || "", list = haTariffs || [];
+  if (!list.length && !now) return "";
+  return `<label class="optrow hapick"><span>${esc(L("Dynamic price"))}</span><select id="kwhEntity"><option value="">${L("none")}</option>`
+    + list.map((x) => `<option value="${esc(x.entity)}"${x.entity === now ? " selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`).join("")
+    + (now && !list.some((x) => x.entity === now) ? `<option value="${esc(now)}" selected>${esc(L("not found"))}${COLON}${esc(now)}</option>` : "") + `</select></label>`;
 }
 function drawClimateCfg() {
   const box = $("#climatecfg"); if (!box || !overview) return;
